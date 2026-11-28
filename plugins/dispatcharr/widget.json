@@ -92,19 +92,19 @@
       "options": [
         {
           "value": "channel",
-          "label": "Dispatcharr’s channel logos"
+          "label": "Dispatcharr’s logos (its M3U and EPG output)"
         },
         {
           "value": "m3u",
-          "label": "From the playlist (M3U)"
+          "label": "The playlist source’s own logos"
         },
         {
           "value": "epg",
-          "label": "From the guide data (EPG)"
+          "label": "The guide source’s own logos (EPG data)"
         }
       ],
       "default": "channel",
-      "help": "Playlist and guide logos show when Dispatcharr keeps a copy or they’re Schedules Direct logos; other channels keep their Dispatcharr logo."
+      "help": "Dispatcharr’s output serves every channel’s logo. A source’s own logo shows when Dispatcharr keeps a copy or it’s from Schedules Direct."
     },
     {
       "id": "layout",

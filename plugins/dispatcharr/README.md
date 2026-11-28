@@ -33,7 +33,7 @@ Any user's key can watch and read the guide. Streaming now, the Server tab, reco
 | --- | --- |
 | Channels | All the channels you can watch (the default), or only one of Dispatcharr's channel profiles. |
 | Playback | Dispatcharr's default, or one of its output profiles, such as one that converts to H.264 for channels that won't play here. |
-| Channel logos | **Dispatcharr's channel logos** (the default), **From the playlist (M3U)**, or **From the guide data (EPG)**. A playlist or guide logo shows when Dispatcharr keeps a copy of it, or when it's a Schedules Direct station logo; Dashledge can't load other sites' images, so those channels keep their Dispatcharr logo. |
+| Channel logos | **Dispatcharr's logos (its M3U and EPG output)** (the default): the logo Dispatcharr gives each channel, which its `/output/m3u` and `/output/epg` link as `api/channels/logos/<id>/cache/`. Every channel has one, served by Dispatcharr. **The playlist source's own logos** or **The guide source's own logos (EPG data)** show the logo your provider's playlist or guide data gives a channel instead, where Dashledge can load it: one Dispatcharr keeps a copy of, or a Schedules Direct station logo. Other channels keep their Dispatcharr logo. |
 | Beside the picture | The guide (the default), Streaming now, or nothing, so the picture fills the placement. |
 | Admin controls | On by default. Off hides the controls even with an Admin key. |
 
