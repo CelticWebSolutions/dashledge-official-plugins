@@ -5,14 +5,17 @@
 // sent for a 720p H.264 + AAC channel with output_format=fmp4.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {existsSync, readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {loadConnector, loadViewScript, manifest, root, sample} from './harness.mjs';
 
 const ADDRESS = 'http://dispatcharr.test:9191/';
 const connections = [{address: ADDRESS, name: '', type: ''}];
 const START = Date.UTC(2026, 10, 28, 22, 40);
-const recorded = file => sample('dispatcharr', 'recorded/' + file);
+const HAVE = existsSync(join(root, 'tests', 'dispatcharr', 'recorded', 'summary.json'));
+const NO_RECORDING = !HAVE && 'no recording; run scripts/record-dispatcharr.sh';
+const EMPTY = {summary: [], grid: {data: []}, stats: {live: {channels: []}}, version: {version: '0.34.1'}};
+const recorded = file => (HAVE ? sample('dispatcharr', 'recorded/' + file) : EMPTY[file.replace('.json', '')] ?? []);
 const replies = {
   summary: recorded('summary.json'), groups: recorded('groups.json'), profiles: recorded('profiles.json'),
   outputprofiles: recorded('outputprofiles.json'), epgdata: recorded('epgdata.json'), sources: recorded('sources.json'),
@@ -65,33 +68,41 @@ test('the manifest declares HTTP streams, the images and the commands the plugin
   for (const s of m.streams) assert.match(s.path, /^proxy\/ts\/stream\/\{channel\}\?output_format=\{format\}.*&skip_redirect=true$/);
   assert.deepEqual(m.images, ['api/channels/logos/*/cache', 'api/epg/programs/*/poster']);
   assert.equal(m.connector.hosts, undefined, 'no outside host');
-  assert.deepEqual(m.connector.commands, ['watch', 'remember', 'stopChannel', 'stopClient', 'nextStream', 'refreshPlaylists', 'refreshGuide', 'record', 'cancelRecording']);
+  assert.deepEqual(m.connector.commands, ['watch', 'remember', 'stopChannel', 'stopClient', 'nextStream', 'refreshPlaylists', 'refreshGuide', 'record', 'cancelRecording', 'stopRecording', 'catalog', 'guide', 'details']);
   assert.ok(m.minAppVersion >= '0.12.0', 'HTTP streams arrive in Dashledge 0.12.0');
 });
 
 // ---- Connector ------------------------------------------------------------------------------
 
-test('a watched connector emits channels, the guide, what’s streaming and the server’s state', async () => {
+test('a watched connector emits what’s streaming and the server’s state, and serves channels and the guide', {skip: NO_RECORDING}, async () => {
   const c = await watched();
   const s = c.last();
   assert.equal(s.error, null);
   assert.equal(s.admin, true);
   assert.equal(s.version, replies.version.version);
-  assert.equal(s.channels.length, replies.summary.length);
-  for (const ch of s.channels) {
+  assert.equal(s.count, replies.summary.length);
+  assert.ok(s.catalogRev > 0 && s.guideRev > 0);
+  assert.equal(s.channels, undefined, 'the channel list isn’t in every snapshot');
+  assert.equal(s.guide, undefined, 'nor is the guide');
+  const catalog = await c.command('catalog');
+  const guide = await c.command('guide');
+  assert.equal(catalog.rev, s.catalogRev);
+  assert.equal(guide.rev, s.guideRev);
+  assert.equal(catalog.channels.length, replies.summary.length);
+  for (const ch of catalog.channels) {
     assert.match(ch.uuid, /^[0-9a-f-]{36}$/);
     assert.equal(typeof ch.name, 'string');
   }
-  const numbers = s.channels.map(ch => ch.number ?? Infinity);
+  const numbers = catalog.channels.map(ch => ch.number ?? Infinity);
   assert.deepEqual(numbers, [...numbers].sort((a, b) => a - b), 'channels come in number order');
   // Every channel with programmes has them in time order, within the window.
-  const ids = new Set(s.channels.map(ch => String(ch.id)));
-  assert.ok(Object.keys(s.guide).length > 0, 'the recorded guide maps onto channels');
-  for (const [id, rows] of Object.entries(s.guide)) {
+  const ids = new Set(catalog.channels.map(ch => String(ch.id)));
+  assert.ok(Object.keys(guide.guide).length > 0, 'the recorded guide maps onto channels');
+  for (const [id, rows] of Object.entries(guide.guide)) {
     assert.ok(ids.has(id));
     for (let i = 0; i < rows.length; i++) {
-      assert.equal(rows[i].length, 7);
-      assert.ok(rows[i][1] > s.guideFrom && rows[i][0] < s.guideTo);
+      assert.equal(rows[i].length, 6);
+      assert.ok(rows[i][1] > guide.from && rows[i][0] < guide.to);
       if (i) assert.ok(rows[i][0] >= rows[i - 1][0]);
     }
   }
@@ -99,7 +110,7 @@ test('a watched connector emits channels, the guide, what’s streaming and the 
   for (const l of s.live) assert.ok(Array.isArray(l.clients) && typeof l.viewers === 'number');
   assert.equal(s.accounts.length, replies.accounts.length);
   assert.equal(s.sources.length, replies.sources.length);
-  const text = JSON.stringify(s);
+  const text = JSON.stringify([s, catalog, guide]);
   for (const secret of ['recorded-user', 'recorded-pass', 'provider.example']) assert.ok(!text.includes(secret), secret + ' never reaches the view');
   // It read the guide for half an hour back to six hours ahead.
   const grid = c.requests.find(r => route(r.url) === 'api/epg/grid/');
@@ -123,33 +134,34 @@ test('a guide channel uses its EPG data’s tvg_id, and a channel without EPG it
     ]}},
   })});
   await c.command('watch', {});
-  {
-    const s = c.last();
-    assert.deepEqual(s.channels.map(ch => ch.name), ['Without', 'With EPG', 'Dummy']);
-    assert.equal(s.guide[1][0][2], 'News');
-    assert.equal(s.guide[1][0][5], 'n');
-    assert.equal(s.guide[2][0][2], 'Placeholder');
-    assert.equal(s.guide[2][0][6], '', 'a placeholder programme has no id to record or show a poster for');
-    assert.deepEqual(s.guide[3][0].slice(2, 7), ['Dummy', 'Pilot · S2 E5', '', 'l', '12'], 'a dummy-EPG channel is keyed by its UUID');
-  }
+  const {channels} = await c.command('catalog');
+  const {guide} = await c.command('guide');
+  assert.deepEqual(channels.map(ch => ch.name), ['Without', 'With EPG', 'Dummy']);
+  assert.equal(channels[0].tvg, undefined, 'only what the view uses');
+  assert.equal(guide[1][0][2], 'News');
+  assert.equal(guide[1][0][4], 'n');
+  assert.equal(guide[2][0][2], 'Placeholder');
+  assert.equal(guide[2][0][5], '', 'a placeholder programme has no id to record or show a poster for');
+  assert.deepEqual(guide[3][0].slice(2, 6), ['Dummy', 'Pilot · S2 E5', 'l', '12'], 'a dummy-EPG channel is keyed by its UUID');
+  assert.deepEqual(await c.command('details', {channel: 1, start: NOW - 600000}), {description: ''});
 });
 
-test('a key that isn’t an Admin user’s still shows channels and the guide, without admin data', async () => {
+test('a key that isn’t an Admin user’s still shows channels and the guide, without admin data', {skip: NO_RECORDING}, async () => {
   const forbidden = {status: 403, json: {detail: 'You do not have permission to perform this action.'}};
   const c = await watched({overrides: {'proxy/stats/': forbidden, 'api/m3u/accounts/': forbidden, 'api/channels/recordings/': forbidden}});
   const s = c.last();
   assert.equal(s.error, null);
   assert.equal(s.admin, false);
-  assert.ok(s.channels.length > 0);
+  assert.ok(s.count > 0);
   assert.deepEqual(s.live, []);
-  await assert.rejects(c.command('stopChannel', {channel: s.channels[0].uuid}), /Admin/);
+  await assert.rejects(c.command('stopChannel', {channel: (await c.command('catalog')).channels[0].uuid}), /Admin/);
   // It stops asking for admin routes.
   const before = c.requests.filter(r => route(r.url) === 'proxy/stats/').length;
   await c.advance(30 * 1000);
   assert.equal(c.requests.filter(r => route(r.url) === 'proxy/stats/').length, before);
 });
 
-test('an unreachable server or a refused key is the snapshot’s error, and a retry clears it', async () => {
+test('an unreachable server or a refused key is the snapshot’s error, and a retry clears it', {skip: NO_RECORDING}, async () => {
   let down = true;
   const c = load({respond: (url, init) => { if (down) throw new Error('connection refused'); return dispatcharr()(url, init); }});
   await c.command('watch', {});
@@ -157,7 +169,7 @@ test('an unreachable server or a refused key is the snapshot’s error, and a re
   down = false;
   await c.command('watch', {refresh: true});
   assert.equal(c.last().error, null);
-  assert.ok(c.last().channels.length > 0);
+  assert.ok(c.last().count > 0);
 
   const refused = await watched({overrides: {'api/channels/channels/summary/': {status: 401, json: {detail: 'Invalid API key'}}}});
   assert.equal(refused.last().error.kind, 'auth');
@@ -177,9 +189,10 @@ test('it polls stats every 3 seconds while watched, and stops when nobody watche
   assert.ok(count() > idle);
 });
 
-test('admin commands send Dispatcharr’s own requests and refuse anything malformed', async () => {
+test('admin commands send Dispatcharr’s own requests and refuse anything malformed', {skip: NO_RECORDING}, async () => {
   const c = await watched();
-  const uuid = c.last().channels[0].uuid, id = c.last().channels[0].id;
+  const first = (await c.command('catalog')).channels[0];
+  const uuid = first.uuid, id = first.id;
   const sent = () => c.requests.filter(r => r.method !== 'GET').map(r => [r.method, route(r.url), r.body ? JSON.parse(r.body) : null]);
   await c.command('stopChannel', {channel: uuid});
   await c.command('stopClient', {channel: uuid, client: 'client_1764369309123_4821'});
@@ -189,6 +202,7 @@ test('admin commands send Dispatcharr’s own requests and refuse anything malfo
   await c.command('refreshGuide', {source: 2});
   await c.command('record', {channel: id, start: NOW + 60000, end: NOW + 3600000, title: 'Show', program: '42'});
   await c.command('cancelRecording', {id: 9});
+  await c.command('stopRecording', {id: 10});
   const requests = sent();
   assert.deepEqual(requests.slice(0, 6), [
     ['POST', 'proxy/ts/stop/' + uuid, null],
@@ -203,27 +217,60 @@ test('admin commands send Dispatcharr’s own requests and refuse anything malfo
   assert.equal(body.custom_properties.program.title, 'Show');
   assert.equal(body.custom_properties.program.id, 42);
   assert.deepEqual(requests[7], ['DELETE', 'api/channels/recordings/9/', null]);
+  assert.deepEqual(requests[8], ['POST', 'api/channels/recordings/10/stop/', null], 'a recording under way stops and keeps what it has');
 
   for (const [command, args] of [['stopChannel', {channel: '../api/core/settings'}], ['stopClient', {channel: uuid, client: 'a b'}],
     ['refreshGuide', {source: -1}], ['record', {channel: id, start: NOW + 10, end: NOW}], ['record', {channel: id, start: NOW - 7200000, end: NOW - 3600000}],
     ['cancelRecording', {id: '9/../1'}]]) {
     await assert.rejects(c.command(command, args), undefined, command + ' ' + JSON.stringify(args));
   }
-  assert.equal(sent().length, 8, 'nothing malformed was sent');
+  assert.equal(sent().length, 9, 'nothing malformed was sent');
 });
 
-test('a failed command says Dispatcharr’s reason', async () => {
-  const c = await watched({overrides: {['proxy/ts/stop/' + replies.summary[0].uuid]: {status: 404, json: {error: 'Channel not found'}}}});
-  await assert.rejects(c.command('stopChannel', {channel: c.last().channels.find(ch => ch.uuid === replies.summary[0].uuid.toLowerCase()).uuid}), /Channel not found/);
+test('a failed command says Dispatcharr’s reason', {skip: NO_RECORDING}, async () => {
+  const uuid = replies.summary[0].uuid.toLowerCase();
+  const c = await watched({overrides: {['proxy/ts/stop/' + uuid]: {status: 404, json: {error: 'Channel not found'}}}});
+  await assert.rejects(c.command('stopChannel', {channel: uuid}), /Channel not found/);
 });
 
-test('the channels last watched survive a restart', async () => {
+test('the channels last watched survive a restart', {skip: NO_RECORDING}, async () => {
   const storage = {};
   const first = await watched({storage});
-  const [a, b] = first.last().channels;
+  const [a, b] = (await first.command('catalog')).channels;
   await first.command('remember', {panes: [a.uuid, b.uuid, 'not-a-uuid']});
   const second = await watched({storage});
   assert.deepEqual(second.last().panes, [a.uuid, b.uuid]);
+});
+
+test('a large lineup stays under Dashledge’s 1 MiB limit in every snapshot and reply', async () => {
+  const uuid = n => '00000000-0000-4000-8000-' + String(n).padStart(12, '0');
+  const summary = Array.from({length: 1500}, (_, i) => ({id: i + 1, uuid: uuid(i + 1), name: 'A rather long channel name number ' + (i + 1), channel_number: i + 1, epg_data_id: null, logo_id: i + 1}));
+  const data = [];
+  for (const ch of summary) for (let k = 0; k < 30; k++) {
+    data.push({id: String(ch.id * 100 + k), tvg_id: ch.uuid, title: 'A programme with a long enough title ' + k, sub_title: 'And an episode name', description: 'x'.repeat(400),
+      start_time: new Date(NOW - 30 * 60000 + k * 15 * 60000).toISOString(), end_time: new Date(NOW - 15 * 60000 + k * 15 * 60000).toISOString(), is_new: k % 3 === 0, is_live: false, is_premiere: false, is_finale: false});
+  }
+  const c = await watched({overrides: {'api/channels/channels/summary/': {json: summary}, 'api/epg/grid/': {json: {data}}, 'api/epg/epgdata/': {json: []}}});
+  const size = value => JSON.stringify(value).length;
+  const catalog = await c.command('catalog');
+  const guide = await c.command('guide');
+  assert.equal(catalog.channels.length, 1500, 'every channel fits');
+  assert.ok(size(catalog) < 1024 * 1024, 'catalog ' + size(catalog));
+  assert.ok(size(guide) < 1024 * 1024, 'guide ' + size(guide));
+  assert.ok(guide.to - guide.from >= 60 * 60 * 1000, 'at least the next hour fits');
+  assert.ok(Object.keys(guide.guide).length > 1000, 'for the whole lineup');
+  for (const snapshot of c.emitted) assert.ok(size(snapshot) < 64 * 1024, 'snapshot ' + size(snapshot));
+  assert.equal((await c.command('details', {channel: 1, start: NOW - 30 * 60000})).description.length, 280);
+});
+
+test('without the EPG data list, a channel’s own tvg_id keys its guide, and the guide says why', async () => {
+  const c = await watched({overrides: {
+    'api/channels/channels/summary/': {json: [{id: 1, uuid: '00000000-0000-4000-8000-000000000001', name: 'News', channel_number: 1, epg_data_id: 7, tvg_id: 'news.example'}]},
+    'api/epg/epgdata/': {status: 500, json: {detail: 'boom'}},
+    'api/epg/grid/': {json: {data: [{id: '1', tvg_id: 'news.example', title: 'Headlines', start_time: new Date(NOW - 60000).toISOString(), end_time: new Date(NOW + 60000).toISOString(), is_new: false, is_live: false, is_premiere: false, is_finale: false}]}},
+  }});
+  assert.equal((await c.command('guide')).guide[1][0][2], 'Headlines');
+  assert.equal(c.last().errors.epgdata.status, 500);
 });
 
 test('no connection says so', () => {

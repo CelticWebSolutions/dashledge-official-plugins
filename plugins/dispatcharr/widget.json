@@ -124,7 +124,11 @@
       "refreshPlaylists",
       "refreshGuide",
       "record",
-      "cancelRecording"
+      "cancelRecording",
+      "stopRecording",
+      "catalog",
+      "guide",
+      "details"
     ],
     "storage": 16384
   }

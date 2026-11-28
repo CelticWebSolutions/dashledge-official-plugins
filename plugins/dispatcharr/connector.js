@@ -1,7 +1,12 @@
 // Dispatcharr: the channels on the placement's Dispatcharr, what's on them (the guide),
 // what's streaming right now, and the state of its playlists, guide sources and recordings.
 //
-// One connector runs per connection and serves every placement that uses it. It reads:
+// One connector runs per connection and serves every placement that uses it. Its snapshot,
+// emitted every few seconds, is small: what's streaming and the server's state, plus a
+// revision for the channel list and one for the guide. A view fetches those two with the
+// `catalog` and `guide` commands when their revision changes, and a programme's description
+// with `details`; each reply stays under Dashledge's 1 MiB limit, so even a large lineup
+// costs nothing per tick. It reads:
 // - api/channels/channels/summary/, groups/, profiles/, api/core/outputprofiles/ and
 //   api/epg/epgdata/ + api/epg/sources/: channels and how their guide data is keyed,
 //   every 10 minutes;
@@ -25,8 +30,11 @@ const CHANNELS_EVERY = 10 * 60 * 1000;
 const FORGET_AFTER = 4 * 60 * 1000;
 const GUIDE_BACK = 30 * 60 * 1000;
 const GUIDE_AHEAD = 6 * 60 * 60 * 1000;
-const MAX_CHANNELS = 2000;
-const MAX_PROGRAMMES = 6000;
+const MAX_CHANNELS = 3000;
+const MAX_PROGRAMMES = 40000;
+const MAX_PROFILES = 40;
+// The most a command reply may hold: Dashledge refuses replies over 1 MiB.
+const BUDGET = 900 * 1024;
 const TEXT = 160;
 const DESCRIPTION = 280;
 
@@ -64,6 +72,7 @@ function channels(body) {
       group: int(effective(c, 'channel_group_id')),
       logo: int(effective(c, 'logo_id')),
       epg: int(effective(c, 'epg_data_id')),
+      tvg: str(effective(c, 'tvg_id'), 200),
       radio: effective(c, 'is_radio') === true || effective(c, 'is_radio') === 'true',
     });
     if (out.length >= MAX_CHANNELS) break;
@@ -76,7 +85,7 @@ const named = body => (list(body) || []).filter(x => x && int(x.id) !== null).ma
 
 // A channel profile's channels: a list of ids, or of {id, enabled} memberships.
 function profiles(body) {
-  return (list(body) || []).filter(p => p && int(p.id) !== null).map(p => {
+  return (list(body) || []).filter(p => p && int(p.id) !== null).slice(0, MAX_PROFILES).map(p => {
     const members = Array.isArray(p.channels) ? p.channels : [];
     const ids = members.map(m => (m && typeof m === 'object' ? (m.enabled === false ? null : int(m.id ?? m.channel_id)) : int(m))).filter(id => id !== null);
     return {id: int(p.id), name: str(p.name) || 'Profile ' + p.id, channels: ids};
@@ -87,12 +96,14 @@ const outputs = body => (list(body) || []).filter(o => o && int(o.id) !== null &
 
 // How the guide keys each channel's programmes, as Dispatcharr's own guide does: a channel
 // with real EPG data uses that data's tvg_id; one with dummy EPG, or none, its own UUID.
+// Without the EPG data list (`epgData` null: it failed), a channel with EPG falls back to
+// its own tvg_id, which is usually the same.
 function guideKeys(list_, epgData, sources) {
   const dummy = new Set(sources.filter(s => s.type === 'dummy').map(s => s.id));
   const keys = new Map();
   for (const c of list_) {
-    const record = c.epg !== null ? epgData.get(c.epg) : null;
-    const key = record && !dummy.has(record.source) && record.tvg ? record.tvg : c.uuid;
+    const record = c.epg !== null && epgData ? epgData.get(c.epg) : null;
+    const key = record ? (!dummy.has(record.source) && record.tvg ? record.tvg : c.uuid) : !epgData && c.epg !== null && c.tvg ? c.tvg : c.uuid;
     if (!keys.has(key)) keys.set(key, []);
     keys.get(key).push(c.id);
   }
@@ -142,10 +153,10 @@ function recordings(body, now) {
   return out.slice(0, 50);
 }
 
-// One programme: [start, end, title, subtitle, description, flags, id]. Flags: n new, l live,
-// p premiere, f finale. `id` is Dispatcharr's programme id for posters and recordings, or ''
-// for a placeholder programme (dummy EPG).
-function programmes(body, keys, from, to) {
+// One programme: [start, end, title, subtitle, flags, id]. Flags: n new, l live, p premiere,
+// f finale. `id` is Dispatcharr's programme id for posters and recordings, or '' for a
+// placeholder programme (dummy EPG). Descriptions go to `details`, keyed channel:start.
+function programmes(body, keys, from, to, details) {
   const rows = body && Array.isArray(body.data) ? body.data : list(body);
   if (!rows) throw new DispatcharrError('format', 'Dispatcharr sent a guide in a shape this widget doesn’t know');
   const out = {};
@@ -161,8 +172,12 @@ function programmes(body, keys, from, to) {
     let title = str(p.title);
     const season = int(p.season), episode = int(p.episode);
     const sub = str(p.sub_title) + (season !== null && episode !== null ? (p.sub_title ? ' · ' : '') + 'S' + season + ' E' + episode : '');
-    const row = [start, end, title || 'No information', sub, str(p.description, DESCRIPTION), flags, id];
-    for (const channel of ids) (out[channel] || (out[channel] = [])).push(row);
+    const row = [start, end, title || 'No information', sub, flags, id];
+    const description = str(p.description, DESCRIPTION);
+    for (const channel of ids) {
+      (out[channel] || (out[channel] = [])).push(row);
+      if (description) details.set(channel + ':' + start, description);
+    }
     if (++count >= MAX_PROGRAMMES) break;
   }
   for (const rows_ of Object.values(out)) rows_.sort((a, b) => a[0] - b[0]);
@@ -234,8 +249,8 @@ async function send(method, path, body) {
 
 const state = {
   version: '', admin: null, channels: [], groups: [], profiles: [], outputs: [], keys: new Map(),
-  guide: {}, guideFrom: 0, guideTo: 0, live: [], accounts: [], sources: [], recordings: [],
-  error: null, errors: {}, at: 0,
+  guide: {}, details: new Map(), guideFrom: 0, guideTo: 0, live: [], accounts: [], sources: [], recordings: [],
+  error: null, errors: {}, at: 0, catalogRev: 0, guideRev: 0, catalog: null, guideReply: null,
 };
 const due = {channels: 0, guide: 0, stats: 0, state: 0};
 let watchedAt = 0, ticking = false, timer = 0;
@@ -246,13 +261,41 @@ const failure = error => ({kind: error.kind || 'error', message: String(error.me
 
 function snapshot() {
   return {
-    version: state.version, admin: state.admin, at: state.at,
-    channels: state.channels, groups: state.groups, outputs: state.outputs,
-    profiles: state.profiles.map(p => ({id: p.id, name: p.name, channels: p.channels})),
-    guide: state.guide, guideFrom: state.guideFrom, guideTo: state.guideTo,
+    version: state.version, admin: state.admin, at: state.at, count: state.channels.length,
+    catalogRev: state.catalogRev, guideRev: state.guideRev,
     live: state.live, accounts: state.accounts, sources: state.sources, recordings: state.recordings,
     panes: remembered, error: state.error, errors: state.errors,
   };
+}
+
+// The channel list, as the `catalog` command answers it.
+function catalog() {
+  if (state.catalog) return state.catalog;
+  const reply = {rev: state.catalogRev, groups: state.groups, outputs: state.outputs,
+    channels: state.channels.map(({tvg, ...c}) => c),
+    profiles: state.profiles.map(p => ({id: p.id, name: p.name, channels: p.channels}))};
+  // A lineup too large for one reply keeps its first channels, by number.
+  while (JSON.stringify(reply).length > BUDGET && reply.channels.length > 100) reply.channels = reply.channels.slice(0, Math.floor(reply.channels.length * 0.8));
+  state.catalog = reply;
+  return reply;
+}
+
+// The guide, as the `guide` command answers it: as far ahead as fits in one reply.
+function guideReply() {
+  if (state.guideReply) return state.guideReply;
+  let to = state.guideTo, reply;
+  for (;;) {
+    const guide = {};
+    for (const [channel, rows] of Object.entries(state.guide)) {
+      const kept = rows.filter(r => r[0] < to);
+      if (kept.length) guide[channel] = kept;
+    }
+    reply = {rev: state.guideRev, from: state.guideFrom, to, guide};
+    if (JSON.stringify(reply).length <= BUDGET || to - state.guideFrom <= 60 * 60 * 1000) break;
+    to -= 30 * 60 * 1000;
+  }
+  state.guideReply = reply;
+  return reply;
 }
 const publish = () => dashledge.emit(snapshot());
 
@@ -281,25 +324,32 @@ async function loadChannels() {
     get('api/channels/groups/').catch(() => null),
     get('api/channels/profiles/').catch(() => null),
     get('api/core/outputprofiles/').catch(() => null),
-    get('api/epg/epgdata/').catch(() => null),
+    get('api/epg/epgdata/').catch(error => { state.errors.epgdata = failure(error); return null; }),
     get('api/epg/sources/').catch(() => null),
     get('api/core/version/').catch(() => null),
   ]);
+  if (data) delete state.errors.epgdata;
   state.channels = channels(summary);
   if (groups) state.groups = named(groups);
   if (profiles_) state.profiles = profiles(profiles_);
   if (outputs_) state.outputs = outputs(outputs_);
   if (sources_) state.sources = sources(sources_);
   if (version && typeof version.version === 'string') state.version = str(version.version, 32);
-  state.keys = guideKeys(state.channels, data ? epgData(data) : new Map(), state.sources);
+  state.keys = guideKeys(state.channels, data ? epgData(data) : null, state.sources);
+  state.catalog = null;
+  state.catalogRev++;
 }
 
 async function loadGuide(now) {
   const from = now - GUIDE_BACK, to = now + GUIDE_AHEAD;
   const body = await get('api/epg/grid/?start=' + encodeURIComponent(new Date(from).toISOString()) + '&end=' + encodeURIComponent(new Date(to).toISOString()));
-  state.guide = programmes(body, state.keys, from, to);
+  const details = new Map();
+  state.guide = programmes(body, state.keys, from, to, details);
+  state.details = details;
   state.guideFrom = from;
   state.guideTo = to;
+  state.guideReply = null;
+  state.guideRev++;
 }
 
 async function loadStats() {
@@ -377,6 +427,14 @@ dashledge.onCommand('watch', async (args = {}) => {
   return {ok: !state.error};
 });
 
+dashledge.onCommand('catalog', () => catalog());
+dashledge.onCommand('guide', () => guideReply());
+// A programme's description, by channel id and start time.
+dashledge.onCommand('details', (args = {}) => {
+  const channel = id(args.channel), start = num(args.start);
+  return {description: start === null ? '' : state.details.get(channel + ':' + start) || ''};
+});
+
 // The channels a view last played, so it can come back to them.
 dashledge.onCommand('remember', (args = {}) => {
   const panes = (Array.isArray(args.panes) ? args.panes : []).slice(0, 2).map(p => (UUID.test(String(p || '')) ? String(p).toLowerCase() : ''));
@@ -423,6 +481,8 @@ dashledge.onCommand('record', (args = {}) => {
     custom_properties: {program}}), ['state']);
 });
 
+// A scheduled recording is cancelled; one under way is stopped, keeping what it recorded.
 dashledge.onCommand('cancelRecording', (args = {}) => { admin(); const r = id(args.id); return after(() => send('DELETE', 'api/channels/recordings/' + r + '/'), ['state']); });
+dashledge.onCommand('stopRecording', (args = {}) => { admin(); const r = id(args.id); return after(() => send('POST', 'api/channels/recordings/' + r + '/stop/'), ['state']); });
 
 if (!base) dashledge.emit({error: {kind: 'unconnected', message: 'Choose a Dispatcharr connection for this widget.', status: 0}});

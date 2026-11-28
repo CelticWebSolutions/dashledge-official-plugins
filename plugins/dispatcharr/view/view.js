@@ -1,7 +1,9 @@
 // Dispatcharr view. It runs in a sandboxed frame and reaches Dashledge only through
-// window.Dashledge. The connector emits {channels, guide, live, accounts, sources, …}; this
-// view plays one channel, or two side by side, and shows the guide or what's streaming
-// beside them when the placement is wide enough, or over them when it isn't.
+// window.Dashledge. The connector emits a small snapshot {live, accounts, sources, …} with a
+// revision for the channel list and one for the guide; this view fetches those with the
+// `catalog` and `guide` commands when they change. It plays one channel, or two side by side,
+// and shows the guide or what's streaming beside them when the placement is wide enough, or
+// over them when it isn't.
 (function () {
   const M = window.DispatcharrModel;
   const D = window.Dashledge;
@@ -13,7 +15,9 @@
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const scale = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dl-scale')) || 1;
 
-  let data = null, error = '', prefs = M.settings(D.settings.values);
+  // `data` is the snapshot with the latest catalog and guide folded in.
+  let data = null, snap = null, catalog = null, guide = null, error = '', prefs = M.settings(D.settings.values);
+  let fetchingCatalog = 0, fetchingGuide = 0;
   let byUuid = new Map(), byId = new Map(), visible = [];
   let tab = prefs.layout === 'activity' ? 'activity' : 'guide', drawerOpen = false, resumed = false;
   let guideKey = '', sheetFor = null, offered = {profile: '', output: ''};
@@ -41,6 +45,33 @@
     }
   }
   const remember = () => D.command('remember', {panes: panes.map(p => p.channel)}).catch(() => {});
+
+  function compose() {
+    if (!snap) return;
+    data = {...snap, channels: catalog?.channels || [], profiles: catalog?.profiles || [], groups: catalog?.groups || [],
+      outputs: catalog?.outputs || [], guide: guide?.guide || {}, guideFrom: guide?.from || 0, guideTo: guide?.to || 0};
+    index();
+  }
+  // Fetch the channel list and the guide when the connector has newer ones.
+  async function sync() {
+    if (!snap) return;
+    if (snap.catalogRev && catalog?.rev !== snap.catalogRev && fetchingCatalog !== snap.catalogRev) {
+      fetchingCatalog = snap.catalogRev;
+      try { catalog = await D.command('catalog'); } catch (e) { error = String(e?.message || e); }
+      fetchingCatalog = 0;
+      compose();
+      offer();
+      resume();
+      draw();
+    }
+    if (snap.guideRev && guide?.rev !== snap.guideRev && fetchingGuide !== snap.guideRev) {
+      fetchingGuide = snap.guideRev;
+      try { guide = await D.command('guide'); guideKey = ''; } catch (e) { error = String(e?.message || e); }
+      fetchingGuide = 0;
+      compose();
+      draw();
+    }
+  }
 
   function index() {
     byUuid = new Map((data?.channels || []).map(c => [c.uuid, c]));
@@ -131,6 +162,9 @@
     pane.why = '';
     pane.info = {};
     pane.sound = quiet ? 'blocked' : pane.sound === 'off' ? 'off' : '';
+    // Called from a tap: WebKit lets an element that was asked to play during a tap play
+    // with sound later, when its stream is ready.
+    if (!quiet) pane.video.play().catch(() => {});
     startPlayer(pane);
     remember();
     showChrome(pane);
@@ -178,6 +212,7 @@
     else if (what === 'sound') {
       setFocus(pane);
       pane.sound = pane.video.muted ? '' : 'off';
+      pane.video.play().catch(() => {});
       applySound();
     } else if (what === 'split') split();
     else if (what === 'close') closePane(pane);
@@ -353,10 +388,10 @@
           b.dataset.start = String(p[0]);
           const t = document.createElement('span');
           t.className = 't';
-          if (p[5].includes('l') || p[5].includes('n')) {
+          if (p[4].includes('l') || p[4].includes('n')) {
             const tag = document.createElement('span');
             tag.className = 'tag';
-            tag.textContent = p[5].includes('l') ? 'LIVE' : 'NEW';
+            tag.textContent = p[4].includes('l') ? 'LIVE' : 'NEW';
             t.append(tag);
           }
           t.append(p[2]);
@@ -560,7 +595,9 @@
       const now = Date.now();
       const state = r.start <= now && now < r.end ? 'Recording now' : r.end <= now ? 'Finished' : 'Scheduled';
       recs.append(item(c ? logoImg(c.logo) : '', r.title || c?.name || 'Recording', [state, M.clock(r.start) + ' – ' + M.clock(r.end) + ', ' + new Date(r.start).toLocaleDateString([], {weekday: 'short', month: 'short', day: 'numeric'}), c?.name],
-        prefs.admin && r.end > now ? [confirmButton(r.start <= now ? 'Stop' : 'Cancel', r.start <= now ? 'Stop recording?' : 'Cancel recording?', () => run('cancelRecording', {id: r.id}, 'Recording removed.'))] : []));
+        prefs.admin && r.end > now ? [r.start <= now
+          ? confirmButton('Stop', 'Stop recording?', () => run('stopRecording', {id: r.id}, 'Recording stopped; what it recorded is kept.'))
+          : confirmButton('Cancel', 'Cancel recording?', () => run('cancelRecording', {id: r.id}, 'Recording cancelled.'))] : []));
     }
     if (!(data?.recordings || []).length) recs.append(Object.assign(document.createElement('p'), {className: 'list-empty', textContent: 'Nothing recorded or scheduled. Tap a programme in the guide to record it.'}));
     list.append(recs);
@@ -578,7 +615,12 @@
     $('sheetTitle').textContent = p ? p[2] : c.name;
     $('sheetSub').textContent = p ? p[3] : '';
     $('sheetWhen').textContent = p ? M.clock(p[0]) + ' – ' + M.clock(p[1]) + ', ' + new Date(p[0]).toLocaleDateString([], {weekday: 'long', month: 'short', day: 'numeric'}) : '';
-    $('sheetDesc').textContent = p ? p[4] : '';
+    $('sheetDesc').textContent = '';
+    if (p) {
+      const want = c.id + ':' + p[0];
+      $('sheetDesc').dataset.for = want;
+      D.command('details', {channel: c.id, start: p[0]}).then(r => { if ($('sheetDesc').dataset.for === want) $('sheetDesc').textContent = r?.description || ''; }, () => {});
+    }
     $('sheetNote').textContent = '';
     const now = Date.now();
     const airing = !p || (p[0] <= now && now < p[1]);
@@ -588,10 +630,10 @@
     $('sheetRecord').textContent = p && p[0] <= now ? 'Record the rest' : 'Record';
     setLogo($('sheetLogo'), c.logo);
     $('sheetPoster').hidden = true;
-    if (p && p[6]) {
-      const want = p[6];
+    if (p && p[5]) {
+      const want = p[5];
       $('sheetPoster').dataset.for = want;
-      D.image('api/epg/programs/' + p[6] + '/poster').then(url => { if ($('sheetPoster').dataset.for === want && url) { $('sheetPoster').src = url; $('sheetPoster').hidden = false; } }, () => {});
+      D.image('api/epg/programs/' + p[5] + '/poster').then(url => { if ($('sheetPoster').dataset.for === want && url) { $('sheetPoster').src = url; $('sheetPoster').hidden = false; } }, () => {});
     }
     $('sheet').hidden = false;
     $('sheetBackdrop').hidden = false;
@@ -612,6 +654,7 @@
     else if (!data && !error) state = 'loading';
     else if (!data?.channels?.length && (connErr || error)) state = 'unavailable';
     else if (data && !data.at && !connErr) state = 'loading';
+    else if (data && data.count && !catalog) state = 'loading';
     else if (data && !(data.channels || []).length) state = 'empty';
     main.dataset.state = state;
     $('loading').hidden = state !== 'loading';
@@ -683,10 +726,9 @@
   D.onData(({data: next, error: e}) => {
     error = e ? String(e) : '';
     if (next && typeof next === 'object') {
-      data = next;
-      index();
-      offer();
-      resume();
+      snap = next;
+      compose();
+      sync();
     }
     draw();
   });
@@ -725,7 +767,7 @@
     if (!sheetFor?.programme) return;
     const p = sheetFor.programme, c = sheetFor.channel;
     $('sheetRecord').disabled = true;
-    const ok = await run('record', {channel: c.id, start: Math.max(p[0], Date.now()), end: p[1], title: p[2], subtitle: p[3], description: p[4], program: p[6]});
+    const ok = await run('record', {channel: c.id, start: Math.max(p[0], Date.now()), end: p[1], title: p[2], subtitle: p[3], description: $('sheetDesc').textContent, program: p[5]});
     $('sheetRecord').disabled = false;
     $('sheetNote').textContent = ok ? 'Scheduled. It’s on the Server tab under Recordings.' : '';
   });

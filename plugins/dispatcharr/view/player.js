@@ -160,7 +160,6 @@
       lastData = Date.now();
       const bytes = new Uint8Array(data);
       if (!mode || mode === 'sniff') {
-        // The content type said octet-stream: tell the formats apart by their first bytes.
         head = head ? concat(head, bytes) : bytes;
         if (head.length < 400) return;
         const first = head;
@@ -220,10 +219,12 @@
         if (video.currentTime !== lastTime) { lastTime = video.currentTime; still = now; }
         else if (now - still > STALL) restart('reconnecting', 'the picture stopped');
       }, 3000);
+      // The body's first bytes say what it is: an output profile's ffmpeg may send MPEG-TS
+      // under a video/mp4 header, so the content type is only shown, never trusted.
       current.onopen = ({contentType = ''} = {}) => {
         opened = true;
-        const kind = contentType.split(';')[0].trim().toLowerCase();
-        mode = kind === 'video/mp4' ? 'fmp4' : kind === 'video/mp2t' ? 'ts' : 'sniff';
+        mode = 'sniff';
+        info = {...info, contentType: contentType.split(';')[0].trim().toLowerCase()};
       };
       current.onerror = ({message, status}) => { refused = {status: Number(status) || 0, message: String(message || '')}; };
       current.onmessage = ({data}) => { if (stream === current && typeof data !== 'string') take(data); };

@@ -25,7 +25,8 @@
     return all.filter(c => ids.has(c.id));
   }
 
-  // The programme on now and the one after it, from a channel's [start, end, …] rows.
+  // The programme on now and the one after it, from a channel's [start, end, title, subtitle,
+  // flags, id] rows.
   function nowAndNext(rows, now) {
     if (!Array.isArray(rows)) return {now: null, next: null, progress: 0};
     let current = null, next = null;
