@@ -1,0 +1,753 @@
+// Dispatcharr view. It runs in a sandboxed frame and reaches Dashledge only through
+// window.Dashledge. The connector emits {channels, guide, live, accounts, sources, …}; this
+// view plays one channel, or two side by side, and shows the guide or what's streaming
+// beside them when the placement is wide enough, or over them when it isn't.
+(function () {
+  const M = window.DispatcharrModel;
+  const D = window.Dashledge;
+  const $ = id => document.getElementById(id);
+  const KEEP_ALIVE = 60 * 1000;
+  const CHROME_FOR = 5000;
+  const CONFIRM_FOR = 4000;
+  const MIN = 60 * 1000;
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const scale = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dl-scale')) || 1;
+
+  let data = null, error = '', prefs = M.settings(D.settings.values);
+  let byUuid = new Map(), byId = new Map(), visible = [];
+  let tab = prefs.layout === 'activity' ? 'activity' : 'guide', drawerOpen = false, resumed = false;
+  let guideKey = '', sheetFor = null, offered = {profile: '', output: ''};
+  const logos = new Map();      // logo id → blob URL, or a promise of one
+  const panes = [];
+
+  // ---- Talking to the connector ---------------------------------------------------------------
+  async function watch(refresh = false) {
+    if (document.hidden && !refresh) return;
+    try {
+      await D.command('watch', {refresh});
+    } catch (e) {
+      error = String(e?.message || e);
+      draw();
+    }
+  }
+  async function run(command, args, done) {
+    try {
+      await D.command(command, args);
+      if (done) toast(done);
+      return true;
+    } catch (e) {
+      toast(String(e?.message || e), true);
+      return false;
+    }
+  }
+  const remember = () => D.command('remember', {panes: panes.map(p => p.channel)}).catch(() => {});
+
+  function index() {
+    byUuid = new Map((data?.channels || []).map(c => [c.uuid, c]));
+    byId = new Map((data?.channels || []).map(c => [c.id, c]));
+    visible = M.visibleChannels(data, prefs.profile);
+  }
+
+  function offer() {
+    if (!data?.channels) return;
+    const profiles = [{value: 'all', label: 'All channels'}, ...(data.profiles || []).map(p => ({value: String(p.id), label: p.name}))];
+    const outputs = [{value: 'default', label: 'Dispatcharr’s default'}, ...(data.outputs || []).map(o => ({value: String(o.id), label: o.name}))];
+    for (const [id, options] of [['profile', profiles], ['output', outputs]]) {
+      const key = JSON.stringify(options);
+      if (key === offered[id]) continue;
+      offered[id] = key;
+      D.settings.offer(id, options).catch(() => { offered[id] = ''; });
+    }
+  }
+
+  function logo(id) {
+    if (id === null || id === undefined) return Promise.resolve('');
+    const known = logos.get(id);
+    if (typeof known === 'string') return Promise.resolve(known);
+    if (known) return known;
+    const loading = D.image('api/channels/logos/' + id + '/cache').then(url => { logos.set(id, url); return url; }, () => { logos.set(id, ''); return ''; });
+    logos.set(id, loading);
+    return loading;
+  }
+  function setLogo(img, id) {
+    img.hidden = true;
+    if (id === null || id === undefined) return;
+    const want = String(id);
+    img.dataset.logo = want;
+    logo(id).then(url => { if (img.dataset.logo === want && url) { img.src = url; img.hidden = false; } });
+  }
+
+  // ---- Panes -------------------------------------------------------------------------------------
+  function makePane() {
+    const el = $('paneTemplate').content.firstElementChild.cloneNode(true);
+    const q = s => el.querySelector(s);
+    const pane = {el, video: q('.video'), canvas: q('.paint'), ctx: null, channel: '', player: null, state: 'idle', why: '',
+      chromeTimer: 0, paintTime: -1, info: {}, sound: ''};
+    pane.parts = {logo: q('.logo'), num: q('.num'), name: q('.name'), show: q('.show'), pill: q('.pill-text'), bar: q('.bar'), message: q('.message')};
+    pane.video.addEventListener('playing', () => { pane.paintTime = -1; refreshPane(pane); });
+    el.addEventListener('pointerdown', () => { if (panes.indexOf(pane) !== focusIndex()) setFocus(pane); showChrome(pane); });
+    el.addEventListener('click', event => {
+      const button = event.target.closest('button[data-act]');
+      if (!button) return;
+      event.stopPropagation();
+      act(pane, button.dataset.act);
+    });
+    $('stage').append(el);
+    return pane;
+  }
+
+  let focused = 0;
+  const focusIndex = () => Math.min(focused, panes.length - 1);
+  function setFocus(pane) {
+    focused = Math.max(0, panes.indexOf(pane));
+    applySound();
+    draw();
+  }
+  // Sound comes from the focused pane only.
+  function applySound() {
+    panes.forEach((p, i) => {
+      const wanted = i === focusIndex() && p.sound === '';
+      if (p.video.muted === !wanted) return;
+      p.video.muted = !wanted;
+      if (wanted) p.video.play().catch(() => { p.video.muted = true; p.sound = 'blocked'; refreshPane(p); });
+    });
+    panes.forEach(refreshPane);
+  }
+
+  function showChrome(pane) {
+    pane.el.dataset.chrome = 'shown';
+    clearTimeout(pane.chromeTimer);
+    if (pane.state === 'live') pane.chromeTimer = setTimeout(() => { if (pane.state === 'live') pane.el.dataset.chrome = 'hidden'; }, CHROME_FOR);
+  }
+
+  // Play `channel` in `pane`. A tap brings sound with it; `quiet` (coming back to what was
+  // last watched) starts without sound until a tap.
+  function tune(pane, channel, quiet = false) {
+    if (!channel) return;
+    if (pane.channel === channel.uuid && pane.player) return showChrome(pane);
+    stopPlayer(pane);
+    pane.channel = channel.uuid;
+    pane.state = 'connecting';
+    pane.why = '';
+    pane.info = {};
+    pane.sound = quiet ? 'blocked' : pane.sound === 'off' ? 'off' : '';
+    startPlayer(pane);
+    remember();
+    showChrome(pane);
+    draw();
+  }
+
+  function startPlayer(pane) {
+    if (!pane.channel || pane.player || document.hidden) return;
+    pane.video.muted = !(panes.indexOf(pane) === focusIndex() && pane.sound === '');
+    pane.player = window.DispatcharrPlayer(pane.video, {
+      channel: pane.channel,
+      output: prefs.output,
+      onState: (state, why = '') => {
+        pane.state = state;
+        pane.why = why;
+        if (state !== 'live' && state !== 'connecting' && state !== 'reconnecting') pane.player = null;
+        refreshPane(pane);
+        if (state === 'live') showChrome(pane);
+      },
+      onInfo: info => {
+        pane.info = info;
+        if (info.muted === 'blocked') pane.sound = 'blocked';
+        refreshPane(pane);
+      },
+    });
+  }
+  function stopPlayer(pane) {
+    pane.player?.stop();
+    pane.player = null;
+    pane.video.removeAttribute('src');
+    pane.paintTime = -1;
+    pane.el.dataset.picture = 'off';
+  }
+
+  function step(pane, by) {
+    if (!visible.length) return;
+    const at = visible.findIndex(c => c.uuid === pane.channel);
+    const next = visible[(at + by + visible.length) % visible.length];
+    tune(pane, next);
+  }
+
+  function act(pane, what) {
+    if (what === 'up') step(pane, 1);
+    else if (what === 'down') step(pane, -1);
+    else if (what === 'sound') {
+      setFocus(pane);
+      pane.sound = pane.video.muted ? '' : 'off';
+      applySound();
+    } else if (what === 'split') split();
+    else if (what === 'close') closePane(pane);
+    else if (what === 'guide') { tab = 'guide'; drawerOpen = true; draw(); if (pane.channel) scrollGuideTo(pane.channel); }
+    showChrome(pane);
+  }
+
+  function split(channel) {
+    if (panes.length >= 2) {
+      if (channel) tune(panes[1], channel);
+      return;
+    }
+    const pane = makePane();
+    panes.push(pane);
+    focused = 1;
+    if (channel) tune(pane, channel);
+    else { tab = 'guide'; drawerOpen = true; }
+    applySound();
+    draw();
+  }
+
+  function closePane(pane) {
+    if (panes.length < 2) return;
+    stopPlayer(pane);
+    pane.el.remove();
+    panes.splice(panes.indexOf(pane), 1);
+    focused = 0;
+    remember();
+    applySound();
+    draw();
+  }
+
+  const STATE_TEXT = {connecting: 'Tuning', reconnecting: 'Reconnecting', live: 'Live', limit: 'Busy', refused: 'Refused', missing: 'Gone',
+    unavailable: 'No signal', unsupported: 'Can’t play', capped: 'Too many', idle: ''};
+  function refreshPane(pane) {
+    const el = pane.el, c = byUuid.get(pane.channel);
+    el.dataset.channel = pane.channel;
+    el.dataset.state = pane.state;
+    el.dataset.muted = String(pane.video.muted);
+    el.dataset.sound = pane.sound;
+    el.classList.toggle('focused', panes.indexOf(pane) === focusIndex());
+    el.setAttribute('aria-label', c ? 'Watching ' + c.name : 'No channel');
+    if (!c && pane.channel) { pane.parts.name.textContent = 'Channel'; return; }
+    if (!c) return;
+    setText(pane.parts.num, M.channelNumber(c));
+    if (pane.parts.logo.dataset.logo !== String(c.logo)) setLogo(pane.parts.logo, c.logo);
+    setText(pane.parts.name, c.name);
+    const on = M.nowAndNext(data?.guide?.[c.id], Date.now());
+    setText(pane.parts.show, on.now ? on.now[2] + (on.next ? '  ·  Next: ' + on.next[2] + ' at ' + M.clock(on.next[0]) : '') : '');
+    pane.parts.bar.style.width = (on.progress * 100).toFixed(1) + '%';
+    setText(pane.parts.pill, STATE_TEXT[pane.state] ?? '');
+    const playingNow = pane.state === 'live' && pane.video.readyState >= 2;
+    setText(pane.parts.message, playingNow || pane.state === 'live' || pane.state === 'connecting' ? '' : pane.why);
+    if (pane.state !== 'live') el.dataset.chrome = 'shown';
+    const sound = el.querySelector('[data-act=sound]');
+    sound.setAttribute('aria-label', pane.sound === 'blocked' ? 'Tap for sound' : pane.video.muted ? 'Sound on' : 'Sound off');
+  }
+  const setText = (el, text) => { if (el.textContent !== text) el.textContent = text; };
+
+  // Frames are drawn on a canvas, fitted whole with black bars, when a new one is ready.
+  function paint() {
+    for (const pane of panes) {
+      const v = pane.video;
+      if (!pane.channel || v.readyState < 2 || !v.videoWidth) continue;
+      const c = pane.canvas, dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);
+      const resized = c.width !== w || c.height !== h;
+      if (resized) { c.width = w; c.height = h; }
+      if (!resized && v.currentTime === pane.paintTime) continue;
+      pane.paintTime = v.currentTime;
+      const ctx = pane.ctx || (pane.ctx = c.getContext('2d', {alpha: false}));
+      if (!ctx || !w || !h) continue;
+      const aspect = v.videoWidth / v.videoHeight;
+      let dw = w, dh = w / aspect;
+      if (dh > h) { dh = h; dw = h * aspect; }
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(v, (w - dw) / 2, (h - dh) / 2, dw, dh);
+      if (pane.el.dataset.picture !== 'on') { pane.el.dataset.picture = 'on'; refreshPane(pane); }
+    }
+    requestAnimationFrame(paint);
+  }
+
+  // ---- Layout ------------------------------------------------------------------------------------
+  // The panes take the height at 16:9 (two share the width); the side panel takes what's left
+  // when that's at least ~520 px, and otherwise opens over the picture.
+  function layout() {
+    const main = $('main'), s = scale();
+    const W = main.clientWidth - 12 * s, H = main.clientHeight - 12 * s;
+    const n = panes.length, gap = 8 * s, sideMin = 520 * s;
+    let w = Math.min((W - gap * (n - 1)) / n, H * 16 / 9);
+    let sideBeside = false;
+    if (n === 1 && prefs.layout !== 'none') {
+      if (W - w - gap >= sideMin) sideBeside = true;
+      // Wide enough to share: give the side its minimum and narrow the picture, down to half.
+      else if (W - sideMin - gap >= W * 0.5) { w = W - sideMin - gap; sideBeside = true; }
+    }
+    for (const p of panes) p.el.style.width = Math.floor(w) + 'px';
+    main.dataset.drawer = String(!sideBeside);
+    main.dataset.drawerOpen = String(drawerOpen && !sideBeside);
+    main.dataset.sideShown = String(sideBeside || drawerOpen);
+    $('closeSide').hidden = sideBeside;
+    $('stage').style.width = sideBeside ? Math.floor(w) + 'px' : '100%';
+    return {sideShown: sideBeside || drawerOpen};
+  }
+
+  // ---- The guide ---------------------------------------------------------------------------------
+  function guideSpan(width) {
+    const perHalfHour = 300 * scale();
+    const halves = Math.max(2, Math.min(12, Math.floor(width / perHalfHour)));
+    return halves * 30 * MIN;
+  }
+
+  function drawGuide(force = false) {
+    const rows = $('rows'), ruler = $('ruler');
+    const lineWidth = Math.max(100, rows.clientWidth - 230 * scale());
+    const now = Date.now();
+    const {from, to} = M.guideWindow(now, guideSpan(lineWidth));
+    const live = new Set((data?.live || []).map(l => l.channel));
+    const key = [from, to, Math.round(lineWidth), data?.guideFrom, visible.length, prefs.profile, data?.at && Math.floor(data.at / (5 * MIN))].join('|');
+    if (force || key !== guideKey) {
+      guideKey = key;
+      ruler.textContent = '';
+      for (let t = from; t < to; t += 30 * MIN) {
+        const span = document.createElement('span');
+        span.style.left = ((t - from) / (to - from) * 100) + '%';
+        span.textContent = M.clock(t);
+        ruler.append(span);
+      }
+      const scroll = rows.scrollTop;
+      rows.textContent = '';
+      if (!visible.length) {
+        const p = document.createElement('p');
+        p.className = 'guide-empty';
+        p.textContent = 'No channels to show.';
+        rows.append(p);
+      }
+      const frag = document.createDocumentFragment();
+      for (const c of visible) {
+        const row = document.createElement('div');
+        row.className = 'row';
+        row.dataset.uuid = c.uuid;
+        const chan = document.createElement('button');
+        chan.type = 'button';
+        chan.className = 'chan';
+        chan.dataset.play = c.uuid;
+        chan.setAttribute('aria-label', 'Watch ' + c.name);
+        chan.innerHTML = '<span class="num"></span><span class="logo-box"><img alt="" hidden></span><span class="cname"></span><span class="live-dot" hidden></span>';
+        chan.querySelector('.num').textContent = M.channelNumber(c);
+        chan.querySelector('.cname').textContent = c.name;
+        setLogo(chan.querySelector('img'), c.logo);
+        const line = document.createElement('div');
+        line.className = 'line';
+        const placed = M.timeline(data?.guide?.[c.id], from, to, 1000);
+        if (!placed.length) {
+          const empty = document.createElement('button');
+          empty.type = 'button';
+          empty.className = 'prog';
+          empty.style.left = '0';
+          empty.style.width = '100%';
+          empty.dataset.play = c.uuid;
+          empty.innerHTML = '<span class="t"></span>';
+          empty.firstChild.textContent = c.name;
+          line.append(empty);
+        }
+        for (const {row: p, x, w, cut} of placed) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'prog' + (p[0] <= now && now < p[1] ? ' now' : '') + (cut ? ' cut' : '') + (w < 90 ? ' tiny' : '');
+          b.style.left = (x / 10) + '%';
+          b.style.width = 'calc(' + (w / 10) + '% - ' + (2 * scale()) + 'px)';
+          b.dataset.channel = c.uuid;
+          b.dataset.start = String(p[0]);
+          const t = document.createElement('span');
+          t.className = 't';
+          if (p[5].includes('l') || p[5].includes('n')) {
+            const tag = document.createElement('span');
+            tag.className = 'tag';
+            tag.textContent = p[5].includes('l') ? 'LIVE' : 'NEW';
+            t.append(tag);
+          }
+          t.append(p[2]);
+          const when = document.createElement('span');
+          when.className = 'w';
+          when.textContent = M.clock(p[0]) + ' – ' + M.clock(p[1]) + (p[3] ? '  ·  ' + p[3] : '');
+          b.append(t, when);
+          b.setAttribute('aria-label', p[2] + ', ' + M.clock(p[0]) + ' to ' + M.clock(p[1]));
+          line.append(b);
+        }
+        const nowline = document.createElement('span');
+        nowline.className = 'nowline';
+        line.append(nowline);
+        row.append(chan, line);
+        frag.append(row);
+      }
+      rows.append(frag);
+      rows.scrollTop = scroll;
+    }
+    // Cheap updates: the now line, which channels are live, which one is playing.
+    const at = ((now - from) / (to - from) * 100) + '%';
+    const playing = new Set(panes.map(p => p.channel));
+    for (const row of rows.children) {
+      if (!row.dataset?.uuid) continue;
+      row.classList.toggle('playing', playing.has(row.dataset.uuid));
+      const dot = row.querySelector('.live-dot');
+      if (dot) dot.hidden = !live.has(row.dataset.uuid);
+      const line = row.querySelector('.nowline');
+      if (line) line.style.left = at;
+    }
+  }
+
+  function scrollGuideTo(uuid) {
+    const row = $('rows').querySelector('.row[data-uuid="' + uuid + '"]');
+    if (row) row.scrollIntoView({block: 'center', behavior: reduceMotion.matches ? 'auto' : 'smooth'});
+  }
+
+  // ---- What's streaming, and the server ----------------------------------------------------
+  // A destructive button asks once more before it acts.
+  function confirmButton(label, confirmLabel, onConfirm) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'dl-button danger';
+    b.textContent = label;
+    let armed = 0;
+    b.addEventListener('click', async () => {
+      if (!armed) {
+        b.classList.add('confirm');
+        b.textContent = confirmLabel;
+        armed = setTimeout(() => { armed = 0; b.classList.remove('confirm'); b.textContent = label; }, CONFIRM_FOR);
+        return;
+      }
+      clearTimeout(armed);
+      armed = 0;
+      b.disabled = true;
+      await onConfirm();
+      b.disabled = false;
+      b.classList.remove('confirm');
+      b.textContent = label;
+    });
+    return b;
+  }
+  function button(label, onClick, cls = '') {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'dl-button ' + cls;
+    b.textContent = label;
+    b.addEventListener('click', async () => { b.disabled = true; await onClick(); b.disabled = false; });
+    return b;
+  }
+  function item(art, title, meta, actions = []) {
+    const el = document.createElement('div');
+    el.className = 'item';
+    const a = document.createElement('div');
+    a.className = 'art';
+    if (art instanceof Node) a.append(art); else a.textContent = art || '';
+    const main = document.createElement('div');
+    main.className = 'main';
+    const strong = document.createElement('strong');
+    strong.textContent = title;
+    const m = document.createElement('span');
+    m.className = 'meta';
+    for (const part of meta.filter(Boolean)) {
+      if (m.childNodes.length) m.append('  ·  ');
+      if (part instanceof Node) m.append(part); else m.append(part);
+    }
+    main.append(strong, m);
+    const acts = document.createElement('div');
+    acts.className = 'acts';
+    acts.append(...actions);
+    el.append(a, main, acts);
+    return el;
+  }
+  function group(title, extra) {
+    const g = document.createElement('div');
+    g.className = 'group';
+    const head = document.createElement('div');
+    head.className = 'group-head';
+    const h = document.createElement('p');
+    h.className = 'dl-caption';
+    h.textContent = title;
+    head.append(h);
+    if (extra) head.append(extra);
+    g.append(head);
+    return g;
+  }
+  function logoImg(id) {
+    const img = document.createElement('img');
+    img.alt = '';
+    setLogo(img, id);
+    return img;
+  }
+  function status(s, text) {
+    const span = document.createElement('span');
+    span.className = 'status';
+    span.dataset.s = s;
+    span.textContent = text;
+    return span;
+  }
+
+  let activityKey = '', serverKey = '';
+  function drawActivity() {
+    const list = $('activity');
+    const rows = M.activity(data, byUuid);
+    const key = JSON.stringify(rows.map(r => [r.channel, r.viewers, r.kbps, r.state, r.stream, r.healthy, r.clients.map(c => c.id)])) + prefs.admin;
+    if (key === activityKey) {
+      for (const span of list.querySelectorAll('[data-uptime]')) span.textContent = M.duration(Number(span.dataset.uptime) + (Date.now() - data.at) / 1000);
+      return;
+    }
+    activityKey = key;
+    list.textContent = '';
+    if (!rows.length) {
+      const p = document.createElement('p');
+      p.className = 'list-empty';
+      p.textContent = 'Nothing is streaming right now.';
+      list.append(p);
+      return;
+    }
+    for (const r of rows) {
+      const c = r.channelInfo;
+      const uptime = document.createElement('span');
+      uptime.dataset.uptime = String(r.uptime ?? 0);
+      uptime.textContent = M.duration(r.uptime ?? 0);
+      const health = r.healthy ? null : (() => { const s = document.createElement('span'); s.className = 'bad'; s.textContent = 'Unhealthy'; return s; })();
+      const meta = [r.viewers + (r.viewers === 1 ? ' viewer' : ' viewers'), M.bitrate(r.kbps), [r.resolution, r.video, r.audio].filter(Boolean).join(' '), uptime, health, r.stream];
+      const actions = [button('Watch', () => { const ch = byUuid.get(r.channel); if (ch) { tune(panes[focusIndex()], ch); drawerOpen = false; draw(); } })];
+      if (prefs.admin) {
+        actions.push(button('Next source', () => run('nextStream', {channel: r.channel}, 'Switching ' + (c?.name || r.name) + ' to its next source…')));
+        actions.push(confirmButton('Stop', 'Stop for everyone?', () => run('stopChannel', {channel: r.channel}, 'Stopped ' + (c?.name || r.name) + '.')));
+      }
+      const el = item(c ? logoImg(c.logo) : '', c?.name || r.name || 'Channel', meta, actions);
+      if (r.clients.length) {
+        const clients = document.createElement('div');
+        clients.className = 'clients';
+        for (const client of r.clients) {
+          const row = document.createElement('div');
+          row.className = 'client';
+          const text = document.createElement('span');
+          const since = client.since ? M.duration(Date.now() / 1000 - client.since) : '';
+          text.textContent = [client.ip, client.agent, client.format, since && 'for ' + since].filter(Boolean).join('  ·  ');
+          row.append(text);
+          if (prefs.admin) row.append(confirmButton('Disconnect', 'Disconnect?', () => run('stopClient', {channel: r.channel, client: client.id}, 'Disconnected ' + (client.ip || 'the viewer') + '.')));
+          clients.append(row);
+        }
+        el.append(clients);
+      }
+      list.append(el);
+    }
+  }
+
+  function drawServer() {
+    const list = $('server');
+    const key = JSON.stringify([data?.accounts, data?.sources, data?.recordings, data?.version, prefs.admin]);
+    if (key === serverKey) return;
+    serverKey = key;
+    list.textContent = '';
+    const when = t => (t ? 'Updated ' + new Date(t).toLocaleString([], {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}) : 'Never updated');
+    const STATUS = {idle: 'Ready', success: 'Ready', fetching: 'Fetching', parsing: 'Reading', error: 'Error', disabled: 'Off', pending_setup: 'Needs setup'};
+
+    const playlists = group('Playlists', prefs.admin && (data?.accounts || []).length ? button('Refresh all', () => run('refreshPlaylists', {}, 'Refreshing every playlist…')) : null);
+    for (const a of data?.accounts || []) {
+      const expires = a.expires ? 'Expires ' + new Date(a.expires).toLocaleDateString([], {month: 'short', day: 'numeric', year: 'numeric'}) : '';
+      playlists.append(item('', a.name, [status(a.active ? a.status : 'disabled', a.active ? STATUS[a.status] || a.status : 'Off'), when(a.updated),
+        a.streams ? a.streams + ' streams at once' : '', expires, a.status === 'error' ? a.message : ''],
+        prefs.admin && a.active ? [button('Refresh', () => run('refreshPlaylists', {account: a.id}, 'Refreshing ' + a.name + '…'))] : []));
+    }
+    if (!(data?.accounts || []).length) playlists.append(Object.assign(document.createElement('p'), {className: 'list-empty', textContent: 'No playlists.'}));
+    list.append(playlists);
+
+    const guides = group('Guide data');
+    for (const s of (data?.sources || []).filter(s => s.type !== 'dummy')) {
+      guides.append(item('', s.name, [status(s.active ? s.status : 'disabled', s.active ? STATUS[s.status] || s.status : 'Off'), when(s.updated), s.status === 'error' ? s.message : ''],
+        prefs.admin && s.active ? [button('Refresh', () => run('refreshGuide', {source: s.id}, 'Refreshing ' + s.name + '…'))] : []));
+    }
+    if (!(data?.sources || []).filter(s => s.type !== 'dummy').length) guides.append(Object.assign(document.createElement('p'), {className: 'list-empty', textContent: 'No guide sources.'}));
+    list.append(guides);
+
+    const recs = group('Recordings');
+    for (const r of data?.recordings || []) {
+      const c = byId.get(r.channel);
+      const now = Date.now();
+      const state = r.start <= now && now < r.end ? 'Recording now' : r.end <= now ? 'Finished' : 'Scheduled';
+      recs.append(item(c ? logoImg(c.logo) : '', r.title || c?.name || 'Recording', [state, M.clock(r.start) + ' – ' + M.clock(r.end) + ', ' + new Date(r.start).toLocaleDateString([], {weekday: 'short', month: 'short', day: 'numeric'}), c?.name],
+        prefs.admin && r.end > now ? [confirmButton(r.start <= now ? 'Stop' : 'Cancel', r.start <= now ? 'Stop recording?' : 'Cancel recording?', () => run('cancelRecording', {id: r.id}, 'Recording removed.'))] : []));
+    }
+    if (!(data?.recordings || []).length) recs.append(Object.assign(document.createElement('p'), {className: 'list-empty', textContent: 'Nothing recorded or scheduled. Tap a programme in the guide to record it.'}));
+    list.append(recs);
+
+    if (data?.version) list.append(Object.assign(document.createElement('p'), {className: 'notice', textContent: 'Dispatcharr ' + data.version}));
+  }
+
+  // ---- A programme's details --------------------------------------------------------------
+  function openSheet(uuid, start) {
+    const c = byUuid.get(uuid);
+    if (!c) return;
+    const p = (data?.guide?.[c.id] || []).find(row => String(row[0]) === String(start));
+    sheetFor = {channel: c, programme: p || null};
+    $('sheetChannel').textContent = [M.channelNumber(c), c.name].filter(Boolean).join('  ');
+    $('sheetTitle').textContent = p ? p[2] : c.name;
+    $('sheetSub').textContent = p ? p[3] : '';
+    $('sheetWhen').textContent = p ? M.clock(p[0]) + ' – ' + M.clock(p[1]) + ', ' + new Date(p[0]).toLocaleDateString([], {weekday: 'long', month: 'short', day: 'numeric'}) : '';
+    $('sheetDesc').textContent = p ? p[4] : '';
+    $('sheetNote').textContent = '';
+    const now = Date.now();
+    const airing = !p || (p[0] <= now && now < p[1]);
+    $('sheetWatch').textContent = airing ? 'Watch' : 'Watch ' + c.name + ' now';
+    $('sheetSplit').hidden = panes.length >= 2 && panes.some(x => x.channel === c.uuid);
+    $('sheetRecord').hidden = !(prefs.admin && data?.admin && p && p[1] > now);
+    $('sheetRecord').textContent = p && p[0] <= now ? 'Record the rest' : 'Record';
+    setLogo($('sheetLogo'), c.logo);
+    $('sheetPoster').hidden = true;
+    if (p && p[6]) {
+      const want = p[6];
+      $('sheetPoster').dataset.for = want;
+      D.image('api/epg/programs/' + p[6] + '/poster').then(url => { if ($('sheetPoster').dataset.for === want && url) { $('sheetPoster').src = url; $('sheetPoster').hidden = false; } }, () => {});
+    }
+    $('sheet').hidden = false;
+    $('sheetBackdrop').hidden = false;
+    $('sheetWatch').focus({preventScroll: true});
+  }
+  function closeSheet() {
+    sheetFor = null;
+    $('sheet').hidden = true;
+    $('sheetBackdrop').hidden = true;
+  }
+
+  // ---- Drawing --------------------------------------------------------------------------------------
+  function draw() {
+    const main = $('main');
+    const connErr = data?.error;
+    let state = 'ready';
+    if (connErr?.kind === 'unconnected') state = 'unconnected';
+    else if (!data && !error) state = 'loading';
+    else if (!data?.channels?.length && (connErr || error)) state = 'unavailable';
+    else if (data && !data.at && !connErr) state = 'loading';
+    else if (data && !(data.channels || []).length) state = 'empty';
+    main.dataset.state = state;
+    $('loading').hidden = state !== 'loading';
+    $('unconnected').hidden = state !== 'unconnected';
+    $('unavailable').hidden = state !== 'unavailable';
+    $('empty').hidden = state !== 'empty';
+    if (state === 'unavailable') $('unavailableText').textContent = connErr ? describeError(connErr) : error;
+    if (state === 'empty') $('emptyText').textContent = 'This Dispatcharr has no channels yet. Add a playlist in Dispatcharr, then create channels from its streams.';
+    main.dataset.admin = String(Boolean(prefs.admin && data?.admin));
+    main.dataset.panes = String(panes.length);
+    main.dataset.side = prefs.layout === 'none' && !drawerOpen ? 'none' : 'shown';
+    if (!(prefs.admin && data?.admin) && tab !== 'guide') tab = 'guide';
+    for (const t of document.querySelectorAll('.tab')) t.setAttribute('aria-selected', String(t.dataset.tab === tab));
+    $('guide').hidden = tab !== 'guide';
+    $('activity').hidden = tab !== 'activity';
+    $('server').hidden = tab !== 'server';
+    const live = (data?.live || []).length;
+    setText($('liveCount'), live ? String(live) : '');
+    const {sideShown} = layout();
+    if (state !== 'ready') return;
+    for (const p of panes) refreshPane(p);
+    if (sideShown) {
+      if (tab === 'guide') drawGuide();
+      else if (tab === 'activity') drawActivity();
+      else drawServer();
+    }
+    if (connErr && state === 'ready') toastOnce(describeError(connErr));
+  }
+  function describeError(e) {
+    if (e.kind === 'auth') return 'Dispatcharr refused the API key. Generate a new one in Dispatcharr (your user → API & XC) and update the connection.';
+    if (e.kind === 'unreachable') return 'Dispatcharr isn’t answering at ' + D.displayName() + '. Is it running?';
+    return e.message || 'Dispatcharr sent something unexpected.';
+  }
+
+  let toastTimer = 0, lastToast = '';
+  function toast(text, bad = false) {
+    const t = $('toast');
+    t.textContent = text;
+    t.classList.toggle('bad', bad);
+    t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.hidden = true; }, 3500);
+  }
+  function toastOnce(text) { if (text !== lastToast) { lastToast = text; toast(text, true); } }
+
+  // Come back to the channels last watched, without sound until a tap.
+  function resume() {
+    if (resumed || !data?.channels?.length) return;
+    resumed = true;
+    const saved = (data.panes || []).filter(u => byUuid.has(u));
+    if (!saved.length) return;
+    tune(panes[0], byUuid.get(saved[0]), true);
+    if (saved[1] && saved[1] !== saved[0]) { split(); tune(panes[1], byUuid.get(saved[1]), true); drawerOpen = false; }
+    focused = 0;
+    applySound();
+  }
+
+  // ---- Wiring ---------------------------------------------------------------------------------------
+  panes.push(makePane());
+
+  D.subscribe(state => {
+    const next = M.settings(state.settings);
+    const outputChanged = next.output !== prefs.output, profileChanged = next.profile !== prefs.profile;
+    prefs = next;
+    if (profileChanged) { visible = M.visibleChannels(data, prefs.profile); guideKey = ''; }
+    if (outputChanged) for (const p of panes) if (p.channel) { stopPlayer(p); startPlayer(p); }
+    draw();
+  });
+  D.onData(({data: next, error: e}) => {
+    error = e ? String(e) : '';
+    if (next && typeof next === 'object') {
+      data = next;
+      index();
+      offer();
+      resume();
+    }
+    draw();
+  });
+
+  document.addEventListener('click', event => {
+    const target = event.target.closest('button');
+    if (!target) return;
+    if (target.hasAttribute('data-retry')) { error = ''; watch(true); }
+    if (target.hasAttribute('data-settings')) D.settings.open().catch(() => {});
+    if (target.dataset.tab) { tab = target.dataset.tab; draw(); }
+    if (target.dataset.play) {
+      const c = byUuid.get(target.dataset.play);
+      if (c) { tune(panes[focusIndex()], c); if ($('main').dataset.drawer === 'true') { drawerOpen = false; draw(); } }
+    }
+    if (target.classList.contains('prog') && target.dataset.channel) openSheet(target.dataset.channel, target.dataset.start);
+  });
+  $('closeSide').addEventListener('click', () => { drawerOpen = false; draw(); });
+  $('sheetBackdrop').addEventListener('click', closeSheet);
+  $('sheetClose').addEventListener('click', closeSheet);
+  $('sheetWatch').addEventListener('click', () => {
+    if (!sheetFor) return;
+    tune(panes[focusIndex()], sheetFor.channel);
+    closeSheet();
+    if ($('main').dataset.drawer === 'true') { drawerOpen = false; draw(); }
+  });
+  $('sheetSplit').addEventListener('click', () => {
+    if (!sheetFor) return;
+    const c = sheetFor.channel;
+    closeSheet();
+    if (panes.length < 2) split(c);
+    else tune(panes[focusIndex() === 0 ? 1 : 0], c);
+    drawerOpen = false;
+    draw();
+  });
+  $('sheetRecord').addEventListener('click', async () => {
+    if (!sheetFor?.programme) return;
+    const p = sheetFor.programme, c = sheetFor.channel;
+    $('sheetRecord').disabled = true;
+    const ok = await run('record', {channel: c.id, start: Math.max(p[0], Date.now()), end: p[1], title: p[2], subtitle: p[3], description: p[4], program: p[6]});
+    $('sheetRecord').disabled = false;
+    $('sheetNote').textContent = ok ? 'Scheduled. It’s on the Server tab under Recordings.' : '';
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') { if (sheetFor) closeSheet(); else if (drawerOpen) { drawerOpen = false; draw(); } }
+  });
+
+  new ResizeObserver(() => { guideKey = ''; draw(); }).observe($('main'));
+  // Hidden: stop every stream, so Dispatcharr frees its provider connections. Shown: play again.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) for (const p of panes) stopPlayer(p);
+    else {
+      watch();
+      for (const p of panes) startPlayer(p);
+      draw();
+    }
+  });
+  setInterval(() => watch(), KEEP_ALIVE);
+  // The now line, progress bars and uptimes.
+  setInterval(() => { if (!document.hidden) draw(); }, 15 * 1000);
+  requestAnimationFrame(paint);
+
+  draw();
+  watch();
+})();

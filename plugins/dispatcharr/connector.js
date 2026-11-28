@@ -1,0 +1,428 @@
+// Dispatcharr: the channels on the placement's Dispatcharr, what's on them (the guide),
+// what's streaming right now, and the state of its playlists, guide sources and recordings.
+//
+// One connector runs per connection and serves every placement that uses it. It reads:
+// - api/channels/channels/summary/, groups/, profiles/, api/core/outputprofiles/ and
+//   api/epg/epgdata/ + api/epg/sources/: channels and how their guide data is keyed,
+//   every 10 minutes;
+// - api/epg/grid/: programmes from half an hour ago to six hours ahead, every 5 minutes;
+// - proxy/stats/: channels streaming now and who's watching them, every 3 seconds;
+// - api/m3u/accounts/ and api/channels/recordings/: playlist and recording state, every minute.
+// M3U accounts carry the provider's username and password, and stream entries carry the
+// provider's URL; neither ever leaves this file. Video and logos go straight from
+// Dashledge to the view through the manifest's `streams` and `images`, not through here.
+//
+// Views say they're on screen with the `watch` command. With nobody watching for a while
+// the connector stops polling until one asks again. Admin routes answer 403 to a key that
+// isn't an Admin user's; the snapshot says so, and the view hides the admin controls.
+// Dashledge adds the API key to every request on the connection; this file never sees it.
+
+const TICK = 3 * 1000;
+const STATS_EVERY = 3 * 1000;
+const STATE_EVERY = 60 * 1000;
+const GUIDE_EVERY = 5 * 60 * 1000;
+const CHANNELS_EVERY = 10 * 60 * 1000;
+const FORGET_AFTER = 4 * 60 * 1000;
+const GUIDE_BACK = 30 * 60 * 1000;
+const GUIDE_AHEAD = 6 * 60 * 60 * 1000;
+const MAX_CHANNELS = 2000;
+const MAX_PROGRAMMES = 6000;
+const TEXT = 160;
+const DESCRIPTION = 280;
+
+const connection = dashledge.connection;
+const base = connection ? connection.address : '';
+
+// ---- Shaping Dispatcharr's replies -------------------------------------------------------
+
+const str = (v, max = TEXT) => (typeof v === 'string' ? v.trim().slice(0, max) : typeof v === 'number' ? String(v) : '');
+const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : typeof v === 'string' && v.trim() !== '' && Number.isFinite(Number(v)) ? Number(v) : null);
+const int = v => { const n = num(v); return n !== null && Number.isInteger(n) && n >= 0 ? n : null; };
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const CLIENT = /^[A-Za-z0-9_.:-]{1,128}$/;
+const time = v => { const t = typeof v === 'string' ? Date.parse(v) : NaN; return Number.isFinite(t) ? t : null; };
+// A list reply: a plain array, or a paginated {results: […]}.
+const list = body => (Array.isArray(body) ? body : body && Array.isArray(body.results) ? body.results : null);
+// The value a user override sets on an auto-created channel, else the channel's own.
+const effective = (c, field) => (c['effective_' + field] !== undefined && c['effective_' + field] !== null && c['effective_' + field] !== '' ? c['effective_' + field] : c[field]);
+
+class DispatcharrError extends Error {
+  constructor(kind, message, status = 0) { super(message); this.kind = kind; this.status = status; }
+}
+
+function channels(body) {
+  const rows = list(body);
+  if (!rows) throw new DispatcharrError('format', 'Dispatcharr sent channels in a shape this widget doesn’t know');
+  const out = [];
+  for (const c of rows) {
+    if (!c || typeof c !== 'object' || !UUID.test(String(c.uuid || '')) || int(c.id) === null) continue;
+    out.push({
+      id: int(c.id),
+      uuid: String(c.uuid).toLowerCase(),
+      number: num(effective(c, 'channel_number')),
+      name: str(effective(c, 'name')) || 'Channel ' + c.id,
+      group: int(effective(c, 'channel_group_id')),
+      logo: int(effective(c, 'logo_id')),
+      epg: int(effective(c, 'epg_data_id')),
+      radio: effective(c, 'is_radio') === true || effective(c, 'is_radio') === 'true',
+    });
+    if (out.length >= MAX_CHANNELS) break;
+  }
+  out.sort((a, b) => (a.number ?? Infinity) - (b.number ?? Infinity) || a.name.localeCompare(b.name));
+  return out;
+}
+
+const named = body => (list(body) || []).filter(x => x && int(x.id) !== null).map(x => ({id: int(x.id), name: str(x.name) || '#' + x.id}));
+
+// A channel profile's channels: a list of ids, or of {id, enabled} memberships.
+function profiles(body) {
+  return (list(body) || []).filter(p => p && int(p.id) !== null).map(p => {
+    const members = Array.isArray(p.channels) ? p.channels : [];
+    const ids = members.map(m => (m && typeof m === 'object' ? (m.enabled === false ? null : int(m.id ?? m.channel_id)) : int(m))).filter(id => id !== null);
+    return {id: int(p.id), name: str(p.name) || 'Profile ' + p.id, channels: ids};
+  });
+}
+
+const outputs = body => (list(body) || []).filter(o => o && int(o.id) !== null && o.is_active !== false).map(o => ({id: int(o.id), name: str(o.name) || 'Profile ' + o.id}));
+
+// How the guide keys each channel's programmes, as Dispatcharr's own guide does: a channel
+// with real EPG data uses that data's tvg_id; one with dummy EPG, or none, its own UUID.
+function guideKeys(list_, epgData, sources) {
+  const dummy = new Set(sources.filter(s => s.type === 'dummy').map(s => s.id));
+  const keys = new Map();
+  for (const c of list_) {
+    const record = c.epg !== null ? epgData.get(c.epg) : null;
+    const key = record && !dummy.has(record.source) && record.tvg ? record.tvg : c.uuid;
+    if (!keys.has(key)) keys.set(key, []);
+    keys.get(key).push(c.id);
+  }
+  return keys;
+}
+
+function epgData(body) {
+  const out = new Map();
+  for (const d of list(body) || []) {
+    if (!d || int(d.id) === null) continue;
+    out.set(int(d.id), {tvg: str(d.tvg_id, 200), source: int(d.epg_source)});
+  }
+  return out;
+}
+
+const STATUS = new Set(['idle', 'fetching', 'parsing', 'error', 'success', 'pending_setup', 'disabled']);
+function sources(body) {
+  return (list(body) || []).filter(s => s && int(s.id) !== null).map(s => ({
+    id: int(s.id), name: str(s.name) || 'Guide ' + s.id, type: str(s.source_type, 32),
+    active: s.is_active !== false, status: STATUS.has(s.status) ? s.status : 'idle',
+    message: str(s.last_message, 200), updated: time(s.updated_at),
+  }));
+}
+
+// Playlists, without the provider's address, username or password.
+function accounts(body) {
+  return (list(body) || []).filter(a => a && int(a.id) !== null).map(a => ({
+    id: int(a.id), name: str(a.name) || 'Playlist ' + a.id, type: str(a.account_type, 16),
+    active: a.is_active !== false, status: STATUS.has(a.status) ? a.status : 'idle',
+    message: str(a.last_message, 200), updated: time(a.updated_at),
+    streams: int(a.max_streams), expires: time(a.earliest_expiration) ?? time(a.exp_date),
+  }));
+}
+
+function recordings(body, now) {
+  const out = [];
+  for (const r of list(body) || []) {
+    if (!r || int(r.id) === null) continue;
+    const start = time(r.start_time), end = time(r.end_time);
+    if (start === null || end === null || end < now - 60 * 60 * 1000) continue;
+    const props = r.custom_properties && typeof r.custom_properties === 'object' ? r.custom_properties : {};
+    const program = props.program && typeof props.program === 'object' ? props.program : {};
+    out.push({id: int(r.id), channel: int(r.channel), start, end, title: str(program.title) || str(props.title),
+      status: str(props.status, 32)});
+  }
+  out.sort((a, b) => a.start - b.start);
+  return out.slice(0, 50);
+}
+
+// One programme: [start, end, title, subtitle, description, flags, id]. Flags: n new, l live,
+// p premiere, f finale. `id` is Dispatcharr's programme id for posters and recordings, or ''
+// for a placeholder programme (dummy EPG).
+function programmes(body, keys, from, to) {
+  const rows = body && Array.isArray(body.data) ? body.data : list(body);
+  if (!rows) throw new DispatcharrError('format', 'Dispatcharr sent a guide in a shape this widget doesn’t know');
+  const out = {};
+  let count = 0;
+  for (const p of rows) {
+    if (!p || typeof p !== 'object') continue;
+    const start = time(p.start_time), end = time(p.end_time);
+    if (start === null || end === null || end <= from || start >= to || end <= start) continue;
+    const ids = keys.get(String(p.tvg_id ?? ''));
+    if (!ids) continue;
+    const flags = (p.is_new ? 'n' : '') + (p.is_live ? 'l' : '') + (p.is_premiere ? 'p' : '') + (p.is_finale ? 'f' : '');
+    const id = /^[0-9]{1,12}$/.test(String(p.id)) ? String(p.id) : '';
+    let title = str(p.title);
+    const season = int(p.season), episode = int(p.episode);
+    const sub = str(p.sub_title) + (season !== null && episode !== null ? (p.sub_title ? ' · ' : '') + 'S' + season + ' E' + episode : '');
+    const row = [start, end, title || 'No information', sub, str(p.description, DESCRIPTION), flags, id];
+    for (const channel of ids) (out[channel] || (out[channel] = [])).push(row);
+    if (++count >= MAX_PROGRAMMES) break;
+  }
+  for (const rows_ of Object.values(out)) rows_.sort((a, b) => a[0] - b[0]);
+  return out;
+}
+
+// What's streaming. proxy/stats/ lists each live channel with its clients (up to 10 shown,
+// client_count is the real total).
+function stats(body) {
+  const live = body && body.live && Array.isArray(body.live.channels) ? body.live.channels : null;
+  if (!live) throw new DispatcharrError('format', 'Dispatcharr sent stream stats in a shape this widget doesn’t know');
+  return live.filter(c => c && UUID.test(String(c.channel_id || ''))).slice(0, 100).map(c => ({
+    channel: String(c.channel_id).toLowerCase(),
+    name: str(c.channel_name),
+    state: str(c.state, 32),
+    stream: str(c.stream_name),
+    streamId: int(c.stream_id),
+    viewers: int(c.client_count) ?? 0,
+    kbps: num(c.avg_bitrate_kbps),
+    uptime: num(c.uptime),
+    healthy: c.healthy !== false,
+    video: str(c.video_codec, 24), audio: str(c.audio_codec, 24), resolution: str(c.resolution, 24),
+    speed: num(c.ffmpeg_speed),
+    clients: (Array.isArray(c.clients) ? c.clients : []).filter(x => x && CLIENT.test(String(x.client_id || ''))).slice(0, 10).map(x => ({
+      id: String(x.client_id), ip: str(x.ip_address, 64), agent: str(x.user_agent, 80), user: int(x.user_id),
+      format: str(x.output_format, 16), since: num(x.connected_at),
+    })),
+  }));
+}
+
+// ---- Fetching -------------------------------------------------------------------------------
+
+async function get(path) {
+  let response;
+  try {
+    response = await fetch(base + path, {headers: {accept: 'application/json'}});
+  } catch (error) {
+    throw new DispatcharrError('unreachable', String(error && error.message || error).slice(0, 200));
+  }
+  if (response.status === 401) throw new DispatcharrError('auth', 'Dispatcharr refused the API key', 401);
+  if (response.status === 403) throw new DispatcharrError('forbidden', 'This API key’s user may not do that', 403);
+  if (!response.ok) throw new DispatcharrError('http', 'Dispatcharr answered HTTP ' + response.status, response.status);
+  try {
+    return await response.json();
+  } catch {
+    throw new DispatcharrError('format', 'Dispatcharr didn’t answer with JSON. Is this its address?');
+  }
+}
+
+async function send(method, path, body) {
+  let response;
+  try {
+    response = await fetch(base + path, {method, headers: {accept: 'application/json', 'content-type': 'application/json'},
+      body: body === undefined ? undefined : JSON.stringify(body)});
+  } catch (error) {
+    throw new DispatcharrError('unreachable', String(error && error.message || error).slice(0, 200));
+  }
+  if (response.status === 401) throw new DispatcharrError('auth', 'Dispatcharr refused the API key', 401);
+  if (response.status === 403) throw new DispatcharrError('forbidden', 'This needs an Admin user’s API key', 403);
+  if (!response.ok) {
+    let message = '';
+    try { const reply = await response.json(); message = str(reply && (reply.error || reply.detail || reply.message), 200); } catch {}
+    throw new DispatcharrError('http', message || 'Dispatcharr answered HTTP ' + response.status, response.status);
+  }
+  return true;
+}
+
+// ---- State ------------------------------------------------------------------------------------
+
+const state = {
+  version: '', admin: null, channels: [], groups: [], profiles: [], outputs: [], keys: new Map(),
+  guide: {}, guideFrom: 0, guideTo: 0, live: [], accounts: [], sources: [], recordings: [],
+  error: null, errors: {}, at: 0,
+};
+const due = {channels: 0, guide: 0, stats: 0, state: 0};
+let watchedAt = 0, ticking = false, timer = 0;
+let remembered = dashledge.storage.get('panes');
+if (!Array.isArray(remembered)) remembered = [];
+
+const failure = error => ({kind: error.kind || 'error', message: String(error.message || error).slice(0, 200), status: error.status || 0});
+
+function snapshot() {
+  return {
+    version: state.version, admin: state.admin, at: state.at,
+    channels: state.channels, groups: state.groups, outputs: state.outputs,
+    profiles: state.profiles.map(p => ({id: p.id, name: p.name, channels: p.channels})),
+    guide: state.guide, guideFrom: state.guideFrom, guideTo: state.guideTo,
+    live: state.live, accounts: state.accounts, sources: state.sources, recordings: state.recordings,
+    panes: remembered, error: state.error, errors: state.errors,
+  };
+}
+const publish = () => dashledge.emit(snapshot());
+
+// Run one part of the refresh. A connection problem (unreachable, refused key) is the
+// whole snapshot's error; a refusal of an admin route only marks the snapshot non-admin.
+async function part(name, work) {
+  try {
+    await work();
+    delete state.errors[name];
+    return true;
+  } catch (error) {
+    if (error.kind === 'forbidden' && ['stats', 'state'].includes(name)) {
+      state.admin = false;
+      delete state.errors[name];
+      return false;
+    }
+    if (['unreachable', 'auth'].includes(error.kind)) state.error = failure(error);
+    else state.errors[name] = failure(error);
+    return false;
+  }
+}
+
+async function loadChannels() {
+  const [summary, groups, profiles_, outputs_, data, sources_, version] = await Promise.all([
+    get('api/channels/channels/summary/'),
+    get('api/channels/groups/').catch(() => null),
+    get('api/channels/profiles/').catch(() => null),
+    get('api/core/outputprofiles/').catch(() => null),
+    get('api/epg/epgdata/').catch(() => null),
+    get('api/epg/sources/').catch(() => null),
+    get('api/core/version/').catch(() => null),
+  ]);
+  state.channels = channels(summary);
+  if (groups) state.groups = named(groups);
+  if (profiles_) state.profiles = profiles(profiles_);
+  if (outputs_) state.outputs = outputs(outputs_);
+  if (sources_) state.sources = sources(sources_);
+  if (version && typeof version.version === 'string') state.version = str(version.version, 32);
+  state.keys = guideKeys(state.channels, data ? epgData(data) : new Map(), state.sources);
+}
+
+async function loadGuide(now) {
+  const from = now - GUIDE_BACK, to = now + GUIDE_AHEAD;
+  const body = await get('api/epg/grid/?start=' + encodeURIComponent(new Date(from).toISOString()) + '&end=' + encodeURIComponent(new Date(to).toISOString()));
+  state.guide = programmes(body, state.keys, from, to);
+  state.guideFrom = from;
+  state.guideTo = to;
+}
+
+async function loadStats() {
+  state.live = stats(await get('proxy/stats/'));
+  state.admin = true;
+}
+
+async function loadState(now) {
+  const [accounts_, recordings_, sources_] = await Promise.all([
+    get('api/m3u/accounts/'), get('api/channels/recordings/'), get('api/epg/sources/'),
+  ]);
+  state.accounts = accounts(accounts_);
+  state.recordings = recordings(recordings_, now);
+  state.sources = sources(sources_);
+}
+
+async function tick(force = false) {
+  if (ticking || !base) return;
+  const now = Date.now();
+  if (!force && now - watchedAt > FORGET_AFTER) return;
+  ticking = true;
+  try {
+    state.error = null;
+    if (force || now >= due.channels) {
+      due.channels = now + CHANNELS_EVERY;
+      if (!await part('channels', loadChannels)) due.channels = now + 30 * 1000;
+      due.guide = 0;
+    }
+    if (!state.error && state.channels.length && (force || now >= due.guide)) {
+      due.guide = now + GUIDE_EVERY;
+      if (!await part('guide', () => loadGuide(now))) due.guide = now + 60 * 1000;
+    }
+    if (!state.error && state.admin !== false && (force || now >= due.stats)) {
+      due.stats = now + STATS_EVERY;
+      await part('stats', loadStats);
+    }
+    if (!state.error && state.admin !== false && (force || now >= due.state)) {
+      due.state = now + STATE_EVERY;
+      await part('state', () => loadState(now));
+    }
+    state.at = now;
+    publish();
+  } finally {
+    ticking = false;
+  }
+}
+
+function start() {
+  if (!timer) timer = setInterval(() => { tick().catch(() => {}); }, TICK);
+}
+
+// ---- Commands ------------------------------------------------------------------------------------
+
+const uuid = v => { const s = String(v || '').toLowerCase(); if (!UUID.test(s)) throw new Error('That isn’t a Dispatcharr channel.'); return s; };
+const id = v => { const n = int(v); if (n === null) throw new Error('That isn’t a Dispatcharr item.'); return n; };
+const admin = () => { if (state.admin === false) throw new Error('This needs an Admin user’s API key.'); };
+// After a change, read what it changed right away.
+async function after(work, refresh) {
+  try {
+    await work();
+  } catch (error) {
+    throw new Error(String(error.message || error));
+  }
+  for (const name of refresh) due[name] = 0;
+  setTimeout(() => { tick().catch(() => {}); }, 600);
+  return true;
+}
+
+dashledge.onCommand('watch', async (args = {}) => {
+  watchedAt = Date.now();
+  start();
+  // A view that just appeared gets what's known now, then fresh data.
+  if (state.at) publish();
+  await tick(Boolean(args && args.refresh) || !state.at);
+  return {ok: !state.error};
+});
+
+// The channels a view last played, so it can come back to them.
+dashledge.onCommand('remember', (args = {}) => {
+  const panes = (Array.isArray(args.panes) ? args.panes : []).slice(0, 2).map(p => (UUID.test(String(p || '')) ? String(p).toLowerCase() : ''));
+  remembered = panes;
+  dashledge.storage.set('panes', panes);
+  return true;
+});
+
+dashledge.onCommand('stopChannel', (args = {}) => { admin(); const c = uuid(args.channel); return after(() => send('POST', 'proxy/ts/stop/' + c), ['stats']); });
+
+dashledge.onCommand('stopClient', (args = {}) => {
+  admin();
+  const c = uuid(args.channel), client = String(args.client || '');
+  if (!CLIENT.test(client)) throw new Error('That isn’t a Dispatcharr viewer.');
+  return after(() => send('POST', 'proxy/ts/stop_client/' + c, {client_id: client}), ['stats']);
+});
+
+dashledge.onCommand('nextStream', (args = {}) => { admin(); const c = uuid(args.channel); return after(() => send('POST', 'proxy/ts/next_stream/' + c), ['stats']); });
+
+dashledge.onCommand('refreshPlaylists', (args = {}) => {
+  admin();
+  const account = args.account === undefined || args.account === null ? null : id(args.account);
+  return after(() => send('POST', account === null ? 'api/m3u/refresh/' : 'api/m3u/refresh/' + account + '/'), ['state', 'channels']);
+});
+
+dashledge.onCommand('refreshGuide', (args = {}) => {
+  admin();
+  const source = id(args.source);
+  return after(() => send('POST', 'api/epg/import/', {id: source}), ['state', 'guide']);
+});
+
+// Record a programme, or a stretch of a channel: {channel (id), start, end (ms), title}.
+dashledge.onCommand('record', (args = {}) => {
+  admin();
+  const channel = id(args.channel);
+  const start = num(args.start), end = num(args.end);
+  if (start === null || end === null || end <= start || end - start > 12 * 60 * 60 * 1000) throw new Error('Choose a programme to record.');
+  if (end < Date.now()) throw new Error('That programme has ended.');
+  const title = str(args.title);
+  const program = {title, sub_title: str(args.subtitle), description: str(args.description, DESCRIPTION),
+    start_time: new Date(start).toISOString(), end_time: new Date(end).toISOString()};
+  if (/^[0-9]{1,12}$/.test(String(args.program || ''))) program.id = Number(args.program);
+  return after(() => send('POST', 'api/channels/recordings/', {channel, start_time: program.start_time, end_time: program.end_time,
+    custom_properties: {program}}), ['state']);
+});
+
+dashledge.onCommand('cancelRecording', (args = {}) => { admin(); const r = id(args.id); return after(() => send('DELETE', 'api/channels/recordings/' + r + '/'), ['state']); });
+
+if (!base) dashledge.emit({error: {kind: 'unconnected', message: 'Choose a Dispatcharr connection for this widget.', status: 0}});

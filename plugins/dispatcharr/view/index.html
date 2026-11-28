@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dispatcharr</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="vendor/mux.min.js"></script>
+<script defer src="model.js"></script>
+<script defer src="player.js"></script>
+<script defer src="view.js"></script>
+</head>
+<body class="dl-surface">
+<main class="tv" id="main" data-state="loading" data-panes="1" data-side="guide">
+  <section class="stage" id="stage" aria-label="Now watching"></section>
+
+  <aside class="side dl-panel" id="side" aria-label="Guide and activity">
+    <header class="side-head">
+      <div class="tabs" role="tablist">
+        <button class="tab" type="button" role="tab" data-tab="guide" aria-selected="true">Guide</button>
+        <button class="tab" type="button" role="tab" data-tab="activity" aria-selected="false">Streaming now <span class="count" id="liveCount"></span></button>
+        <button class="tab" type="button" role="tab" data-tab="server" aria-selected="false">Server</button>
+      </div>
+      <button class="icon close-side" type="button" id="closeSide" aria-label="Close the guide" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </header>
+    <div class="pane-body" id="guide" role="tabpanel" aria-label="Channel guide">
+      <div class="ruler" id="ruler" aria-hidden="true"></div>
+      <div class="rows" id="rows"></div>
+    </div>
+    <div class="pane-body list" id="activity" role="tabpanel" aria-label="Streaming now" hidden></div>
+    <div class="pane-body list" id="server" role="tabpanel" aria-label="Server" hidden></div>
+  </aside>
+
+  <div class="sheet-backdrop" id="sheetBackdrop" hidden></div>
+  <section class="sheet dl-panel" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
+    <div class="sheet-art"><img id="sheetPoster" alt="" hidden><img id="sheetLogo" alt="" hidden></div>
+    <div class="sheet-text">
+      <p class="dl-caption" id="sheetChannel"></p>
+      <h2 id="sheetTitle"></h2>
+      <p class="sheet-sub" id="sheetSub"></p>
+      <p class="sheet-when" id="sheetWhen"></p>
+      <p class="sheet-desc" id="sheetDesc"></p>
+      <div class="sheet-actions">
+        <button class="dl-button primary" type="button" id="sheetWatch">Watch</button>
+        <button class="dl-button" type="button" id="sheetSplit">Watch side by side</button>
+        <button class="dl-button" type="button" id="sheetRecord" hidden>Record</button>
+        <button class="dl-button" type="button" id="sheetClose">Close</button>
+      </div>
+      <p class="sheet-note" id="sheetNote" role="status"></p>
+    </div>
+  </section>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+
+  <p class="dl-loading whole" id="loading" role="status">Connecting to Dispatcharr…</p>
+  <div class="dl-empty whole" id="unconnected" hidden>
+    <p>Choose a Dispatcharr connection for this widget.</p>
+    <button class="dl-button" type="button" data-settings>Choose connection</button>
+  </div>
+  <div class="dl-empty whole" id="empty" hidden>
+    <p id="emptyText">This Dispatcharr has no channels yet.</p>
+    <button class="dl-button" type="button" data-settings>Choose channels</button>
+  </div>
+  <div class="dl-error whole" id="unavailable" role="alert" hidden>
+    <p id="unavailableText"></p>
+    <div class="actions"><button class="dl-button" type="button" data-retry>Retry</button><button class="dl-button" type="button" data-settings>Check connection</button></div>
+  </div>
+</main>
+
+<template id="paneTemplate">
+  <div class="pane" role="group" tabindex="-1">
+    <video class="video" playsinline disablepictureinpicture></video>
+    <canvas class="paint" aria-hidden="true"></canvas>
+    <div class="idle">
+      <p class="idle-text">Choose a channel from the guide.</p>
+      <button class="dl-button" type="button" data-act="guide">Open the guide</button>
+    </div>
+    <p class="message" role="status"></p>
+    <div class="chrome">
+      <div class="top">
+        <span class="badge"><img class="logo" alt="" hidden><span class="num"></span></span>
+        <span class="titles"><span class="name"></span><span class="show"></span></span>
+        <span class="pill"><span class="pill-dot" aria-hidden="true"></span><span class="pill-text"></span></span>
+      </div>
+      <div class="bottom">
+        <div class="progress" aria-hidden="true"><span class="bar"></span></div>
+        <div class="controls">
+          <button class="icon" type="button" data-act="down" aria-label="Previous channel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
+          <button class="icon" type="button" data-act="up" aria-label="Next channel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+          <button class="icon" type="button" data-act="sound" aria-label="Sound on"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="spk" d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M16 9l5 6M21 9l-5 6"/></svg></button>
+          <span class="spacer"></span>
+          <button class="icon" type="button" data-act="split" aria-label="Watch another channel side by side"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14"/></svg></button>
+          <button class="icon" type="button" data-act="close" aria-label="Stop watching this channel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+          <button class="icon" type="button" data-act="guide" aria-label="Open the guide"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 9v11"/></svg></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+</body>
+</html>
