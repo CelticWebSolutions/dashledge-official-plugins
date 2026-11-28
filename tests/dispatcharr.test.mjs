@@ -139,6 +139,73 @@ test('each channel carries the logo its playlist and its guide give it, where Da
   assert.ok(requests.some(([m, r]) => m === 'POST' && r === 'api/channels/streams/by-ids/'));
 });
 
+test('stats count live channels, viewers and each playlist’s connections in use, without its patterns', {skip: NO_RECORDING}, async () => {
+  const c = await watched();
+  const s = c.last();
+  const live = replies.stats.live.channels;
+  assert.equal(s.totals.channels, live.length);
+  assert.equal(s.totals.viewers, live.reduce((n, x) => n + x.client_count, 0));
+  for (const a of s.accounts) {
+    const raw = replies.accounts.find(x => x.id === a.id);
+    const mine = new Set(raw.profiles.filter(p => p.is_active !== false).map(p => p.id));
+    assert.equal(a.inUse, live.filter(x => mine.has(x.m3u_profile_id)).length, a.name);
+    const caps = raw.profiles.filter(p => p.is_active !== false).map(p => p.max_streams);
+    assert.equal(a.capacity, caps.length && caps.every(Boolean) ? caps.reduce((x, y) => x + y, 0) : caps.length ? null : raw.max_streams || null);
+  }
+  const text = JSON.stringify(s);
+  assert.ok(!text.includes('recorded-pattern') && !text.includes('recorded-replace'), 'connection patterns never reach the view');
+  assert.ok(s.live.every(l => !('bytes' in l)), 'raw byte counts stay in the connector');
+});
+
+test('a channel’s bitrate is measured between changes of its byte count, and a stalled count reads 0', async () => {
+  const uuid = '00000000-0000-4000-8000-000000000001';
+  let bytes = 0, at = NOW / 1000;
+  const reply = () => ({json: {timestamp: at, live: {channels: [{channel_id: uuid, channel_name: 'News', client_count: 2, total_bytes: bytes, avg_bitrate_kbps: 3000, m3u_profile_id: 5, clients: []}]},
+    vod: {vod_connections: [{content_type: 'episode', content_name: 'Pilot', content_metadata: {series_name: 'A Show', season_number: 1, episode_number: 2, episode_name: 'Pilot', duration_secs: 1800}, m3u_profile_id: 5, position_seconds: 600, client_ip: '192.0.2.5', user_agent: 'Kodi', connected_at: at - 60}]},
+    catchup: {timeshift_sessions: [{channel_uuid: uuid, channel_name: 'News', programme_start: '2026-11-28T20:00:00Z', paused: true, avg_bitrate_kbps: 2500, m3u_profile_id: 6, ip_address: '192.0.2.6', user_agent: 'TiviMate', connected_at: at - 30}]}}});
+  const c = await watched({overrides: {
+    'proxy/stats/': () => reply(),
+    'api/m3u/accounts/': {json: [{id: 1, name: 'Provider', is_active: true, max_streams: 0, profiles: [
+      {id: 5, name: 'Line 1', max_streams: 1, is_active: true, search_pattern: 'user:secret'}, {id: 6, name: 'Line 2', max_streams: 1, is_active: true}]}]},
+  }});
+  const readings = [];
+  // The count moves every 5 seconds by 2.5 MB (4 Mb/s); readings come every 3.
+  for (let t = 3; t <= 30; t += 3) {
+    at = NOW / 1000 + t;
+    bytes = Math.floor(t / 5) * 2500000;
+    await c.advance(3000);
+    readings.push(c.last().live[0].rate);
+  }
+  const live = c.last().live[0];
+  assert.ok(live.history.length >= 4, 'a reading per change of the count');
+  for (const kbps of live.history.slice(1)) assert.ok(Math.abs(kbps - 4000) <= 1400, 'about 4 Mb/s: ' + kbps);
+  assert.ok(!readings.slice(2).includes(0), 'no zero between changes');
+  const s = c.last();
+  assert.deepEqual(s.vod.map(v => [v.kind, v.title, v.detail, v.position, v.length]), [['episode', 'A Show', 'S1 E2 · Pilot', 600, 1800]]);
+  assert.deepEqual(s.catchup.map(t => [t.name, t.paused, t.kbps, t.start]), [['News', true, 2500, Date.parse('2026-11-28T20:00:00Z')]]);
+  assert.equal(s.accounts[0].inUse, 3, 'live, on demand and catch-up each hold a connection');
+  assert.equal(s.accounts[0].capacity, 2);
+  assert.equal(s.totals.viewers, 4);
+  assert.ok(!JSON.stringify(s).includes('secret'));
+  // The count stops moving: after 20 seconds the channel reads 0.
+  for (let t = 33; t <= 60; t += 3) { at = NOW / 1000 + t; await c.advance(3000); }
+  assert.equal(c.last().live[0].rate, 0);
+});
+
+test('graphs, ffmpeg speed and connection use read as shown', () => {
+  assert.deepEqual(plain(M.sparkPath([1000])), {line: '', area: ''});
+  const path = plain(M.sparkPath([0, 2000, 0, 2000]));
+  assert.match(path.line, /^M0 [0-9.]+L/);
+  assert.ok(path.area.endsWith('L100 30L0 30Z'));
+  assert.deepEqual(plain(M.speed(1.01)), {text: '1.01×', slow: false});
+  assert.equal(M.speed(0.8).slow, true);
+  assert.equal(M.speed(undefined).text, '');
+  assert.deepEqual(plain(M.usage({inUse: 2, capacity: 14})), {text: '2 of 14 in use', share: 2 / 14, full: false});
+  assert.equal(M.usage({inUse: 2, capacity: 2}).full, true);
+  assert.deepEqual(plain(M.usage({inUse: 1, capacity: null})), {text: '1 in use · no limit', share: null, full: false});
+  assert.equal(M.settings({layout: 'stats'}).layout, 'stats');
+});
+
 test('a logo comes from the chosen source, else the channel’s own', () => {
   const ch = {logo: 5, m3uLogo: 7, epgLogo: null, epgArt: 'stationLogos/s1_dark_360w_270h.png'};
   assert.equal(M.logoPath(ch, 'channel'), 'api/channels/logos/5/cache');

@@ -9,7 +9,7 @@
     return {
       profile: typeof values.profile === 'string' && values.profile ? values.profile : 'all',
       output: typeof values.output === 'string' && values.output ? values.output : 'default',
-      layout: choice(values.layout, ['guide', 'activity', 'none'], 'guide'),
+      layout: choice(values.layout, ['guide', 'activity', 'none', 'stats'], 'guide'),
       logos: choice(values.logos, ['channel', 'm3u', 'epg'], 'channel'),
       admin: values.admin !== false,
     };
@@ -215,6 +215,30 @@
     return {state: 'reconnecting', text: text || 'The stream stopped.', retry: 3000};
   }
 
+  // An SVG path for a bitrate graph in a 100 × 30 box: {line, area}, scaled to the largest
+  // value (at least 1 Mb/s, so a quiet channel doesn't look busy).
+  function sparkPath(values) {
+    // Each point is the mean of three readings: Dispatcharr's counts arrive in uneven bursts.
+    const raw = (values || []).filter(Number.isFinite);
+    const v = raw.map((_, i) => { const w = raw.slice(Math.max(0, i - 1), i + 2); return w.reduce((a, b) => a + b, 0) / w.length; });
+    if (v.length < 2) return {line: '', area: ''};
+    const top = Math.max(1000, ...v) * 1.1;
+    const pts = v.map((x, i) => [(i / (v.length - 1)) * 100, 30 - (x / top) * 30].map(n => Math.round(n * 10) / 10));
+    const line = 'M' + pts.map(p => p.join(' ')).join('L');
+    return {line, area: line + 'L100 30L0 30Z'};
+  }
+  // ffmpeg's speed as shown, and whether it's keeping up (below 0.95× it falls behind).
+  function speed(x) {
+    if (!Number.isFinite(x) || x <= 0) return {text: '', slow: false};
+    return {text: x.toFixed(2) + '×', slow: x < 0.95};
+  }
+  // A playlist's connections in use: {text, share (0–1, or null without a limit), full}.
+  function usage(account) {
+    const used = account.inUse || 0, cap = account.capacity;
+    if (!cap) return {text: used + ' in use · no limit', share: null, full: false};
+    return {text: used + ' of ' + cap + ' in use', share: Math.min(1, used / cap), full: used >= cap};
+  }
+
   // The admin activity list: live channels, busiest first, with their guide channel.
   function activity(data, byUuid) {
     return (data?.live || []).map(l => ({...l, channelInfo: byUuid.get(l.channel) || null}))
@@ -222,5 +246,5 @@
   }
 
   global.DispatcharrModel = {settings, logoPath, visibleChannels, nowAndNext, guideWindow, timeline, clock, duration, bitrate, channelNumber,
-    boxes, initSegment, isTransportStream, isMp4, lastVideoStart, streamProblem, activity};
+    boxes, initSegment, isTransportStream, isMp4, lastVideoStart, streamProblem, activity, sparkPath, speed, usage};
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -42,6 +42,20 @@
     <div class="pane-body list" id="server" role="tabpanel" aria-label="Server" hidden></div>
   </aside>
 
+  <section class="stats" id="stats" aria-label="Streaming stats" hidden>
+    <div class="totals" id="totals"></div>
+    <p class="stats-note dl-empty" id="statsNote" hidden></p>
+    <div class="stats-body" id="statsBody">
+      <div class="cards" id="cards" aria-label="Channels streaming now"></div>
+      <aside class="stats-side">
+        <p class="dl-caption">Playlist connections</p>
+        <div class="usage" id="usage"></div>
+        <p class="dl-caption" id="sessionsHead">Movies, episodes and catch-up</p>
+        <div class="sessions" id="sessions"></div>
+      </aside>
+    </div>
+  </section>
+
   <div class="sheet-backdrop" id="sheetBackdrop" hidden></div>
   <section class="sheet dl-panel" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
     <div class="sheet-art"><img id="sheetPoster" alt="" hidden><img id="sheetLogo" alt="" hidden></div>

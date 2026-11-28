@@ -108,24 +108,28 @@
     },
     {
       "id": "layout",
-      "label": "Beside the picture",
+      "label": "Show",
       "type": "choice",
       "options": [
         {
           "value": "guide",
-          "label": "The channel guide"
+          "label": "The picture and the channel guide"
         },
         {
           "value": "activity",
-          "label": "What’s streaming now"
+          "label": "The picture and what’s streaming"
         },
         {
           "value": "none",
-          "label": "Nothing: the picture fills the widget"
+          "label": "The picture alone"
+        },
+        {
+          "value": "stats",
+          "label": "Streaming stats, without the picture"
         }
       ],
       "default": "guide",
-      "help": "On a wide placement, what shows next to the picture. Watching two channels side by side fills the widget either way; the guide opens from its button."
+      "help": "Stats shows what Dispatcharr is streaming, with bitrate graphs, viewers and playlist connections. It needs an Admin user’s API key."
     },
     {
       "id": "admin",

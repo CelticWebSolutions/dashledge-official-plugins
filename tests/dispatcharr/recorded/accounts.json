@@ -11,7 +11,134 @@
     "updated_at": "2026-11-28T21:40:12.589567Z",
     "filters": [],
     "user_agent": null,
-    "profiles": [],
+    "profiles": [
+      {
+        "id": 61,
+        "name": "Connection 61",
+        "max_streams": 1,
+        "is_active": true,
+        "is_default": false,
+        "search_pattern": "recorded-pattern",
+        "replace_pattern": "recorded-replace"
+      },
+      {
+        "id": 59,
+        "name": "Connection 59",
+        "max_streams": 1,
+        "is_active": true,
+        "is_default": false,
+        "search_pattern": "recorded-pattern",
+        "replace_pattern": "recorded-replace"
+      },
+      {
+        "id": 23,
+        "name": "Connection 23",
+        "max_streams": 1,
+        "is_active": true,
+        "is_default": false,
+        "search_pattern": "recorded-pattern",
+        "replace_pattern": "recorded-replace"
+      },
+      {
+        "id": 13,
+        "name": "Connection 13",
+        "max_streams": 1,
+        "is_active": true,
+        "is_default": true,
+        "search_pattern": "recorded-pattern",
+        "replace_pattern": "recorded-replace"
+      },
+      {
+        "id": 22,
+        "name": "Connection 22",
+        "max_streams": 1,
+        "is_active": true,
+        "is_default": false,
+        "search_pattern": "recorded-pattern",
+        "replace_pattern": "recorded-replace"
+      },
+      {
+        "id": 40,
+        "name": "Connection 40",
+        "max_streams": 1,
+        "is_active": true,
+        "is_default": false,
+        "search_pattern": "recorded-pattern",
+        "replace_pattern": "recorded-replace"
+      },
+      {
+        "id": 64,
+        "name": "Connection 64",
+        "max_streams": 1,
+        "is_active": true,
+        "is_default": false,
+        "search_pattern": "recorded-pattern",
+        "replace_pattern": "recorded-replace"
+      },
+      {
+        "id": 60,
+        "name": "Connection 60",
+        "max_streams": 1,
+        "is_active": true,
+        "is_default": false,
+        "search_pattern": "recorded-pattern",
+        "replace_pattern": "recorded-replace"
+      },
+      {
+        "id": 24,
+        "name": "Connection 24",
+        "max_streams": 1,
+        "is_active": true,
+        "is_default": false,
+        "search_pattern": "recorded-pattern",
+        "replace_pattern": "recorded-replace"
+      },
+      {
+        "id": 39,
+        "name": "Connection 39",
+        "max_streams": 1,
+        "is_active": true,
+        "is_default": false,
+        "search_pattern": "recorded-pattern",
+        "replace_pattern": "recorded-replace"
+      },
+      {
+        "id": 41,
+        "name": "Connection 41",
+        "max_streams": 1,
+        "is_active": true,
+        "is_default": false,
+        "search_pattern": "recorded-pattern",
+        "replace_pattern": "recorded-replace"
+      },
+      {
+        "id": 65,
+        "name": "Connection 65",
+        "max_streams": 1,
+        "is_active": true,
+        "is_default": false,
+        "search_pattern": "recorded-pattern",
+        "replace_pattern": "recorded-replace"
+      },
+      {
+        "id": 63,
+        "name": "Connection 63",
+        "max_streams": 1,
+        "is_active": true,
+        "is_default": false,
+        "search_pattern": "recorded-pattern",
+        "replace_pattern": "recorded-replace"
+      },
+      {
+        "id": 62,
+        "name": "Connection 62",
+        "max_streams": 1,
+        "is_active": true,
+        "is_default": false,
+        "search_pattern": "recorded-pattern",
+        "replace_pattern": "recorded-replace"
+      }
+    ],
     "locked": false,
     "channel_groups": [],
     "refresh_interval": 24,
@@ -130,7 +257,17 @@
     "updated_at": "2026-04-12T12:26:49.608337Z",
     "filters": [],
     "user_agent": null,
-    "profiles": [],
+    "profiles": [
+      {
+        "id": 1,
+        "name": "Connection 1",
+        "max_streams": 0,
+        "is_active": true,
+        "is_default": true,
+        "search_pattern": "recorded-pattern",
+        "replace_pattern": "recorded-replace"
+      }
+    ],
     "locked": true,
     "channel_groups": [],
     "refresh_interval": 24,
@@ -164,7 +301,17 @@
     "updated_at": "2026-11-27T19:19:28.799217Z",
     "filters": [],
     "user_agent": null,
-    "profiles": [],
+    "profiles": [
+      {
+        "id": 35,
+        "name": "Connection 35",
+        "max_streams": 0,
+        "is_active": true,
+        "is_default": true,
+        "search_pattern": "recorded-pattern",
+        "replace_pattern": "recorded-replace"
+      }
+    ],
     "locked": false,
     "channel_groups": [],
     "refresh_interval": 0,

@@ -178,7 +178,7 @@
   }
 
   function startPlayer(pane) {
-    if (!pane.channel || pane.player || document.hidden) return;
+    if (!pane.channel || pane.player || document.hidden || prefs.layout === 'stats') return;
     pane.video.muted = !(panes.indexOf(pane) === focusIndex() && pane.sound === '');
     pane.player = window.DispatcharrPlayer(pane.video, {
       channel: pane.channel,
@@ -576,9 +576,17 @@
   function drawActivity() {
     const list = $('activity');
     const rows = M.activity(data, byUuid);
-    const key = JSON.stringify(rows.map(r => [r.channel, r.viewers, r.kbps, r.state, r.stream, r.healthy, r.clients.map(c => c.id)])) + prefs.admin;
+    // Rebuilt only when the list's shape changes, so a Stop waiting for its second tap stays
+    // armed; bitrates, speeds and uptimes update in place.
+    const key = JSON.stringify(rows.map(r => [r.channel, r.viewers, r.state, r.stream, r.healthy, r.clients.map(c => c.id)])) + prefs.admin;
     if (key === activityKey) {
-      for (const span of list.querySelectorAll('[data-uptime]')) span.textContent = M.duration(Number(span.dataset.uptime) + (Date.now() - data.at) / 1000);
+      for (const r of rows) {
+        const rate = list.querySelector('[data-rate="' + r.channel + '"]');
+        if (rate) rate.textContent = M.bitrate(r.rate ?? r.kbps);
+        const up = list.querySelector('[data-up="' + r.channel + '"]');
+        if (up) up.textContent = M.duration(r.uptime ?? 0);
+      }
+      ticks(list);
       return;
     }
     activityKey = key;
@@ -593,10 +601,13 @@
     for (const r of rows) {
       const c = r.channelInfo;
       const uptime = document.createElement('span');
-      uptime.dataset.uptime = String(r.uptime ?? 0);
+      uptime.dataset.up = r.channel;
       uptime.textContent = M.duration(r.uptime ?? 0);
+      const rate = document.createElement('span');
+      rate.dataset.rate = r.channel;
+      rate.textContent = M.bitrate(r.rate ?? r.kbps);
       const health = r.healthy ? null : (() => { const s = document.createElement('span'); s.className = 'bad'; s.textContent = 'Unhealthy'; return s; })();
-      const meta = [r.viewers + (r.viewers === 1 ? ' viewer' : ' viewers'), M.bitrate(r.kbps), [r.resolution, r.video, r.audio].filter(Boolean).join(' '), uptime, health, r.stream];
+      const meta = [r.viewers + (r.viewers === 1 ? ' viewer' : ' viewers'), rate, [r.resolution, r.video, r.audio].filter(Boolean).join(' '), uptime, health, r.stream];
       const actions = [button('Watch', () => { const ch = byUuid.get(r.channel); if (ch) { tune(panes[focusIndex()], ch); drawerOpen = false; draw(); } })];
       if (prefs.admin) {
         actions.push(button('Next source', () => run('nextStream', {channel: r.channel}, 'Switching ' + (c?.name || r.name) + ' to its next source…')));
@@ -609,10 +620,7 @@
         for (const client of r.clients) {
           const row = document.createElement('div');
           row.className = 'client';
-          const text = document.createElement('span');
-          const since = client.since ? M.duration(Date.now() / 1000 - client.since) : '';
-          text.textContent = [client.ip, client.agent, client.format, since && 'for ' + since].filter(Boolean).join('  ·  ');
-          row.append(text);
+          row.append(clientText(client));
           if (prefs.admin) row.append(confirmButton('Disconnect', 'Disconnect?', () => run('stopClient', {channel: r.channel, client: client.id}, 'Disconnected ' + (client.ip || 'the viewer') + '.')));
           clients.append(row);
         }
@@ -706,6 +714,214 @@
     $('sheetBackdrop').hidden = true;
   }
 
+  // A viewer's line: address, player, format and how long, which ticks() keeps current.
+  function clientText(client) {
+    const span = document.createElement('span');
+    span.dataset.text = [client.ip, client.agent, client.format].filter(Boolean).join('  ·  ');
+    if (client.since) span.dataset.since = String(client.since);
+    tickSpan(span);
+    return span;
+  }
+  function tickSpan(span) {
+    const since = Number(span.dataset.since);
+    span.textContent = span.dataset.text + (since ? '  ·  for ' + M.duration(Date.now() / 1000 - since) : '');
+  }
+  const ticks = root => { for (const span of root.querySelectorAll('[data-since]')) tickSpan(span); };
+
+  // ---- Streaming stats (the Stats layout) -------------------------------------------------------
+  // Totals across the top; a card per live channel with its current bitrate and the last five
+  // minutes of it, its picture and sound, ffmpeg's speed, its source and its viewers; beside
+  // them, each playlist's connections in use and the VOD and catch-up sessions. Cards are kept
+  // by channel and updated in place, so a Stop waiting for its second tap stays armed.
+  const cards = new Map();   // channel uuid → card
+  const accountOf = profile => (data?.accounts || []).find(a => (a.profiles || []).some(p => p.id === profile));
+  const profileName = profile => {
+    const a = accountOf(profile);
+    const p = a?.profiles.find(x => x.id === profile);
+    return a ? a.name + (p && a.profiles.length > 1 ? ' · ' + p.name : '') : '';
+  };
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+  function tile(label, value, unit = '', note = '') {
+    const t = el('div', 'total');
+    t.append(el('p', 'dl-caption', label));
+    const v = el('p', 'total-value');
+    v.append(el('strong', '', value));
+    if (unit) v.append(el('span', 'dl-unit', unit));
+    t.append(v);
+    if (note) t.append(el('p', 'total-note', note));
+    return t;
+  }
+  const rateParts = kbps => {
+    const text = M.bitrate(kbps);
+    const [value, unit] = text ? text.split(' ') : ['0', 'Mb/s'];
+    return [value, unit];
+  };
+
+  function makeCard(r) {
+    const card = {el: el('article', 'card'), clientsKey: null};
+    const head = el('div', 'card-head');
+    const logo = el('div', 'card-logo');
+    card.logo = document.createElement('img');
+    card.logo.alt = '';
+    card.logo.hidden = true;
+    logo.append(card.logo);
+    const titles = el('div', 'card-titles');
+    card.name = el('strong', 'card-name');
+    card.show = el('span', 'card-show');
+    titles.append(card.name, card.show);
+    card.health = el('span', 'card-health');
+    head.append(logo, titles, card.health);
+    const reading = el('div', 'card-reading');
+    card.rate = el('strong', 'card-rate');
+    card.unit = el('span', 'dl-unit');
+    reading.append(card.rate, card.unit);
+    card.graph = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    card.graph.setAttribute('viewBox', '0 0 100 30');
+    card.graph.setAttribute('preserveAspectRatio', 'none');
+    card.graph.setAttribute('class', 'card-graph');
+    card.graph.setAttribute('aria-hidden', 'true');
+    card.area = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    card.area.setAttribute('class', 'graph-area');
+    card.line = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    card.line.setAttribute('class', 'graph-line');
+    card.graph.append(card.area, card.line);
+    card.facts = el('dl', 'card-facts');
+    card.source = el('p', 'card-source');
+    card.clients = el('div', 'card-clients');
+    const actions = el('div', 'card-actions');
+    if (prefs.admin) {
+      actions.append(button('Next source', () => run('nextStream', {channel: r.channel}, 'Switching ' + (r.channelInfo?.name || r.name) + ' to its next source…')));
+      actions.append(confirmButton('Stop', 'Stop for everyone?', () => run('stopChannel', {channel: r.channel}, 'Stopped ' + (r.channelInfo?.name || r.name) + '.')));
+    }
+    card.el.append(head, reading, card.graph, card.facts, card.source, card.clients, actions);
+    return card;
+  }
+  function fact(dl, label, value, cls = '') {
+    if (!value) return;
+    const d = el('div', 'fact ' + cls);
+    d.append(el('dt', '', label), el('dd', '', value));
+    dl.append(d);
+  }
+  function updateCard(card, r) {
+    const c = r.channelInfo;
+    setText(card.name, c?.name || r.name || 'Channel');
+    if (c) setLogo(card.logo, c);
+    const on = c ? M.nowAndNext(data?.guide?.[c.id], Date.now()) : {now: null};
+    setText(card.show, on.now ? on.now[2] + '  ·  until ' + M.clock(on.now[1]) : '');
+    card.health.hidden = r.healthy;
+    card.health.textContent = r.healthy ? '' : 'Unhealthy';
+    const [value, unit] = rateParts(r.rate ?? r.kbps);
+    setText(card.rate, value);
+    setText(card.unit, unit);
+    const path = M.sparkPath(r.history);
+    card.line.setAttribute('d', path.line);
+    card.area.setAttribute('d', path.area);
+    card.facts.textContent = '';
+    fact(card.facts, 'Viewers', String(r.viewers));
+    fact(card.facts, 'Up', M.duration(r.uptime ?? 0));
+    fact(card.facts, 'Picture', [r.resolution, r.fps ? Math.round(r.fps) + ' fps' : '', r.video].filter(Boolean).join(' · '));
+    fact(card.facts, 'Sound', r.audio);
+    const sp = M.speed(r.speed);
+    fact(card.facts, 'ffmpeg', sp.text, sp.slow ? 'slow' : '');
+    fact(card.facts, 'Average', M.bitrate(r.kbps));
+    setText(card.source, [r.stream, profileName(r.profile)].filter(Boolean).join('  ·  '));
+    const clientsKey = JSON.stringify(r.clients.map(x => x.id)) + r.viewers;
+    if (clientsKey !== card.clientsKey) {
+      card.clientsKey = clientsKey;
+      card.clients.textContent = '';
+      for (const client of r.clients.slice(0, 4)) {
+        const row = el('div', 'client');
+        row.append(clientText(client));
+        if (prefs.admin) row.append(confirmButton('Disconnect', 'Disconnect?', () => run('stopClient', {channel: r.channel, client: client.id}, 'Disconnected ' + (client.ip || 'the viewer') + '.')));
+        card.clients.append(row);
+      }
+      const more = r.viewers - Math.min(4, r.clients.length);
+      if (more > 0) card.clients.append(el('p', 'more', '+' + more + ' more'));
+    }
+    ticks(card.clients);
+  }
+
+  let statsKey = '';
+  function drawStats() {
+    const admin = Boolean(data?.admin);
+    $('statsNote').hidden = admin;
+    $('statsBody').hidden = !admin;
+    $('totals').hidden = !admin;
+    if (!admin) {
+      $('statsNote').textContent = data?.admin === false
+        ? 'Streaming stats need an Admin user’s API key. Generate one in Dispatcharr (your user → API & XC) and update the connection.'
+        : 'Reading what Dispatcharr is streaming…';
+      return;
+    }
+    const t = data.totals || {};
+    const busiest = (data.accounts || []).filter(a => a.active).map(a => ({a, u: M.usage(a)})).sort((x, y) => (y.u.share ?? -1) - (x.u.share ?? -1) || y.a.inUse - x.a.inUse)[0];
+    const totals = $('totals');
+    totals.textContent = '';
+    const [inV, inU] = rateParts(t.kbpsIn), [outV, outU] = rateParts(t.kbpsOut);
+    totals.append(
+      tile('Live channels', String(t.channels ?? 0)),
+      tile('Viewers', String(t.viewers ?? 0), '', [t.vod ? t.vod + ' on demand' : '', t.catchup ? t.catchup + ' catch-up' : ''].filter(Boolean).join(' · ')),
+      tile('From providers', inV, inU),
+      tile('To viewers', outV, outU),
+      busiest ? tile('Busiest playlist', String(busiest.a.inUse), busiest.a.capacity ? 'of ' + busiest.a.capacity : 'in use', busiest.a.name) : tile('Playlists', '0'));
+
+    // Cards, busiest first, kept by channel.
+    const rows = M.activity(data, byUuid);
+    const box = $('cards');
+    const order = rows.map(r => r.channel).join(',');
+    for (const [id, card] of cards) if (!rows.some(r => r.channel === id)) { card.el.remove(); cards.delete(id); }
+    for (const r of rows) {
+      let card = cards.get(r.channel);
+      if (!card) { card = makeCard(r); cards.set(r.channel, card); }
+      updateCard(card, r);
+    }
+    if (order !== statsKey) {
+      statsKey = order;
+      box.textContent = '';
+      if (!rows.length) box.append(el('p', 'list-empty whole-card', 'Nothing is streaming right now.'));
+      for (const r of rows) box.append(cards.get(r.channel).el);
+    }
+
+    // Playlist connections.
+    const usage = $('usage');
+    usage.textContent = '';
+    for (const a of (data.accounts || []).filter(x => x.active)) {
+      const u = M.usage(a);
+      const row = el('div', 'use' + (u.full ? ' full' : ''));
+      const head = el('div', 'use-head');
+      head.append(el('span', 'use-name', a.name), el('span', 'use-text', u.text));
+      const bar = el('div', 'use-bar');
+      const fill = el('span');
+      fill.style.width = ((u.share ?? (a.inUse ? 1 : 0)) * 100).toFixed(1) + '%';
+      if (u.share === null) bar.classList.add('open');
+      bar.append(fill);
+      row.append(head, bar);
+      usage.append(row);
+    }
+    // VOD and catch-up sessions.
+    const sessions = $('sessions');
+    sessions.textContent = '';
+    for (const v of data.vod || []) {
+      const row = el('div', 'session');
+      row.append(el('strong', '', v.title || 'On demand'));
+      const pos = v.length ? M.duration(v.position ?? 0) + ' of ' + M.duration(v.length) : '';
+      row.append(el('span', 'meta', [v.kind === 'episode' ? v.detail : v.detail && '(' + v.detail + ')', pos, v.ip, profileName(v.profile)].filter(Boolean).join('  ·  ')));
+      sessions.append(row);
+    }
+    for (const t2 of data.catchup || []) {
+      const row = el('div', 'session');
+      row.append(el('strong', '', (t2.name || 'Catch-up') + (t2.paused ? ' (paused)' : '')));
+      row.append(el('span', 'meta', ['Catch-up' + (t2.start ? ' from ' + M.clock(t2.start) : ''), M.bitrate(t2.kbps), t2.ip, profileName(t2.profile)].filter(Boolean).join('  ·  ')));
+      sessions.append(row);
+    }
+    if (!(data.vod || []).length && !(data.catchup || []).length) sessions.append(el('p', 'list-empty', 'Nobody is watching on demand or catch-up.'));
+  }
+
   // ---- Drawing --------------------------------------------------------------------------------------
   function draw() {
     const main = $('main');
@@ -727,6 +943,14 @@
     main.dataset.admin = String(Boolean(prefs.admin && data?.admin));
     main.dataset.panes = String(panes.length);
     main.dataset.side = prefs.layout === 'none' && !drawerOpen ? 'none' : 'shown';
+    const statsMode = prefs.layout === 'stats';
+    main.dataset.mode = statsMode ? 'stats' : 'tv';
+    $('stats').hidden = !statsMode || state !== 'ready';
+    if (statsMode) {
+      if (state === 'ready') drawStats();
+      if (connErr && state === 'ready') toastOnce(describeError(connErr));
+      return;
+    }
     if (!(prefs.admin && data?.admin) && tab !== 'guide') tab = 'guide';
     for (const t of document.querySelectorAll('.tab')) t.setAttribute('aria-selected', String(t.dataset.tab === tab));
     $('guide').hidden = tab !== 'guide';
@@ -763,7 +987,7 @@
 
   // Come back to the channels last watched, without sound until a tap.
   function resume() {
-    if (resumed || !data?.channels?.length) return;
+    if (resumed || !data?.channels?.length || prefs.layout === 'stats') return;
     resumed = true;
     const saved = (data.panes || []).filter(u => byUuid.has(u));
     if (!saved.length) return;
@@ -784,6 +1008,9 @@
     if (logosChanged) { guideKey = ''; activityKey = ''; serverKey = ''; }
     if (profileChanged) { visible = M.visibleChannels(data, prefs.profile); guideKey = ''; }
     if (outputChanged) for (const p of panes) if (p.channel) { stopPlayer(p); startPlayer(p); }
+    // The Stats layout plays nothing; leaving it plays what the panes had, or what was last watched.
+    if (prefs.layout === 'stats') for (const p of panes) stopPlayer(p);
+    else { for (const p of panes) startPlayer(p); resume(); }
     draw();
   });
   D.onData(({data: next, error: e}) => {

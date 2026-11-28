@@ -7,33 +7,71 @@
         "url": "http://provider.example/live/0.ts",
         "stream_profile": "7",
         "owner": "205fcc22632a:421",
-        "buffer_index": 134,
-        "client_count": 1,
-        "uptime": 71.79371190071106,
-        "started_at": 1795907252.9679542,
+        "buffer_index": 328,
+        "client_count": 2,
+        "uptime": 178.46962475776672,
+        "started_at": 1795908047.5663173,
         "channel_name": "NBC 3 (WKYC)",
-        "m3u_profile_id": 13,
+        "m3u_profile_id": 61,
         "stream_id": 360274,
         "stream_name": "US: NBC 3 (WKYC) CLEVELAND (H) ᴿᴬᵂ",
-        "total_bytes": 34045404,
-        "avg_bitrate_kbps": 3793.6920210598896,
-        "avg_bitrate": "3.79 Mbps",
+        "total_bytes": 83598256,
+        "avg_bitrate_kbps": 3747.338231409014,
+        "avg_bitrate": "3.75 Mbps",
         "clients": [
           {
-            "client_id": "client_1795907262007_6064",
-            "user_agent": "node",
-            "output_format": "fmp4",
+            "client_id": "client_1795908126779_3703",
+            "user_agent": "VLC/3.0.20 LibVLC/3.0.20",
+            "output_format": "mpegts",
             "ip_address": "192.0.2.10",
-            "connected_at": 1795907262.0090158,
+            "connected_at": 1795908126.781618,
+            "user_id": 1,
+            "output_profile_id": null
+          },
+          {
+            "client_id": "client_1795908126783_7988",
+            "user_agent": "Kodi/21.1",
+            "output_format": "mpegts",
+            "ip_address": "192.0.2.10",
+            "connected_at": 1795908126.7849734,
+            "user_id": 1,
+            "output_profile_id": null
+          }
+        ]
+      },
+      {
+        "channel_id": "ddc118ea-2421-4d92-b225-7a9fea8bf47a",
+        "state": "active",
+        "url": "http://provider.example/live/1.ts",
+        "stream_profile": "7",
+        "owner": "205fcc22632a:422",
+        "buffer_index": 527,
+        "client_count": 1,
+        "uptime": 178.4893229007721,
+        "started_at": 1795908047.550901,
+        "channel_name": "ABC 5 (WEWS)",
+        "m3u_profile_id": 13,
+        "stream_id": 365569,
+        "stream_name": "US: ABC 5 (WEWS) CLEVELAND HD",
+        "total_bytes": 131787544,
+        "avg_bitrate_kbps": 5906.797868162227,
+        "avg_bitrate": "5.91 Mbps",
+        "clients": [
+          {
+            "client_id": "client_1795908126780_3040",
+            "user_agent": "VLC/3.0.20 LibVLC/3.0.20",
+            "output_format": "mpegts",
+            "ip_address": "192.0.2.11",
+            "connected_at": 1795908126.7867467,
             "user_id": 1,
             "output_profile_id": null
           }
         ]
       }
     ],
-    "count": 1
+    "count": 2
   },
   "vod": {},
   "catchup": {},
-  "timestamp": 1795907324.7675369
+  "timestamp": 1795908226.0436902
 }

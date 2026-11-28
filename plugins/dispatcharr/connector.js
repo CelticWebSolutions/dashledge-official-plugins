@@ -15,7 +15,9 @@
 //   A logo shows only when Dashledge can load it: one Dispatcharr caches (its logos), or a
 //   Schedules Direct station logo; the view falls back to the channel's own logo otherwise;
 // - api/epg/grid/: programmes from half an hour ago to six hours ahead, every 5 minutes;
-// - proxy/stats/: channels streaming now and who's watching them, every 3 seconds;
+// - proxy/stats/: channels streaming now and who's watching them, VOD and catch-up sessions,
+//   every 3 seconds. Each channel's current bitrate comes from how far its byte count moved
+//   between updates, and its last 5 minutes are kept for the Stats layout's graphs;
 // - api/m3u/accounts/ and api/channels/recordings/: playlist and recording state, every minute.
 // M3U accounts carry the provider's username and password, and stream entries carry the
 // provider's URL (often with the account's credentials in it); neither ever leaves this file. Video and logos go straight from
@@ -182,14 +184,23 @@ function sources(body) {
   }));
 }
 
-// Playlists, without the provider's address, username or password.
+// Playlists, without the provider's address, username or password. Each account's
+// profiles are its connections to the provider (their search and replace patterns, which
+// can hold the account's credentials, are dropped): `capacity` is how many streams they
+// allow together, null when any of them is unlimited.
 function accounts(body) {
-  return (list(body) || []).filter(a => a && int(a.id) !== null).map(a => ({
-    id: int(a.id), name: str(a.name) || 'Playlist ' + a.id, type: str(a.account_type, 16),
-    active: a.is_active !== false, status: STATUS.has(a.status) ? a.status : 'idle',
-    message: str(a.last_message, 200), updated: time(a.updated_at),
-    streams: int(a.max_streams), expires: time(a.earliest_expiration) ?? time(a.exp_date),
-  }));
+  return (list(body) || []).filter(a => a && int(a.id) !== null).map(a => {
+    const profiles = (Array.isArray(a.profiles) ? a.profiles : []).filter(p => p && int(p.id) !== null && p.is_active !== false)
+      .map(p => ({id: int(p.id), name: str(p.name, 60), max: int(p.max_streams) ?? 0}));
+    const capacity = !profiles.length ? (int(a.max_streams) || null) : profiles.some(p => !p.max) ? null : profiles.reduce((n, p) => n + p.max, 0);
+    return {
+      id: int(a.id), name: str(a.name) || 'Playlist ' + a.id, type: str(a.account_type, 16),
+      active: a.is_active !== false, status: STATUS.has(a.status) ? a.status : 'idle',
+      message: str(a.last_message, 200), updated: time(a.updated_at),
+      streams: int(a.max_streams), expires: time(a.earliest_expiration) ?? time(a.exp_date),
+      profiles, capacity,
+    };
+  });
 }
 
 function recordings(body, now) {
@@ -244,6 +255,9 @@ function stats(body) {
   const live = body && body.live && Array.isArray(body.live.channels) ? body.live.channels : null;
   if (!live) throw new DispatcharrError('format', 'Dispatcharr sent stream stats in a shape this widget doesn’t know');
   return live.filter(c => c && UUID.test(String(c.channel_id || ''))).slice(0, 100).map(c => ({
+    profile: int(c.m3u_profile_id),
+    bytes: num(c.total_bytes),
+    fps: num(c.source_fps),
     channel: String(c.channel_id).toLowerCase(),
     name: str(c.channel_name),
     state: str(c.state, 32),
@@ -260,6 +274,68 @@ function stats(body) {
       format: str(x.output_format, 16), since: num(x.connected_at),
     })),
   }));
+}
+
+// Movies and episodes playing from a playlist's VOD, and catch-up sessions.
+function vod(body) {
+  const rows = body && body.vod && Array.isArray(body.vod.vod_connections) ? body.vod.vod_connections : [];
+  return rows.filter(v => v && typeof v === 'object').slice(0, 50).map(v => {
+    const meta = v.content_metadata && typeof v.content_metadata === 'object' ? v.content_metadata : {};
+    const episode = v.content_type === 'episode';
+    const season = int(meta.season_number), number = int(meta.episode_number);
+    return {
+      kind: episode ? 'episode' : 'movie',
+      title: episode ? str(meta.series_name) || str(v.content_name) : str(v.content_name),
+      detail: episode ? [season !== null && number !== null ? 'S' + season + ' E' + number : '', str(meta.episode_name)].filter(Boolean).join(' · ') : String(int(meta.year) ?? ''),
+      profile: int(v.m3u_profile_id ?? v.m3u_profile?.m3u_profile_id),
+      position: num(v.position_seconds), length: num(meta.duration_secs),
+      ip: str(v.client_ip, 64), agent: str(v.user_agent, 80), since: num(v.connected_at),
+    };
+  });
+}
+function catchup(body) {
+  const rows = body && body.catchup && Array.isArray(body.catchup.timeshift_sessions) ? body.catchup.timeshift_sessions : [];
+  return rows.filter(t => t && typeof t === 'object').slice(0, 50).map(t => ({
+    channel: UUID.test(String(t.channel_uuid || '')) ? String(t.channel_uuid).toLowerCase() : '',
+    name: str(t.channel_name), start: typeof t.programme_start === 'string' ? time(t.programme_start) : num(t.programme_start) && num(t.programme_start) * 1000,
+    paused: t.paused === true, kbps: num(t.avg_bitrate_kbps),
+    profile: int(t.m3u_profile_id ?? t.m3u_profile?.m3u_profile_id),
+    ip: str(t.ip_address, 64), agent: str(t.user_agent, 80), since: num(t.connected_at),
+  }));
+}
+
+// Each live channel's current bitrate, and its recent history. Dispatcharr updates a
+// channel's byte count every few seconds, not on every reading, and readings and updates
+// drift against each other, so the rate is measured across the count's changes in the last
+// WINDOW seconds; a count that hasn't moved for STALLED seconds reads 0.
+const HISTORY = 60;        // changes kept: about five minutes
+const WINDOW = 15;
+const STALLED = 20;
+const rates = new Map();   // channel uuid → {points: [[s, bytes]], kbps: []}
+function measure(live, at) {
+  const seen = new Set();
+  for (const c of live) {
+    seen.add(c.channel);
+    const bytes = c.bytes ?? 0;
+    delete c.bytes;
+    let was = rates.get(c.channel);
+    const last = was && was.points[was.points.length - 1];
+    if (!was || bytes < last[1]) {
+      was = {points: [[at, bytes]], kbps: []};
+      rates.set(c.channel, was);
+    } else if (bytes > last[1] && at > last[0]) {
+      was.points.push([at, bytes]);
+      was.points = was.points.filter(p => at - p[0] <= WINDOW * 2);
+      const base = was.points.find(p => at - p[0] <= WINDOW && p !== was.points[was.points.length - 1]) || was.points[was.points.length - 2];
+      if (base && at > base[0]) was.kbps.push(Math.round((bytes - base[1]) * 8 / 1000 / (at - base[0])));
+    } else if (at - last[0] > STALLED && was.kbps[was.kbps.length - 1] !== 0) {
+      was.kbps.push(0);
+    }
+    if (was.kbps.length > HISTORY) was.kbps.splice(0, was.kbps.length - HISTORY);
+    c.rate = was.kbps.length ? was.kbps[was.kbps.length - 1] : null;
+    c.history = was.kbps.slice();
+  }
+  for (const id of [...rates.keys()]) if (!seen.has(id)) rates.delete(id);
 }
 
 // ---- Fetching -------------------------------------------------------------------------------
@@ -303,7 +379,7 @@ async function send(method, path, body) {
 
 const state = {
   version: '', admin: null, channels: [], groups: [], profiles: [], outputs: [], keys: new Map(),
-  guide: {}, details: new Map(), guideFrom: 0, guideTo: 0, live: [], accounts: [], sources: [], recordings: [],
+  guide: {}, details: new Map(), guideFrom: 0, guideTo: 0, live: [], vod: [], catchup: [], accounts: [], sources: [], recordings: [],
   error: null, errors: {}, at: 0, catalogRev: 0, guideRev: 0, catalog: null, guideReply: null,
 };
 const due = {channels: 0, guide: 0, stats: 0, state: 0};
@@ -317,9 +393,26 @@ function snapshot() {
   return {
     version: state.version, admin: state.admin, at: state.at, count: state.channels.length,
     catalogRev: state.catalogRev, guideRev: state.guideRev,
-    live: state.live, accounts: state.accounts, sources: state.sources, recordings: state.recordings,
+    live: state.live, vod: state.vod, catchup: state.catchup, totals: totals(),
+    accounts: state.accounts.map(a => ({...a, inUse: inUse(a)})), sources: state.sources, recordings: state.recordings,
     panes: remembered, error: state.error, errors: state.errors,
   };
+}
+
+// How many of a playlist's connections are in use: live channels, VOD and catch-up on its profiles.
+function inUse(account) {
+  const mine = new Set(account.profiles.map(p => p.id));
+  return [...state.live, ...state.vod, ...state.catchup].filter(x => x.profile !== null && mine.has(x.profile)).length;
+}
+
+// Live channels, viewers across live, VOD and catch-up, and bandwidth: in from providers
+// (each live channel once) and out to viewers (each channel once per viewer).
+function totals() {
+  const live = state.live;
+  const kbpsIn = live.reduce((n, c) => n + (c.rate ?? c.kbps ?? 0), 0) + state.catchup.reduce((n, t) => n + (t.kbps ?? 0), 0);
+  const kbpsOut = live.reduce((n, c) => n + (c.rate ?? c.kbps ?? 0) * c.viewers, 0) + state.catchup.reduce((n, t) => n + (t.kbps ?? 0), 0);
+  return {channels: live.length, viewers: live.reduce((n, c) => n + c.viewers, 0) + state.vod.length + state.catchup.length,
+    vod: state.vod.length, catchup: state.catchup.length, kbpsIn: Math.round(kbpsIn), kbpsOut: Math.round(kbpsOut)};
 }
 
 // The channel list, as the `catalog` command answers it.
@@ -422,7 +515,12 @@ async function loadGuide(now) {
 }
 
 async function loadStats() {
-  state.live = stats(await get('proxy/stats/'));
+  const body = await get('proxy/stats/');
+  const live = stats(body);
+  measure(live, num(body.timestamp) ?? Date.now() / 1000);
+  state.live = live;
+  state.vod = vod(body);
+  state.catchup = catchup(body);
   state.admin = true;
 }
 

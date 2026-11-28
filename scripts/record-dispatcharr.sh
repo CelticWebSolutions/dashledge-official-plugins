@@ -72,7 +72,7 @@ jq "[$rows | .[] | .name = \"Guide \(.id)\" | .url = (if .url then \"http://guid
 # Playlists keep their credentials' fields, filled with placeholders, so the tests can check
 # that the connector never passes them on.
 jq "[$rows | .[] | .name = \"Playlist \(.id)\" | .last_message = (if .status == \"error\" then \"Provider answered HTTP 403\" else \"\" end) | .server_url = \"http://provider.example/\" | .username = \"recorded-user\" | .password = \"recorded-pass\"
-  | .file_path = \"\" | .hash_key = \"\" | .profiles = [] | .filters = [] | .custom_properties = {} | .channel_groups = []]" "$work/accounts.json" > "$out/accounts.json"
+  | .file_path = \"\" | .hash_key = \"\" | .profiles = [(.profiles // [])[] | {id, name: \"Connection \\(.id)\", max_streams, is_active, is_default, search_pattern: \"recorded-pattern\", replace_pattern: \"recorded-replace\"}] | .filters = [] | .custom_properties = {} | .channel_groups = []]" "$work/accounts.json" > "$out/accounts.json"
 jq '.live.channels |= [to_entries[] | .key as $i | .value
       | .url = "http://provider.example/live/\($i).ts"
       | .clients = [(.clients // [])[] | .ip_address = "192.0.2.\(10 + $i)" | .user_id = 1]]

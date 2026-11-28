@@ -208,3 +208,73 @@ button{font:inherit;color:inherit;touch-action:manipulation;-webkit-tap-highligh
 .toast.bad{color:var(--dl-danger)}
 
 @media (prefers-reduced-motion: reduce){.chrome,.pane>.paint,.progress .bar{transition:none}}
+
+/* ---- Streaming stats: totals across the top, a card per live channel, and beside them each
+   playlist's connections and the on-demand and catch-up sessions. Readings use tabular
+   digits; a card's graph is its last five minutes of bitrate. */
+.tv[data-mode=stats] .stage,.tv[data-mode=stats] .side{display:none}
+.stats{flex:1;min-width:0;display:grid;grid-template-rows:auto 1fr;gap:calc(8px*var(--s))}
+.stats-note{align-self:center}
+.totals{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:calc(8px*var(--s))}
+.total{background:var(--dl-panel);border:1px solid var(--dl-border);border-radius:var(--dl-radius);padding:calc(10px*var(--s)) calc(16px*var(--s));display:grid;align-content:start;gap:calc(2px*var(--s));min-width:0}
+.total-value{margin:0;display:flex;align-items:baseline;gap:.25em;font-size:calc(46px*var(--s));line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap}
+.total-value strong{font-weight:350;letter-spacing:-.03em}
+.total-note{margin:0;color:var(--dl-sub);font-size:var(--dl-small);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stats-body{min-height:0;display:grid;grid-template-columns:minmax(0,1fr) calc(480px*var(--s));gap:calc(8px*var(--s))}
+.cards{min-width:0;min-height:0;display:flex;gap:calc(8px*var(--s));overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;overscroll-behavior:contain;scrollbar-width:none}
+.cards::-webkit-scrollbar{display:none}
+.whole-card{margin:auto}
+.card{flex:1 0 calc(520px*var(--s));max-width:calc(820px*var(--s));min-height:0;box-sizing:border-box;scroll-snap-align:start;background:var(--dl-panel);border:1px solid var(--dl-border);border-radius:var(--dl-radius);
+  padding:calc(12px*var(--s)) calc(16px*var(--s));display:flex;flex-direction:column;gap:calc(8px*var(--s));overflow:hidden}
+.card-head{display:flex;align-items:center;gap:calc(12px*var(--s));min-width:0}
+.card-logo{flex:none;width:calc(84px*var(--s));height:calc(50px*var(--s));display:grid;place-items:center;border-radius:calc(8px*var(--s));background:color-mix(in srgb,var(--dl-text) 6%,transparent)}
+.card-logo img{max-width:88%;max-height:82%;object-fit:contain}
+.card-titles{min-width:0;flex:1;display:grid}
+.card-name{font-size:calc(22px*var(--s));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card-show{color:var(--dl-sub);font-size:var(--dl-small);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card-show:empty{display:none}
+.card-health{flex:none;padding:.2em .6em;border-radius:99px;background:color-mix(in srgb,var(--dl-danger) 22%,transparent);color:var(--dl-danger);font-size:var(--dl-small);font-weight:700}
+.card-reading{display:flex;align-items:baseline;gap:.25em;font-size:calc(40px*var(--s));line-height:1;font-variant-numeric:tabular-nums}
+.card-rate{font-weight:350;min-width:3.2ch;letter-spacing:-.03em}
+.card-graph{width:100%;flex:1 1 calc(64px*var(--s));min-height:calc(64px*var(--s));max-height:calc(220px*var(--s));overflow:visible}
+.graph-line{fill:none;stroke:var(--dl-accent);stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.graph-area{fill:color-mix(in srgb,var(--dl-accent) 18%,transparent);stroke:none}
+.card-facts{margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(6px*var(--s)) calc(12px*var(--s))}
+.fact{min-width:0}
+.fact dt{color:var(--dl-sub);font-size:calc(13px*var(--s));text-transform:uppercase;letter-spacing:.06em}
+.fact dd{margin:0;font-size:var(--dl-small);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fact.slow dd{color:var(--warn);font-weight:700}
+.card-source{margin:0;color:var(--dl-sub);font-size:calc(14px*var(--s));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card-source:empty{display:none}
+.card-clients{display:grid;grid-template-columns:minmax(0,1fr);gap:calc(4px*var(--s));flex:none;overflow:hidden}
+.card-clients .client .dl-button{flex:none;min-height:calc(36px*var(--s));font-size:calc(14px*var(--s))}
+.card-clients .client>span{flex:1}
+.card-clients .more{margin:0;color:var(--dl-sub);font-size:calc(14px*var(--s))}
+.card-actions{flex:none;display:flex;gap:calc(8px*var(--s));justify-content:flex-end}
+.card-actions:empty{display:none}
+.stats-side{min-height:0;overflow-y:auto;background:var(--dl-panel);border:1px solid var(--dl-border);border-radius:var(--dl-radius);padding:calc(12px*var(--s)) calc(16px*var(--s));display:flex;flex-direction:column;gap:calc(8px*var(--s))}
+.stats-side .dl-caption+*{margin-bottom:calc(8px*var(--s))}
+.usage{display:grid;gap:calc(10px*var(--s))}
+.use{display:grid;gap:calc(5px*var(--s))}
+.use-head{display:flex;justify-content:space-between;gap:var(--dl-gap);font-size:var(--dl-small)}
+.use-name{font-weight:650;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.use-text{flex:none;color:var(--dl-sub);font-variant-numeric:tabular-nums}
+.use-bar{height:calc(8px*var(--s));border-radius:99px;background:color-mix(in srgb,var(--dl-text) 10%,transparent);overflow:hidden}
+.use-bar span{display:block;height:100%;background:var(--ok);border-radius:inherit;transition:width .6s}
+.use-bar.open span{background:color-mix(in srgb,var(--ok) 55%,transparent)}
+.use.full .use-bar span{background:var(--dl-danger)}
+.use.full .use-text{color:var(--dl-danger);font-weight:700}
+.sessions{display:grid;gap:calc(8px*var(--s))}
+.session{display:grid;gap:calc(2px*var(--s));padding-bottom:calc(8px*var(--s));border-bottom:1px solid var(--line)}
+.session strong{font-size:var(--dl-small);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.session .meta{color:var(--dl-sub);font-size:calc(14px*var(--s));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+/* A narrower placement stacks the side under the cards, and drops the totals it can't fit. */
+@media (max-width: 1400px){
+  .stats-body{grid-template-columns:1fr;grid-template-rows:1fr auto}
+  .stats-side{max-height:calc(220px*var(--s))}
+  .totals{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .totals .total:nth-child(n+4){display:none}
+  .card{flex-basis:min(100%,calc(520px*var(--s)))}
+}
+@media (prefers-reduced-motion: reduce){.use-bar span{transition:none}}
+.card-head,.card-reading,.card-facts,.card-source{flex:none}
