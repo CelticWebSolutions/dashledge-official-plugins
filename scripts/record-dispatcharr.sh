@@ -28,7 +28,8 @@ get() {
   curl -fsS --max-time 60 -H @<(printf 'X-API-Key: %s\n' "$DISPATCHARR_KEY") -H 'Accept: application/json' "$url$1" > "$work/$2" \
     || { echo "Dispatcharr didn't answer $1 (wrong URL or key, or not an Admin user's key?)" >&2; exit 1; }
 }
-get 'api/channels/channels/summary/' summary.json
+get 'api/channels/channels/?page_size=1000&page=1' channels.json
+get 'api/channels/logos/?page_size=1000&page=1' logos.json
 get 'api/channels/groups/' groups.json
 get 'api/channels/profiles/' profiles.json
 get 'api/core/outputprofiles/' outputprofiles.json
@@ -42,7 +43,14 @@ get 'api/channels/recordings/' recordings.json
 
 rows='if type == "array" then . else .results end'
 # The first 15 channels by number, and what they reference.
-jq "[$rows | sort_by(.effective_channel_number // .channel_number // 1e9 | tonumber? // 1e9) | .[:15][]]" "$work/summary.json" > "$out/summary.json"
+jq "[$rows | sort_by(.effective_channel_number // .channel_number // 1e9 | tonumber? // 1e9) | .[:15][]]" "$work/channels.json" > "$out/summary.json"
+jq '{count: (. | length), next: null, previous: null, results: .}' "$out/summary.json" > "$out/channels.json"
+# Their first streams, for the playlist's logos. A stream's URL often holds the provider
+# account's credentials: only its id and logo are kept.
+ids=$(jq -c '{ids: [.[] | .streams[0] | select(. != null)]}' "$out/summary.json")
+curl -fsS --max-time 60 -X POST -H @<(printf 'X-API-Key: %s\n' "$DISPATCHARR_KEY") -H 'Content-Type: application/json' \
+  -H 'Accept: application/json' -d "$ids" "${url}api/channels/streams/by-ids/" > "$work/streams.json"
+jq '[.[] | {id, logo_url}]' "$work/streams.json" > "$out/streams.json"
 jq --slurpfile c "$out/summary.json" "
   ([\$c[0][] | (.effective_epg_data_id // .epg_data_id) | select(. != null) | tostring]) as \$ids
   | [$rows | .[] | select((.id | tostring) as \$i | \$ids | index(\$i))]" "$work/epgdata.json" > "$out/epgdata.json"
@@ -50,12 +58,20 @@ jq --slurpfile c "$out/summary.json" --slurpfile e "$out/epgdata.json" '
   ([$c[0][].uuid] + [$e[0][].tvg_id]) as $keys
   | {data: [.data[] | select(.tvg_id as $t | $keys | index($t))]}' "$work/grid.json" > "$out/grid.json"
 jq "[$rows | .[] | .channels = (.channels // [])]" "$work/profiles.json" > "$out/profiles.json"
-cp "$work/groups.json" "$work/version.json" "$out/"
+cp "$work/version.json" "$out/"
+jq --slurpfile c "$out/summary.json" '[$c[0][] | (.effective_channel_group_id // .channel_group_id)] as $g
+  | [(if type == "array" then . else .results end)[] | select(.id as $i | $g | index($i)) | {id, name}]' "$work/groups.json" > "$out/groups.json"
+# The logos the recorded channels, streams and guide data point at.
+jq --slurpfile c "$out/summary.json" --slurpfile s "$out/streams.json" --slurpfile e "$out/epgdata.json" '
+  [$c[0][].logo_id] as $ids | ([$s[0][].logo_url] + [$e[0][].icon_url]) as $urls
+  | {count: 0, next: null, previous: null,
+     results: [.results[] | select((.id as $i | $ids | index($i)) or (.url as $u | $urls | index($u))) | {id, name, url}]}' \
+  "$work/logos.json" > "$out/logos.json"
 jq "[$rows | .[] | {id, name, command, parameters: \"\", is_active, locked}]" "$work/outputprofiles.json" > "$out/outputprofiles.json"
-jq "[$rows | .[] | .url = (if .url then \"http://guide.example/xmltv.xml\" else .url end) | .username = \"\" | .password = \"\" | .file_path = \"\" | .custom_properties = {}]" "$work/sources.json" > "$out/sources.json"
+jq "[$rows | .[] | .name = \"Guide \(.id)\" | .url = (if .url then \"http://guide.example/xmltv.xml\" else .url end) | .username = \"\" | .password = \"\" | .file_path = \"\" | .custom_properties = {}]" "$work/sources.json" > "$out/sources.json"
 # Playlists keep their credentials' fields, filled with placeholders, so the tests can check
 # that the connector never passes them on.
-jq "[$rows | .[] | .server_url = \"http://provider.example/\" | .username = \"recorded-user\" | .password = \"recorded-pass\"
+jq "[$rows | .[] | .name = \"Playlist \(.id)\" | .last_message = (if .status == \"error\" then \"Provider answered HTTP 403\" else \"\" end) | .server_url = \"http://provider.example/\" | .username = \"recorded-user\" | .password = \"recorded-pass\"
   | .file_path = \"\" | .hash_key = \"\" | .profiles = [] | .filters = [] | .custom_properties = {} | .channel_groups = []]" "$work/accounts.json" > "$out/accounts.json"
 jq '.live.channels |= [to_entries[] | .key as $i | .value
       | .url = "http://provider.example/live/\($i).ts"

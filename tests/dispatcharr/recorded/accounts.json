@@ -1,0 +1,189 @@
+[
+  {
+    "id": 13,
+    "name": "Playlist 13",
+    "server_url": "http://provider.example/",
+    "file_path": "",
+    "server_group": 2,
+    "max_streams": 1,
+    "is_active": true,
+    "created_at": "2026-09-14T16:10:01.364219Z",
+    "updated_at": "2026-11-28T21:40:12.589567Z",
+    "filters": [],
+    "user_agent": null,
+    "profiles": [],
+    "locked": false,
+    "channel_groups": [],
+    "refresh_interval": 24,
+    "cron_expression": "",
+    "custom_properties": {},
+    "account_type": "XC",
+    "username": "recorded-user",
+    "stale_stream_days": 7,
+    "priority": 0,
+    "status": "success",
+    "last_message": "",
+    "earliest_expiration": "2026-11-29T02:20:11Z",
+    "all_expirations": [
+      {
+        "profile_id": 65,
+        "profile_name": "Demo 10",
+        "exp_date": "2026-11-29T02:20:11Z",
+        "is_active": true
+      },
+      {
+        "profile_id": 64,
+        "profile_name": "Demo 9",
+        "exp_date": "2026-11-29T02:20:12Z",
+        "is_active": true
+      },
+      {
+        "profile_id": 63,
+        "profile_name": "Demo 8",
+        "exp_date": "2026-11-29T02:20:14Z",
+        "is_active": true
+      },
+      {
+        "profile_id": 62,
+        "profile_name": "Demo 7",
+        "exp_date": "2026-11-29T02:20:15Z",
+        "is_active": true
+      },
+      {
+        "profile_id": 61,
+        "profile_name": "Demo 6",
+        "exp_date": "2026-11-29T02:20:17Z",
+        "is_active": true
+      },
+      {
+        "profile_id": 60,
+        "profile_name": "Demo 5",
+        "exp_date": "2026-11-29T02:20:18Z",
+        "is_active": true
+      },
+      {
+        "profile_id": 59,
+        "profile_name": "Demo 4",
+        "exp_date": "2026-11-29T02:20:20Z",
+        "is_active": true
+      },
+      {
+        "profile_id": 41,
+        "profile_name": "Demo 3",
+        "exp_date": "2026-11-29T02:20:21Z",
+        "is_active": true
+      },
+      {
+        "profile_id": 40,
+        "profile_name": "Demo 2",
+        "exp_date": "2026-11-29T02:20:22Z",
+        "is_active": true
+      },
+      {
+        "profile_id": 39,
+        "profile_name": "Demo 1",
+        "exp_date": "2026-11-29T02:20:23Z",
+        "is_active": true
+      },
+      {
+        "profile_id": 13,
+        "profile_name": "Line 1",
+        "exp_date": "2027-09-14T14:58:47Z",
+        "is_active": true
+      },
+      {
+        "profile_id": 22,
+        "profile_name": "Line 2",
+        "exp_date": "2027-09-14T18:05:10Z",
+        "is_active": true
+      },
+      {
+        "profile_id": 23,
+        "profile_name": "Line 3",
+        "exp_date": "2027-09-14T18:21:02Z",
+        "is_active": true
+      },
+      {
+        "profile_id": 24,
+        "profile_name": "Line 4",
+        "exp_date": "2027-09-14T19:48:28Z",
+        "is_active": true
+      }
+    ],
+    "password": "recorded-pass",
+    "enable_vod": true,
+    "auto_enable_new_groups_live": true,
+    "auto_enable_new_groups_vod": true,
+    "auto_enable_new_groups_series": true,
+    "hash_key": "",
+    "exp_date": "2027-09-14T14:58:47Z"
+  },
+  {
+    "id": 1,
+    "name": "Playlist 1",
+    "server_url": "http://provider.example/",
+    "file_path": "",
+    "server_group": null,
+    "max_streams": 0,
+    "is_active": true,
+    "created_at": "2026-04-12T12:26:49.608327Z",
+    "updated_at": "2026-04-12T12:26:49.608337Z",
+    "filters": [],
+    "user_agent": null,
+    "profiles": [],
+    "locked": true,
+    "channel_groups": [],
+    "refresh_interval": 24,
+    "cron_expression": "",
+    "custom_properties": {},
+    "account_type": "STD",
+    "username": "recorded-user",
+    "stale_stream_days": 7,
+    "priority": 0,
+    "status": "error",
+    "last_message": "Provider answered HTTP 403",
+    "earliest_expiration": null,
+    "all_expirations": [],
+    "password": "recorded-pass",
+    "enable_vod": false,
+    "auto_enable_new_groups_live": true,
+    "auto_enable_new_groups_vod": true,
+    "auto_enable_new_groups_series": true,
+    "hash_key": "",
+    "exp_date": null
+  },
+  {
+    "id": 22,
+    "name": "Playlist 22",
+    "server_url": "http://provider.example/",
+    "file_path": "",
+    "server_group": null,
+    "max_streams": 0,
+    "is_active": true,
+    "created_at": "2026-09-21T19:54:31.742674Z",
+    "updated_at": "2026-11-27T19:19:28.799217Z",
+    "filters": [],
+    "user_agent": null,
+    "profiles": [],
+    "locked": false,
+    "channel_groups": [],
+    "refresh_interval": 0,
+    "cron_expression": "",
+    "custom_properties": {},
+    "account_type": "STD",
+    "username": "recorded-user",
+    "stale_stream_days": 7,
+    "priority": 0,
+    "status": "success",
+    "last_message": "",
+    "earliest_expiration": null,
+    "all_expirations": [],
+    "password": "recorded-pass",
+    "enable_vod": false,
+    "auto_enable_new_groups_live": true,
+    "auto_enable_new_groups_vod": true,
+    "auto_enable_new_groups_series": true,
+    "hash_key": "",
+    "exp_date": null
+  }
+]

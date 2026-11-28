@@ -26,6 +26,15 @@
       </button>
     </header>
     <div class="pane-body" id="guide" role="tabpanel" aria-label="Channel guide">
+      <div class="guide-bar">
+        <div class="groups" id="groups" role="toolbar" aria-label="Channel groups" hidden></div>
+        <div class="nav">
+          <span class="when" id="when" aria-live="polite"></span>
+          <button class="dl-button" type="button" id="nowButton" hidden>Now</button>
+          <button class="icon nav-button" type="button" id="earlier" aria-label="Earlier"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+          <button class="icon nav-button" type="button" id="later" aria-label="Later"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+        </div>
+      </div>
       <div class="ruler" id="ruler" aria-hidden="true"></div>
       <div class="rows" id="rows"></div>
     </div>

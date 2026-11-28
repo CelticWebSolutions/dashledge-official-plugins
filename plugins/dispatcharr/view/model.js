@@ -10,6 +10,7 @@
       profile: typeof values.profile === 'string' && values.profile ? values.profile : 'all',
       output: typeof values.output === 'string' && values.output ? values.output : 'default',
       layout: choice(values.layout, ['guide', 'activity', 'none'], 'guide'),
+      logos: choice(values.logos, ['channel', 'm3u', 'epg'], 'channel'),
       admin: values.admin !== false,
     };
   }
@@ -23,6 +24,17 @@
     if (!chosen) return all;
     const ids = new Set(chosen.channels);
     return all.filter(c => ids.has(c.id));
+  }
+
+  // The image path for a channel's logo from `source` (channel, m3u or epg), falling back to
+  // the channel's own logo: a logo Dispatcharr caches, or a Schedules Direct station logo.
+  function logoPath(c, source = 'channel') {
+    if (!c) return '';
+    const cached = id => (id === null || id === undefined ? '' : 'api/channels/logos/' + id + '/cache');
+    if (source === 'epg' && c.epgArt) return 'https://logos.json.schedulesdirect.org/' + c.epgArt;
+    if (source === 'epg' && c.epgLogo !== null && c.epgLogo !== undefined) return cached(c.epgLogo);
+    if (source === 'm3u' && c.m3uLogo !== null && c.m3uLogo !== undefined) return cached(c.m3uLogo);
+    return cached(c.logo);
   }
 
   // The programme on now and the one after it, from a channel's [start, end, title, subtitle,
@@ -209,6 +221,6 @@
       .sort((a, b) => b.viewers - a.viewers || a.name.localeCompare(b.name));
   }
 
-  global.DispatcharrModel = {settings, visibleChannels, nowAndNext, guideWindow, timeline, clock, duration, bitrate, channelNumber,
+  global.DispatcharrModel = {settings, logoPath, visibleChannels, nowAndNext, guideWindow, timeline, clock, duration, bitrate, channelNumber,
     boxes, initSegment, isTransportStream, isMp4, lastVideoStart, streamProblem, activity};
 })(typeof window !== 'undefined' ? window : globalThis);

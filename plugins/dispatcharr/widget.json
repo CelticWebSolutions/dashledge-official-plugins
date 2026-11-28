@@ -53,7 +53,8 @@
   ],
   "images": [
     "api/channels/logos/*/cache",
-    "api/epg/programs/*/poster"
+    "api/epg/programs/*/poster",
+    "https://logos.json.schedulesdirect.org/stationLogos/*"
   ],
   "streams": [
     {
@@ -83,6 +84,27 @@
       "dynamic": true,
       "default": "default",
       "help": "Dispatcharr sends channels as they are unless you pick one of its output profiles. Pick a profile that converts to H.264 for a channel that won’t play here."
+    },
+    {
+      "id": "logos",
+      "label": "Channel logos",
+      "type": "choice",
+      "options": [
+        {
+          "value": "channel",
+          "label": "Dispatcharr’s channel logos"
+        },
+        {
+          "value": "m3u",
+          "label": "From the playlist (M3U)"
+        },
+        {
+          "value": "epg",
+          "label": "From the guide data (EPG)"
+        }
+      ],
+      "default": "channel",
+      "help": "Playlist and guide logos show when Dispatcharr keeps a copy or they’re Schedules Direct logos; other channels keep their Dispatcharr logo."
     },
     {
       "id": "layout",
@@ -130,6 +152,9 @@
       "guide",
       "details"
     ],
-    "storage": 16384
+    "storage": 16384,
+    "hosts": [
+      "https://logos.json.schedulesdirect.org"
+    ]
   }
 }

@@ -7,14 +7,18 @@
 // `catalog` and `guide` commands when their revision changes, and a programme's description
 // with `details`; each reply stays under Dashledge's 1 MiB limit, so even a large lineup
 // costs nothing per tick. It reads:
-// - api/channels/channels/summary/, groups/, profiles/, api/core/outputprofiles/ and
+// - api/channels/channels/, groups/, profiles/, api/core/outputprofiles/ and
 //   api/epg/epgdata/ + api/epg/sources/: channels and how their guide data is keyed,
 //   every 10 minutes;
+// - api/channels/streams/by-ids/ (each channel's first stream) and api/channels/logos/:
+//   which logo the playlist (M3U) and the guide (EPG) give each channel, every 10 minutes.
+//   A logo shows only when Dashledge can load it: one Dispatcharr caches (its logos), or a
+//   Schedules Direct station logo; the view falls back to the channel's own logo otherwise;
 // - api/epg/grid/: programmes from half an hour ago to six hours ahead, every 5 minutes;
 // - proxy/stats/: channels streaming now and who's watching them, every 3 seconds;
 // - api/m3u/accounts/ and api/channels/recordings/: playlist and recording state, every minute.
 // M3U accounts carry the provider's username and password, and stream entries carry the
-// provider's URL; neither ever leaves this file. Video and logos go straight from
+// provider's URL (often with the account's credentials in it); neither ever leaves this file. Video and logos go straight from
 // Dashledge to the view through the manifest's `streams` and `images`, not through here.
 //
 // Views say they're on screen with the `watch` command. With nobody watching for a while
@@ -35,6 +39,13 @@ const MAX_PROGRAMMES = 40000;
 const MAX_PROFILES = 40;
 // The most a command reply may hold: Dashledge refuses replies over 1 MiB.
 const BUDGET = 900 * 1024;
+const PAGE = 1000;
+const MAX_PAGES = 10;
+// Schedules Direct's station logos, which the manifest lets the view load.
+const SD_LOGOS = 'https://logos.json.schedulesdirect.org/';
+const SD_PATH = /^stationLogos\/[A-Za-z0-9_.-]{1,120}\.(png|jpe?g|webp)$/i;
+// A logo Dispatcharr caches, wherever its address points.
+const CACHED = /\/api\/channels\/logos\/([0-9]{1,12})\/cache\/?(\?|$)/;
 const TEXT = 160;
 const DESCRIPTION = 280;
 
@@ -73,6 +84,7 @@ function channels(body) {
       logo: int(effective(c, 'logo_id')),
       epg: int(effective(c, 'epg_data_id')),
       tvg: str(effective(c, 'tvg_id'), 200),
+      stream: Array.isArray(c.streams) && c.streams.length ? int(typeof c.streams[0] === 'object' ? c.streams[0]?.id : c.streams[0]) : null,
       radio: effective(c, 'is_radio') === true || effective(c, 'is_radio') === 'true',
     });
     if (out.length >= MAX_CHANNELS) break;
@@ -114,7 +126,49 @@ function epgData(body) {
   const out = new Map();
   for (const d of list(body) || []) {
     if (!d || int(d.id) === null) continue;
-    out.set(int(d.id), {tvg: str(d.tvg_id, 200), source: int(d.epg_source)});
+    out.set(int(d.id), {tvg: str(d.tvg_id, 200), source: int(d.epg_source), icon: typeof d.icon_url === 'string' ? d.icon_url.slice(0, 500) : ''});
+  }
+  return out;
+}
+
+// Where a logo URL can be loaded from: {id} for one Dispatcharr caches, {art} for a Schedules
+// Direct station logo, or null.
+function logoFor(url, cachedByUrl) {
+  if (typeof url !== 'string' || !url) return null;
+  const cached = url.match(CACHED);
+  if (cached) return {id: Number(cached[1])};
+  if (cachedByUrl.has(url)) return {id: cachedByUrl.get(url)};
+  if (url.startsWith(SD_LOGOS) && SD_PATH.test(url.slice(SD_LOGOS.length).split('?')[0])) return {art: url.slice(SD_LOGOS.length).split('?')[0]};
+  return null;
+}
+
+// Every page of a paginated list, up to MAX_PAGES.
+async function pages(path) {
+  const out = [];
+  for (let page = 1; page <= MAX_PAGES; page++) {
+    const body = await get(path + (path.includes('?') ? '&' : '?') + 'page_size=' + PAGE + '&page=' + page);
+    const rows = list(body);
+    if (!rows) throw new DispatcharrError('format', 'Dispatcharr sent a list in a shape this widget doesn’t know');
+    out.push(...rows);
+    if (Array.isArray(body) || !body.next) break;
+  }
+  return out;
+}
+
+// The logo each channel's first stream (its playlist entry) carries.
+async function streamLogos(channels_) {
+  const ids = [...new Set(channels_.map(c => c.stream).filter(id => id !== null))];
+  const out = new Map();
+  for (let i = 0; i < ids.length; i += 500) {
+    let response;
+    try {
+      response = await fetch(base + 'api/channels/streams/by-ids/', {method: 'POST',
+        headers: {accept: 'application/json', 'content-type': 'application/json'}, body: JSON.stringify({ids: ids.slice(i, i + 500)})});
+    } catch (error) {
+      throw new DispatcharrError('unreachable', String(error && error.message || error).slice(0, 200));
+    }
+    if (!response.ok) throw new DispatcharrError('http', 'Dispatcharr answered HTTP ' + response.status, response.status);
+    for (const st of list(await response.json()) || []) if (st && int(st.id) !== null && typeof st.logo_url === 'string') out.set(int(st.id), st.logo_url.slice(0, 500));
   }
   return out;
 }
@@ -272,7 +326,7 @@ function snapshot() {
 function catalog() {
   if (state.catalog) return state.catalog;
   const reply = {rev: state.catalogRev, groups: state.groups, outputs: state.outputs,
-    channels: state.channels.map(({tvg, ...c}) => c),
+    channels: state.channels.map(({tvg, stream, ...c}) => c),
     profiles: state.profiles.map(p => ({id: p.id, name: p.name, channels: p.channels}))};
   // A lineup too large for one reply keeps its first channels, by number.
   while (JSON.stringify(reply).length > BUDGET && reply.channels.length > 100) reply.channels = reply.channels.slice(0, Math.floor(reply.channels.length * 0.8));
@@ -319,15 +373,17 @@ async function part(name, work) {
 }
 
 async function loadChannels() {
-  const [summary, groups, profiles_, outputs_, data, sources_, version] = await Promise.all([
-    get('api/channels/channels/summary/'),
+  const [summary, groups, profiles_, outputs_, data, sources_, version, logos] = await Promise.all([
+    pages('api/channels/channels/'),
     get('api/channels/groups/').catch(() => null),
     get('api/channels/profiles/').catch(() => null),
     get('api/core/outputprofiles/').catch(() => null),
     get('api/epg/epgdata/').catch(error => { state.errors.epgdata = failure(error); return null; }),
     get('api/epg/sources/').catch(() => null),
     get('api/core/version/').catch(() => null),
+    pages('api/channels/logos/').catch(error => { state.errors.logos = failure(error); return null; }),
   ]);
+  if (logos) delete state.errors.logos;
   if (data) delete state.errors.epgdata;
   state.channels = channels(summary);
   if (groups) state.groups = named(groups);
@@ -335,7 +391,20 @@ async function loadChannels() {
   if (outputs_) state.outputs = outputs(outputs_);
   if (sources_) state.sources = sources(sources_);
   if (version && typeof version.version === 'string') state.version = str(version.version, 32);
-  state.keys = guideKeys(state.channels, data ? epgData(data) : null, state.sources);
+  const epg = data ? epgData(data) : null;
+  state.keys = guideKeys(state.channels, epg, state.sources);
+  // Which logo the playlist and the guide give each channel, where Dashledge can load it.
+  const cachedByUrl = new Map();
+  for (const l of logos || []) if (l && int(l.id) !== null && typeof l.url === 'string') cachedByUrl.set(l.url, int(l.id));
+  const fromStreams = await streamLogos(state.channels).catch(error => { state.errors.streams = failure(error); return null; });
+  if (fromStreams) delete state.errors.streams;
+  for (const c of state.channels) {
+    const m3u = fromStreams && c.stream !== null ? logoFor(fromStreams.get(c.stream), cachedByUrl) : null;
+    const guide_ = epg && c.epg !== null ? logoFor(epg.get(c.epg)?.icon, cachedByUrl) : null;
+    c.m3uLogo = m3u?.id ?? null;
+    c.epgLogo = guide_?.id ?? null;
+    c.epgArt = guide_?.art ?? '';
+  }
   state.catalog = null;
   state.catalogRev++;
 }

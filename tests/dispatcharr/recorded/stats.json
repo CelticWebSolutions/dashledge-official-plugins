@@ -1,0 +1,39 @@
+{
+  "live": {
+    "channels": [
+      {
+        "channel_id": "9f305f9f-5d50-4a14-aa46-cbe35e4fa136",
+        "state": "active",
+        "url": "http://provider.example/live/0.ts",
+        "stream_profile": "7",
+        "owner": "205fcc22632a:421",
+        "buffer_index": 134,
+        "client_count": 1,
+        "uptime": 71.79371190071106,
+        "started_at": 1795907252.9679542,
+        "channel_name": "NBC 3 (WKYC)",
+        "m3u_profile_id": 13,
+        "stream_id": 360274,
+        "stream_name": "US: NBC 3 (WKYC) CLEVELAND (H) ᴿᴬᵂ",
+        "total_bytes": 34045404,
+        "avg_bitrate_kbps": 3793.6920210598896,
+        "avg_bitrate": "3.79 Mbps",
+        "clients": [
+          {
+            "client_id": "client_1795907262007_6064",
+            "user_agent": "node",
+            "output_format": "fmp4",
+            "ip_address": "192.0.2.10",
+            "connected_at": 1795907262.0090158,
+            "user_id": 1,
+            "output_profile_id": null
+          }
+        ]
+      }
+    ],
+    "count": 1
+  },
+  "vod": {},
+  "catchup": {},
+  "timestamp": 1795907324.7675369
+}

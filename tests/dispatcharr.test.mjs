@@ -14,10 +14,10 @@ const connections = [{address: ADDRESS, name: '', type: ''}];
 const START = Date.UTC(2026, 10, 28, 22, 40);
 const HAVE = existsSync(join(root, 'tests', 'dispatcharr', 'recorded', 'summary.json'));
 const NO_RECORDING = !HAVE && 'no recording; run scripts/record-dispatcharr.sh';
-const EMPTY = {summary: [], grid: {data: []}, stats: {live: {channels: []}}, version: {version: '0.34.1'}};
+const EMPTY = {summary: [], channels: [], streams: [], logos: [], grid: {data: []}, stats: {live: {channels: []}}, version: {version: '0.34.1'}};
 const recorded = file => (HAVE ? sample('dispatcharr', 'recorded/' + file) : EMPTY[file.replace('.json', '')] ?? []);
 const replies = {
-  summary: recorded('summary.json'), groups: recorded('groups.json'), profiles: recorded('profiles.json'),
+  summary: recorded('summary.json'), channels: recorded('channels.json'), streams: recorded('streams.json'), logos: recorded('logos.json'), groups: recorded('groups.json'), profiles: recorded('profiles.json'),
   outputprofiles: recorded('outputprofiles.json'), epgdata: recorded('epgdata.json'), sources: recorded('sources.json'),
   version: recorded('version.json'), grid: recorded('grid.json'), stats: recorded('stats.json'),
   accounts: recorded('accounts.json'), recordings: recorded('recordings.json'),
@@ -27,7 +27,7 @@ const firstProgramme = Math.min(...replies.grid.data.map(p => Date.parse(p.start
 const NOW = Number.isFinite(firstProgramme) ? firstProgramme + 45 * 60 * 1000 : START;
 const route = url => url.slice(ADDRESS.length).split('?')[0];
 const ROUTES = {
-  'api/channels/channels/summary/': 'summary', 'api/channels/groups/': 'groups', 'api/channels/profiles/': 'profiles',
+  'api/channels/channels/': 'channels', 'api/channels/logos/': 'logos', 'api/channels/groups/': 'groups', 'api/channels/profiles/': 'profiles',
   'api/core/outputprofiles/': 'outputprofiles', 'api/epg/epgdata/': 'epgdata', 'api/epg/sources/': 'sources',
   'api/core/version/': 'version', 'api/epg/grid/': 'grid', 'proxy/stats/': 'stats', 'api/m3u/accounts/': 'accounts',
   'api/channels/recordings/': 'recordings',
@@ -38,6 +38,7 @@ function dispatcharr(overrides = {}) {
   return (url, init = {}) => {
     const r = route(url);
     if (r in overrides) return typeof overrides[r] === 'function' ? overrides[r](url, init) : overrides[r];
+    if (r === 'api/channels/streams/by-ids/') return {json: replies.streams};
     if ((init.method || 'GET') !== 'GET') return {status: 200, json: {message: 'ok'}};
     if (r in ROUTES) return {json: replies[ROUTES[r]]};
     return {status: 404};
@@ -66,8 +67,9 @@ test('the manifest declares HTTP streams, the images and the commands the plugin
   assert.deepEqual(m.sources.test, ['api/accounts/users/me/']);
   assert.deepEqual(m.streams.map(s => [s.id, s.transport]), [['tv', 'http'], ['tv-profile', 'http']]);
   for (const s of m.streams) assert.match(s.path, /^proxy\/ts\/stream\/\{channel\}\?output_format=\{format\}.*&skip_redirect=true$/);
-  assert.deepEqual(m.images, ['api/channels/logos/*/cache', 'api/epg/programs/*/poster']);
-  assert.equal(m.connector.hosts, undefined, 'no outside host');
+  assert.deepEqual(m.images, ['api/channels/logos/*/cache', 'api/epg/programs/*/poster', 'https://logos.json.schedulesdirect.org/stationLogos/*']);
+  assert.deepEqual(m.connector.hosts, ['https://logos.json.schedulesdirect.org'], 'only Schedules Direct’s station logos, for guide logos');
+  assert.deepEqual(m.settings.find(x => x.id === 'logos').options.map(o => o.value), ['channel', 'm3u', 'epg']);
   assert.deepEqual(m.connector.commands, ['watch', 'remember', 'stopChannel', 'stopClient', 'nextStream', 'refreshPlaylists', 'refreshGuide', 'record', 'cancelRecording', 'stopRecording', 'catalog', 'guide', 'details']);
   assert.ok(m.minAppVersion >= '0.12.0', 'HTTP streams arrive in Dashledge 0.12.0');
 });
@@ -118,9 +120,41 @@ test('a watched connector emits what’s streaming and the server’s state, and
   assert.equal(Date.parse(params.get('end')) - Date.parse(params.get('start')), 6.5 * 60 * 60 * 1000);
 });
 
+test('each channel carries the logo its playlist and its guide give it, where Dashledge can load it', {skip: NO_RECORDING}, async () => {
+  const c = await watched();
+  const {channels} = await c.command('catalog');
+  const cachedUrls = new Map(replies.logos.results.map(l => [l.url, l.id]));
+  const streamLogo = new Map(replies.streams.map(st => [st.id, st.logo_url]));
+  const icons = new Map(replies.epgdata.map(e => [e.id, e.icon_url]));
+  for (const ch of channels) {
+    const raw = replies.summary.find(x => x.uuid.toLowerCase() === ch.uuid);
+    const m3u = streamLogo.get(raw.streams[0]);
+    assert.equal(ch.m3uLogo, cachedUrls.get(m3u) ?? null, ch.name + ': the playlist logo, when Dispatcharr caches it');
+    const icon = icons.get(raw.epg_data_id) || '';
+    if (icon.startsWith('https://logos.json.schedulesdirect.org/')) assert.equal('https://logos.json.schedulesdirect.org/' + ch.epgArt, icon.split('?')[0]);
+    else assert.equal(ch.epgArt, '');
+  }
+  assert.ok(channels.some(ch => ch.epgArt), 'the recording has Schedules Direct station logos');
+  const requests = c.requests.map(r => [r.method, route(r.url)]);
+  assert.ok(requests.some(([m, r]) => m === 'POST' && r === 'api/channels/streams/by-ids/'));
+});
+
+test('a logo comes from the chosen source, else the channel’s own', () => {
+  const ch = {logo: 5, m3uLogo: 7, epgLogo: null, epgArt: 'stationLogos/s1_dark_360w_270h.png'};
+  assert.equal(M.logoPath(ch, 'channel'), 'api/channels/logos/5/cache');
+  assert.equal(M.logoPath(ch, 'm3u'), 'api/channels/logos/7/cache');
+  assert.equal(M.logoPath(ch, 'epg'), 'https://logos.json.schedulesdirect.org/stationLogos/s1_dark_360w_270h.png');
+  assert.equal(M.logoPath({...ch, epgArt: '', epgLogo: 9}, 'epg'), 'api/channels/logos/9/cache');
+  assert.equal(M.logoPath({...ch, epgArt: '', m3uLogo: null}, 'epg'), 'api/channels/logos/5/cache');
+  assert.equal(M.logoPath({...ch, m3uLogo: null}, 'm3u'), 'api/channels/logos/5/cache');
+  assert.equal(M.logoPath({logo: null}, 'channel'), '');
+  assert.equal(M.settings({logos: 'epg'}).logos, 'epg');
+  assert.equal(M.settings({logos: 'nope'}).logos, 'channel');
+});
+
 test('a guide channel uses its EPG data’s tvg_id, and a channel without EPG its own UUID', async () => {
   const c = load({respond: dispatcharr({
-    'api/channels/channels/summary/': {json: [
+    'api/channels/channels/': {json: [
       {id: 1, uuid: '00000000-0000-4000-8000-000000000001', name: 'With EPG', channel_number: 2, epg_data_id: 7},
       {id: 2, uuid: '00000000-0000-4000-8000-000000000002', name: 'Without', channel_number: 1, epg_data_id: null},
       {id: 3, uuid: '00000000-0000-4000-8000-000000000003', name: 'Dummy', channel_number: 3, epg_data_id: 8},
@@ -171,7 +205,7 @@ test('an unreachable server or a refused key is the snapshot’s error, and a re
   assert.equal(c.last().error, null);
   assert.ok(c.last().count > 0);
 
-  const refused = await watched({overrides: {'api/channels/channels/summary/': {status: 401, json: {detail: 'Invalid API key'}}}});
+  const refused = await watched({overrides: {'api/channels/channels/': {status: 401, json: {detail: 'Invalid API key'}}}});
   assert.equal(refused.last().error.kind, 'auth');
 });
 
@@ -193,7 +227,8 @@ test('admin commands send Dispatcharr’s own requests and refuse anything malfo
   const c = await watched();
   const first = (await c.command('catalog')).channels[0];
   const uuid = first.uuid, id = first.id;
-  const sent = () => c.requests.filter(r => r.method !== 'GET').map(r => [r.method, route(r.url), r.body ? JSON.parse(r.body) : null]);
+  // Reading stream logos is a POST too; only the changes count here.
+  const sent = () => c.requests.filter(r => r.method !== 'GET' && route(r.url) !== 'api/channels/streams/by-ids/').map(r => [r.method, route(r.url), r.body ? JSON.parse(r.body) : null]);
   await c.command('stopChannel', {channel: uuid});
   await c.command('stopClient', {channel: uuid, client: 'client_1764369309123_4821'});
   await c.command('nextStream', {channel: uuid});
@@ -250,7 +285,7 @@ test('a large lineup stays under Dashledge’s 1 MiB limit in every snapshot and
     data.push({id: String(ch.id * 100 + k), tvg_id: ch.uuid, title: 'A programme with a long enough title ' + k, sub_title: 'And an episode name', description: 'x'.repeat(400),
       start_time: new Date(NOW - 30 * 60000 + k * 15 * 60000).toISOString(), end_time: new Date(NOW - 15 * 60000 + k * 15 * 60000).toISOString(), is_new: k % 3 === 0, is_live: false, is_premiere: false, is_finale: false});
   }
-  const c = await watched({overrides: {'api/channels/channels/summary/': {json: summary}, 'api/epg/grid/': {json: {data}}, 'api/epg/epgdata/': {json: []}}});
+  const c = await watched({overrides: {'api/channels/channels/': {json: summary}, 'api/epg/grid/': {json: {data}}, 'api/epg/epgdata/': {json: []}}});
   const size = value => JSON.stringify(value).length;
   const catalog = await c.command('catalog');
   const guide = await c.command('guide');
@@ -265,7 +300,7 @@ test('a large lineup stays under Dashledge’s 1 MiB limit in every snapshot and
 
 test('without the EPG data list, a channel’s own tvg_id keys its guide, and the guide says why', async () => {
   const c = await watched({overrides: {
-    'api/channels/channels/summary/': {json: [{id: 1, uuid: '00000000-0000-4000-8000-000000000001', name: 'News', channel_number: 1, epg_data_id: 7, tvg_id: 'news.example'}]},
+    'api/channels/channels/': {json: [{id: 1, uuid: '00000000-0000-4000-8000-000000000001', name: 'News', channel_number: 1, epg_data_id: 7, tvg_id: 'news.example'}]},
     'api/epg/epgdata/': {status: 500, json: {detail: 'boom'}},
     'api/epg/grid/': {json: {data: [{id: '1', tvg_id: 'news.example', title: 'Headlines', start_time: new Date(NOW - 60000).toISOString(), end_time: new Date(NOW + 60000).toISOString(), is_new: false, is_live: false, is_premiere: false, is_finale: false}]}},
   }});

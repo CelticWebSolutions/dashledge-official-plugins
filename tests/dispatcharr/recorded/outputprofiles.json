@@ -1,0 +1,18 @@
+[
+  {
+    "id": 1,
+    "name": "Media Server (AC3 Audio)",
+    "command": "ffmpeg",
+    "parameters": "",
+    "is_active": true,
+    "locked": true
+  },
+  {
+    "id": 2,
+    "name": "Web Player (AAC Audio)",
+    "command": "ffmpeg",
+    "parameters": "",
+    "is_active": true,
+    "locked": true
+  }
+]

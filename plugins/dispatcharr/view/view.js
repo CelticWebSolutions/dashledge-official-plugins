@@ -91,21 +91,27 @@
     }
   }
 
-  function logo(id) {
-    if (id === null || id === undefined) return Promise.resolve('');
-    const known = logos.get(id);
+  // A logo by image path, loaded once. A guide or playlist logo that fails to load falls back
+  // to the channel's own.
+  function image(path) {
+    if (!path) return Promise.resolve('');
+    const known = logos.get(path);
     if (typeof known === 'string') return Promise.resolve(known);
     if (known) return known;
-    const loading = D.image('api/channels/logos/' + id + '/cache').then(url => { logos.set(id, url); return url; }, () => { logos.set(id, ''); return ''; });
-    logos.set(id, loading);
+    const loading = D.image(path).then(url => { logos.set(path, url); return url; }, () => { logos.set(path, ''); return ''; });
+    logos.set(path, loading);
     return loading;
   }
-  function setLogo(img, id) {
+  // Show channel `c`'s logo, from the placement's logo source, in `img`.
+  function setLogo(img, c) {
+    const path = M.logoPath(c, prefs.logos), fallback = M.logoPath(c, 'channel');
+    if (img.dataset.logo === path && !img.hidden) return;
     img.hidden = true;
-    if (id === null || id === undefined) return;
-    const want = String(id);
-    img.dataset.logo = want;
-    logo(id).then(url => { if (img.dataset.logo === want && url) { img.src = url; img.hidden = false; } });
+    img.dataset.logo = path;
+    if (!path) return;
+    image(path).then(url => url || (path !== fallback ? image(fallback) : '')).then(url => {
+      if (img.dataset.logo === path && url) { img.src = url; img.hidden = false; }
+    });
   }
 
   // ---- Panes -------------------------------------------------------------------------------------
@@ -258,7 +264,7 @@
     if (!c && pane.channel) { pane.parts.name.textContent = 'Channel'; return; }
     if (!c) return;
     setText(pane.parts.num, M.channelNumber(c));
-    if (pane.parts.logo.dataset.logo !== String(c.logo)) setLogo(pane.parts.logo, c.logo);
+    setLogo(pane.parts.logo, c);
     setText(pane.parts.name, c.name);
     const on = M.nowAndNext(data?.guide?.[c.id], Date.now());
     setText(pane.parts.show, on.now ? on.now[2] + (on.next ? '  ·  Next: ' + on.next[2] + ' at ' + M.clock(on.next[0]) : '') : '');
@@ -320,38 +326,79 @@
   }
 
   // ---- The guide ---------------------------------------------------------------------------------
+  // Rows of channels against a timeline, sized to read from desk distance: about 320 px per
+  // half hour, so a half-hour show fits its title. Earlier and Later page through what the
+  // connector has (half an hour back to six hours ahead); the chips narrow to one group.
+  let shift = 0, groupFilter = 'all', chipsKey = '';
+  const HALF = 30 * MIN;
+  const chanWidth = () => 300 * scale();
   function guideSpan(width) {
-    const perHalfHour = 300 * scale();
-    const halves = Math.max(2, Math.min(12, Math.floor(width / perHalfHour)));
-    return halves * 30 * MIN;
+    return Math.max(2, Math.min(12, Math.floor(width / (320 * scale())))) * HALF;
+  }
+  function guideChannels() {
+    return groupFilter === 'all' ? visible : visible.filter(c => String(c.group) === groupFilter);
+  }
+
+  function drawChips() {
+    const counts = new Map();
+    for (const c of visible) if (c.group !== null) counts.set(c.group, (counts.get(c.group) || 0) + 1);
+    const groups = (data?.groups || []).filter(g => counts.has(g.id)).sort((a, b) => a.name.localeCompare(b.name));
+    if (groupFilter !== 'all' && !groups.some(g => String(g.id) === groupFilter)) groupFilter = 'all';
+    const key = JSON.stringify([groups.map(g => g.id), groupFilter]);
+    if (key === chipsKey) return;
+    chipsKey = key;
+    const box = $('groups');
+    box.textContent = '';
+    box.hidden = groups.length < 2;
+    for (const g of [{id: 'all', name: 'All channels'}, ...groups]) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip';
+      b.dataset.group = String(g.id);
+      b.setAttribute('aria-pressed', String(String(g.id) === groupFilter));
+      b.textContent = g.name;
+      box.append(b);
+    }
   }
 
   function drawGuide(force = false) {
     const rows = $('rows'), ruler = $('ruler');
-    const lineWidth = Math.max(100, rows.clientWidth - 230 * scale());
+    drawChips();
+    const lineWidth = Math.max(200, rows.clientWidth - chanWidth());
+    const span = guideSpan(lineWidth);
     const now = Date.now();
-    const {from, to} = M.guideWindow(now, guideSpan(lineWidth));
-    const live = new Set((data?.live || []).map(l => l.channel));
-    const key = [from, to, Math.round(lineWidth), data?.guideFrom, visible.length, prefs.profile, data?.at && Math.floor(data.at / (5 * MIN))].join('|');
+    const start = M.guideWindow(now, span).from;
+    const last = Math.max(start, Math.ceil(((data?.guideTo || now) - span) / HALF) * HALF);
+    shift = Math.min(Math.max(0, shift), last - start);
+    const from = start + shift, to = from + span;
+    $('earlier').disabled = shift <= 0;
+    $('later').disabled = from + span >= (data?.guideTo || 0);
+    $('nowButton').hidden = shift <= 0;
+    setText($('when'), shift > 0 ? new Date(from).toLocaleDateString([], {weekday: 'long'}) + ', ' + M.clock(from) + ' – ' + M.clock(to) : 'On now');
+    const list = guideChannels();
+    const key = [from, to, Math.round(lineWidth), guide?.rev, Object.keys(data?.guide || {}).length, catalog?.rev, list.length, groupFilter, prefs.profile, prefs.logos, Math.floor(now / (5 * MIN))].join('|');
     if (force || key !== guideKey) {
       guideKey = key;
       ruler.textContent = '';
-      for (let t = from; t < to; t += 30 * MIN) {
-        const span = document.createElement('span');
-        span.style.left = ((t - from) / (to - from) * 100) + '%';
-        span.textContent = M.clock(t);
-        ruler.append(span);
+      for (let t = from; t < to; t += HALF) {
+        const span_ = document.createElement('span');
+        span_.style.left = ((t - from) / (to - from) * 100) + '%';
+        span_.textContent = M.clock(t);
+        ruler.append(span_);
       }
+      const nowPill = document.createElement('span');
+      nowPill.className = 'now-pill';
+      ruler.append(nowPill);
       const scroll = rows.scrollTop;
       rows.textContent = '';
-      if (!visible.length) {
+      if (!list.length) {
         const p = document.createElement('p');
         p.className = 'guide-empty';
-        p.textContent = 'No channels to show.';
+        p.textContent = visible.length ? 'No channels in this group.' : 'No channels to show.';
         rows.append(p);
       }
       const frag = document.createDocumentFragment();
-      for (const c of visible) {
+      for (const c of list) {
         const row = document.createElement('div');
         row.className = 'row';
         row.dataset.uuid = c.uuid;
@@ -360,38 +407,40 @@
         chan.className = 'chan';
         chan.dataset.play = c.uuid;
         chan.setAttribute('aria-label', 'Watch ' + c.name);
-        chan.innerHTML = '<span class="num"></span><span class="logo-box"><img alt="" hidden></span><span class="cname"></span><span class="live-dot" hidden></span>';
-        chan.querySelector('.num').textContent = M.channelNumber(c);
+        chan.innerHTML = '<span class="logo-box"><img alt="" hidden><span class="logo-fallback"></span></span><span class="ctext"><span class="cname"></span><span class="cnum"><span class="live-dot" hidden></span></span></span>';
         chan.querySelector('.cname').textContent = c.name;
-        setLogo(chan.querySelector('img'), c.logo);
+        chan.querySelector('.cnum').append(M.channelNumber(c));
+        chan.querySelector('.logo-fallback').textContent = M.channelNumber(c) || c.name.slice(0, 3);
+        setLogo(chan.querySelector('img'), c);
         const line = document.createElement('div');
         line.className = 'line';
         const placed = M.timeline(data?.guide?.[c.id], from, to, 1000);
         if (!placed.length) {
           const empty = document.createElement('button');
           empty.type = 'button';
-          empty.className = 'prog';
+          empty.className = 'prog none';
           empty.style.left = '0';
           empty.style.width = '100%';
           empty.dataset.play = c.uuid;
-          empty.innerHTML = '<span class="t"></span>';
-          empty.firstChild.textContent = c.name;
+          empty.innerHTML = '<span class="t">No guide information</span>';
           line.append(empty);
         }
         for (const {row: p, x, w, cut} of placed) {
           const b = document.createElement('button');
           b.type = 'button';
-          b.className = 'prog' + (p[0] <= now && now < p[1] ? ' now' : '') + (cut ? ' cut' : '') + (w < 90 ? ' tiny' : '');
+          const px = w / 1000 * lineWidth;
+          b.className = 'prog' + (cut ? ' cut' : '') + (px < 120 ? ' tiny' : '');
           b.style.left = (x / 10) + '%';
-          b.style.width = 'calc(' + (w / 10) + '% - ' + (2 * scale()) + 'px)';
+          b.style.width = (w / 10) + '%';
           b.dataset.channel = c.uuid;
           b.dataset.start = String(p[0]);
+          b.dataset.end = String(p[1]);
           const t = document.createElement('span');
           t.className = 't';
           if (p[4].includes('l') || p[4].includes('n')) {
             const tag = document.createElement('span');
             tag.className = 'tag';
-            tag.textContent = p[4].includes('l') ? 'LIVE' : 'NEW';
+            tag.textContent = p[4].includes('l') ? 'Live' : 'New';
             t.append(tag);
           }
           t.append(p[2]);
@@ -411,8 +460,12 @@
       rows.append(frag);
       rows.scrollTop = scroll;
     }
-    // Cheap updates: the now line, which channels are live, which one is playing.
+    // Cheap updates: the time, what's past and on now, which channels are live and playing.
+    const inWindow = now >= from && now < to;
     const at = ((now - from) / (to - from) * 100) + '%';
+    const pill = ruler.querySelector('.now-pill');
+    if (pill) { pill.hidden = !inWindow; pill.style.left = at; pill.textContent = M.clock(now); }
+    const live = new Set((data?.live || []).map(l => l.channel));
     const playing = new Set(panes.map(p => p.channel));
     for (const row of rows.children) {
       if (!row.dataset?.uuid) continue;
@@ -420,7 +473,14 @@
       const dot = row.querySelector('.live-dot');
       if (dot) dot.hidden = !live.has(row.dataset.uuid);
       const line = row.querySelector('.nowline');
-      if (line) line.style.left = at;
+      if (line) { line.hidden = !inWindow; line.style.left = at; }
+      for (const b of row.querySelectorAll('.prog[data-end]')) {
+        const s0 = Number(b.dataset.start), e0 = Number(b.dataset.end);
+        b.classList.toggle('past', e0 <= now);
+        const on = s0 <= now && now < e0;
+        b.classList.toggle('now', on);
+        if (on) b.style.setProperty('--p', ((now - s0) / (e0 - s0) * 100).toFixed(1) + '%');
+      }
     }
   }
 
@@ -498,10 +558,10 @@
     g.append(head);
     return g;
   }
-  function logoImg(id) {
+  function logoImg(c) {
     const img = document.createElement('img');
     img.alt = '';
-    setLogo(img, id);
+    setLogo(img, c);
     return img;
   }
   function status(s, text) {
@@ -542,7 +602,7 @@
         actions.push(button('Next source', () => run('nextStream', {channel: r.channel}, 'Switching ' + (c?.name || r.name) + ' to its next source…')));
         actions.push(confirmButton('Stop', 'Stop for everyone?', () => run('stopChannel', {channel: r.channel}, 'Stopped ' + (c?.name || r.name) + '.')));
       }
-      const el = item(c ? logoImg(c.logo) : '', c?.name || r.name || 'Channel', meta, actions);
+      const el = item(c ? logoImg(c) : '', c?.name || r.name || 'Channel', meta, actions);
       if (r.clients.length) {
         const clients = document.createElement('div');
         clients.className = 'clients';
@@ -594,7 +654,7 @@
       const c = byId.get(r.channel);
       const now = Date.now();
       const state = r.start <= now && now < r.end ? 'Recording now' : r.end <= now ? 'Finished' : 'Scheduled';
-      recs.append(item(c ? logoImg(c.logo) : '', r.title || c?.name || 'Recording', [state, M.clock(r.start) + ' – ' + M.clock(r.end) + ', ' + new Date(r.start).toLocaleDateString([], {weekday: 'short', month: 'short', day: 'numeric'}), c?.name],
+      recs.append(item(c ? logoImg(c) : '', r.title || c?.name || 'Recording', [state, M.clock(r.start) + ' – ' + M.clock(r.end) + ', ' + new Date(r.start).toLocaleDateString([], {weekday: 'short', month: 'short', day: 'numeric'}), c?.name],
         prefs.admin && r.end > now ? [r.start <= now
           ? confirmButton('Stop', 'Stop recording?', () => run('stopRecording', {id: r.id}, 'Recording stopped; what it recorded is kept.'))
           : confirmButton('Cancel', 'Cancel recording?', () => run('cancelRecording', {id: r.id}, 'Recording cancelled.'))] : []));
@@ -628,7 +688,8 @@
     $('sheetSplit').hidden = panes.length >= 2 && panes.some(x => x.channel === c.uuid);
     $('sheetRecord').hidden = !(prefs.admin && data?.admin && p && p[1] > now);
     $('sheetRecord').textContent = p && p[0] <= now ? 'Record the rest' : 'Record';
-    setLogo($('sheetLogo'), c.logo);
+    $('sheetLogo').dataset.logo = '';
+    setLogo($('sheetLogo'), c);
     $('sheetPoster').hidden = true;
     if (p && p[5]) {
       const want = p[5];
@@ -718,7 +779,9 @@
   D.subscribe(state => {
     const next = M.settings(state.settings);
     const outputChanged = next.output !== prefs.output, profileChanged = next.profile !== prefs.profile;
+    const logosChanged = next.logos !== prefs.logos;
     prefs = next;
+    if (logosChanged) { guideKey = ''; activityKey = ''; serverKey = ''; }
     if (profileChanged) { visible = M.visibleChannels(data, prefs.profile); guideKey = ''; }
     if (outputChanged) for (const p of panes) if (p.channel) { stopPlayer(p); startPlayer(p); }
     draw();
@@ -739,6 +802,9 @@
     if (target.hasAttribute('data-retry')) { error = ''; watch(true); }
     if (target.hasAttribute('data-settings')) D.settings.open().catch(() => {});
     if (target.dataset.tab) { tab = target.dataset.tab; draw(); }
+    if (target.dataset.group) { groupFilter = target.dataset.group; $('rows').scrollTop = 0; draw(); }
+    if (target.id === 'earlier' || target.id === 'later') { shift += (target.id === 'later' ? 1 : -1) * guideSpan(Math.max(200, $('rows').clientWidth - chanWidth())) / 2; draw(); }
+    if (target.id === 'nowButton') { shift = 0; draw(); }
     if (target.dataset.play) {
       const c = byUuid.get(target.dataset.play);
       if (c) { tune(panes[focusIndex()], c); if ($('main').dataset.drawer === 'true') { drawerOpen = false; draw(); } }
