@@ -42,6 +42,9 @@ mkdir -p dist
 sha=$(jq -r .sha256 dist/check.json)
 title=$(jq -r .title dist/check.json)
 description=$(jq -r '.description // ""' "$dir/widget.json")
+# The listing below uses the description as its summary, which the registry caps at 140.
+chars=$(jq -r '.description // "" | length' "$dir/widget.json")
+[ "$chars" -le 140 ] || die "$dir/widget.json's description is $chars characters; the Marketplace summary allows 140. Shorten it in a new version."
 
 # What changed: this version's line in the README's Changes list (check.sh requires it).
 changes=$(grep -E "^- \*\*${version//./\\.}:\*\* " "$dir/README.md" | head -1 | sed -E 's/^- \*\*[^*]+:\*\* //')

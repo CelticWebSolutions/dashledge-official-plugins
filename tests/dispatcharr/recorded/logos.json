@@ -1,0 +1,82 @@
+{
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": [
+    {
+      "id": 771,
+      "name": "SD/10003 ABC 5 (WEWS)",
+      "url": "https://schedulesdirect-api20141201-logos.s3.dualstack.us-east-1.amazonaws.com/stationLogos/s10003_dark_360w_270h.png"
+    },
+    {
+      "id": 708,
+      "name": "SD/10098 CBS 19 (WOIO)",
+      "url": "https://schedulesdirect-api20141201-logos.s3.dualstack.us-east-1.amazonaws.com/stationLogos/s10098_dark_360w_270h.png"
+    },
+    {
+      "id": 747,
+      "name": "SD/10212 FOX 8 (WJW)",
+      "url": "https://schedulesdirect-api20141201-logos.s3.dualstack.us-east-1.amazonaws.com/stationLogos/s10212_dark_360w_270h.png"
+    },
+    {
+      "id": 762,
+      "name": "SD/109454 Start TV",
+      "url": "https://schedulesdirect-api20141201-logos.s3.dualstack.us-east-1.amazonaws.com/stationLogos/s109454_dark_360w_270h.png"
+    },
+    {
+      "id": 596,
+      "name": "SD/10991 NBC 3 (WKYC)",
+      "url": "https://schedulesdirect-api20141201-logos.s3.dualstack.us-east-1.amazonaws.com/stationLogos/s10991_dark_360w_270h.png"
+    },
+    {
+      "id": 618,
+      "name": "SD/11039 PBS",
+      "url": "https://schedulesdirect-api20141201-logos.s3.dualstack.us-east-1.amazonaws.com/stationLogos/s11039_dark_360w_270h.png"
+    },
+    {
+      "id": 740,
+      "name": "SD/32645 ESPN",
+      "url": "https://schedulesdirect-api20141201-logos.s3.dualstack.us-east-1.amazonaws.com/stationLogos/s32645_dark_360w_270h.png"
+    },
+    {
+      "id": 607,
+      "name": "SD/58646 CNN",
+      "url": "https://schedulesdirect-api20141201-logos.s3.dualstack.us-east-1.amazonaws.com/stationLogos/s58646_dark_360w_270h.png"
+    },
+    {
+      "id": 749,
+      "name": "SD/59976 ESPNEWS",
+      "url": "https://schedulesdirect-api20141201-logos.s3.dualstack.us-east-1.amazonaws.com/stationLogos/s59976_dark_360w_270h.png"
+    },
+    {
+      "id": 616,
+      "name": "SD/60696 ESPNU",
+      "url": "https://schedulesdirect-api20141201-logos.s3.dualstack.us-east-1.amazonaws.com/stationLogos/s60696_dark_360w_270h.png"
+    },
+    {
+      "id": 737,
+      "name": "SD/64549 HLN",
+      "url": "https://schedulesdirect-api20141201-logos.s3.dualstack.us-east-1.amazonaws.com/stationLogos/s64549_dark_360w_270h.png"
+    },
+    {
+      "id": 696,
+      "name": "SD/70436 MeTV",
+      "url": "https://schedulesdirect-api20141201-logos.s3.dualstack.us-east-1.amazonaws.com/stationLogos/s70436_dark_360w_270h.png"
+    },
+    {
+      "id": 642,
+      "name": "SD/73067 Bounce TV",
+      "url": "https://schedulesdirect-api20141201-logos.s3.dualstack.us-east-1.amazonaws.com/stationLogos/s73067_dark_360w_270h.png"
+    },
+    {
+      "id": 697,
+      "name": "SD/78851 Cozi TV",
+      "url": "https://schedulesdirect-api20141201-logos.s3.dualstack.us-east-1.amazonaws.com/stationLogos/s78851_dark_360w_270h.png"
+    },
+    {
+      "id": 736,
+      "name": "SD/GNLZZGG002FEPTV GRIT",
+      "url": "https://schedulesdirect-api20141201-logos.s3.dualstack.us-east-1.amazonaws.com/stationLogos/GNLZZGG002FEPTV.png_dark_360w_270h.png"
+    }
+  ]
+}
