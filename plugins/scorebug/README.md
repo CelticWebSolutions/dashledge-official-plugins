@@ -1,0 +1,61 @@
+# Scorebug
+
+Live scores on the XENEON EDGE, styled like the score graphic in the corner of a broadcast. NFL, NBA, NHL, MLB, FBS college football and Division I men's college basketball, from ESPN. There's nothing to connect and no key to enter.
+
+- **Ticker.** Every game in team colours with logos, scores, the period and clock, who has the ball, the down and distance, and the red zone. Live games come first, then upcoming, then finals. A score that just changed flashes. Pause it with the button at its end.
+- **Spotlight.** On a full page or a big tile, the closest late games in large type above the ticker, taking turns every 10 seconds.
+- **Game detail.** Tap any game for its line score, game leaders with headshots, win probability, scoring plays, broadcasts and the venue, the betting line, each team's last five games, injuries and the season series. Matchup art comes from [Game Thumbs](https://github.com/sethwv/game-thumbs).
+- **Highlights.** ESPN's clips play right in the detail, with controls sized for a finger. Dashledge downloads a clip once and keeps it for the rest of the game's day.
+
+It fits every Dashledge layout: the full Edge, a split page, a tall column and the thin strips.
+
+## Settings
+
+Each placement has its own:
+
+- **Leagues** to show.
+- **College games**: just games with a Top 25 team (the default), or every game.
+- **Show final scores**.
+
+Needs Dashledge 0.13.0 or later, for highlight clips and art kept through game day.
+
+## Being a good guest
+
+ESPN's scoreboard API is free, keyless and undocumented, and Game Thumbs is a community server. Scorebug keeps its requests small:
+
+- It asks ESPN only for the leagues your Scorebug placements show. With no Scorebug on any page, it makes no requests at all. Two placements showing the NFL share one request.
+- **How often:** every 30 seconds while a game is live, every 2 minutes in the 15 minutes before a start, every 15 minutes when games are later today, hourly otherwise, and twice a day out of season. Each wait gets up to 20 % random jitter.
+- **When ESPN fails:** it waits 1, 2, 5, 10, then 15 minutes, and follows `Retry-After` on 429 and 503.
+- Team lists, used to name teams for Game Thumbs, are fetched once a week.
+- Game Thumbs is asked for one image per game, only when you open that game. Dashledge keeps it until the end of the game's day.
+
+ESPN can change or close its API without notice. If it does, the scores stop until Scorebug is updated.
+
+## What it may do
+
+| Grant | Why |
+|---|---|
+| Connector host `https://site.api.espn.com` | ESPN's per-league scoreboards, team lists and game summaries. It asks only for the leagues your placements show, on the timings above. |
+| Connector hosts `https://a.espncdn.com`, `https://espnmedia-cdn.akamaized.net` and `https://game-thumbs.swvn.io` | Where the images and clips below come from. Scorebug sends nothing to them but those requests. |
+| Command `watch` | Each placement tells the connector which leagues it shows, so it asks ESPN for those and no others. |
+| Command `refresh` | **Retry** after ESPN fails: reads the watched leagues again now. |
+| Command `detail` | Opening a game: reads that game's summary from ESPN. |
+| `images` | Team logos and headshots from `a.espncdn.com`, highlight posters from `espnmedia-cdn.akamaized.net`, and one matchup image per opened game from Game Thumbs. |
+| `media` | Highlight clips (`.mp4`) from `espnmedia-cdn.akamaized.net`, played in the game detail. |
+| `settings` | Each placement keeps its own leagues, college games and final scores. |
+| `ui` | Dashledge's tokens, behind Scorebug's broadcast look. |
+
+The connector stores team lists and the last scoreboards, up to 1 MiB, so a restart shows scores at once and team lists are fetched weekly.
+
+## Not affiliated
+
+Scorebug isn't made or endorsed by ESPN, the leagues or Game Thumbs. Team names, logos and highlight clips belong to their owners and are shown as ESPN serves them.
+
+Barlow Condensed is by Jeremy Tribby, under the SIL Open Font License (`view/fonts/OFL-barlow-condensed.txt`). Game Thumbs is by @sethwv, under the MIT License.
+
+## Changes
+
+- **1.1.0:** Scorebug is now a Dashledge plugin, `plugin.dashledge.scorebug`, built in Dashledge's official plugins.
+- **1.0.2:** The highlight layer stays hidden until a clip plays, so the view never turns black.
+- **1.0.1:** A placement leases its leagues only once its settings arrive.
+- **1.0.0:** First release: the ticker, spotlight, game detail and highlights.
