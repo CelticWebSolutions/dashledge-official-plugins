@@ -1,0 +1,279 @@
+/* Dispatcharr. The picture is what matters: it takes the height of the widget at 16:9,
+   one channel or two side by side, and its name, what's on and the controls sit on it.
+   Beside it, when there's room, the channel guide or what's streaming now; otherwise the
+   guide opens over the picture. Type, buttons and states come from Dashledge's ui kit
+   (--dl-* tokens and dl-* classes). */
+:root{
+  --s:var(--dl-scale);
+  --live:#ff5a4f;
+  --ok:#43d39e;
+  --warn:#ffc34d;
+  --line:color-mix(in srgb,var(--dl-text) 12%,transparent);
+  --glass:color-mix(in srgb,#000 58%,transparent);
+  --row:calc(92px*var(--s));
+  --chan:calc(300px*var(--s));
+  --ruler:calc(44px*var(--s));
+}
+html,body{height:100%}
+body{overflow:hidden}
+button{font:inherit;color:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.tv{position:relative;box-sizing:border-box;height:100%;overflow:hidden;display:flex;gap:calc(8px*var(--s));padding:calc(6px*var(--s))}
+.tv>.whole{position:absolute;inset:0;margin:auto;height:max-content;max-width:80%;z-index:5}
+.tv[data-state=loading] .stage,.tv[data-state=loading] .side,
+.tv[data-state=unconnected] .stage,.tv[data-state=unconnected] .side,
+.tv[data-state=unavailable] .stage,.tv[data-state=unavailable] .side,
+.tv[data-state=empty] .stage,.tv[data-state=empty] .side{visibility:hidden}
+.dl-empty p,.dl-error p{margin:0;max-width:34em}
+.actions{display:flex;gap:var(--dl-gap);justify-content:center;flex-wrap:wrap}
+
+.icon{width:var(--dl-tap);height:var(--dl-tap);display:inline-grid;place-items:center;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer;flex:none}
+.icon svg{width:58%;height:58%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.icon:focus-visible{outline:2px solid var(--dl-accent);outline-offset:-2px}
+.icon:active,.icon.edge-pressed{background:color-mix(in srgb,var(--dl-text) 18%,transparent)}
+
+/* ---- The stage: one or two panes, each 16:9 at most. */
+.stage{position:relative;flex:none;display:flex;gap:calc(8px*var(--s));height:100%;align-items:center;justify-content:center}
+.pane{position:relative;flex:none;aspect-ratio:16/9;max-height:100%;border-radius:var(--dl-radius);overflow:hidden;background:#000;outline:none;container-type:size;isolation:isolate}
+.tv[data-panes="2"] .pane.focused::after{content:"";position:absolute;inset:0;border:calc(3px*var(--s)) solid var(--dl-accent);border-radius:inherit;pointer-events:none;z-index:4}
+/* The <video> is the picture, fitted whole with black bars, so the system composites every
+   frame at the stream's own rate. */
+.pane>.video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;opacity:0;transition:opacity .25s}
+.pane[data-picture=on]>.video{opacity:1}
+.idle{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:var(--dl-gap);text-align:center;color:var(--dl-sub);padding:1em}
+.idle-text{margin:0}
+.pane[data-channel]:not([data-channel=""]) .idle{display:none}
+.message{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);margin:0 auto;max-width:80%;text-align:center;font-weight:600;
+  font-size:clamp(calc(15px*var(--s)),4.5cqmin,calc(28px*var(--s)));color:var(--dl-text);text-shadow:0 1px 6px #000;z-index:2}
+.message:empty{display:none}
+
+/* Name, what's on and the controls ride on the picture; they fade while it plays and
+   come back on a tap. */
+.chrome{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;z-index:3;transition:opacity .3s;pointer-events:none}
+.pane[data-chrome=hidden] .chrome{opacity:0}
+.pane[data-chrome=hidden] .chrome *{pointer-events:none!important}
+.pane:not([data-channel]) .chrome,.pane[data-channel=""] .chrome{display:none}
+.top,.bottom{pointer-events:auto;padding:calc(12px*var(--s)) calc(14px*var(--s))}
+.top{display:flex;align-items:center;gap:calc(12px*var(--s));background:linear-gradient(#000c,#0000)}
+.bottom{display:grid;gap:calc(6px*var(--s));background:linear-gradient(#0000,#000c)}
+.badge{flex:none;display:grid;place-items:center;min-width:calc(64px*var(--s));height:calc(48px*var(--s));padding:0 calc(6px*var(--s));border-radius:calc(8px*var(--s));
+  background:var(--glass);font-weight:700;font-variant-numeric:tabular-nums}
+.badge .logo{max-width:calc(84px*var(--s));max-height:calc(38px*var(--s));object-fit:contain}
+.badge .logo:not([hidden])+.num{display:none}
+.titles{min-width:0;flex:1;display:grid}
+.titles .name{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.titles .show{color:color-mix(in srgb,var(--dl-text) 78%,transparent);font-size:var(--dl-small);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{flex:none;display:inline-flex;align-items:center;gap:.4em;padding:.28em .7em;border-radius:999px;background:var(--glass);
+  font-size:var(--dl-small);font-weight:700;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap}
+.pill-dot{width:.55em;height:.55em;border-radius:50%;background:var(--dl-sub)}
+.pane[data-state=live] .pill-dot{background:var(--live)}
+.pane[data-state=live] .pill{animation:none}
+.progress{height:calc(4px*var(--s));border-radius:99px;background:#ffffff30;overflow:hidden}
+.progress .bar{display:block;height:100%;width:0;background:var(--dl-accent);transition:width 1s linear}
+.controls{display:flex;align-items:center;gap:calc(4px*var(--s))}
+.controls .spacer{flex:1}
+.controls .icon{background:var(--glass)}
+.icon .off{display:none}
+.pane[data-muted=true] .icon .on{display:none}
+.pane[data-muted=true] .icon .off{display:inline}
+.pane[data-sound=blocked] [data-act=sound]{background:var(--dl-accent);color:#111}
+.tv[data-panes="2"] [data-act=split]{display:none}
+.tv[data-side-shown=true] .pane [data-act=guide]{display:none}
+/* A small pane keeps the essentials. */
+@container (max-width: 520px){
+  .titles .show,.progress,.badge{display:none}
+  [data-act=down],[data-act=up]{display:none}
+}
+
+/* ---- Beside the picture: the guide, what's streaming, the server. */
+.side{flex:1;min-width:0;display:flex;flex-direction:column;padding:0;overflow:hidden}
+.tv[data-side=none] .side{display:none}
+/* No room beside the picture: the side panel opens over it. */
+.tv[data-drawer=true] .side{position:absolute;inset:calc(6px*var(--s));z-index:6;display:none;box-shadow:0 0 0 100vmax #0008}
+.tv[data-drawer=true][data-drawer-open=true] .side{display:flex}
+.side-head{display:flex;align-items:center;gap:var(--dl-gap);padding:calc(6px*var(--s)) calc(8px*var(--s));border-bottom:1px solid var(--line)}
+.tabs{display:flex;gap:calc(4px*var(--s));flex:1;min-width:0;overflow:auto;scrollbar-width:none}
+.tab{min-height:var(--dl-tap);padding:0 .9em;border:0;border-radius:calc(9px*var(--s));background:transparent;color:var(--dl-sub);font-weight:600;cursor:pointer;white-space:nowrap}
+.tab[aria-selected=true]{color:var(--dl-text);background:color-mix(in srgb,var(--dl-text) 10%,transparent)}
+.tab:focus-visible{outline:2px solid var(--dl-accent)}
+.tab .count{display:inline-block;min-width:1.4em;padding:0 .35em;border-radius:99px;background:var(--live);color:#fff;font-size:.8em;font-variant-numeric:tabular-nums}
+.tab .count:empty{display:none}
+.tv:not([data-admin=true]) .tab[data-tab=activity],.tv:not([data-admin=true]) .tab[data-tab=server]{display:none}
+.pane-body{flex:1;min-height:0;position:relative}
+
+/* The guide, sized to read from desk distance: tall rows, large logos, titles at body size,
+   about 320 px per half hour. What's on now is tinted with its progress along its foot, what's
+   ended fades, and a red line and pill mark the time. */
+#guide{display:grid;grid-template-rows:auto var(--ruler) 1fr}
+.guide-bar{display:flex;align-items:center;gap:var(--dl-gap);min-width:0;padding:calc(8px*var(--s)) calc(10px*var(--s));border-bottom:1px solid var(--line)}
+.groups{flex:1;min-width:0;display:flex;gap:calc(8px*var(--s));overflow-x:auto;scrollbar-width:none;overscroll-behavior:contain}
+.groups::-webkit-scrollbar{display:none}
+.groups{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 48px*var(--s)),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 48px*var(--s)),transparent);padding-right:calc(40px*var(--s))}
+.groups[hidden]+.nav{margin-left:auto}
+.chip{flex:none;min-height:var(--dl-tap);padding:0 1em;border:1px solid var(--line);border-radius:99px;background:transparent;color:var(--dl-sub);font-size:var(--dl-small);font-weight:600;cursor:pointer;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--dl-text);border-color:var(--dl-text);color:var(--dl-bg)}
+.chip:focus-visible{outline:2px solid var(--dl-accent);outline-offset:2px}
+.nav{flex:none;display:flex;align-items:center;gap:calc(6px*var(--s))}
+.when{color:var(--dl-sub);font-size:var(--dl-small);font-weight:600;white-space:nowrap;margin-right:calc(6px*var(--s))}
+.nav-button{border:1px solid var(--line)}
+.nav-button[disabled]{opacity:.3;pointer-events:none}
+.ruler{position:relative;margin-left:var(--chan);border-bottom:1px solid var(--line);overflow:hidden;color:var(--dl-sub);font-size:var(--dl-small);font-weight:600;font-variant-numeric:tabular-nums}
+.ruler span{position:absolute;top:0;bottom:0;display:flex;align-items:flex-start;padding:calc(5px*var(--s)) 0 0 .6em;border-left:1px solid var(--line);white-space:nowrap}
+.ruler .now-pill{top:auto;bottom:calc(3px*var(--s));transform:translateX(-50%);align-items:center;padding:.05em .5em;border:0;border-radius:99px;background:var(--live);color:#fff;font-size:calc(13px*var(--s));line-height:1.3;z-index:2}
+/* No scroll-behavior:smooth: on the Edge, Dashledge scrolls by touch with scrollBy, and a smooth
+   scroll restarts its animation on every move, so the guide lags the finger. */
+.rows{overflow-y:auto;overflow-x:hidden;position:relative;overscroll-behavior:contain}
+.row{display:flex;height:var(--row);border-bottom:1px solid var(--line)}
+.row:nth-child(even){background:color-mix(in srgb,var(--dl-text) 2.5%,transparent)}
+.row.playing{background:color-mix(in srgb,var(--dl-accent) 9%,transparent)}
+.row.playing .chan{box-shadow:inset calc(5px*var(--s)) 0 0 var(--dl-accent)}
+.chan{flex:none;width:var(--chan);display:flex;align-items:center;gap:calc(14px*var(--s));padding:0 calc(14px*var(--s));border:0;background:transparent;color:inherit;text-align:left;cursor:pointer;min-width:0}
+.chan:active,.chan.edge-pressed{background:color-mix(in srgb,var(--dl-text) 10%,transparent)}
+.chan:focus-visible{outline:2px solid var(--dl-accent);outline-offset:-2px}
+.chan .logo-box{flex:none;width:calc(104px*var(--s));height:calc(62px*var(--s));display:grid;place-items:center;border-radius:calc(8px*var(--s));background:color-mix(in srgb,var(--dl-text) 6%,transparent)}
+.chan .logo-box img{max-width:86%;max-height:80%;object-fit:contain}
+.chan .logo-fallback{color:var(--dl-sub);font-weight:750;font-size:calc(20px*var(--s));font-variant-numeric:tabular-nums}
+.chan .logo-box img:not([hidden])+.logo-fallback{display:none}
+.ctext{min-width:0;flex:1;display:grid;gap:calc(2px*var(--s))}
+.chan .cname{font-size:calc(19px*var(--s));font-weight:650;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.chan .cnum{display:flex;align-items:center;gap:.45em;color:var(--dl-sub);font-size:var(--dl-small);font-variant-numeric:tabular-nums}
+.chan .live-dot{flex:none;width:.6em;height:.6em;border-radius:50%;background:var(--live)}
+.line{position:relative;flex:1;min-width:0;overflow:hidden}
+.prog{position:absolute;top:calc(7px*var(--s));bottom:calc(7px*var(--s));box-sizing:border-box;margin-left:calc(3px*var(--s));padding:0 .75em;border:0;border-radius:calc(10px*var(--s));
+  background:color-mix(in srgb,var(--dl-text) 8%,var(--dl-panel));color:inherit;text-align:left;cursor:pointer;overflow:hidden;display:grid;align-content:center;gap:calc(3px*var(--s));
+  width:auto;max-width:none;clip-path:inset(0 calc(3px*var(--s)) 0 0 round calc(10px*var(--s)))}
+.prog.now{background:color-mix(in srgb,var(--dl-accent) 24%,var(--dl-panel))}
+.prog.now::after{content:"";position:absolute;left:0;bottom:0;height:calc(4px*var(--s));width:var(--p,0%);background:var(--dl-accent)}
+.prog.past{opacity:.45}
+.prog.cut{border-top-left-radius:0;border-bottom-left-radius:0;margin-left:0}
+.prog.none{color:var(--dl-sub);background:transparent;border:1px dashed var(--line)}
+.prog:active,.prog.edge-pressed{filter:brightness(1.3)}
+.prog:focus-visible{outline:2px solid var(--dl-accent);outline-offset:-2px}
+.prog .t{font-size:calc(20px*var(--s));font-weight:650;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prog .w{font-size:calc(15px*var(--s));color:var(--dl-sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.prog .tag{display:inline-block;margin-right:.45em;padding:.05em .4em;border-radius:5px;background:var(--dl-accent);color:#111;font-size:.68em;font-weight:800;letter-spacing:.04em;text-transform:uppercase;vertical-align:.12em}
+.prog.tiny{padding:0 .45em}
+.prog.tiny .w,.prog.tiny .tag{display:none}
+.prog.tiny .t{font-size:var(--dl-small)}
+.nowline{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--live);pointer-events:none;z-index:2}
+.guide-empty{padding:var(--dl-gap);color:var(--dl-sub)}
+
+/* Lists: what's streaming, the server's playlists, guide sources and recordings. */
+.list{overflow-y:auto;padding:calc(4px*var(--s)) calc(10px*var(--s)) calc(10px*var(--s))}
+.group{margin:calc(10px*var(--s)) 0 calc(4px*var(--s))}
+.group-head{display:flex;align-items:center;justify-content:space-between;gap:var(--dl-gap);min-height:var(--dl-tap)}
+.item{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:calc(12px*var(--s));padding:calc(8px*var(--s)) 0;border-bottom:1px solid var(--line)}
+.item .art{width:calc(64px*var(--s));height:calc(42px*var(--s));display:grid;place-items:center;font-weight:700;color:var(--dl-sub);font-variant-numeric:tabular-nums}
+.item .art img{max-width:100%;max-height:100%;object-fit:contain}
+.item .main{min-width:0;display:grid;gap:calc(2px*var(--s))}
+.item .main strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .meta{color:var(--dl-sub);font-size:var(--dl-small);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .meta .bad{color:var(--dl-danger)}
+.item .meta .good{color:var(--ok)}
+.item .acts{display:flex;gap:calc(6px*var(--s));flex-wrap:wrap;justify-content:flex-end}
+.item .acts .dl-button{font-size:var(--dl-small)}
+.dl-button.danger{color:var(--dl-danger)}
+.dl-button.confirm{background:var(--dl-danger);color:#111;border-color:var(--dl-danger)}
+.dl-button.primary{background:var(--dl-accent);border-color:var(--dl-accent);color:#111;font-weight:650}
+.dl-button[disabled]{opacity:.5;pointer-events:none}
+.clients{grid-column:2/4;display:grid;gap:calc(4px*var(--s))}
+.client{display:flex;align-items:center;justify-content:space-between;gap:var(--dl-gap);padding-left:calc(10px*var(--s));border-left:2px solid var(--line);font-size:var(--dl-small);color:var(--dl-sub)}
+.client span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.status{display:inline-flex;align-items:center;gap:.35em}
+.status::before{content:"";width:.55em;height:.55em;border-radius:50%;background:var(--dl-sub)}
+.status[data-s=success]::before,.status[data-s=idle]::before{background:var(--ok)}
+.status[data-s=error]::before{background:var(--dl-danger)}
+.status[data-s=fetching]::before,.status[data-s=parsing]::before,.status[data-s=pending_setup]::before{background:var(--warn)}
+.list-empty{padding:var(--dl-gap) 0;color:var(--dl-sub)}
+.notice{margin:calc(8px*var(--s)) 0;color:var(--dl-sub);font-size:var(--dl-small)}
+
+/* A programme's details. */
+.sheet-backdrop{position:absolute;inset:0;background:#000a;z-index:8}
+.sheet{position:absolute;z-index:9;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92%,calc(1100px*var(--s)));max-height:88%;box-sizing:border-box;
+  display:grid;grid-template-columns:auto 1fr;gap:calc(20px*var(--s));overflow:auto}
+.sheet-art{display:grid;align-content:start;gap:var(--dl-gap)}
+.sheet-art img{width:calc(220px*var(--s));max-height:calc(320px*var(--s));object-fit:contain;border-radius:calc(8px*var(--s))}
+.sheet-art:not(:has(img:not([hidden]))){display:none}
+.sheet-text{min-width:0;display:grid;gap:calc(8px*var(--s));align-content:start}
+.sheet h2{margin:0;font-size:calc(30px*var(--s));line-height:1.15}
+.sheet-sub,.sheet-when{margin:0;color:var(--dl-sub)}
+.sheet-sub:empty{display:none}
+.sheet-desc{margin:0;max-height:calc(150px*var(--s));overflow:auto}
+.sheet-desc:empty{display:none}
+.sheet-actions{display:flex;flex-wrap:wrap;gap:calc(8px*var(--s));margin-top:calc(6px*var(--s))}
+.sheet-note{margin:0;color:var(--dl-sub);font-size:var(--dl-small)}
+.sheet-note:empty{display:none}
+
+.toast{position:absolute;left:50%;bottom:calc(18px*var(--s));transform:translateX(-50%);z-index:10;padding:.55em 1em;border-radius:99px;background:#000d;font-size:var(--dl-small);max-width:80%;text-align:center}
+.toast.bad{color:var(--dl-danger)}
+
+@media (prefers-reduced-motion: reduce){.chrome,.pane>.video,.progress .bar{transition:none}}
+
+/* ---- Streaming stats: totals across the top, a card per live channel, and beside them each
+   playlist's connections and the on-demand and catch-up sessions. Readings use tabular
+   digits; a card's graph is its last five minutes of bitrate. */
+.tv[data-mode=stats] .stage,.tv[data-mode=stats] .side{display:none}
+.stats{flex:1;min-width:0;display:grid;grid-template-rows:auto 1fr;gap:calc(8px*var(--s))}
+.stats-note{align-self:center}
+.totals{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:calc(8px*var(--s))}
+.total{background:var(--dl-panel);border:1px solid var(--dl-border);border-radius:var(--dl-radius);padding:calc(10px*var(--s)) calc(16px*var(--s));display:grid;align-content:start;gap:calc(2px*var(--s));min-width:0}
+.total-value{margin:0;display:flex;align-items:baseline;gap:.25em;font-size:calc(46px*var(--s));line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap}
+.total-value strong{font-weight:350;letter-spacing:-.03em}
+.total-note{margin:0;color:var(--dl-sub);font-size:var(--dl-small);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stats-body{min-height:0;display:grid;grid-template-columns:minmax(0,1fr) calc(480px*var(--s));gap:calc(8px*var(--s))}
+.cards{min-width:0;min-height:0;display:flex;gap:calc(8px*var(--s));overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;overscroll-behavior:contain;scrollbar-width:none}
+.cards::-webkit-scrollbar{display:none}
+.whole-card{margin:auto}
+.card{flex:1 0 calc(520px*var(--s));max-width:calc(820px*var(--s));min-height:0;box-sizing:border-box;scroll-snap-align:start;background:var(--dl-panel);border:1px solid var(--dl-border);border-radius:var(--dl-radius);
+  padding:calc(12px*var(--s)) calc(16px*var(--s));display:flex;flex-direction:column;gap:calc(8px*var(--s));overflow:hidden}
+.card-head{display:flex;align-items:center;gap:calc(12px*var(--s));min-width:0}
+.card-logo{flex:none;width:calc(84px*var(--s));height:calc(50px*var(--s));display:grid;place-items:center;border-radius:calc(8px*var(--s));background:color-mix(in srgb,var(--dl-text) 6%,transparent)}
+.card-logo img{max-width:88%;max-height:82%;object-fit:contain}
+.card-titles{min-width:0;flex:1;display:grid}
+.card-name{font-size:calc(22px*var(--s));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card-show{color:var(--dl-sub);font-size:var(--dl-small);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card-show:empty{display:none}
+.card-health{flex:none;padding:.2em .6em;border-radius:99px;background:color-mix(in srgb,var(--dl-danger) 22%,transparent);color:var(--dl-danger);font-size:var(--dl-small);font-weight:700}
+.card-reading{display:flex;align-items:baseline;gap:.25em;font-size:calc(40px*var(--s));line-height:1;font-variant-numeric:tabular-nums}
+.card-rate{font-weight:350;min-width:3.2ch;letter-spacing:-.03em}
+.card-graph{width:100%;flex:1 1 calc(64px*var(--s));min-height:calc(64px*var(--s));max-height:calc(220px*var(--s));overflow:visible}
+.graph-line{fill:none;stroke:var(--dl-accent);stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.graph-area{fill:color-mix(in srgb,var(--dl-accent) 18%,transparent);stroke:none}
+.card-facts{margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(6px*var(--s)) calc(12px*var(--s))}
+.fact{min-width:0}
+.fact dt{color:var(--dl-sub);font-size:calc(13px*var(--s));text-transform:uppercase;letter-spacing:.06em}
+.fact dd{margin:0;font-size:var(--dl-small);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fact.slow dd{color:var(--warn);font-weight:700}
+.card-source{margin:0;color:var(--dl-sub);font-size:calc(14px*var(--s));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card-source:empty{display:none}
+.card-clients{display:grid;grid-template-columns:minmax(0,1fr);gap:calc(4px*var(--s));flex:none;overflow:hidden}
+.card-clients .client .dl-button{flex:none;min-height:calc(36px*var(--s));font-size:calc(14px*var(--s))}
+.card-clients .client>span{flex:1}
+.card-clients .more{margin:0;color:var(--dl-sub);font-size:calc(14px*var(--s))}
+.card-actions{flex:none;display:flex;gap:calc(8px*var(--s));justify-content:flex-end}
+.card-actions:empty{display:none}
+.stats-side{min-height:0;overflow-y:auto;background:var(--dl-panel);border:1px solid var(--dl-border);border-radius:var(--dl-radius);padding:calc(12px*var(--s)) calc(16px*var(--s));display:flex;flex-direction:column;gap:calc(8px*var(--s))}
+.stats-side .dl-caption+*{margin-bottom:calc(8px*var(--s))}
+.usage{display:grid;gap:calc(10px*var(--s))}
+.use{display:grid;gap:calc(5px*var(--s))}
+.use-head{display:flex;justify-content:space-between;gap:var(--dl-gap);font-size:var(--dl-small)}
+.use-name{font-weight:650;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.use-text{flex:none;color:var(--dl-sub);font-variant-numeric:tabular-nums}
+.use-bar{height:calc(8px*var(--s));border-radius:99px;background:color-mix(in srgb,var(--dl-text) 10%,transparent);overflow:hidden}
+.use-bar span{display:block;height:100%;background:var(--ok);border-radius:inherit;transition:width .6s}
+.use-bar.open span{background:color-mix(in srgb,var(--ok) 55%,transparent)}
+.use.full .use-bar span{background:var(--dl-danger)}
+.use.full .use-text{color:var(--dl-danger);font-weight:700}
+.sessions{display:grid;gap:calc(8px*var(--s))}
+.session{display:grid;gap:calc(2px*var(--s));padding-bottom:calc(8px*var(--s));border-bottom:1px solid var(--line)}
+.session strong{font-size:var(--dl-small);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.session .meta{color:var(--dl-sub);font-size:calc(14px*var(--s));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+/* A narrower placement stacks the side under the cards, and drops the totals it can't fit. */
+@media (max-width: 1400px){
+  .stats-body{grid-template-columns:1fr;grid-template-rows:1fr auto}
+  .stats-side{max-height:calc(220px*var(--s))}
+  .totals{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .totals .total:nth-child(n+4){display:none}
+  .card{flex-basis:min(100%,calc(520px*var(--s)))}
+}
+@media (prefers-reduced-motion: reduce){.use-bar span{transition:none}}
+.card-head,.card-reading,.card-facts,.card-source{flex:none}

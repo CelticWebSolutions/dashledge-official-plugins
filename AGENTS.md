@@ -24,6 +24,7 @@ The Dashledge repository's `AGENTS.md` (section *First-party and third-party plu
 ### Manifest
 
 - **(CI)** `description`, `category`, an SVG `icon`, `"license": "MIT"`, and `homepage` set to `https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/<folder>`.
+- **(CI)** `description` is at most 140 characters. The release copies it into the Marketplace listing's `summary`, which the registry refuses past 140. CI checks every version not yet released, and the release workflow refuses a tag whose description is longer.
 - **(CI)** `minAppVersion` is at least `0.9.0`. Raise it to the first Dashledge release with every platform piece the plugin uses.
 - **(CI)** A plugin with `sources` writes its connection form in `sources.setup`, with `minAppVersion` at least `0.10.0`:
   - an `intro`: what connecting gives the user;
