@@ -1,0 +1,107 @@
+[
+  {
+    "id": 14569,
+    "tvg_id": "70436",
+    "name": "Me TV Network",
+    "icon_url": "https://logos.json.schedulesdirect.org/stationLogos/s70436_dark_360w_270h.png?v=2c643951cceafb651b42",
+    "epg_source": 8
+  },
+  {
+    "id": 14570,
+    "tvg_id": "78851",
+    "name": "COZI TV",
+    "icon_url": "https://logos.json.schedulesdirect.org/stationLogos/s78851_dark_360w_270h.png?v=2c643951cceafb651b42",
+    "epg_source": 8
+  },
+  {
+    "id": 14571,
+    "tvg_id": "89922",
+    "name": "Grit",
+    "icon_url": "https://logos.json.schedulesdirect.org/stationLogos/GNLZZGG002FEPTV.png_dark_360w_270h.png?v=2c643951cceafb651b42",
+    "epg_source": 8
+  },
+  {
+    "id": 14572,
+    "tvg_id": "73067",
+    "name": "Bounce TV",
+    "icon_url": "https://logos.json.schedulesdirect.org/stationLogos/GNLZZGG003S4G28.png_dark_360w_270h.png?v=2c643951cceafb651b42",
+    "epg_source": 8
+  },
+  {
+    "id": 14684,
+    "tvg_id": "58646",
+    "name": "CNN HD",
+    "icon_url": "https://logos.json.schedulesdirect.org/stationLogos/s58646_dark_360w_270h.png?v=2c643951cceafb651b42",
+    "epg_source": 8
+  },
+  {
+    "id": 14686,
+    "tvg_id": "64549",
+    "name": "HLN HD",
+    "icon_url": "https://logos.json.schedulesdirect.org/stationLogos/s64549_dark_360w_270h.png?v=2c643951cceafb651b42",
+    "epg_source": 8
+  },
+  {
+    "id": 14689,
+    "tvg_id": "32645",
+    "name": "ESPN HD",
+    "icon_url": "https://logos.json.schedulesdirect.org/stationLogos/s32645_dark_360w_270h.png?v=2c643951cceafb651b42",
+    "epg_source": 8
+  },
+  {
+    "id": 14691,
+    "tvg_id": "59976",
+    "name": "ESPNEWS HD",
+    "icon_url": "https://logos.json.schedulesdirect.org/stationLogos/s59976_dark_360w_270h.png?v=2c643951cceafb651b42",
+    "epg_source": 8
+  },
+  {
+    "id": 14692,
+    "tvg_id": "60696",
+    "name": "ESPNU HD",
+    "icon_url": "https://logos.json.schedulesdirect.org/stationLogos/s60696_dark_360w_270h.png?v=2c643951cceafb651b42",
+    "epg_source": 8
+  },
+  {
+    "id": 15394,
+    "tvg_id": "11628",
+    "name": "WKYC",
+    "icon_url": "https://logos.json.schedulesdirect.org/stationLogos/s10991_dark_360w_270h.png?v=2c643951cceafb651b42",
+    "epg_source": 8
+  },
+  {
+    "id": 15396,
+    "tvg_id": "11428",
+    "name": "WEWS",
+    "icon_url": "https://logos.json.schedulesdirect.org/stationLogos/s10003_dark_360w_270h.png?v=2c643951cceafb651b42",
+    "epg_source": 8
+  },
+  {
+    "id": 15398,
+    "tvg_id": "11590",
+    "name": "WJW",
+    "icon_url": "https://logos.json.schedulesdirect.org/stationLogos/s10212_dark_360w_270h.png?v=2c643951cceafb651b42",
+    "epg_source": 8
+  },
+  {
+    "id": 15402,
+    "tvg_id": "11754",
+    "name": "WOIO",
+    "icon_url": "https://logos.json.schedulesdirect.org/stationLogos/s10098_dark_360w_270h.png?v=2c643951cceafb651b42",
+    "epg_source": 8
+  },
+  {
+    "id": 15406,
+    "tvg_id": "11965",
+    "name": "WVIZ",
+    "icon_url": "https://logos.json.schedulesdirect.org/stationLogos/s11039_dark_360w_270h.png?v=2c643951cceafb651b42",
+    "epg_source": 8
+  },
+  {
+    "id": 15418,
+    "tvg_id": "109454",
+    "name": "Start TV Network",
+    "icon_url": "https://logos.json.schedulesdirect.org/stationLogos/s109454_dark_360w_270h.png?v=2c643951cceafb651b42",
+    "epg_source": 8
+  }
+]

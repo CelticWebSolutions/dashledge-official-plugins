@@ -1,0 +1,164 @@
+{
+  "apiVersion": 2,
+  "id": "plugin.dashledge.dispatcharr",
+  "title": "Dispatcharr",
+  "description": "Live TV from your Dispatcharr: watch a channel, or two side by side, pick from the channel guide, and see who's watching what, with controls to stop streams, switch sources, record and refresh playlists.",
+  "version": "1.0.0",
+  "category": "Music & media",
+  "icon": "icon.svg",
+  "license": "MIT",
+  "homepage": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/dispatcharr",
+  "minAppVersion": "0.12.0",
+  "view": {
+    "entry": "view/index.html",
+    "viewport": "native",
+    "theme": true
+  },
+  "sources": {
+    "min": 1,
+    "max": 1,
+    "auth": {
+      "header": "X-API-Key"
+    },
+    "address": "path",
+    "test": [
+      "api/accounts/users/me/"
+    ],
+    "setup": {
+      "intro": "Watch your Dispatcharr channels live, browse the guide, and see and manage what's streaming.",
+      "link": {
+        "label": "Dispatcharr’s documentation",
+        "url": "https://dispatcharr.github.io/Dispatcharr-Docs/"
+      },
+      "steps": [
+        "Copy the address you open Dispatcharr at, including its port, such as http://dispatcharr.local:9191/. Include a path if a proxy serves Dispatcharr under one.",
+        "In Dispatcharr, click your name at the bottom of the sidebar, open the API & XC tab, and click Generate API Key. Copy the key it shows.",
+        "Watching and the guide work with any user’s key. Stopping streams, switching sources, recording and refreshing playlists need an Admin user’s key."
+      ],
+      "address": {
+        "label": "Dispatcharr URL",
+        "placeholder": "http://dispatcharr.local:9191/"
+      },
+      "credential": {
+        "label": "API key"
+      }
+    }
+  },
+  "permissions": [
+    "images",
+    "settings",
+    "settings.choices",
+    "stream",
+    "ui"
+  ],
+  "images": [
+    "api/channels/logos/*/cache",
+    "api/epg/programs/*/poster",
+    "https://logos.json.schedulesdirect.org/stationLogos/*"
+  ],
+  "streams": [
+    {
+      "id": "tv",
+      "path": "proxy/ts/stream/{channel}?output_format={format}&skip_redirect=true",
+      "transport": "http"
+    },
+    {
+      "id": "tv-profile",
+      "path": "proxy/ts/stream/{channel}?output_format={format}&output_profile={profile}&skip_redirect=true",
+      "transport": "http"
+    }
+  ],
+  "settings": [
+    {
+      "id": "profile",
+      "label": "Channels",
+      "type": "choice",
+      "dynamic": true,
+      "default": "all",
+      "help": "Show every channel you can watch, or only those in one of Dispatcharr’s channel profiles."
+    },
+    {
+      "id": "output",
+      "label": "Playback",
+      "type": "choice",
+      "dynamic": true,
+      "default": "default",
+      "help": "Dispatcharr sends channels as they are unless you pick one of its output profiles. Pick a profile that converts to H.264 for a channel that won’t play here."
+    },
+    {
+      "id": "logos",
+      "label": "Channel logos",
+      "type": "choice",
+      "options": [
+        {
+          "value": "channel",
+          "label": "Dispatcharr’s logos (its M3U and EPG output)"
+        },
+        {
+          "value": "m3u",
+          "label": "The playlist source’s own logos"
+        },
+        {
+          "value": "epg",
+          "label": "The guide source’s own logos (EPG data)"
+        }
+      ],
+      "default": "channel",
+      "help": "Dispatcharr’s output serves every channel’s logo. A source’s own logo shows when Dispatcharr keeps a copy or it’s from Schedules Direct."
+    },
+    {
+      "id": "layout",
+      "label": "Show",
+      "type": "choice",
+      "options": [
+        {
+          "value": "guide",
+          "label": "The picture and the channel guide"
+        },
+        {
+          "value": "activity",
+          "label": "The picture and what’s streaming"
+        },
+        {
+          "value": "none",
+          "label": "The picture alone"
+        },
+        {
+          "value": "stats",
+          "label": "Streaming stats, without the picture"
+        }
+      ],
+      "default": "guide",
+      "help": "Stats shows what Dispatcharr is streaming, with bitrate graphs, viewers and playlist connections. It needs an Admin user’s API key."
+    },
+    {
+      "id": "admin",
+      "label": "Admin controls",
+      "type": "toggle",
+      "default": true,
+      "help": "Stop streams, switch a channel to its next source, record, and refresh playlists and guide data. They need an Admin user’s API key."
+    }
+  ],
+  "connector": {
+    "entry": "connector.js",
+    "commands": [
+      "watch",
+      "remember",
+      "stopChannel",
+      "stopClient",
+      "nextStream",
+      "refreshPlaylists",
+      "refreshGuide",
+      "record",
+      "cancelRecording",
+      "stopRecording",
+      "catalog",
+      "guide",
+      "details"
+    ],
+    "storage": 16384,
+    "hosts": [
+      "https://logos.json.schedulesdirect.org"
+    ]
+  }
+}
