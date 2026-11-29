@@ -16,6 +16,7 @@
   // How long a tile keeps its last video frame while the video reconnects, before the
   // latest snapshot replaces it.
   const HOLD_FRAME = 15 * 1000;
+  const COPY_MS = 1000;      // how often the standard look copies live video onto the canvas
   // Each camera's real picture shape, learned from its video. Frigate's snapshots come at
   // its detect size, which can squash a panorama (5120 × 1552 into 1280 × 720); they're
   // drawn back at this shape so a snapshot frames the scene as the video does.
@@ -51,11 +52,13 @@
 
   // ---- A tile: one camera ----------------------------------------------------------------
   function makeTile(camera) {
-    const el = $('tileTemplate').content.firstElementChild.cloneNode(true);
+    // importNode, not cloneNode: a <video> cloned out of a template's inert document never gets
+    // WebKit's video layer, so it decodes and plays but shows black.
+    const el = document.importNode($('tileTemplate').content.firstElementChild, true);
     const q = s => el.querySelector(s);
     const tile = {
       name: camera.name, camera, el,
-      screen: q('.screen'), img: q('.snap'), video: q('.video'), canvas: q('.crt'), paint: q('.paint'), paintCtx: null, paintTime: -1, painted: '', videoAt: 0, backdrop: null,
+      screen: q('.screen'), img: q('.snap'), video: q('.video'), canvas: q('.crt'), paint: q('.paint'), paintCtx: null, paintTime: -1, painted: '', videoAt: 0, copiedAt: 0, placed: '', backdrop: null,
       pan: q('.pan'), panSize: q('.pan-size'), panning: false, panSaveTimer: 0, panSetting: false, focus: null,
       parts: {name: q('.name'), det: q('.detection'), detText: q('.det-text'), detWhen: q('.det-when'),
         pill: q('.pill'), pillText: q('.pill-text'), why: q('.why'), message: q('.message'),
@@ -223,9 +226,11 @@
     tile.state = state;
     const el = tile.el;
     el.dataset.state = state;
-    // Everything shows on the paint canvas: live frames, the last frame while video comes
-    // back, or the latest snapshot.
-    el.dataset.picture = state !== 'off' && state !== 'offline' && (video || tile.painted) ? 'paint' : 'none';
+    // In the standard look live video is the <video> itself, over the paint canvas (the blurred
+    // backdrop, and a recent frame to hold if the video drops). Otherwise the canvas shows
+    // everything: the last frame while video comes back, or the latest snapshot.
+    el.dataset.picture = state === 'off' || state === 'offline' ? 'none'
+      : video && !crtLook() ? 'video' : video || tile.painted ? 'paint' : 'none';
     set(tile.parts.pillText, M.pill(state));
     tile.parts.pill.hidden = !M.pill(state);
     // Why live video is down, once it has failed: small, under the pill.
@@ -349,10 +354,11 @@
   }
 
   // ---- Drawing the picture ----------------------------------------------------------------
-  // Live video is decoded by the tile's <video> and drawn onto a canvas: plain in the
-  // standard look, through the CRT shader in the monitor looks. Dashledge's Edge window
-  // doesn't composite a <video> inside a widget's frame (it plays, decodes, and shows
-  // black), while a canvas shows everywhere.
+  // In the standard look live video is the tile's <video>, placed where the fit puts the
+  // picture, so the system composites every frame at the camera's own rate. The paint canvas
+  // under it gets a copy of the picture about once a second: the blurred backdrop around a
+  // whole picture, and the frame held while video reconnects. Snapshots are drawn there too.
+  // The monitor looks draw every frame through the CRT shader instead.
   let frame = 0, lastFrame = 0;
   const crtLook = () => prefs.look === 'crt' || prefs.look === 'crt-mono';
   const playing = tile => !tile.el.hidden && tile.state === 'live' && tile.video.readyState >= 2;
@@ -371,8 +377,20 @@
   function repaint(tile) {
     tile.paintTime = -1;
     tile.drawnStill = -1;
-    if (tile.player && tile.playing) paint(tile, Math.min(window.devicePixelRatio || 1, 2)); else paintStill(tile);
+    if (tile.player && tile.playing) { paint(tile, Math.min(window.devicePixelRatio || 1, 2)); placeVideo(tile); } else paintStill(tile);
     wake();
+  }
+  // Put the <video> where the fit puts the picture, in CSS pixels (cropped to fill, panned,
+  // or whole).
+  function placeVideo(tile) {
+    const v = tile.video, s = tile.screen;
+    if (!playing(tile) || !v.videoWidth || !v.videoHeight || !s.clientWidth) return;
+    const f = M.fit(s.clientWidth, s.clientHeight, v.videoWidth / v.videoHeight, prefs.fit, focusOf(tile));
+    const box = [f.dx, f.dy, f.dw, f.dh].map(n => Math.round(n * 10) / 10 + 'px');
+    const key = box.join(' ');
+    if (tile.placed === key) return;
+    tile.placed = key;
+    Object.assign(v.style, {left: box[0], top: box[1], width: box[2], height: box[3]});
   }
   // Size the pan layer to the picture and scroll it to the focus, unless a drag is under way.
   function syncPan(tile, f, dpr) {
@@ -431,15 +449,15 @@
     ctx.drawImage(source, f.dx, f.dy, f.dw, f.dh);
     return true;
   }
-  // The latest video frame.
-  function paint(tile, dpr) {
+  // The latest video frame, at most every `gap` ms.
+  function paint(tile, dpr, gap = 0) {
     if (!playing(tile)) return;
     const v = tile.video;
     const resized = fitCanvas(tile.paint, dpr);
-    if (!resized && v.currentTime === tile.paintTime) return;
+    if (!resized && (v.currentTime === tile.paintTime || Date.now() - tile.copiedAt < gap)) return;
     tile.paintTime = v.currentTime;
     if (!v.videoWidth || !v.videoHeight) return;
-    if (drawPicture(tile, v, v.videoWidth / v.videoHeight)) { tile.painted = 'video'; tile.videoAt = Date.now(); }
+    if (drawPicture(tile, v, v.videoWidth / v.videoHeight)) { tile.painted = 'video'; tile.videoAt = tile.copiedAt = Date.now(); }
   }
   // The latest snapshot, at the camera's real shape, unless a recent video frame is
   // holding the tile while the video reconnects.
@@ -465,7 +483,7 @@
     lastFrame = t;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     if (!crtLook()) {
-      for (const tile of tiles.values()) paint(tile, dpr);
+      for (const tile of tiles.values()) { placeVideo(tile); paint(tile, dpr, COPY_MS); }
       return;
     }
     const motion = !reduceMotion.matches;

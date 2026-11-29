@@ -367,3 +367,14 @@ test('the widget’s state: loading, no connection, failed, ready with a banner'
 test('the CRT on-screen display numbers cameras and shows a VCR-style clock', () => {
   assert.deepEqual(M.osd(0, new Date(2026, 10, 28, 9, 4, 7)), {cam: 'CAM 01', date: '11-28-2026', time: '09:04:07'});
 });
+
+test('a tile is imported from its template, never cloned, and its <video> is the standard look’s picture', async () => {
+  // WebKit gives a <video> cloned out of a template's inert document no video layer: it
+  // decodes and plays, and shows black. importNode creates it in the page's own document.
+  const {readFile} = await import('node:fs/promises');
+  const view = await readFile(new URL('../plugins/frigate/view/view.js', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../plugins/frigate/view/style.css', import.meta.url), 'utf8');
+  assert.match(view, /document\.importNode\(\$\('tileTemplate'\)\.content\.firstElementChild, true\)/);
+  assert.doesNotMatch(view, /\.content\.[\w.]*cloneNode\(/);
+  assert.match(css, /\.tile\[data-picture=video\] \.screen>video\{opacity:1\}/);
+});

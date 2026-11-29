@@ -40,10 +40,14 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .pan-size{width:100%;height:100%}
 .tile[data-pan=true] .pan{overflow:auto;cursor:grab}
 .tile[data-pan=true] .pan:active{cursor:grabbing}
-/* Video decodes in the hidden <video> and is drawn on the .paint canvas (see view.js). */
-.tile[data-picture=paint] .paint{opacity:1}
+/* The standard look's live video is the <video>, placed by view.js where the fit puts the
+   picture, over the .paint canvas (backdrop, held frame, snapshots). The monitor looks draw it
+   through the shader on .crt instead. */
+.tile[data-picture=paint] .paint,.tile[data-picture=video] .paint{opacity:1}
 .screen>img{opacity:0!important}
-.screen>video{opacity:0!important}
+.screen>video{inset:auto;object-fit:fill;pointer-events:none}
+.tile[data-picture=video] .screen>video{opacity:1}
+.frigate[data-look^=crt] .screen>video{opacity:0!important}
 .crt,.osd,.noise,.glass{display:none}
 
 /* A camera without signal: a dark screen with faint diagonal lines behind the message. */
