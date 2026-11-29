@@ -3,7 +3,7 @@
   "id": "plugin.dashledge.frigate",
   "title": "Frigate",
   "description": "Live video from your Frigate cameras: one camera full size, or several in a grid, with what each one detected. Optionally on an old CRT security monitor.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "category": "Servers & storage",
   "icon": "icon.svg",
   "license": "MIT",
