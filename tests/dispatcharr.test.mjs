@@ -436,3 +436,14 @@ test('a placement shows all channels or one profile’s, and what’s on now', (
   assert.equal(M.bitrate(4200), '4.2 Mb/s');
   assert.equal(M.duration(3725), '1 h 02 min');
 });
+
+test('the picture is a <video> imported from its template, never cloned', async () => {
+  // WebKit gives a <video> cloned out of a template's inert document no video layer: it
+  // decodes and plays, and shows black. importNode creates it in the page's own document.
+  const {readFile} = await import('node:fs/promises');
+  const view = await readFile(new URL('../plugins/dispatcharr/view/view.js', import.meta.url), 'utf8');
+  const html = await readFile(new URL('../plugins/dispatcharr/view/index.html', import.meta.url), 'utf8');
+  assert.match(view, /document\.importNode\(\$\('paneTemplate'\)\.content\.firstElementChild, true\)/);
+  assert.doesNotMatch(view, /\.content\.[\w.]*cloneNode\(/);
+  assert.doesNotMatch(html, /<canvas/);
+});
