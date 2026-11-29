@@ -10,6 +10,9 @@ set -euo pipefail
 MIN_APP=0.9.0
 # The first Dashledge with sources.setup, which every plugin with a connection uses.
 SETUP_APP=0.10.0
+# A release copies the description into its Marketplace listing's summary, which the registry
+# refuses past this many characters.
+SUMMARY_MAX=140
 tool=${DASHLEDGE_PACKAGE:?Set DASHLEDGE_PACKAGE to the dashledge-package binary.}
 out=${OUT:-dist}
 summary=${GITHUB_STEP_SUMMARY:-/dev/null}
@@ -116,6 +119,12 @@ for manifest in plugins/*/widget.json; do
     fi
     echo "- ✅ **$name** $version, released as \`$tag\`" >> "$summary"
   else
+    # Checked before the tag, not after: a released version keeps the description it shipped.
+    chars=$(jq -r '.description | length' "$manifest")
+    if [ "$chars" -gt "$SUMMARY_MAX" ]; then
+      fail "$manifest" "Its description is $chars characters. The release copies it into the Marketplace listing's summary, which the registry caps at $SUMMARY_MAX. Shorten it."
+      continue
+    fi
     echo "- 🆕 **$name** $version, not released yet. sha256 \`$sha\`" >> "$summary"
   fi
 done
