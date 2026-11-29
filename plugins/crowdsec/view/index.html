@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="geo.js"></script>
+  <script defer src="places.js"></script>
+  <script defer src="zips.js"></script>
+  <script defer src="model.js"></script>
+  <script defer src="canvas.js"></script>
+  <script defer src="map.js"></script>
+  <script defer src="wargames.js"></script>
+  <script defer src="intel.js"></script>
+  <script defer src="view.js"></script>
+</head>
+<body class="dl-surface" data-mode="map">
+
+  <nav class="tabs" aria-label="View">
+    <button type="button" data-tab="map" aria-label="Threat map"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg><span>Map</span></button>
+    <button type="button" data-tab="wargames" aria-label="Global thermonuclear war"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg><span>War</span></button>
+    <button type="button" data-tab="intel" aria-label="Intel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Intel</span></button>
+  </nav>
+
+  <!-- Threat map -->
+  <section class="mode mode-map" data-mode-panel="map" aria-label="Threat map">
+    <canvas class="stage" id="map-canvas"></canvas>
+    <header class="map-head">
+      <div class="brand"><span class="brand-mark"></span><span class="brand-name">CrowdSec</span><span class="brand-sep">//</span><span class="brand-server" id="map-server">Threat map</span></div>
+      <div class="chip" id="map-status"><i></i><span>Connecting…</span></div>
+      <button type="button" class="chip place-button" id="map-place"><b aria-hidden="true">⌖</b><span>Set location</span></button>
+    </header>
+    <div class="map-stats" id="map-stats">
+      <div class="stat"><b id="st-alerts">–</b><span id="st-alerts-label">attacks · 24 h</span></div>
+      <div class="stat"><b id="st-ips">–</b><span>attackers</span></div>
+      <div class="stat"><b id="st-countries">–</b><span>countries</span></div>
+      <div class="stat hot"><b id="st-bans">–</b><span>banned now</span></div>
+      <div class="stat spark"><canvas id="st-spark" aria-label="Attacks over time"></canvas><span id="st-spark-label">per hour</span></div>
+    </div>
+    <div class="legend" aria-hidden="true">
+      <span><i class="sev1"></i>1</span><span><i class="sev2"></i>2–4</span><span><i class="sev3"></i>5–19</span><span><i class="sev4"></i>20+</span><span><i class="home"></i>You</span>
+    </div>
+    <aside class="feed" aria-label="Latest attacks">
+      <div class="feed-head"><span>Live feed</span><span class="feed-count" id="feed-count"></span></div>
+      <ol class="feed-list" id="feed-list"></ol>
+    </aside>
+    <div class="notice" id="map-notice" hidden>
+      <p id="map-notice-text"></p>
+      <button type="button" class="dl-button" id="map-notice-action"></button>
+    </div>
+  </section>
+
+  <!-- Global thermonuclear war: a status column, and the map at full height beside it -->
+  <section class="mode mode-war" data-mode-panel="wargames" aria-label="Global thermonuclear war">
+    <canvas class="stage" id="war-canvas"></canvas>
+    <aside class="war-side">
+      <header class="war-head">
+        <div class="war-title">GLOBAL THERMONUCLEAR WAR</div>
+        <div class="war-sub"><button type="button" class="war-target place-button" id="war-target">TARGET: —</button><span id="war-clock">--:--:-- Z</span><span class="defcon-mini" id="war-defcon-mini"></span></div>
+      </header>
+      <div class="war-defcon" id="war-defcon" role="img" aria-label="DEFCON">
+        <div class="defcon-label">DEFCON</div>
+        <div class="defcon-steps">
+          <span data-level="5">5</span><span data-level="4">4</span><span data-level="3">3</span><span data-level="2">2</span><span data-level="1">1</span>
+        </div>
+        <div class="defcon-text" id="war-defcon-text"></div>
+      </div>
+      <div class="war-board">
+        <div><span id="war-launches-label">LAUNCHES · 24H</span><b id="war-launches">0</b></div>
+        <div><span>LAST HOUR</span><b id="war-hour">0</b></div>
+        <div><span>NATIONS</span><b id="war-nations">0</b></div>
+        <div><span>INTERCEPTS</span><b id="war-intercepts">0</b></div>
+      </div>
+      <div class="war-hostiles" id="war-hostiles"></div>
+      <div class="war-tty" id="war-tty" aria-live="off"></div>
+    </aside>
+  </section>
+
+  <!-- Intel -->
+  <section class="mode mode-intel" data-mode-panel="intel" aria-label="Intel">
+    <header class="intel-head">
+      <div>
+        <h1 id="intel-server">CrowdSec</h1>
+        <p class="dl-caption" id="intel-summary">Loading…</p>
+      </div>
+      <button type="button" class="dl-button place-button" id="intel-place"><b aria-hidden="true">⌖</b><span>Set location</span></button>
+      <canvas class="intel-chart" id="intel-chart" aria-label="Attacks over time"></canvas>
+    </header>
+    <div class="intel-grid">
+      <section class="dl-panel intel-col"><h2>Countries</h2><ol class="bars" id="intel-countries"></ol></section>
+      <section class="dl-panel intel-col"><h2>Scenarios</h2><ol class="bars" id="intel-scenarios"></ol></section>
+      <section class="dl-panel intel-col"><h2>Attackers</h2><ol class="bars" id="intel-attackers"></ol></section>
+      <section class="dl-panel intel-col intel-bans"><h2>Banned now <span id="intel-bans-count"></span></h2><ol class="bans" id="intel-bans"></ol></section>
+    </div>
+  </section>
+
+  <div class="picker" id="picker" role="dialog" aria-modal="true" aria-labelledby="picker-title" hidden>
+    <div class="picker-card">
+      <h2 id="picker-title">Where is your CrowdSec server?</h2>
+      <p class="picker-hint" id="picker-hint"></p>
+      <ol class="picker-list" id="picker-list"></ol>
+      <div class="picker-actions">
+        <button type="button" class="dl-button" id="picker-search">Search again</button>
+        <button type="button" class="dl-button" id="picker-zone" hidden>Use this Mac's time zone</button>
+        <button type="button" class="dl-button" id="picker-cancel">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="state" id="state" hidden>
+    <p class="state-title" id="state-title"></p>
+    <p class="dl-caption" id="state-detail"></p>
+    <button type="button" class="dl-button" id="state-action" hidden></button>
+  </div>
+</body>
+</html>
