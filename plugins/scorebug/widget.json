@@ -1,0 +1,112 @@
+{
+  "apiVersion": 2,
+  "id": "plugin.dashledge.scorebug",
+  "title": "Scorebug",
+  "description": "Live NFL, NBA, NHL, MLB and college scores from ESPN: a broadcast-style ticker, the closest games, and game detail with highlights.",
+  "version": "1.1.0",
+  "category": "Sports",
+  "icon": "icon.svg",
+  "license": "MIT",
+  "homepage": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/scorebug",
+  "minAppVersion": "0.13.0",
+  "view": {
+    "entry": "view/index.html",
+    "viewport": "native",
+    "theme": true
+  },
+  "permissions": [
+    "images",
+    "media",
+    "settings",
+    "ui"
+  ],
+  "settings": [
+    {
+      "id": "leagues",
+      "label": "Leagues",
+      "type": "multi",
+      "options": [
+        {
+          "value": "nfl",
+          "label": "NFL"
+        },
+        {
+          "value": "nba",
+          "label": "NBA"
+        },
+        {
+          "value": "nhl",
+          "label": "NHL"
+        },
+        {
+          "value": "mlb",
+          "label": "MLB"
+        },
+        {
+          "value": "cfb",
+          "label": "College football (FBS)"
+        },
+        {
+          "value": "cbb",
+          "label": "Men’s college basketball (D-I)"
+        }
+      ],
+      "default": [
+        "nfl",
+        "nba",
+        "nhl",
+        "mlb"
+      ],
+      "help": "Scorebug asks ESPN only for leagues your placements show."
+    },
+    {
+      "id": "college",
+      "label": "College games",
+      "type": "choice",
+      "options": [
+        {
+          "value": "ranked",
+          "label": "Games with a Top 25 team"
+        },
+        {
+          "value": "all",
+          "label": "Every game"
+        }
+      ],
+      "default": "ranked",
+      "help": "A college Saturday has 60 or more games; the ranked ones fit a ticker."
+    },
+    {
+      "id": "finals",
+      "label": "Show final scores",
+      "type": "toggle",
+      "default": true
+    }
+  ],
+  "connector": {
+    "entry": "connector.js",
+    "hosts": [
+      "https://site.api.espn.com",
+      "https://a.espncdn.com",
+      "https://espnmedia-cdn.akamaized.net",
+      "https://game-thumbs.swvn.io"
+    ],
+    "commands": [
+      "watch",
+      "refresh",
+      "detail"
+    ],
+    "storage": 1048576
+  },
+  "images": [
+    "https://a.espncdn.com/i/teamlogos/*/*/*.png",
+    "https://a.espncdn.com/i/teamlogos/*/*/scoreboard/*.png",
+    "https://a.espncdn.com/i/headshots/*/players/full/*.png",
+    "https://a.espncdn.com/guid/*/logos/*.png",
+    "https://espnmedia-cdn.akamaized.net/espn/media/*/wsc/*/*/*/*.jpg",
+    "https://game-thumbs.swvn.io/*/*/*/thumb.png"
+  ],
+  "media": [
+    "https://espnmedia-cdn.akamaized.net/espn/media/*/wsc/*/*/*/*.mp4"
+  ]
+}

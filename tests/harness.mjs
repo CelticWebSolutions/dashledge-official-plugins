@@ -58,8 +58,9 @@ function response(reply) {
  * - `respond(url, init)`: returns a recorded reply, or throws to fail the request;
  * - `connections`: [{address, name, type}] for plugins that use them;
  * - `storage`: an object shared across loads, to test a restart.
+ * - `random`: replaces `Math.random`, for a connector that adds jitter.
  */
-export function loadConnector(name, {respond = () => ({status: 404}), connections = [], storage = {}, start = Date.UTC(2026, 10, 27, 19)} = {}) {
+export function loadConnector(name, {respond = () => ({status: 404}), connections = [], storage = {}, start = Date.UTC(2026, 10, 27, 19), random} = {}) {
   const m = manifest(name);
   const hosts = m.connector?.hosts || [];
   const allowed = url => hosts.some(h => url === h || url.startsWith(h + '/')) || connections.some(c => url.startsWith(c.address));
@@ -93,6 +94,7 @@ export function loadConnector(name, {respond = () => ({status: 404}), connection
     queueMicrotask,
     console: {log: log('log'), info: log('info'), warn: log('warn'), error: log('error'), debug: log('debug')},
     Date: FakeDate,
+    ...(random ? {Math: Object.assign(Object.create(Math), {random})} : {}),
   });
   vm.runInContext(readFileSync(join(pluginDir(name), m.connector.entry), 'utf8'), context, {filename: m.connector.entry});
 
