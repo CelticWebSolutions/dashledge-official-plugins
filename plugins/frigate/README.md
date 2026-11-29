@@ -63,5 +63,6 @@ Cameras that Frigate plays with its jsmpeg player, because go2rtc doesn't restre
 
 ## Changes
 
+- **1.0.2:** A shorter description, within the 140 characters a Marketplace listing allows, so the release's listing is used as it is.
 - **1.0.1:** In the standard look, live video is the camera's `<video>` itself, composited by macOS at the camera's own frame rate, so it plays smoothly on the Edge. It was drawn onto a canvas, which WebKit updates unevenly in a widget's frame; the video had shown black because the view cloned it from a template, which leaves a WebKit `<video>` without its video layer. The blurred backdrop, the frame held while video reconnects, and the monitor looks are unchanged.
 - **1.0.0:** First release: live video and snapshots for one camera or several, detections, and the CRT security monitor look.
