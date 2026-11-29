@@ -1,0 +1,148 @@
+{
+  "apiVersion": 2,
+  "id": "plugin.dashledge.crowdsec",
+  "title": "CrowdSec",
+  "description": "Live attacks on your servers from CrowdSec: a glowing threat map, a Cold War board with a DEFCON level, and top attackers and bans.",
+  "version": "1.4.0",
+  "category": "Servers & storage",
+  "icon": "icon.svg",
+  "license": "MIT",
+  "homepage": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/crowdsec",
+  "minAppVersion": "0.12.2",
+  "view": {
+    "entry": "view/index.html",
+    "viewport": "native",
+    "theme": true
+  },
+  "sources": {
+    "min": 1,
+    "max": 1,
+    "auth": {
+      "login": {
+        "path": "v1/watchers/login",
+        "body": "json",
+        "fields": {
+          "machine_id": "{user}",
+          "password": "{key}"
+        },
+        "session": {
+          "token": "/token",
+          "format": "Bearer {token}"
+        }
+      }
+    },
+    "test": [
+      "v1/alerts?limit=1&include_capi=false"
+    ],
+    "setup": {
+      "intro": "Maps the attacks your CrowdSec Local API has seen in the last 24 hours, with the IPs it has banned. Dashledge signs in as a CrowdSec machine, which can read alerts and lift bans.",
+      "steps": [
+        "On the CrowdSec host, add a machine just for Dashledge: cscli machines add dashledge --password 'a-long-password' (in Docker: docker exec crowdsec cscli machines add …). Don't reuse your agent's own machine.",
+        "Make the Local API reachable from this Mac. It listens on 127.0.0.1:8080 by default: set api.server.listen_uri to 0.0.0.0:8080 in config.yaml, or publish port 8080 from the container.",
+        "Enter the Local API's address, such as http://crowdsec.local:8080/, and the machine name and password from step 1."
+      ],
+      "link": {
+        "label": "CrowdSec's Local API guide",
+        "url": "https://docs.crowdsec.net/docs/local_api/intro"
+      },
+      "address": {
+        "label": "Local API URL",
+        "placeholder": "http://crowdsec.local:8080/",
+        "hint": "The address only, without /v1/."
+      },
+      "username": {
+        "label": "Machine name",
+        "placeholder": "dashledge"
+      },
+      "credential": {
+        "label": "Machine password"
+      }
+    }
+  },
+  "permissions": [
+    "keyboard",
+    "settings",
+    "speech",
+    "ui"
+  ],
+  "settings": [
+    {
+      "id": "mode",
+      "label": "Show",
+      "type": "choice",
+      "options": [
+        {
+          "value": "map",
+          "label": "Threat map"
+        },
+        {
+          "value": "wargames",
+          "label": "Global thermonuclear war"
+        },
+        {
+          "value": "intel",
+          "label": "Intel: top attackers and bans"
+        },
+        {
+          "value": "cycle",
+          "label": "Take turns"
+        }
+      ],
+      "default": "map",
+      "help": "What the widget opens on. The tabs on the widget switch views until it reloads."
+    },
+    {
+      "id": "cycleMinutes",
+      "label": "Minutes per view when taking turns",
+      "type": "number",
+      "min": 1,
+      "max": 60,
+      "step": 1,
+      "default": 3
+    },
+    {
+      "id": "homeName",
+      "label": "Name on the map",
+      "type": "text",
+      "maxLength": 32,
+      "default": "",
+      "help": "Your server's label on the maps. Left blank, the connection's name. Tap the location on the widget to change where attacks land."
+    },
+    {
+      "id": "hours",
+      "label": "Attacks from the last",
+      "type": "choice",
+      "options": [
+        {
+          "value": "1",
+          "label": "Hour"
+        },
+        {
+          "value": "6",
+          "label": "6 hours"
+        },
+        {
+          "value": "24",
+          "label": "24 hours"
+        }
+      ],
+      "default": "24"
+    },
+    {
+      "id": "announce",
+      "label": "Announce DEFCON changes aloud",
+      "type": "toggle",
+      "default": false,
+      "help": "Says the new DEFCON level in your Dashledge voice when attacks rise or ease, while the war board is on screen."
+    }
+  ],
+  "connector": {
+    "entry": "connector.js",
+    "commands": [
+      "refresh",
+      "set-home",
+      "unban"
+    ],
+    "storage": 1048576
+  }
+}

@@ -1,0 +1,326 @@
+[
+ {
+  "id": 105,
+  "uuid": "u105",
+  "machine_id": "crowdsec-agent",
+  "created_at": "2026-11-27T18:58:30.000Z",
+  "scenario": "crowdsecurity/http-probing",
+  "scenario_hash": "h",
+  "scenario_version": "0.1",
+  "message": "Ip 203.0.113.7 performed 'crowdsecurity/http-probing'",
+  "events_count": 6,
+  "start_at": "2026-11-27T18:58:00.000Z",
+  "stop_at": "2026-11-27T18:58:20.000Z",
+  "capacity": 5,
+  "leakspeed": "10s",
+  "simulated": false,
+  "remediation": true,
+  "events": [
+   {
+    "timestamp": "2026-11-27T19:00:00.000Z",
+    "meta": [
+     {
+      "key": "source_ip",
+      "value": "203.0.113.7"
+     },
+     {
+      "key": "http_path",
+      "value": "/wp-login.php"
+     }
+    ]
+   },
+   {
+    "timestamp": "2026-11-27T19:00:00.000Z",
+    "meta": [
+     {
+      "key": "source_ip",
+      "value": "203.0.113.7"
+     },
+     {
+      "key": "http_path",
+      "value": "/wp-login.php"
+     }
+    ]
+   }
+  ],
+  "decisions": [
+   {
+    "id": 1050,
+    "uuid": "d105",
+    "origin": "crowdsec",
+    "type": "ban",
+    "scope": "Ip",
+    "value": "203.0.113.7",
+    "duration": "3h58m",
+    "until": "2026-11-27T22:58:00.000Z",
+    "scenario": "crowdsecurity/http-probing",
+    "simulated": false
+   }
+  ],
+  "source": {
+   "scope": "Ip",
+   "value": "203.0.113.7",
+   "ip": "203.0.113.7",
+   "range": "203.0.113.0/24",
+   "as_number": "4134",
+   "as_name": "Chinanet",
+   "cn": "CN",
+   "latitude": 39.91,
+   "longitude": 116.39
+  }
+ },
+ {
+  "id": 104,
+  "uuid": "u104",
+  "machine_id": "crowdsec-agent",
+  "created_at": "2026-11-27T18:20:30.000Z",
+  "scenario": "crowdsecurity/ssh-bf",
+  "scenario_hash": "h",
+  "scenario_version": "0.1",
+  "message": "Ip 198.51.100.23 performed 'crowdsecurity/ssh-bf'",
+  "events_count": 6,
+  "start_at": "2026-11-27T18:20:00.000Z",
+  "stop_at": "2026-11-27T18:20:20.000Z",
+  "capacity": 5,
+  "leakspeed": "10s",
+  "simulated": false,
+  "remediation": true,
+  "events": [
+   {
+    "timestamp": "2026-11-27T19:00:00.000Z",
+    "meta": [
+     {
+      "key": "source_ip",
+      "value": "198.51.100.23"
+     },
+     {
+      "key": "http_path",
+      "value": "/wp-login.php"
+     }
+    ]
+   },
+   {
+    "timestamp": "2026-11-27T19:00:00.000Z",
+    "meta": [
+     {
+      "key": "source_ip",
+      "value": "198.51.100.23"
+     },
+     {
+      "key": "http_path",
+      "value": "/wp-login.php"
+     }
+    ]
+   }
+  ],
+  "decisions": [
+   {
+    "id": 1040,
+    "uuid": "d104",
+    "origin": "crowdsec",
+    "type": "ban",
+    "scope": "Ip",
+    "value": "198.51.100.23",
+    "duration": "3h20m",
+    "until": "2026-11-27T22:20:00.000Z",
+    "scenario": "crowdsecurity/ssh-bf",
+    "simulated": false
+   }
+  ],
+  "source": {
+   "scope": "Ip",
+   "value": "198.51.100.23",
+   "ip": "198.51.100.23",
+   "range": "",
+   "as_number": "14061",
+   "as_name": "DigitalOcean, LLC",
+   "cn": "US",
+   "latitude": 40.71,
+   "longitude": -74
+  }
+ },
+ {
+  "id": 103,
+  "uuid": "u103",
+  "machine_id": "crowdsec-agent",
+  "created_at": "2026-11-27T14:00:30.000Z",
+  "scenario": "crowdsecurity/CVE-2017-9841",
+  "scenario_hash": "h",
+  "scenario_version": "0.1",
+  "message": "Ip 192.0.2.200 performed 'crowdsecurity/CVE-2017-9841'",
+  "events_count": 6,
+  "start_at": "2026-11-27T14:00:00.000Z",
+  "stop_at": "2026-11-27T14:00:20.000Z",
+  "capacity": 5,
+  "leakspeed": "10s",
+  "simulated": false,
+  "remediation": false,
+  "events": [
+   {
+    "timestamp": "2026-11-27T19:00:00.000Z",
+    "meta": [
+     {
+      "key": "source_ip",
+      "value": "192.0.2.200"
+     },
+     {
+      "key": "http_path",
+      "value": "/wp-login.php"
+     }
+    ]
+   },
+   {
+    "timestamp": "2026-11-27T19:00:00.000Z",
+    "meta": [
+     {
+      "key": "source_ip",
+      "value": "192.0.2.200"
+     },
+     {
+      "key": "http_path",
+      "value": "/wp-login.php"
+     }
+    ]
+   }
+  ],
+  "decisions": [],
+  "source": {
+   "scope": "Ip",
+   "value": "192.0.2.200",
+   "ip": "192.0.2.200",
+   "range": "",
+   "as_number": "",
+   "as_name": "Pfcloud UG",
+   "cn": "NL",
+   "latitude": 0,
+   "longitude": 0
+  }
+ },
+ {
+  "id": 102,
+  "uuid": "u102",
+  "machine_id": "crowdsec-agent",
+  "created_at": "2026-11-27T07:20:30.000Z",
+  "scenario": "crowdsecurity/http-sensitive-files",
+  "scenario_hash": "h",
+  "scenario_version": "0.1",
+  "message": "Ip 203.0.113.7 performed 'crowdsecurity/http-sensitive-files'",
+  "events_count": 6,
+  "start_at": "2026-11-27T07:20:00.000Z",
+  "stop_at": "2026-11-27T07:20:20.000Z",
+  "capacity": 5,
+  "leakspeed": "10s",
+  "simulated": false,
+  "remediation": true,
+  "events": [
+   {
+    "timestamp": "2026-11-27T19:00:00.000Z",
+    "meta": [
+     {
+      "key": "source_ip",
+      "value": "203.0.113.7"
+     },
+     {
+      "key": "http_path",
+      "value": "/wp-login.php"
+     }
+    ]
+   },
+   {
+    "timestamp": "2026-11-27T19:00:00.000Z",
+    "meta": [
+     {
+      "key": "source_ip",
+      "value": "203.0.113.7"
+     },
+     {
+      "key": "http_path",
+      "value": "/wp-login.php"
+     }
+    ]
+   }
+  ],
+  "decisions": [
+   {
+    "id": 1020,
+    "uuid": "d102",
+    "origin": "crowdsec",
+    "type": "ban",
+    "scope": "Ip",
+    "value": "203.0.113.7",
+    "duration": "-7h",
+    "until": "2026-11-27T12:00:00.000Z",
+    "scenario": "crowdsecurity/http-sensitive-files",
+    "simulated": false
+   }
+  ],
+  "source": {
+   "scope": "Ip",
+   "value": "203.0.113.7",
+   "ip": "203.0.113.7",
+   "range": "",
+   "as_number": "4134",
+   "as_name": "Chinanet",
+   "cn": "CN",
+   "latitude": 39.91,
+   "longitude": 116.39
+  }
+ },
+ {
+  "id": 101,
+  "uuid": "u101",
+  "machine_id": "crowdsec-agent",
+  "created_at": "2026-11-26T21:20:30.000Z",
+  "scenario": "crowdsecurity/http-crawl-non_statics",
+  "scenario_hash": "h",
+  "scenario_version": "0.1",
+  "message": "Ip 2001:db8::1 performed 'crowdsecurity/http-crawl-non_statics'",
+  "events_count": 6,
+  "start_at": "2026-11-26T21:20:00.000Z",
+  "stop_at": "2026-11-26T21:20:20.000Z",
+  "capacity": 5,
+  "leakspeed": "10s",
+  "simulated": false,
+  "remediation": false,
+  "events": [
+   {
+    "timestamp": "2026-11-27T19:00:00.000Z",
+    "meta": [
+     {
+      "key": "source_ip",
+      "value": "2001:db8::1"
+     },
+     {
+      "key": "http_path",
+      "value": "/wp-login.php"
+     }
+    ]
+   },
+   {
+    "timestamp": "2026-11-27T19:00:00.000Z",
+    "meta": [
+     {
+      "key": "source_ip",
+      "value": "2001:db8::1"
+     },
+     {
+      "key": "http_path",
+      "value": "/wp-login.php"
+     }
+    ]
+   }
+  ],
+  "decisions": [],
+  "source": {
+   "scope": "Ip",
+   "value": "2001:db8::1",
+   "ip": "2001:db8::1",
+   "range": "",
+   "as_number": "24940",
+   "as_name": "Hetzner Online GmbH",
+   "cn": "DE",
+   "latitude": 50.11,
+   "longitude": 8.68
+  }
+ }
+]
