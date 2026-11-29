@@ -116,12 +116,16 @@
 
   // ---- Panes -------------------------------------------------------------------------------------
   function makePane() {
-    const el = $('paneTemplate').content.firstElementChild.cloneNode(true);
+    // importNode, not cloneNode: a <video> cloned out of a template's inert document never gets
+    // WebKit's video layer, so it decodes and plays but shows black.
+    const el = document.importNode($('paneTemplate').content.firstElementChild, true);
     const q = s => el.querySelector(s);
-    const pane = {el, video: q('.video'), canvas: q('.paint'), ctx: null, channel: '', player: null, state: 'idle', why: '',
-      chromeTimer: 0, paintTime: -1, info: {}, sound: '', fresh: false, frameAt: 0, watching: false};
+    const pane = {el, video: q('.video'), channel: '', player: null, state: 'idle', why: '', chromeTimer: 0, info: {}, sound: ''};
     pane.parts = {logo: q('.logo'), num: q('.num'), name: q('.name'), show: q('.show'), pill: q('.pill-text'), bar: q('.bar'), message: q('.message')};
-    pane.video.addEventListener('playing', () => { pane.paintTime = -1; watchFrames(pane); refreshPane(pane); });
+    // The picture fades in once there's a frame to show.
+    const shown = () => { if (pane.channel && pane.el.dataset.picture !== 'on') { pane.el.dataset.picture = 'on'; refreshPane(pane); } };
+    pane.video.addEventListener('loadeddata', shown);
+    pane.video.addEventListener('playing', () => { shown(); refreshPane(pane); });
     el.addEventListener('pointerdown', () => { if (panes.indexOf(pane) !== focusIndex()) setFocus(pane); showChrome(pane); });
     el.addEventListener('click', event => {
       const button = event.target.closest('button[data-act]');
@@ -201,7 +205,6 @@
     pane.player?.stop();
     pane.player = null;
     pane.video.removeAttribute('src');
-    pane.paintTime = -1;
     pane.el.dataset.picture = 'off';
   }
 
@@ -291,49 +294,6 @@
   }
   const setText = (el, text) => { if (el.textContent !== text) el.textContent = text; };
 
-  // Frames are drawn on a canvas, fitted whole with black bars, once per new video frame:
-  // requestVideoFrameCallback says when one is ready. If it goes quiet while the video plays
-  // (it isn't promised in every WebKit window), a frame is drawn whenever the playhead moves.
-  const FRAME_CALLBACKS = 'requestVideoFrameCallback' in HTMLVideoElement.prototype;
-  function watchFrames(pane) {
-    if (!FRAME_CALLBACKS || pane.watching) return;
-    pane.watching = true;
-    pane.video.requestVideoFrameCallback(() => {
-      pane.watching = false;
-      pane.fresh = true;
-      pane.frameAt = performance.now();
-      if (pane.channel) watchFrames(pane);
-    });
-  }
-  function paint() {
-    const now = performance.now();
-    for (const pane of panes) {
-      const v = pane.video;
-      if (!pane.channel || v.readyState < 2 || !v.videoWidth) continue;
-      // The canvas holds no more pixels than the video has (nor more than the screen shows).
-      const c = pane.canvas, cw = c.clientWidth, ch = c.clientHeight;
-      const fit = Math.min(cw / v.videoWidth, ch / v.videoHeight) || 1;
-      const scale = Math.min(window.devicePixelRatio || 1, 2, Math.max(1, 1 / fit));
-      const w = Math.round(cw * scale), h = Math.round(ch * scale);
-      const resized = c.width !== w || c.height !== h;
-      if (resized) { c.width = w; c.height = h; }
-      const callbacks = now - pane.frameAt < 1000;
-      const due = resized || pane.fresh || (!callbacks && v.currentTime !== pane.paintTime);
-      pane.fresh = false;
-      if (!due) continue;
-      pane.paintTime = v.currentTime;
-      const ctx = pane.ctx || (pane.ctx = c.getContext('2d', {alpha: false}));
-      if (!ctx || !w || !h) continue;
-      const aspect = v.videoWidth / v.videoHeight;
-      let dw = w, dh = w / aspect;
-      if (dh > h) { dh = h; dw = h * aspect; }
-      ctx.fillStyle = '#000';
-      ctx.fillRect(0, 0, w, h);
-      ctx.drawImage(v, (w - dw) / 2, (h - dh) / 2, dw, dh);
-      if (pane.el.dataset.picture !== 'on') { pane.el.dataset.picture = 'on'; refreshPane(pane); }
-    }
-    requestAnimationFrame(paint);
-  }
 
   // ---- Layout ------------------------------------------------------------------------------------
   // The panes take the height at 16:9 (two share the width); the side panel takes what's left
@@ -1114,7 +1074,6 @@
   setInterval(() => watch(), KEEP_ALIVE);
   // The now line, progress bars and uptimes.
   setInterval(() => { if (!document.hidden) draw(); }, 15 * 1000);
-  requestAnimationFrame(paint);
 
   draw();
   watch();

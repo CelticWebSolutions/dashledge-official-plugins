@@ -61,5 +61,6 @@ Dashledge 0.12.0 or later: the first release with HTTP streams. Tested against D
 
 ## Changes
 
+- **1.0.2:** The picture is the video itself, composited by macOS at the channel's own frame rate, so it plays as smoothly on the Edge as on any display. It was drawn onto a canvas, which WebKit updated unevenly in a widget's frame; the video had shown black because the view cloned it from a template, which leaves a WebKit `<video>` without its video layer.
 - **1.0.1:** Smoother playback: the picture stays a fragment and a second behind live (about 3.5 s with Dispatcharr's usual 2.5 s fragments) and never jumps ahead, which had made it stall every few seconds. Frames are drawn once each, at no more than the video's own size. The guide follows a finger on the Edge again: it no longer smooth-scrolls, which made each touch move restart an animation. **✕** now stops a single picture too, closing only this widget's stream.
 - **1.0.0:** First release: live TV, two channels side by side, the channel guide with recording, what's streaming now, a streaming stats dashboard, and playlist and guide refreshes.
