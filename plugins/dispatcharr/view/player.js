@@ -16,14 +16,20 @@
   const M = window.DispatcharrModel;
   const Source = window.ManagedMediaSource || window.MediaSource;
   const STALL = 15000;
-  const BEHIND = 6;          // seconds behind the live edge before jumping ahead
+  // Video arrives a whole fragment at a time: Dispatcharr's fMP4 sends one per keyframe, often
+  // 2–3 s long. Playing from the moment the first one lands leaves nothing in hand when the next
+  // is a little late, so playback starts a second after the first frames are buffered, from one
+  // fragment and a second behind the newest video (Dispatcharr may send several seconds it had
+  // buffered at once). After that it never jumps ahead to catch up: jumping closer than a
+  // fragment to the live edge only runs dry again.
+  const CUSHION = 1000;
   const KEEP = 20;           // seconds of played video kept for a small rewind
   const TS_FLUSH = 900;      // ms of MPEG-TS gathered per transmux
 
   window.DispatcharrPlayer = function play(video, {channel, output = 'default', onState = () => {}, onInfo = () => {}}) {
     let stream = null, source = null, buffer = null, queue = [], stopped = false, timer = 0, watchdog = 0;
     let retry = 1000, lastData = 0, lastTrim = 0, objectURL = '', format = 'fmp4', head = null, mode = '', transmuxer = null;
-    let pendingTs = null, tsTimer = 0, initSent = false, info = {};
+    let pendingTs = null, tsTimer = 0, initSent = false, info = {}, starting = false, startTimer = 0, lastEnd = 0, piece = 0;
     video.playsInline = true;
     video.disableRemotePlayback = true; // ManagedMediaSource needs this before attaching.
 
@@ -36,20 +42,26 @@
       transmuxer = null;
       pendingTs = null;
       initSent = false;
+      starting = false;
+      lastEnd = 0;
+      piece = 0;
       clearTimeout(tsTimer);
+      clearTimeout(startTimer);
       if (source && video.srcObject === source) video.srcObject = null;
       if (objectURL) { video.removeAttribute('src'); video.load(); URL.revokeObjectURL(objectURL); objectURL = ''; }
       source = null;
     };
 
-    // Append queued data one piece at a time; stay near the live edge and trim what's played.
+    // Append queued data one piece at a time, skip gaps and trim what's played.
     const pump = () => {
       if (!buffer || buffer.updating) return;
       const ranges = buffer.buffered;
       if (ranges.length) {
         const last = ranges.length - 1, end = ranges.end(last), oldest = ranges.start(0);
-        if (end - video.currentTime > BEHIND && !video.paused) video.currentTime = end - 1.5;
-        else if (video.currentTime < ranges.start(last) && end - ranges.start(last) > 0.5) video.currentTime = ranges.start(last) + 0.1;
+        // The longest fragment so far: how far the buffered end moves in one step.
+        if (end > lastEnd) { if (lastEnd) piece = Math.max(piece, Math.min(end - lastEnd, 6)); lastEnd = end; }
+        if (!video.seeking && video.currentTime < ranges.start(last) && end - ranges.start(last) > 0.5) video.currentTime = ranges.start(last);
+        if (starting) { starting = false; startTimer = setTimeout(begin, CUSHION); }
         const now = Date.now();
         if (now - lastTrim > 5000 && video.currentTime - oldest > KEEP * 1.5) {
           lastTrim = now;
@@ -74,9 +86,25 @@
       pump();
     };
 
+    const begin = () => {
+      const ranges = buffer?.buffered;
+      if (ranges?.length && piece) {
+        const end = ranges.end(ranges.length - 1), from = end - piece - CUSHION / 1000;
+        if (from > video.currentTime + 0.5) video.currentTime = from;
+      }
+      play();
+    };
+    const play = () => video.play().catch(error => {
+      // Sound needs a tap first: play muted and let the view offer sound.
+      if (!video.muted) { video.muted = true; onInfo({...info, muted: 'blocked'}); video.play().catch(() => {}); }
+      else onState('reconnecting', 'play: ' + (error?.name || error));
+    });
+
     const attach = mime => new Promise((resolve, reject) => {
       if (!Source.isTypeSupported(mime)) return reject(new Error(mime));
       source = new Source();
+      // Held until the cushion is buffered (a play() from the tap would start at the first frame).
+      video.pause();
       try {
         video.srcObject = source;
       } catch {
@@ -89,13 +117,9 @@
           buffer = source.addSourceBuffer(mime);
           buffer.mode = 'segments';
           buffer.addEventListener('updateend', pump);
+          starting = true;
           resolve();
           pump();
-          video.play().catch(error => {
-            // Sound needs a tap first: play muted and let the view offer sound.
-            if (!video.muted) { video.muted = true; onInfo({...info, muted: 'blocked'}); video.play().catch(() => {}); }
-            else onState('reconnecting', 'play: ' + (error?.name || error));
-          });
         } catch (error) {
           reject(error);
         }

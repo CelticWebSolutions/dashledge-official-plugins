@@ -7,7 +7,8 @@ Live TV from your [Dispatcharr](https://github.com/Dispatcharr/Dispatcharr) on t
 - **The picture**, at 16:9 and the full height of the placement. Its channel number or logo, name, what's on, what's next and how far through it is ride on the picture, and fade while it plays. A tap brings them back with the controls:
   - **Channel up and down** through the placement's channels.
   - **Sound.** Only the selected picture plays sound. A channel Dashledge reopens by itself, such as the one you were watching last, starts silent until you tap.
-  - **Side by side** opens a second picture and the guide to choose its channel. Tap a picture to select it: the guide plays into the selected one, and its sound plays. **✕** closes one.
+  - **Side by side** opens a second picture and the guide to choose its channel. Tap a picture to select it: the guide plays into the selected one, and its sound plays.
+  - **✕** stops watching here: it closes this widget's own stream, and anyone else watching the channel on Dispatcharr carries on. With two pictures it closes one; with one, it goes back to choosing a channel, and the channel doesn't come back the next time the widget opens.
   - **Guide** opens the guide over the picture when it isn't beside it.
 - **The guide:** sized to read from desk distance on the Edge: tall rows, each channel's logo, name and number, and about 320 pixels per half hour so a half-hour show fits its title. It starts at the last half hour, and **‹ ›** page through the six hours ahead (**Now** comes back). Chips across the top narrow it to one of your channel groups. What's on now is tinted with its progress along its foot, what's ended fades, a red line and pill mark the time, *Live* and *New* programmes are tagged, and a dot marks channels someone is watching. Tap a channel to watch it. Tap a programme for its details and poster, with **Watch**, **Watch side by side** and, for admins, **Record**.
 - **Streaming now** (admins): each channel Dispatcharr is streaming, busiest first, with its viewers, bitrate, resolution and codecs, how long it's been up, its health and the source it's using. Each viewer shows their address, player, format and how long they've watched. **Next source** switches the channel to its next stream, **Stop** stops it for everyone, and **Disconnect** drops one viewer. Stop and Disconnect ask to be tapped twice.
@@ -60,4 +61,5 @@ Dashledge 0.12.0 or later: the first release with HTTP streams. Tested against D
 
 ## Changes
 
+- **1.0.1:** Smoother playback: the picture stays a fragment and a second behind live (about 3.5 s with Dispatcharr's usual 2.5 s fragments) and never jumps ahead, which had made it stall every few seconds. Frames are drawn once each, at no more than the video's own size. The guide follows a finger on the Edge again: it no longer smooth-scrolls, which made each touch move restart an animation. **✕** now stops a single picture too, closing only this widget's stream.
 - **1.0.0:** First release: live TV, two channels side by side, the channel guide with recording, what's streaming now, a streaming stats dashboard, and playlist and guide refreshes.

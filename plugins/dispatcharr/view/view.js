@@ -119,9 +119,9 @@
     const el = $('paneTemplate').content.firstElementChild.cloneNode(true);
     const q = s => el.querySelector(s);
     const pane = {el, video: q('.video'), canvas: q('.paint'), ctx: null, channel: '', player: null, state: 'idle', why: '',
-      chromeTimer: 0, paintTime: -1, info: {}, sound: ''};
+      chromeTimer: 0, paintTime: -1, info: {}, sound: '', fresh: false, frameAt: 0, watching: false};
     pane.parts = {logo: q('.logo'), num: q('.num'), name: q('.name'), show: q('.show'), pill: q('.pill-text'), bar: q('.bar'), message: q('.message')};
-    pane.video.addEventListener('playing', () => { pane.paintTime = -1; refreshPane(pane); });
+    pane.video.addEventListener('playing', () => { pane.paintTime = -1; watchFrames(pane); refreshPane(pane); });
     el.addEventListener('pointerdown', () => { if (panes.indexOf(pane) !== focusIndex()) setFocus(pane); showChrome(pane); });
     el.addEventListener('click', event => {
       const button = event.target.closest('button[data-act]');
@@ -240,8 +240,21 @@
     draw();
   }
 
+  // ✕ stops this picture. Only the widget's own stream closes; anyone else watching the channel
+  // on Dispatcharr carries on. With one picture it goes back to choosing a channel, and isn't
+  // resumed the next time the widget opens.
   function closePane(pane) {
-    if (panes.length < 2) return;
+    if (panes.length < 2) {
+      stopPlayer(pane);
+      pane.channel = '';
+      pane.state = 'idle';
+      pane.why = '';
+      pane.info = {};
+      remember();
+      refreshPane(pane);
+      draw();
+      return;
+    }
     stopPlayer(pane);
     pane.el.remove();
     panes.splice(panes.indexOf(pane), 1);
@@ -278,16 +291,36 @@
   }
   const setText = (el, text) => { if (el.textContent !== text) el.textContent = text; };
 
-  // Frames are drawn on a canvas, fitted whole with black bars, when a new one is ready.
+  // Frames are drawn on a canvas, fitted whole with black bars, once per new video frame:
+  // requestVideoFrameCallback says when one is ready. If it goes quiet while the video plays
+  // (it isn't promised in every WebKit window), a frame is drawn whenever the playhead moves.
+  const FRAME_CALLBACKS = 'requestVideoFrameCallback' in HTMLVideoElement.prototype;
+  function watchFrames(pane) {
+    if (!FRAME_CALLBACKS || pane.watching) return;
+    pane.watching = true;
+    pane.video.requestVideoFrameCallback(() => {
+      pane.watching = false;
+      pane.fresh = true;
+      pane.frameAt = performance.now();
+      if (pane.channel) watchFrames(pane);
+    });
+  }
   function paint() {
+    const now = performance.now();
     for (const pane of panes) {
       const v = pane.video;
       if (!pane.channel || v.readyState < 2 || !v.videoWidth) continue;
-      const c = pane.canvas, dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);
+      // The canvas holds no more pixels than the video has (nor more than the screen shows).
+      const c = pane.canvas, cw = c.clientWidth, ch = c.clientHeight;
+      const fit = Math.min(cw / v.videoWidth, ch / v.videoHeight) || 1;
+      const scale = Math.min(window.devicePixelRatio || 1, 2, Math.max(1, 1 / fit));
+      const w = Math.round(cw * scale), h = Math.round(ch * scale);
       const resized = c.width !== w || c.height !== h;
       if (resized) { c.width = w; c.height = h; }
-      if (!resized && v.currentTime === pane.paintTime) continue;
+      const callbacks = now - pane.frameAt < 1000;
+      const due = resized || pane.fresh || (!callbacks && v.currentTime !== pane.paintTime);
+      pane.fresh = false;
+      if (!due) continue;
       pane.paintTime = v.currentTime;
       const ctx = pane.ctx || (pane.ctx = c.getContext('2d', {alpha: false}));
       if (!ctx || !w || !h) continue;
