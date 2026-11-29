@@ -54,8 +54,13 @@ Add a connection with your **Sonarr URL**, such as `http://sonarr.local:8989/`, 
 
 It reads the queue every 10 seconds while something is downloading and every 30 seconds when it's empty. It reads the calendar every 5 minutes, and again soon after a download leaves the queue. It reads the status every 30 minutes. After a failure it waits 30 seconds, then 1, 2, 5 and 10 minutes. The connector stores the last reading, up to 128 KiB, and only for the server it came from.
 
+## Logo
+
+The header and the package icon use Sonarr's own logo, from [`Logo/Sonarr.svg`](https://github.com/Sonarr/Sonarr/blob/develop/Logo/Sonarr.svg) in the Sonarr repository. It is © the Sonarr project under the GPL-3.0, whose text ships beside it as `LICENSE-GPL-3.0.txt`. It identifies Sonarr and implies no endorsement. The plugin's own code stays MIT.
+
 ## Changes
 
+- **1.2.3:** Sonarr's own logo, in the header and as the package icon, in place of a drawn TV.
 - **1.2.2:** A downloaded episode's poster dims under an overlay instead of a filter, so no tile in Coming up carries a filter, as in Radarr 1.1.1.
 - **1.2.1:** Lighter to swipe through, for the black flashes in Coming up and the queue on the Edge. The date chips on posters drop their blur for a solid backing, the icons lose their shadow filter, and artwork appears only once it's ready to draw.
 - **1.2.0:** The connection form explains where to find Sonarr's address and API key, and links to Sonarr's security settings. Needs Dashledge 0.10.0.
