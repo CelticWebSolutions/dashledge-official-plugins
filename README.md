@@ -15,6 +15,9 @@ tests/<name>/          recorded server replies for them
 tests/harness.mjs      runs a connector or view script the way Dashledge does
 scripts/check.sh       spec checks, packing and tests for every plugin (CI runs it)
 scripts/release.sh     packs one plugin and creates its GitHub release (CI runs it)
+scripts/<name>/        a plugin's own data tools, never shipped: crowdsec/ rebuilds its map
+                       and place data (npm install, then npm run geo or npm run places);
+                       scorebug/record-live.mjs records live ESPN scoreboards for tests
 ```
 
 A plugin's folder name is its ID's last part: `plugins/download-clients/` is `plugin.dashledge.download-clients`. Build plugins with the [author guide](https://github.com/dgruhin-hrizn/dashledge/blob/main/widgets/README.md). Plugins in this repository are never Node collectors: if a widget needs this Mac itself, it stays bundled in Dashledge.
