@@ -25,3 +25,13 @@ test('every full-screen layer the view hides has a [hidden] rule', () => {
     assert.match(css, new RegExp(`\\.${cls}\\[hidden\\]`), `.${cls} needs a [hidden] rule`);
   }
 });
+
+// A 103-102 basketball score ran over both team logos: the spotlight's middle column is `auto`,
+// so three-digit scores pushed the sides down to nothing.
+test('spotlight scores shrink to fit three digits between the logos', () => {
+  const js = view('view.js');
+  assert.match(js, /--dg:\$\{digits\}/, 'the spotlight card sets its widest score\'s digit count');
+  assert.match(css, /\.spot \{[^}]*container-type:\s*inline-size/, 'the card is a size container');
+  const rule = css.match(/\.spot \.score \{([^}]*)\}/)?.[1] || '';
+  assert.match(rule, /font-size:\s*min\(.*cqi.*var\(--dg/, 'the score size depends on card width and digits');
+});

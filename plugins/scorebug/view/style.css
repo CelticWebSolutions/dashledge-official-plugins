@@ -162,7 +162,7 @@ button { font: inherit; color: inherit; }
     linear-gradient(105deg, color-mix(in srgb, var(--away-c) 62%, #05070a) 0%, color-mix(in srgb, var(--away-c) 22%, #05070a) 42%,
       #06080b 50%, color-mix(in srgb, var(--home-c) 22%, #05070a) 58%, color-mix(in srgb, var(--home-c) 62%, #05070a) 100%);
   box-shadow: 0 calc(18 * var(--u)) calc(40 * var(--u)) rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .12);
-  --S: var(--spot-h);
+  --S: var(--spot-h); container-type: inline-size;
 }
 .spot::before { /* glass highlight */
   content: ""; position: absolute; inset: 0; pointer-events: none;
@@ -176,7 +176,8 @@ button { font: inherit; color: inherit; }
 .spot .side-team .rec { font: 600 calc(var(--S) * .05) / 1 var(--sans); color: var(--faint); }
 .spot .middle { display: grid; justify-items: center; align-content: center; gap: calc(var(--S) * .025); z-index: 1; }
 .spot .scoreline { display: flex; align-items: center; gap: calc(var(--S) * .06); }
-.spot .score { font-size: calc(var(--S) * .36); line-height: .86; min-width: 1.15ch; text-align: center; text-shadow: 0 calc(4 * var(--u)) calc(24 * var(--u)) rgba(0, 0, 0, .6); }
+/* The scoreline keeps to about half the card, so three-digit scores never run over the logos. */
+.spot .score { font-size: min(calc(var(--S) * .36), calc((50cqi - var(--S) * .12) / (var(--dg, 2) * 1.1))); line-height: .86; min-width: 1.15ch; text-align: center; text-shadow: 0 calc(4 * var(--u)) calc(24 * var(--u)) rgba(0, 0, 0, .6); }
 .spot .team.lost .score { opacity: .42; }
 .spot .dash { width: calc(var(--S) * .04); height: calc(var(--S) * .012); background: var(--faint); border-radius: 99px; }
 .spot .status { font-size: calc(var(--S) * .085); }

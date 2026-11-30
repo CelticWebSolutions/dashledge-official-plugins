@@ -55,6 +55,7 @@ Barlow Condensed is by Jeremy Tribby, under the SIL Open Font License (`view/fon
 
 ## Changes
 
+- **1.1.1:** Three-digit scores shrink to fit the featured card, so they no longer run over the team logos.
 - **1.1.0:** Scorebug is now a Dashledge plugin, `plugin.dashledge.scorebug`, built in Dashledge's official plugins.
 - **1.0.2:** The highlight layer stays hidden until a clip plays, so the view never turns black.
 - **1.0.1:** A placement leases its leagues only once its settings arrive.

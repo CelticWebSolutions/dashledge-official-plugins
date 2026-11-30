@@ -130,7 +130,9 @@
     const scores = g.state === 'pre'
       ? `<div class="scoreline"><span class="score" style="font-size:calc(var(--S)*.2)">${esc(startLabel(g, true))}</span></div>`
       : `<div class="scoreline"><span class="team${result('away')}${g.changed === 'away' ? ' flash' : ''}"><span class="score">${esc(g.away.score ?? 0)}</span></span><i class="dash"></i><span class="team${result('home')}${g.changed === 'home' ? ' flash' : ''}"><span class="score">${esc(g.home.score ?? 0)}</span></span></div>`;
-    return `<section class="spot" style="--away-c:${g.away.color || '#444'};--home-c:${g.home.color || '#444'}" data-game="${esc(g.id)}" role="button" tabindex="0" aria-label="${esc(`${g.away.name} at ${g.home.name}, ${st.text}, show details`)}">
+    // Widest score's digit count: the scoreline shrinks to fit 100+ (basketball) between the teams.
+    const digits = g.state === 'pre' ? 2 : Math.max(2, ...['away', 'home'].map(s => String(g[s].score ?? 0).length));
+    return `<section class="spot" style="--away-c:${g.away.color || '#444'};--home-c:${g.home.color || '#444'};--dg:${digits}" data-game="${esc(g.id)}" role="button" tabindex="0" aria-label="${esc(`${g.away.name} at ${g.home.name}, ${st.text}, show details`)}">
       <span class="league-tag">${esc(LEAGUE[g.league]?.label || '')}</span>
       ${side('away')}
       <div class="middle">${scores}${g.state === 'pre' ? '' : `<span class="status ${st.cls}">${esc(st.text)}</span>`}${sub.text ? `<span class="situ${sub.rz ? ' rz' : ''}">${esc(sub.text)}</span>` : g.broadcast ? `<span class="meta">${esc(g.broadcast)}</span>` : ''}</div>
