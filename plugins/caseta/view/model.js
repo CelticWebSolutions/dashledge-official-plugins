@@ -1,6 +1,6 @@
 // What the Caseta view shows, from the connector's model and the placement's settings.
 // Pure functions, so tests run them in Node (tests/caseta.test.mjs).
-(function () {
+(function (root) {
   const FAN_LABELS = {Off: 'Off', Low: 'Low', Medium: 'Med', MediumHigh: 'Med+', High: 'High'};
   const FAN_SPEEDS = ['Off', 'Low', 'Medium', 'MediumHigh', 'High'];
 
@@ -71,5 +71,5 @@
   // Whether an error means the bridge still needs pairing.
   const needsPairing = error => /pair/i.test(String(error || ''));
 
-  window.CasetaView = {settings, rooms, roomChoices, roomValue, isOn, stateText, summary, press, occupancyText, status, needsPairing, FAN_SPEEDS, FAN_LABELS};
-})();
+  root.CasetaView = {settings, rooms, roomChoices, roomValue, isOn, stateText, summary, press, occupancyText, status, needsPairing, FAN_SPEEDS, FAN_LABELS};
+})(globalThis);
