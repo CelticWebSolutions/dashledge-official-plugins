@@ -1,0 +1,148 @@
+{
+  "apiVersion": 2,
+  "id": "plugin.dashledge.pihole",
+  "title": "Pi-hole",
+  "description": "Whether your Pi-hole is blocking, its queries and blocks over 24 hours, top blocked domains and clients, and a pause button.",
+  "version": "1.0.0",
+  "category": "Servers & storage",
+  "icon": "icon.svg",
+  "license": "MIT",
+  "homepage": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/pihole",
+  "minAppVersion": "0.10.0",
+  "view": {
+    "entry": "view/index.html",
+    "viewport": "native",
+    "theme": true
+  },
+  "sources": {
+    "min": 1,
+    "max": 1,
+    "auth": "none",
+    "address": "origin",
+    "setup": {
+      "intro": "Shows whether your Pi-hole is blocking ads and trackers, how many queries it answered and blocked in the last 24 hours, and who asked the most. You can pause blocking for a few minutes from the widget.",
+      "link": {
+        "label": "Pi-hole’s API authentication guide",
+        "url": "https://docs.pi-hole.net/api/auth/"
+      },
+      "address": {
+        "label": "Pi-hole address",
+        "placeholder": "http://pi.hole/",
+        "hint": "Pi-hole 6 or later. The address you open its web interface at; /admin/ is fine."
+      }
+    },
+    "types": [
+      {
+        "id": "password",
+        "label": "With a password (most Pi-holes)",
+        "auth": {
+          "login": {
+            "path": "api/auth",
+            "body": "json",
+            "fields": {
+              "password": "{key}"
+            },
+            "session": {
+              "token": "/session/sid",
+              "header": "X-FTL-SID"
+            }
+          }
+        },
+        "test": [
+          "api/dns/blocking"
+        ],
+        "setup": {
+          "steps": [
+            "Copy the address you open Pi-hole’s web interface at, such as http://pi.hole/ or http://192.168.1.2/. Use http:// on your own network, or https:// only if this Mac trusts Pi-hole’s certificate.",
+            "In Pi-hole, open Settings → Web interface / API. Switch the page to Expert if you don’t see Configure app password, then choose it.",
+            "Copy the app password Pi-hole shows, choose Enable new app password, and paste it here. An app password skips two-factor sign-in, and Pi-hole shows it only once."
+          ],
+          "credential": {
+            "label": "App password",
+            "hint": "Your Pi-hole password works too, unless two-factor sign-in is on."
+          }
+        }
+      },
+      {
+        "id": "open",
+        "label": "Without a password",
+        "auth": "none",
+        "test": [
+          "api/dns/blocking"
+        ],
+        "setup": {
+          "steps": [
+            "Use this only for a Pi-hole that has no password set: its web interface opens without asking for one.",
+            "Copy the address you open it at, such as http://pi.hole/."
+          ]
+        }
+      }
+    ]
+  },
+  "permissions": [
+    "settings",
+    "ui"
+  ],
+  "settings": [
+    {
+      "id": "pauses",
+      "label": "Pause buttons",
+      "type": "multi",
+      "options": [
+        {
+          "value": "5",
+          "label": "5 minutes"
+        },
+        {
+          "value": "30",
+          "label": "30 minutes"
+        },
+        {
+          "value": "60",
+          "label": "1 hour"
+        }
+      ],
+      "default": [
+        "5",
+        "30"
+      ],
+      "help": "How long the Pause buttons turn blocking off for. Pi-hole turns it back on by itself."
+    },
+    {
+      "id": "rows",
+      "label": "Top list length",
+      "type": "number",
+      "min": 3,
+      "max": 10,
+      "step": 1,
+      "default": 6,
+      "help": "How many blocked domains and clients each list shows, room permitting."
+    },
+    {
+      "id": "first",
+      "label": "In a small placement, show",
+      "type": "choice",
+      "options": [
+        {
+          "value": "overview",
+          "label": "Blocking and the chart"
+        },
+        {
+          "value": "top",
+          "label": "Top blocked and clients"
+        }
+      ],
+      "default": "overview",
+      "help": "The other is a tap away."
+    }
+  ],
+  "connector": {
+    "entry": "connector.js",
+    "commands": [
+      "refresh",
+      "pause",
+      "resume"
+    ],
+    "storage": 65536
+  }
+}

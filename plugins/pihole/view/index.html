@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pi-hole</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="model.js"></script>
+<script defer src="view.js"></script>
+</head>
+<body class="dl-surface">
+<main class="pihole" id="main" data-show="overview">
+  <header class="top">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 10 49 17v13c0 11-7.4 19.6-17 24-9.6-4.4-17-13-17-24V17z" fill="#c8102e"/><circle cx="32" cy="31" r="8.5" fill="var(--dl-bg)"/><path d="M32 22.5c2.6-4.8 7.2-6.6 11-6-1.2 4.4-5.6 7.4-11 6z" fill="#6fd06b"/></svg>
+      <b>Pi-hole</b>
+    </div>
+    <p class="server" id="server"></p>
+    <div class="tabs" role="group" aria-label="Show">
+      <button class="tab" id="tabOverview" type="button" aria-pressed="true" data-pane="overview">Blocking</button>
+      <button class="tab" id="tabTop" type="button" aria-pressed="false" data-pane="top">Top lists</button>
+    </div>
+    <p class="gravity" id="gravity"></p>
+    <div class="status" id="status" data-kind="loading" role="status">
+      <span class="dot" aria-hidden="true"></span><span class="status-text" id="statusText">Connecting</span><span class="status-short" id="statusShort"></span>
+      <button class="dl-button retry" id="statusRetry" type="button" data-retry hidden>Retry</button>
+    </div>
+  </header>
+
+  <div class="stage" id="stage" hidden>
+    <section class="hero" id="hero" data-kind="loading" aria-labelledby="heroWord">
+      <div class="state">
+        <span class="shield" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path class="body" d="M12 2.5 20 6v5.5c0 5-3.4 8.9-8 10.9-4.6-2-8-5.9-8-10.9V6z"/><path class="tick" d="m8.2 12.2 2.6 2.6 5-5.2"/><path class="pause" d="M10 9v6M14 9v6"/><path class="cross" d="m9 9 6 6M15 9l-6 6"/></svg>
+        </span>
+        <div class="state-copy">
+          <p class="dl-caption">DNS blocking</p>
+          <p class="word" id="heroWord">…</p>
+          <p class="detail" id="heroDetail"></p>
+        </div>
+      </div>
+      <div class="readings" id="readings">
+        <div class="reading main"><p class="dl-caption">Blocked · 24 h</p><p class="dl-reading"><strong id="percent">–</strong><span class="dl-unit">%</span></p></div>
+        <div class="reading"><p class="dl-caption">Queries</p><p class="dl-reading"><strong id="total">–</strong></p></div>
+        <div class="reading"><p class="dl-caption">Blocked</p><p class="dl-reading"><strong id="blocked">–</strong></p></div>
+      </div>
+      <div class="controls" id="controls"></div>
+      <p class="control-note" id="controlNote" role="status"></p>
+    </section>
+
+    <section class="chart-pane" id="chartPane" aria-labelledby="chartTitle">
+      <header class="pane-head"><h2 class="dl-caption" id="chartTitle">Queries over 24 hours</h2>
+        <span class="legend"><i class="key allowed"></i>Allowed <i class="key blocked"></i>Blocked</span></header>
+      <div class="chart" id="chart">
+        <span class="max" id="chartMax"></span>
+        <svg id="bars" viewBox="0 0 144 100" preserveAspectRatio="none" role="img" aria-label="Queries per 10 minutes"></svg>
+        <div class="axis"><span id="chartFrom"></span><span>12 h</span><span>Now</span></div>
+      </div>
+      <p class="dl-loading" id="chartLoading" role="status">Loading the chart…</p>
+      <p class="dl-empty" id="chartEmpty" hidden>No queries in the last 24 hours.</p>
+      <p class="clients-line" id="clientsLine"></p>
+    </section>
+
+    <section class="lists" id="lists">
+      <div class="list-pane" id="blockedPane">
+        <header class="pane-head"><h2 class="dl-caption">Top blocked</h2></header>
+        <ol class="dl-list top-list" id="blockedList"></ol>
+        <p class="dl-loading" id="blockedLoading" role="status">Loading…</p>
+        <p class="dl-empty" id="blockedEmpty" hidden></p>
+      </div>
+      <div class="list-pane" id="clientsPane">
+        <header class="pane-head"><h2 class="dl-caption">Top clients</h2></header>
+        <ol class="dl-list top-list" id="clientsList"></ol>
+        <p class="dl-loading" id="clientsLoading" role="status">Loading…</p>
+        <p class="dl-empty" id="clientsEmpty" hidden></p>
+      </div>
+    </section>
+  </div>
+
+  <p class="dl-loading whole" id="loading" role="status">Connecting to Pi-hole…</p>
+  <div class="dl-empty whole" id="unconnected" hidden>
+    <p>Choose a Pi-hole for this widget.</p>
+    <button class="dl-button" type="button" data-settings>Choose a Pi-hole</button>
+  </div>
+  <div class="dl-error whole" id="unavailable" role="alert" hidden>
+    <p id="unavailableText"></p>
+    <div class="actions"><button class="dl-button" type="button" data-retry>Retry</button><button class="dl-button" type="button" data-fix hidden>Check connection</button></div>
+  </div>
+  <div class="dl-error whole" id="stopped" role="alert" hidden>
+    <p id="stoppedText"></p>
+    <button class="dl-button" type="button" data-retry>Retry</button>
+  </div>
+</main>
+</body>
+</html>

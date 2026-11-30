@@ -1,0 +1,42 @@
+{
+ "clients": [
+  {
+   "ip": "192.0.2.10",
+   "name": "living-room-tv.lan",
+   "count": 12010
+  },
+  {
+   "ip": "192.0.2.23",
+   "name": "laptop.lan",
+   "count": 9341
+  },
+  {
+   "ip": "192.0.2.31",
+   "name": "",
+   "count": 7620
+  },
+  {
+   "ip": "192.0.2.44",
+   "name": "phone.lan",
+   "count": 5102
+  },
+  {
+   "ip": "192.0.2.52",
+   "name": "thermostat.lan",
+   "count": 3999
+  },
+  {
+   "ip": "192.0.2.60",
+   "name": "printer.lan",
+   "count": 1201
+  },
+  {
+   "ip": "192.0.2.71",
+   "name": "tablet.lan",
+   "count": 880
+  }
+ ],
+ "total_queries": 48213,
+ "blocked_queries": 9187,
+ "took": 0.002
+}

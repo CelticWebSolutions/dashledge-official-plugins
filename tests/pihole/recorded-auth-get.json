@@ -1,0 +1,1 @@
+{"status": 401, "json": {"session":{"valid":false,"totp":false,"sid":null,"validity":-1,"message":"no SID provided"},"took":0.00010704994201660156}}

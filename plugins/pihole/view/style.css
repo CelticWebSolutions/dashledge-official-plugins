@@ -1,0 +1,184 @@
+/* Pi-hole. Type, panels, buttons and states come from Dashledge's ui kit (--dl-* tokens and
+   dl-* classes), in the same design as Radarr and Downloads. Colours of its own are Pi-hole's
+   raspberry red (its mark and the glow behind the header, and blocked queries, as Pi-hole
+   draws them) and a status green and amber for blocking on and paused. Sizes are reference
+   pixels times --dl-scale, so a placement keeps its physical size at the native viewport
+   (2560 × 720 on the Edge). The chart is flat SVG rectangles: no gradient over anything live. */
+:root{
+  --s:var(--dl-scale);
+  --brand:#c8102e;
+  --blocked:#ef4f5f;
+  --allowed:color-mix(in srgb,var(--dl-text) 30%,transparent);
+  --on:#4fd18b;
+  --warn:#f5c86a;
+  --glass:color-mix(in srgb,var(--dl-bg) 72%,transparent);
+  --line:color-mix(in srgb,var(--dl-text) 12%,transparent);
+  --well:color-mix(in srgb,var(--dl-text) 10%,transparent);
+  --on-fill:var(--dl-bg);
+  --wash:color-mix(in srgb,var(--dl-accent) 16%,transparent);
+  --radius-lg:calc(16px*var(--s));
+}
+html,body{height:100%}
+body{overflow:hidden;background:radial-gradient(ellipse 70% 120% at 0% -55%,color-mix(in srgb,var(--brand) 16%,transparent),transparent 62%),radial-gradient(ellipse 60% 90% at 100% 130%,color-mix(in srgb,var(--dl-accent) 8%,transparent),transparent 60%),var(--dl-bg)}
+.pihole{box-sizing:border-box;height:100%;padding:calc(8px*var(--s)) var(--dl-gap) var(--dl-gap);display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(10px*var(--s))}
+.pihole>.whole{grid-row:2;align-self:center}
+.dl-empty p,.dl-error p{margin:0;max-width:32em}
+.actions{display:flex;gap:var(--dl-gap);justify-content:center;flex-wrap:wrap}
+button{font:inherit;color:inherit;touch-action:manipulation}
+p{margin:0}
+
+/* ---- Header: Pi-hole's mark, the server, gravity and a live status chip. */
+.top{display:flex;align-items:center;gap:calc(14px*var(--s));min-width:0;min-height:calc(52px*var(--s))}
+.brand{display:flex;align-items:center;gap:calc(10px*var(--s));flex:none}
+.mark{display:block;flex:none;width:calc(36px*var(--s));height:calc(36px*var(--s))}
+.brand b{font-size:calc(26px*var(--s));font-weight:740;letter-spacing:-.05em}
+.server{min-width:0;flex:0 1 auto;padding-left:calc(14px*var(--s));border-left:1px solid var(--line);color:var(--dl-sub);font-size:calc(19px*var(--s));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.server:empty{display:none}
+.gravity{flex:1 1 auto;min-width:0;text-align:right;color:var(--dl-sub);font-size:calc(18px*var(--s));font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status{display:flex;align-items:center;gap:calc(9px*var(--s));flex:none;min-height:var(--dl-tap);padding:0 calc(16px*var(--s));box-sizing:border-box;border:1px solid var(--line);border-radius:999px;color:var(--dl-sub);font-size:calc(18px*var(--s));font-weight:620;white-space:nowrap}
+.status:has(.retry:not([hidden])){padding-right:calc(5px*var(--s))}
+.status-short{display:none}
+.status .dot{width:calc(10px*var(--s));height:calc(10px*var(--s));border-radius:50%;background:currentColor;flex:none}
+.status[data-kind=live]{color:var(--dl-accent);background:var(--wash);border-color:transparent}
+.status[data-kind=live] .dot{box-shadow:0 0 0 calc(4px*var(--s)) var(--wash)}
+.status[data-kind=stale]{color:var(--warn)}
+.status .retry{min-height:var(--dl-tap);min-width:0;padding:0 calc(12px*var(--s));border-radius:999px;font-size:calc(16px*var(--s))}
+.tabs{display:none;gap:calc(3px*var(--s));padding:calc(3px*var(--s));border:1px solid var(--line);border-radius:calc(12px*var(--s));background:var(--glass)}
+.tab{display:inline-flex;align-items:center;min-height:var(--dl-tap);padding:0 calc(16px*var(--s));border:0;border-radius:calc(9px*var(--s));background:none;color:var(--dl-sub);font-size:calc(18px*var(--s));font-weight:650;white-space:nowrap;cursor:pointer}
+.tab[aria-pressed=true]{color:var(--dl-text);background:color-mix(in srgb,var(--dl-accent) 22%,var(--dl-panel))}
+.tab:focus-visible{outline:2px solid var(--dl-accent);outline-offset:-2px}
+
+/* ---- The stage: blocking and the readings, the chart, then the top lists. */
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) minmax(0,1.45fr);gap:calc(18px*var(--s));min-height:0}
+.hero,.chart-pane,.list-pane{min-width:0;min-height:0;box-sizing:border-box;border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--dl-panel);padding:calc(18px*var(--s)) calc(20px*var(--s))}
+.pane-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--dl-gap);min-height:calc(28px*var(--s))}
+
+/* The hero: the state is what's noticed first, in its colour, then the share blocked. */
+.hero{--tone:var(--dl-sub);display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:calc(16px*var(--s));overflow:hidden}
+.hero[data-kind=on]{--tone:var(--on)}
+.hero[data-kind=paused]{--tone:var(--warn)}
+.hero:is([data-kind=off],[data-kind=failed]){--tone:var(--dl-danger)}
+.state{display:flex;align-items:center;gap:calc(18px*var(--s));min-width:0}
+.shield{flex:none;display:grid;place-items:center;width:calc(84px*var(--s));height:calc(84px*var(--s));border-radius:50%;background:color-mix(in srgb,var(--tone) 16%,transparent);color:var(--tone)}
+.shield svg{width:62%;height:62%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.shield .body{fill:color-mix(in srgb,currentColor 18%,transparent)}
+.shield .tick,.shield .pause,.shield .cross{display:none}
+.hero[data-kind=on] .tick,.hero[data-kind=paused] .pause,.hero:is([data-kind=off],[data-kind=failed]) .cross{display:inline}
+.state-copy{display:grid;gap:calc(2px*var(--s));min-width:0}
+.word{font-size:calc(56px*var(--s));font-weight:720;letter-spacing:-.045em;line-height:1;color:var(--tone)}
+.detail{color:var(--dl-sub);font-size:calc(20px*var(--s));font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.readings{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr);gap:calc(14px*var(--s));align-items:end;align-self:center}
+.reading{display:grid;gap:calc(4px*var(--s));min-width:0}
+.reading .dl-caption{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.reading .dl-reading{font-size:calc(46px*var(--s));overflow:hidden}
+.reading.main .dl-reading{font-size:calc(84px*var(--s))}
+.reading.main strong{color:var(--blocked)}
+.readings[data-wide=true] .reading:not(.main) .dl-reading{font-size:calc(34px*var(--s))}
+@media (max-width:2299px){.reading .dl-reading{font-size:calc(38px*var(--s))}.reading.main .dl-reading{font-size:calc(68px*var(--s))}}
+.controls{display:flex;flex-wrap:wrap;gap:calc(10px*var(--s));align-self:end}
+.control{min-height:calc(52px*var(--s));padding:0 calc(20px*var(--s));font-size:calc(19px*var(--s));font-weight:650}
+.control.primary{background:var(--on);border-color:transparent;color:var(--on-fill)}
+.control:disabled{opacity:.6}
+.control-note{color:var(--dl-danger);font-size:var(--dl-small)}
+.control-note:empty{display:none}
+
+/* The chart: allowed above blocked, 10 minutes a bar, scaled to the busiest bar. */
+.chart-pane{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:calc(10px*var(--s))}
+.chart-pane>.dl-loading,.chart-pane>.dl-empty{grid-row:2;align-self:center}
+.legend{display:inline-flex;align-items:center;gap:calc(8px*var(--s));color:var(--dl-sub);font-size:var(--dl-small);white-space:nowrap}
+.key{display:inline-block;width:calc(12px*var(--s));height:calc(12px*var(--s));border-radius:calc(3px*var(--s))}
+.key.allowed{background:var(--allowed)}
+.key.blocked{background:var(--blocked);margin-left:calc(8px*var(--s))}
+.chart{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:calc(6px*var(--s));min-height:0}
+.chart svg{display:block;width:100%;height:100%;min-height:0;border-bottom:1px solid var(--line)}
+.chart rect.allowed{fill:var(--allowed)}
+.chart rect.blocked{fill:var(--blocked)}
+.chart .max{position:absolute;top:0;left:0;color:var(--dl-sub);font-size:var(--dl-small);font-variant-numeric:tabular-nums;background:var(--dl-panel);padding-right:calc(6px*var(--s))}
+.chart .max:empty{display:none}
+.axis{display:flex;justify-content:space-between;color:var(--dl-sub);font-size:var(--dl-small);font-variant-numeric:tabular-nums}
+.clients-line{color:var(--dl-sub);font-size:var(--dl-small);font-variant-numeric:tabular-nums}
+.clients-line:empty{display:none}
+
+/* The top lists: a name, a share bar against the top one, and its count. */
+.lists{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:calc(18px*var(--s));min-height:0}
+.list-pane{display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(4px*var(--s))}
+.list-pane>.dl-loading,.list-pane>.dl-empty{grid-row:2;align-self:center}
+.dl-empty.failed{color:var(--dl-danger)}
+.top-list{align-content:start;overflow-x:hidden;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:none}
+.top-list::-webkit-scrollbar{display:none}
+.pihole:not([data-state=ready]) .tabs{display:none}
+.top-row{display:grid;grid-template-columns:minmax(0,1fr) calc(64px*var(--s)) minmax(4.2ch,auto);gap:calc(12px*var(--s));border-bottom-color:var(--line)}
+.top-row:last-child{border-bottom:0}
+.top-row .name{display:grid;min-width:0;line-height:1.15}
+.top-row b{font-weight:560;font-size:calc(19px*var(--s));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top-row small{color:var(--dl-sub);font-size:calc(14px*var(--s));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.share{display:block;height:calc(6px*var(--s));border-radius:999px;background:var(--well);overflow:hidden}
+.share i{display:block;height:100%;border-radius:inherit}
+#blockedList .share i{background:var(--blocked)}
+#clientsList .share i{background:var(--dl-accent)}
+.top-row .n{font-size:calc(19px*var(--s));font-variant-numeric:tabular-nums;color:var(--dl-text)!important}
+
+@media (prefers-reduced-motion:no-preference){
+  .status[data-kind=live] .dot{animation:breathe 2.8s ease-in-out infinite}
+  .hero[data-kind=paused] .shield{animation:breathe 2s ease-in-out infinite}
+  @keyframes breathe{50%{opacity:.45}}
+}
+
+/* ---- Below the full Edge: the lists stack in their column. */
+@media (max-width:1799px){
+  .readings{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .reading.main{grid-column:1/-1}
+  .lists{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:calc(12px*var(--s))}
+  .list-pane{padding:calc(12px*var(--s)) calc(16px*var(--s))}
+  .gravity{font-size:calc(16px*var(--s))}
+}
+@media (max-width:1399px){
+  .stage{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr)}
+  .word{font-size:calc(46px*var(--s))}
+  .shield{width:calc(66px*var(--s));height:calc(66px*var(--s))}
+  .reading.main .dl-reading{font-size:calc(52px*var(--s))}
+  .reading .dl-reading{font-size:calc(32px*var(--s))}
+  .gravity{display:none}
+  .top-row{grid-template-columns:minmax(0,1fr) minmax(4.2ch,auto)}
+  .share{display:none}
+}
+
+/* ---- A small placement: one pane at a time, with tabs in the header. */
+@media (max-width:999px){
+  .tabs{display:flex}
+  .server{display:none}
+  .top{justify-content:space-between}
+  .brand b{display:none}
+  .status .status-text{display:none}
+  .status[data-kind=stale] .status-short{display:inline}
+  .status{padding:0 calc(14px*var(--s))}
+  .stage{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:calc(14px*var(--s))}
+  .pihole[data-show=overview] #lists,.pihole[data-show=top] #hero,.pihole[data-show=top] #chartPane{display:none}
+  .pihole[data-show=top] .stage{grid-template-columns:minmax(0,1fr)}
+  .lists{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+}
+/* Narrower still: the chart goes, and blocking with its readings fills the tile. */
+@media (max-width:720px){
+  .stage{grid-template-columns:minmax(0,1fr)}
+  .pihole[data-show=overview] #chartPane{display:none}
+  .lists{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
+  .tab{padding:0 calc(10px*var(--s))}
+}
+@media (max-width:480px){
+  .status .retry{display:none}
+  .status:has(.retry:not([hidden])){padding:0 calc(12px*var(--s))}
+}
+@media (max-width:420px){
+  .mark{display:none}
+}
+/* Short: a slimmer header and hero; readings keep their size before anything else. */
+@media (max-height:420px){
+  .top{min-height:calc(44px*var(--s))}
+  .mark{width:calc(30px*var(--s));height:calc(30px*var(--s))}
+  .hero{gap:calc(10px*var(--s));padding:calc(12px*var(--s)) calc(16px*var(--s))}
+  .shield{width:calc(52px*var(--s));height:calc(52px*var(--s))}
+  .word{font-size:calc(38px*var(--s))}
+  .detail{font-size:calc(17px*var(--s))}
+  .state .dl-caption,.clients-line,.legend{display:none}
+  .control{min-height:var(--dl-tap);font-size:calc(17px*var(--s))}
+}
