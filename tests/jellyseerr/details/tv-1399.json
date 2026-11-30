@@ -1,0 +1,29 @@
+{
+  "id": 1399,
+  "backdropPath": "/backdrop1399.jpg",
+  "posterPath": "/1XS1oqL89opfnbLl8WnZY1O1uJx.jpg",
+  "createdBy": [],
+  "episodeRunTime": [
+    50
+  ],
+  "firstAirDate": "2011-04-17",
+  "genres": [],
+  "homepage": "",
+  "inProduction": false,
+  "languages": [
+    "en"
+  ],
+  "lastAirDate": "2019-05-19",
+  "name": "Game of Thrones",
+  "numberOfEpisodes": 73,
+  "numberOfSeasons": 8,
+  "originalLanguage": "en",
+  "originalName": "Game of Thrones",
+  "overview": "",
+  "popularity": 10,
+  "seasons": [],
+  "status": "Ended",
+  "voteAverage": 8,
+  "voteCount": 1000,
+  "mediaInfo": null
+}

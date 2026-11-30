@@ -1,0 +1,202 @@
+/* Jellyseerr. Type, panels, buttons and states come from Dashledge's ui kit (--dl-* tokens
+   and dl-* classes), in the Radarr and Sonarr family's layout. The product's own violet
+   appears only where it identifies it: the mark and the 4K badge. Request statuses keep
+   the colours Jellyseerr and Overseerr give them. Sizes are reference pixels times
+   --dl-scale, so a placement keeps its physical size at the native viewport (2560 × 720
+   on the Edge). No gradients: nothing here needs one. */
+:root{
+  --s:var(--dl-scale);
+  --brand:#8b8cf6;
+  --glass:color-mix(in srgb,var(--dl-bg) 72%,transparent);
+  --line:color-mix(in srgb,var(--dl-text) 12%,transparent);
+  --wash:color-mix(in srgb,var(--dl-accent) 16%,transparent);
+  --on-fill:var(--dl-bg);
+  --warn:#f5c86a;
+  --ok:#6fd39a;
+  --info:#8fb8ff;
+  --radius-lg:calc(16px*var(--s));
+  --radius-md:calc(10px*var(--s));
+}
+html,body{height:100%}
+body{overflow:hidden}
+.seerr{box-sizing:border-box;height:100%;padding:calc(8px*var(--s)) var(--dl-gap) var(--dl-gap);display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(10px*var(--s))}
+.seerr>.whole{grid-row:2;align-self:center}
+.dl-empty p,.dl-error p{margin:0;max-width:32em}
+.actions{display:flex;gap:var(--dl-gap);justify-content:center;flex-wrap:wrap}
+button{font:inherit;color:inherit;touch-action:manipulation}
+
+/* ---- Header: the mark, the server, the counts and a status chip. */
+.top{display:flex;align-items:center;gap:calc(14px*var(--s));min-width:0;min-height:calc(52px*var(--s))}
+.brand{display:flex;align-items:center;gap:calc(10px*var(--s));flex:none}
+.mark{display:block;flex:none;width:calc(36px*var(--s));height:calc(36px*var(--s));border-radius:calc(8px*var(--s))}
+.brand b{font-size:calc(26px*var(--s));font-weight:740;letter-spacing:-.05em}
+.server{margin:0;min-width:0;flex:0 1 auto;padding-left:calc(14px*var(--s));border-left:1px solid var(--line);color:var(--dl-sub);font-size:calc(19px*var(--s));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.server:empty{display:none}
+/* Counts: four readings with room reserved for five digits, pending in the accent. */
+.counts{display:flex;justify-content:flex-end;gap:calc(26px*var(--s));flex:1 1 auto;min-width:0;margin:0}
+.cell{display:flex;align-items:baseline;gap:calc(8px*var(--s));white-space:nowrap}
+.cell dt{order:2;color:var(--dl-sub);font-size:calc(17px*var(--s))}
+.cell dd{order:1;margin:0;min-width:2ch;text-align:right;font-size:calc(28px*var(--s));font-weight:340;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.cell[data-id=pending] dd{color:var(--dl-accent);font-weight:560}
+.status{display:flex;align-items:center;gap:calc(9px*var(--s));flex:none;min-height:var(--dl-tap);padding:0 calc(16px*var(--s));box-sizing:border-box;border:1px solid var(--line);border-radius:999px;color:var(--dl-sub);font-size:calc(18px*var(--s));font-weight:620;white-space:nowrap;font-variant-numeric:tabular-nums}
+.status:has(.retry:not([hidden])){padding-right:calc(5px*var(--s))}
+.status-short{display:none}
+.status .dot{width:calc(10px*var(--s));height:calc(10px*var(--s));border-radius:50%;background:currentColor;flex:none}
+.status[data-kind=waiting]{color:var(--dl-accent);background:var(--wash);border-color:transparent}
+.status[data-kind=waiting] .dot{box-shadow:0 0 0 calc(4px*var(--s)) var(--wash)}
+.status[data-kind=idle]{color:var(--dl-text)}
+.status[data-kind=idle] .dot{background:none;box-shadow:inset 0 0 0 calc(2px*var(--s)) var(--dl-accent)}
+.status[data-kind=stale]{color:var(--warn)}
+.status .retry{min-height:var(--dl-tap);min-width:0;padding:0 calc(12px*var(--s));border-radius:999px;font-size:calc(16px*var(--s))}
+/* The tabs show only where one pane fits at a time. */
+.tabs{display:none;gap:calc(3px*var(--s));padding:calc(3px*var(--s));border:1px solid var(--line);border-radius:calc(12px*var(--s));background:var(--glass)}
+.tab{display:inline-flex;align-items:center;gap:.45em;min-height:var(--dl-tap);padding:0 calc(16px*var(--s));border:0;border-radius:calc(9px*var(--s));background:none;color:var(--dl-sub);font-size:calc(18px*var(--s));font-weight:650;white-space:nowrap;cursor:pointer}
+.tab[aria-pressed=true]{color:var(--dl-text);background:color-mix(in srgb,var(--dl-accent) 22%,var(--dl-panel))}
+.tab:focus-visible{outline:2px solid var(--dl-accent);outline-offset:-2px}
+.tab .count{color:var(--dl-accent);font-variant-numeric:tabular-nums}
+.tab .count:empty{display:none}
+
+/* ---- The stage: pending and recent side by side; nothing pending gives recent room. */
+.stage{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:calc(18px*var(--s));min-height:0}
+.seerr[data-pending=none] .stage{grid-template-columns:minmax(0,.7fr) minmax(0,1.5fr)}
+.pane{display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(8px*var(--s));min-height:0;min-width:0}
+.pane-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--dl-gap);min-height:calc(30px*var(--s));min-width:0}
+.pane-head h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.notice{margin:0;color:var(--ok);font-size:var(--dl-small);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pane>.dl-empty{grid-row:2;align-self:center}
+.pane>.cards,.pane>.rows{grid-row:2}
+.dl-empty .big{color:var(--dl-text);font-size:calc(30px*var(--s));font-weight:650;letter-spacing:-.03em}
+.cards,.rows{scrollbar-width:none;overscroll-behavior:contain}
+.cards::-webkit-scrollbar,.rows::-webkit-scrollbar{display:none}
+.cards:focus-visible,.rows:focus-visible{outline:2px solid var(--dl-accent);outline-offset:2px;border-radius:var(--radius-lg)}
+
+/* ---- Pending cards: the poster, what was asked for and by whom, then the answer. */
+/* When more cards wait off to the side, the last visible one fades out toward them.
+   The mask is fixed: nothing under it moves on its own. */
+.cards[data-more=true]{mask-image:linear-gradient(90deg,#000 calc(100% - calc(60px*var(--s))),transparent)}
+.cards{--min-card:calc(340px*var(--s));display:grid;grid-auto-flow:column;grid-auto-columns:max(min(100%,var(--min-card)),calc((100% - (var(--cols,1) - 1)*var(--dl-gap))/var(--cols,1)));gap:var(--dl-gap);overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;touch-action:pan-x;min-height:0}
+.card{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto;min-width:0;min-height:0;margin:0;overflow:hidden;border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--dl-panel);box-shadow:0 calc(8px*var(--s)) calc(24px*var(--s)) #0006,inset 0 1px 0 var(--line);scroll-snap-align:start}
+.film{display:grid;grid-template-columns:minmax(0,43fr) minmax(0,57fr);gap:calc(18px*var(--s));min-height:0;padding:calc(16px*var(--s)) calc(18px*var(--s)) calc(8px*var(--s))}
+.sleeve{container-type:size;min-width:0;min-height:0;display:grid;align-items:center;justify-items:start}
+.sleeve>*{grid-area:1/1}
+.sleeve img,.sleeve .ph{width:min(100cqw,calc(100cqh*2/3));aspect-ratio:2/3;height:auto;border-radius:var(--radius-md)}
+.sleeve img{object-fit:cover;opacity:0;box-shadow:0 calc(8px*var(--s)) calc(22px*var(--s)) #000a;transition:opacity .4s ease}
+.sleeve.loaded img{opacity:1}
+.ph{display:grid;place-items:center;background:var(--dl-border);color:var(--dl-sub);font-size:calc(34px*var(--s));font-weight:700;border:1px solid var(--line);box-sizing:border-box}
+.copy{display:grid;align-content:center;gap:calc(8px*var(--s));min-width:0}
+.copy p,.copy h3{margin:0}
+.eyebrow{display:flex;align-items:center;gap:calc(10px*var(--s));min-width:0;font-size:var(--dl-small);font-weight:750;letter-spacing:.12em;text-transform:uppercase;color:var(--dl-accent)}
+.eyebrow .kind{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.k4{flex:none;padding:calc(1px*var(--s)) calc(8px*var(--s));border-radius:calc(6px*var(--s));background:var(--brand);color:#15123a;font-size:calc(14px*var(--s));font-weight:800;letter-spacing:.04em;line-height:1.35}
+.title{font-size:clamp(calc(22px*var(--s)),min(2.1vw,8vh),calc(42px*var(--s)));font-weight:700;letter-spacing:-.04em;line-height:1.05;text-wrap:balance;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
+.title[data-named=false]{color:var(--dl-sub);font-weight:500}
+.meta{color:var(--dl-sub);font-size:calc(19px*var(--s));font-variant-numeric:tabular-nums}
+.meta:empty,.note:empty{display:none}
+.who{font-size:calc(19px*var(--s));line-height:1.3;color:var(--dl-sub);overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.who b{color:var(--dl-text);font-weight:650}
+.who .ago{font-variant-numeric:tabular-nums}
+.note{color:var(--dl-danger);font-size:var(--dl-small);line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+/* The answer: two full-height buttons. Approve is filled; Decline asks once, in red. */
+.answer{display:grid;grid-template-columns:1fr 1fr;gap:calc(10px*var(--s));padding:calc(6px*var(--s)) calc(18px*var(--s)) calc(16px*var(--s))}
+.answer .dl-button{min-height:calc(56px*var(--s));border-radius:calc(12px*var(--s));font-weight:700;font-size:calc(20px*var(--s))}
+.answer [data-role=approve]{background:var(--dl-accent);border-color:transparent;color:var(--on-fill)}
+.answer [data-role=approve]:active{background:color-mix(in srgb,var(--dl-accent) 80%,#000)}
+.answer [data-role=decline]{color:var(--dl-danger)}
+.answer [data-role=confirm]{background:var(--dl-danger);border-color:transparent;color:var(--on-fill)}
+.answer [data-role=cancel]{background:#242a2a}
+.answer .dl-button:disabled{opacity:.55;cursor:default}
+.card[data-busy]:not([data-busy=""]){border-color:color-mix(in srgb,var(--dl-accent) 50%,transparent)}
+
+/* ---- Recent: one row per request, newest change first, its status at the end. */
+.rows{align-content:start;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;min-height:0;scroll-snap-type:y proximity}
+.item{gap:calc(14px*var(--s));padding:calc(8px*var(--s)) calc(4px*var(--s));scroll-snap-align:start}
+.thumb{position:relative;flex:none;width:calc(52px*var(--s));aspect-ratio:2/3;border-radius:calc(7px*var(--s));overflow:hidden}
+.thumb>*{position:absolute;inset:0}
+.thumb .ph{font-size:calc(22px*var(--s));border-radius:inherit}
+.thumb img{width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .4s ease}
+.thumb.loaded img{opacity:1}
+.text{display:grid;gap:calc(3px*var(--s));flex:1 1 auto;min-width:0}
+.name{display:flex;align-items:baseline;gap:.35em;font-size:calc(21px*var(--s));white-space:nowrap;overflow:hidden}
+.name b{font-weight:650;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis}
+.name .year{flex:none;color:var(--dl-sub);font-variant-numeric:tabular-nums}
+.line{display:flex;align-items:center;gap:calc(8px*var(--s));color:var(--dl-sub);font-size:var(--dl-small);white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}
+.line .by{overflow:hidden;text-overflow:ellipsis}
+.line .kind::after{content:"·";margin-left:calc(8px*var(--s))}
+.line .k4{font-size:calc(12px*var(--s))}
+.dl-row>.pill{flex:none;min-width:calc(118px*var(--s));box-sizing:border-box;padding:calc(5px*var(--s)) calc(12px*var(--s));border-radius:999px;border:1px solid currentColor;font-size:calc(15px*var(--s));font-weight:700;text-align:center;white-space:nowrap;color:var(--dl-sub)}
+.item[data-tone=available]>.pill{color:var(--ok)}
+.item[data-tone=processing]>.pill{color:var(--info)}
+.item[data-tone=approved]>.pill{color:var(--dl-text)}
+.item[data-tone=pending]>.pill{color:var(--dl-accent)}
+.item:is([data-tone=declined],[data-tone=failed])>.pill{color:var(--dl-danger)}
+
+@media (prefers-reduced-motion:no-preference){
+  .status[data-kind=waiting] .dot{animation:breathe 2.8s ease-in-out infinite}
+  @keyframes breathe{50%{opacity:.45}}
+}
+@media (prefers-reduced-motion:reduce){
+  .sleeve img,.thumb img{transition:none}
+}
+
+/* ---- Narrower than the Edge: the counts lose their labels' room before they shrink. */
+@media (max-width:1500px){
+  .server{display:none}
+  .counts{gap:calc(18px*var(--s))}
+}
+/* ---- One pane at a time where both don't fit, with tabs in the header. The pending
+   count rides on its tab; the other counts step aside. */
+@media (max-width:999px){
+  .tabs{display:flex}
+  .counts{display:none}
+  .top{justify-content:space-between}
+  .brand b{display:none}
+  .stage,.seerr[data-pending=none] .stage{grid-template-columns:minmax(0,1fr)}
+  .seerr[data-show=pending] #recentPane,.seerr[data-show=recent] #pendingPane{display:none}
+  .pane-head h2{display:none}
+  .pane-head{min-height:0}
+  .pane-head:has(.notice:empty){display:none}
+  .status .status-text{display:none}
+  .status[data-kind=stale] .status-short{display:inline}
+  .status{padding:0 calc(14px*var(--s))}
+  .tabs{flex:0 1 auto;min-width:0}
+  .tab{min-width:0;overflow:hidden}
+}
+@media (max-width:760px){
+  .status .retry{display:none}
+  .status:has(.retry:not([hidden])){padding:0 calc(12px*var(--s));cursor:pointer}
+}
+/* Taller than wide-ish: cards stack and scroll down, the poster beside the copy. */
+@media (max-width:999px) and (max-aspect-ratio:4/3){
+  .cards{grid-auto-flow:row;grid-auto-columns:auto;grid-auto-rows:calc(280px*var(--s));overflow-x:hidden;overflow-y:auto;scroll-snap-type:y proximity;touch-action:pan-y}
+  .cards[data-more=true]{mask-image:none}
+  .film{grid-template-columns:calc(120px*var(--s)) minmax(0,1fr);padding:calc(14px*var(--s)) calc(16px*var(--s)) calc(6px*var(--s))}
+  .title{font-size:calc(24px*var(--s));-webkit-line-clamp:2}
+  .answer .dl-button{min-height:var(--dl-tap)}
+}
+/* Very narrow: a smaller poster, and the row's thumb steps aside for the title. */
+@media (max-width:480px){
+  .film{grid-template-columns:calc(84px*var(--s)) minmax(0,1fr);gap:calc(12px*var(--s))}
+  .title{font-size:calc(21px*var(--s))}
+  .thumb{display:none}
+  .dl-row>.pill{min-width:0}
+  .top{gap:calc(8px*var(--s))}
+  .tabs{flex:1 1 auto}
+  .tabs .tab{flex:1 1 auto;justify-content:center;padding:0 calc(6px*var(--s));font-size:calc(16px*var(--s))}
+  .mark{display:none}
+}
+/* Short: a slimmer header and tighter cards; who asked keeps one line. */
+@media (max-height:420px){
+  .top{min-height:calc(44px*var(--s))}
+  .mark{width:calc(30px*var(--s));height:calc(30px*var(--s))}
+  .brand b{font-size:calc(22px*var(--s))}
+  .pane-head h2{display:none}
+  .pane-head:has(.notice:empty){display:none}
+  .film{padding:calc(10px*var(--s)) calc(14px*var(--s)) calc(4px*var(--s))}
+  .copy{gap:calc(4px*var(--s))}
+  .title{-webkit-line-clamp:2}
+  .who{-webkit-line-clamp:1}
+  .answer{padding:calc(4px*var(--s)) calc(14px*var(--s)) calc(10px*var(--s))}
+  .answer .dl-button{min-height:var(--dl-tap)}
+  .cards{--min-card:calc(300px*var(--s))}
+  .cell dd{font-size:calc(24px*var(--s))}
+}
