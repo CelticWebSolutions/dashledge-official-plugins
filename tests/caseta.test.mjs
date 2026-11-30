@@ -293,6 +293,8 @@ test('long names truncate, controls keep their tap size, and nothing animates a 
   assert.match(css, /\.room\{[^}]*min-height:var\(--dl-tap\)/, 'room rows are at least the kit’s tap size');
   assert.match(css, /\.chip\{[^}]*min-height:var\(--dl-tap\)/);
   assert.doesNotMatch(css, /gradient/, 'flat fills only');
+  // Every device spaces its buttons by the one --gap.
+  for (const rule of ['\n.dev{', '\n.fanmid{', '\n.pico{', '\n.plug{']) assert.match(css.slice(css.indexOf(rule)).split('}')[0], /gap:var\(--gap\)/, rule);
   // A Pico stands as tall and wide as a plated wall control.
   const size = rule => (css.slice(css.indexOf(rule)).split('}')[0].match(/width:calc\(var\(--h\)\*([.\d]+)\);height:calc\(var\(--h\)\*([.\d]+)\)/) || []).slice(1).map(Number);
   const [w, h] = size('.pico{');
