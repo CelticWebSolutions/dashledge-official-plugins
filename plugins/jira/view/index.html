@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jira</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="model.js"></script>
+<script defer src="view.js"></script>
+</head>
+<body class="dl-surface">
+<main class="jira" id="main" data-show="mine" data-second="on">
+  <header class="top">
+    <div class="brand">
+      <img class="mark" src="mark.svg" alt="">
+      <b>Jira</b>
+    </div>
+    <p class="server" id="server"></p>
+    <div class="tabs" role="group" aria-label="Show">
+      <button class="tab" id="tabMine" type="button" aria-pressed="true" data-pane="mine">My work <span class="count" id="tabMineCount"></span><span class="late" id="tabMineLate"></span></button>
+      <button class="tab" id="tabSecond" type="button" aria-pressed="false" data-pane="second"><span id="tabSecondTitle">Reported</span> <span class="count" id="tabSecondCount"></span></button>
+    </div>
+    <p class="stats" id="stats" aria-live="polite"></p>
+    <div class="status" id="status" data-kind="loading" role="status">
+      <span class="dot" aria-hidden="true"></span><span class="status-text" id="statusText">Connecting</span><span class="status-short" id="statusShort"></span>
+      <button class="dl-button retry" id="statusRetry" type="button" data-retry hidden>Retry</button>
+    </div>
+  </header>
+
+  <div class="stage" id="stage" hidden>
+    <section class="pane mine" id="minePane" aria-labelledby="mineTitle">
+      <header class="pane-head"><h2 class="dl-caption" id="mineTitle">My work</h2><span class="count" id="mineCount"></span></header>
+      <div class="groups" id="groups" tabindex="0" aria-label="Issues assigned to you"></div>
+      <p class="dl-loading" id="mineLoading" role="status">Loading your issues…</p>
+      <div class="dl-empty" id="mineEmpty" hidden><p>Nothing assigned to you is open. All caught up.</p></div>
+      <div class="dl-error" id="mineFailed" role="alert" hidden>
+        <p id="mineFailedText"></p>
+        <div class="actions"><button class="dl-button" type="button" data-retry>Retry</button><button class="dl-button" type="button" data-fix hidden>Check connection</button></div>
+      </div>
+    </section>
+
+    <section class="pane second" id="secondPane" aria-labelledby="secondTitle">
+      <header class="pane-head"><h2 class="dl-caption" id="secondTitle">Reported by me</h2><span class="count" id="secondCount"></span></header>
+      <div class="sprint" id="sprint" hidden>
+        <p class="sprint-line"><span id="sprintEnds"></span><span id="sprintFigures"></span></p>
+        <p class="bar" aria-hidden="true"><i class="b-done"></i><i class="b-doing"></i><i class="b-todo"></i></p>
+      </div>
+      <ol class="dl-list rows" id="secondList" tabindex="0" aria-label="Issues"></ol>
+      <p class="dl-loading" id="secondLoading" role="status">Loading…</p>
+      <div class="dl-empty" id="secondEmpty" hidden>
+        <p id="secondEmptyText"></p>
+        <button class="dl-button" type="button" data-settings id="secondEmptyButton" hidden>Change what’s shown</button>
+      </div>
+      <div class="dl-error" id="secondFailed" role="alert" hidden>
+        <p id="secondFailedText"></p>
+        <div class="actions"><button class="dl-button" type="button" data-retry id="secondRetry">Retry</button><button class="dl-button" type="button" data-settings id="secondEdit" hidden>Edit the search</button><button class="dl-button" type="button" data-fix hidden>Check connection</button></div>
+      </div>
+    </section>
+  </div>
+
+  <p class="dl-loading whole" id="loading" role="status">Connecting to Jira…</p>
+  <div class="dl-empty whole" id="unconnected" hidden>
+    <p>Choose a Jira site for this widget.</p>
+    <button class="dl-button" type="button" data-settings>Choose a site</button>
+  </div>
+  <div class="dl-error whole" id="unavailable" role="alert" hidden>
+    <p id="unavailableText"></p>
+    <div class="actions"><button class="dl-button" type="button" data-retry>Retry</button><button class="dl-button" type="button" data-fix hidden>Check connection</button></div>
+  </div>
+  <div class="dl-error whole" id="stopped" role="alert" hidden>
+    <p id="stoppedText"></p>
+    <button class="dl-button" type="button" data-retry>Retry</button>
+  </div>
+</main>
+</body>
+</html>

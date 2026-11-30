@@ -1,0 +1,7 @@
+{
+  "errorMessages": [
+    "Error in the JQL Query: Expecting operator but got 'banana'. The valid operators are '=', '!=', '<', '>', '<=', '>=', '~', '!~', 'IN', 'NOT IN', 'IS' and 'IS NOT'. (line 1, character 9)"
+  ],
+  "errors": {},
+  "warningMessages": []
+}
