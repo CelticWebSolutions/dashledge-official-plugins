@@ -1,0 +1,664 @@
+{
+ "_source": "Recorded Caseta Smart Bridge replies from pylutron-caseta tests/responses (Apache-2.0, https://github.com/gurumitts/pylutron-caseta), keyed by \"CommuniqueType Url\". Zone statuses added in the shape the bridge sends.",
+ "replies": {
+  "ReadRequest /area": {
+   "Areas": [
+    {
+     "href": "/area/1",
+     "Name": "root",
+     "LoadShedding": {
+      "href": "/area/1/loadshedding"
+     }
+    },
+    {
+     "href": "/area/2",
+     "Name": "Hallway",
+     "Parent": {
+      "href": "/area/1"
+     },
+     "Category": {
+      "Type": "CustomTransition"
+     },
+     "AssociatedOccupancyGroups": [
+      {
+       "href": "/occupancygroup/1"
+      }
+     ],
+     "LoadShedding": {
+      "href": "/area/2/loadshedding"
+     },
+     "OccupancySettings": {
+      "href": "/area/2/occupancysettings"
+     },
+     "OccupancySensorSettings": {
+      "href": "/area/2/occupancysensorsettings"
+     },
+     "DaylightingGainSettings": {
+      "href": "/area/2/daylightinggainsettings"
+     }
+    },
+    {
+     "href": "/area/3",
+     "Name": "Living Room",
+     "Parent": {
+      "href": "/area/1"
+     },
+     "Category": {
+      "Type": "LivingRoom"
+     },
+     "AssociatedDevices": [
+      {
+       "href": "/device/14"
+      },
+      {
+       "href": "/device/15"
+      },
+      {
+       "href": "/device/16"
+      },
+      {
+       "href": "/device/26"
+      },
+      {
+       "href": "/device/31"
+      }
+     ],
+     "AssociatedOccupancyGroups": [
+      {
+       "href": "/occupancygroup/2"
+      }
+     ],
+     "LoadShedding": {
+      "href": "/area/3/loadshedding"
+     },
+     "OccupancySettings": {
+      "href": "/area/3/occupancysettings"
+     },
+     "OccupancySensorSettings": {
+      "href": "/area/3/occupancysensorsettings"
+     },
+     "DaylightingGainSettings": {
+      "href": "/area/3/daylightinggainsettings"
+     }
+    },
+    {
+     "href": "/area/4",
+     "Name": "Master Bathroom",
+     "Parent": {
+      "href": "/area/1"
+     },
+     "Category": {
+      "Type": "Bathroom"
+     },
+     "AssociatedOccupancyGroups": [
+      {
+       "href": "/occupancygroup/3"
+      }
+     ],
+     "LoadShedding": {
+      "href": "/area/4/loadshedding"
+     },
+     "OccupancySettings": {
+      "href": "/area/4/occupancysettings"
+     },
+     "OccupancySensorSettings": {
+      "href": "/area/4/occupancysensorsettings"
+     },
+     "DaylightingGainSettings": {
+      "href": "/area/4/daylightinggainsettings"
+     }
+    }
+   ]
+  },
+  "ReadRequest /device": {
+   "Devices": [
+    {
+     "href": "/device/1",
+     "Name": "Smart Bridge",
+     "FullyQualifiedName": [
+      "Smart Bridge"
+     ],
+     "Parent": {
+      "href": "/project"
+     },
+     "SerialNumber": 1234,
+     "ModelNumber": "L-BDG2-WH",
+     "DeviceType": "SmartBridge",
+     "RepeaterProperties": {
+      "IsRepeater": true
+     }
+    },
+    {
+     "href": "/device/2",
+     "Name": "Lights",
+     "FullyQualifiedName": [
+      "Hallway",
+      "Lights"
+     ],
+     "Parent": {
+      "href": "/project"
+     },
+     "SerialNumber": 2345,
+     "ModelNumber": "PD-6WCL-XX",
+     "DeviceType": "WallDimmer",
+     "LocalZones": [
+      {
+       "href": "/zone/1"
+      }
+     ],
+     "AssociatedArea": {
+      "href": "/area/2"
+     }
+    },
+    {
+     "href": "/device/3",
+     "Name": "Fan",
+     "FullyQualifiedName": [
+      "Hallway",
+      "Fan"
+     ],
+     "Parent": {
+      "href": "/project"
+     },
+     "SerialNumber": 3456,
+     "ModelNumber": "PD-FSQN-XX",
+     "DeviceType": "CasetaFanSpeedController",
+     "LocalZones": [
+      {
+       "href": "/zone/2"
+      }
+     ],
+     "AssociatedArea": {
+      "href": "/area/2"
+     }
+    },
+    {
+     "href": "/device/4",
+     "Name": "Occupancy Sensor",
+     "FullyQualifiedName": [
+      "Living Room",
+      "Occupancy Sensor"
+     ],
+     "Parent": {
+      "href": "/project"
+     },
+     "SerialNumber": 4567,
+     "ModelNumber": "LRF2-XXXXB-P-XX",
+     "DeviceType": "RPSOccupancySensor",
+     "AssociatedArea": {
+      "href": "/area/3"
+     },
+     "OccupancySensors": [
+      {
+       "href": "/occupancysensor/2"
+      }
+     ],
+     "LinkNodes": [
+      {
+       "href": "/device/4/linknode/53"
+      }
+     ],
+     "DeviceRules": [
+      {
+       "href": "/devicerule/11"
+      }
+     ]
+    },
+    {
+     "href": "/device/5",
+     "Name": "Occupancy Sensor Door",
+     "FullyQualifiedName": [
+      "Master Bathroom",
+      "Occupancy Sensor Door"
+     ],
+     "Parent": {
+      "href": "/project"
+     },
+     "SerialNumber": 5678,
+     "ModelNumber": "PD-VSENS-XX",
+     "DeviceType": "RPSOccupancySensor",
+     "AssociatedArea": {
+      "href": "/area/4"
+     },
+     "OccupancySensors": [
+      {
+       "href": "/occupancysensor/3"
+      }
+     ],
+     "LinkNodes": [
+      {
+       "href": "/device/5/linknode/55"
+      }
+     ],
+     "DeviceRules": [
+      {
+       "href": "/devicerule/123"
+      }
+     ]
+    },
+    {
+     "href": "/device/6",
+     "Name": "Occupancy Sensor Tub",
+     "FullyQualifiedName": [
+      "Master Bathroom",
+      "Occupancy Sensor Tub"
+     ],
+     "Parent": {
+      "href": "/project"
+     },
+     "SerialNumber": 6789,
+     "ModelNumber": "PD-OSENS-XX",
+     "DeviceType": "RPSOccupancySensor",
+     "AssociatedArea": {
+      "href": "/area/4"
+     },
+     "OccupancySensors": [
+      {
+       "href": "/occupancysensor/4"
+      }
+     ],
+     "LinkNodes": [
+      {
+       "href": "/device/6/linknode/56"
+      }
+     ],
+     "DeviceRules": [
+      {
+       "href": "/devicerule/122"
+      }
+     ]
+    },
+    {
+     "href": "/device/7",
+     "Name": "Living Shade 3",
+     "FullyQualifiedName": [
+      "Living Room",
+      "Living Shade 3"
+     ],
+     "Parent": {
+      "href": "/project"
+     },
+     "SerialNumber": 1234,
+     "ModelNumber": "QSYC-J-RCVR",
+     "DeviceType": "QsWirelessShade",
+     "LocalZones": [
+      {
+       "href": "/zone/6"
+      }
+     ],
+     "AssociatedArea": {
+      "href": "/area/3"
+     },
+     "LinkNodes": [
+      {
+       "href": "/device/10/linknode/9"
+      }
+     ],
+     "DeviceRules": [
+      {
+       "href": "/devicerule/10"
+      }
+     ]
+    },
+    {
+     "href": "/device/8",
+     "Name": "Pico",
+     "FullyQualifiedName": [
+      "Master Bedroom",
+      "Pico"
+     ],
+     "Parent": {
+      "href": "/project"
+     },
+     "SerialNumber": 4321,
+     "ModelNumber": "PJ2-3BRL-GXX-X01",
+     "DeviceType": "Pico3ButtonRaiseLower",
+     "ButtonGroups": [
+      {
+       "href": "/buttongroup/2"
+      }
+     ],
+     "AssociatedArea": {
+      "href": "/area/4"
+     },
+     "LinkNodes": [
+      {
+       "href": "/device/3/linknode/3"
+      }
+     ],
+     "DeviceRules": [
+      {
+       "href": "/devicerule/25"
+      }
+     ]
+    },
+    {
+     "href": "/device/9",
+     "Name": "Blinds Remote",
+     "FullyQualifiedName": [
+      "Living Room",
+      "Blinds Remote"
+     ],
+     "Parent": {
+      "href": "/project"
+     },
+     "SerialNumber": 92322656,
+     "ModelNumber": "CS-YJ-4GC-WH",
+     "DeviceType": "FourGroupRemote",
+     "ButtonGroups": [
+      {
+       "href": "/buttongroup/5"
+      },
+      {
+       "href": "/buttongroup/6"
+      }
+     ],
+     "AssociatedArea": {
+      "href": "/area/3"
+     },
+     "LinkNodes": [
+      {
+       "href": "/device/9/linknode/31"
+      }
+     ],
+     "DeviceRules": [
+      {
+       "href": "/devicerule/32"
+      }
+     ]
+    },
+    {
+     "href": "/device/10",
+     "Name": "Blinds",
+     "FullyQualifiedName": [
+      "Living Room",
+      "Blinds"
+     ],
+     "Parent": {
+      "href": "/project"
+     },
+     "SerialNumber": 4567,
+     "ModelNumber": "SYC-EDU-B-J",
+     "DeviceType": "SerenaTiltOnlyWoodBlind",
+     "LocalZones": [
+      {
+       "href": "/zone/3"
+      }
+     ],
+     "AssociatedArea": {
+      "href": "/area/3"
+     },
+     "LinkNodes": [
+      {
+       "href": "/device/10/linknode/18"
+      }
+     ],
+     "DeviceRules": [
+      {
+       "href": "/devicerule/125"
+      }
+     ],
+     "AddressedState": "Addressed"
+    },
+    {
+     "href": "/device/11",
+     "Name": "WoodBlinds",
+     "FullyQualifiedName": [
+      "Living Room",
+      "WoodBlinds"
+     ],
+     "Parent": {
+      "href": "/project"
+     },
+     "SerialNumber": 4569,
+     "ModelNumber": "TLT-EDU-B-J",
+     "DeviceType": "Tilt",
+     "LocalZones": [
+      {
+       "href": "/zone/4"
+      }
+     ],
+     "AssociatedArea": {
+      "href": "/area/3"
+     },
+     "LinkNodes": [
+      {
+       "href": "/device/11/linknode/19"
+      }
+     ],
+     "DeviceRules": [
+      {
+       "href": "/devicerule/126"
+      }
+     ],
+     "AddressedState": "Addressed"
+    }
+   ]
+  },
+  "ReadRequest /virtualbutton": {
+   "VirtualButtons": [
+    {
+     "href": "/virtualbutton/1",
+     "Name": "scene 1",
+     "ButtonNumber": 0,
+     "ProgrammingModel": {
+      "href": "/programmingmodel/1"
+     },
+     "Parent": {
+      "href": "/project"
+     },
+     "IsProgrammed": true
+    },
+    {
+     "href": "/virtualbutton/2",
+     "Name": "Button 2",
+     "ButtonNumber": 1,
+     "ProgrammingModel": {
+      "href": "/programmingmodel/2"
+     },
+     "Parent": {
+      "href": "/project"
+     },
+     "IsProgrammed": false
+    },
+    {
+     "href": "/vbutton/1",
+     "ButtonNumber": 1,
+     "ProgrammingModel": {
+      "href": "/programmingmodel/200"
+     },
+     "Parent": {
+      "href": "/area/9"
+     },
+     "IsProgrammed": true,
+     "Category": {
+      "Type": "LivingRoom",
+      "SubType": "Bright"
+     }
+    }
+   ]
+  },
+  "ReadRequest /button": {
+   "Buttons": [
+    {
+     "href": "/button/101",
+     "ButtonNumber": 0,
+     "ProgrammingModel": {
+      "href": "/programmingmodel/127"
+     },
+     "Parent": {
+      "href": "/buttongroup/2"
+     },
+     "Name": "Button 1"
+    },
+    {
+     "href": "/button/102",
+     "ButtonNumber": 0,
+     "ProgrammingModel": {
+      "href": "/programmingmodel/131"
+     },
+     "Parent": {
+      "href": "/buttongroup/5"
+     },
+     "Name": "Button 1"
+    },
+    {
+     "href": "/button/103",
+     "ButtonNumber": 5,
+     "ProgrammingModel": {
+      "href": "/programmingmodel/136"
+     },
+     "Parent": {
+      "href": "/buttongroup/6"
+     },
+     "Name": "Button 1"
+    }
+   ]
+  },
+  "ReadRequest /occupancygroup": {
+   "OccupancyGroups": [
+    {
+     "href": "/occupancygroup/1",
+     "AssociatedAreas": [
+      {
+       "Area": {
+        "href": "/area/2"
+       }
+      }
+     ],
+     "ProgrammingType": "Freeform",
+     "ProgrammingModel": {
+      "href": "/programmingmodel/193"
+     }
+    },
+    {
+     "href": "/occupancygroup/2",
+     "AssociatedSensors": [
+      {
+       "OccupancySensor": {
+        "href": "/occupancysensor/1"
+       }
+      }
+     ],
+     "AssociatedAreas": [
+      {
+       "Area": {
+        "href": "/area/3"
+       }
+      }
+     ],
+     "ProgrammingType": "Freeform",
+     "ProgrammingModel": {
+      "href": "/programmingmodel/194"
+     }
+    },
+    {
+     "href": "/occupancygroup/3",
+     "AssociatedSensors": [
+      {
+       "OccupancySensor": {
+        "href": "/occupancysensor/2"
+       }
+      },
+      {
+       "OccupancySensor": {
+        "href": "/occupancysensor/3"
+       }
+      }
+     ],
+     "AssociatedAreas": [
+      {
+       "Area": {
+        "href": "/area/4"
+       }
+      }
+     ],
+     "ProgrammingType": "Freeform",
+     "ProgrammingModel": {
+      "href": "/programmingmodel/195"
+     }
+    }
+   ]
+  },
+  "SubscribeRequest /occupancygroup/status": {
+   "OccupancyGroupStatuses": [
+    {
+     "href": "/occupancygroup/1/status",
+     "OccupancyGroup": {
+      "href": "/occupancygroup/1"
+     },
+     "OccupancyStatus": "Unknown"
+    },
+    {
+     "href": "/occupancygroup/2/status",
+     "OccupancyGroup": {
+      "href": "/occupancygroup/2"
+     },
+     "OccupancyStatus": "Occupied"
+    },
+    {
+     "href": "/occupancygroup/3/status",
+     "OccupancyGroup": {
+      "href": "/occupancygroup/3"
+     },
+     "OccupancyStatus": "Unoccupied"
+    }
+   ]
+  },
+  "ReadRequest /server/1/status/ping": {
+   "PingResponse": {
+    "LEAPVersion": 1.115
+   }
+  },
+  "ReadRequest /zone/1/status": {
+   "ZoneStatus": {
+    "href": "/zone/1/status",
+    "Zone": {
+     "href": "/zone/1"
+    },
+    "StatusAccuracy": "Good",
+    "Level": 75
+   }
+  },
+  "ReadRequest /zone/2/status": {
+   "ZoneStatus": {
+    "href": "/zone/2/status",
+    "Zone": {
+     "href": "/zone/2"
+    },
+    "StatusAccuracy": "Good",
+    "FanSpeed": "Medium"
+   }
+  },
+  "ReadRequest /zone/6/status": {
+   "ZoneStatus": {
+    "href": "/zone/6/status",
+    "Zone": {
+     "href": "/zone/6"
+    },
+    "StatusAccuracy": "Good",
+    "Level": 60
+   }
+  },
+  "ReadRequest /zone/3/status": {
+   "ZoneStatus": {
+    "href": "/zone/3/status",
+    "Zone": {
+     "href": "/zone/3"
+    },
+    "StatusAccuracy": "Good",
+    "Tilt": 50
+   }
+  },
+  "ReadRequest /zone/4/status": {
+   "ZoneStatus": {
+    "href": "/zone/4/status",
+    "Zone": {
+     "href": "/zone/4"
+    },
+    "StatusAccuracy": "Good",
+    "Tilt": 50
+   }
+  }
+ }
+}

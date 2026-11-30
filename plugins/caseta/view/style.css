@@ -1,0 +1,178 @@
+/* Lutron Caseta. The chrome plays off Lutron's blues; the devices are drawn as the Caseta
+   hardware, in the finish the placement chose. Chrome sizes are reference pixels times
+   --dl-scale (2560 × 720 on the Edge). The devices are sized by --h, a wall control's face
+   height, which view.js fits to the wall. Flat fills and shadows only, so nothing that
+   changes repaints an expensive fill. */
+:root{
+  --s:var(--dl-scale);
+  --bg:#061a2e;--rail:#0a2540;--rail-on:#1688d4;--stage:#0b5ea6;--pill:#0f3354;
+  --text:#f4f8fc;--sub:rgba(226,238,250,.7);--line:rgba(255,255,255,.1);--accent:#4fb3f6;
+  --warm:#ffd27a;--warm-text:#ffe2a6;--danger:#ff8f8f;
+  --led:#62e27c;--led-glow:rgba(98,226,124,.6);
+  /* Finish: White. */
+  --plate:#f3f2ee;--face:#fbfbf8;--seam:#d4d2cb;--ink:#8d8b85;--led-off:#d9dbd6;--grey:#a9abae;--grey-ink:#64666a;
+  --lift:rgba(255,255,255,.5);
+}
+body[data-finish=black]{--plate:#232427;--face:#2b2c2f;--seam:#111213;--ink:#80838a;--led-off:#3b3e42;--grey:#1b1c1e;--grey-ink:#80838a;--lift:rgba(255,255,255,.06)}
+body[data-finish=almond]{--plate:#ece3d1;--face:#f4ecdd;--seam:#d2c6ae;--ink:#8f8574;--led-off:#ddd3c0;--grey:#b8ad99;--grey-ink:#6d6455}
+body[data-finish=gray]{--plate:#c9cbcc;--face:#d3d5d6;--seam:#a8abad;--ink:#6b6e71;--led-off:#b6b9bb;--grey:#8f9294;--grey-ink:#55585b;--lift:rgba(255,255,255,.35)}
+
+html,body{height:100%;margin:0}
+body,body.dl-surface{overflow:hidden;background:var(--bg);color:var(--text)}
+.defs{position:absolute;width:0;height:0;overflow:hidden}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:disabled{cursor:default}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+
+.caseta{box-sizing:border-box;height:100%;padding:calc(10px*var(--s)) calc(20px*var(--s)) calc(20px*var(--s));display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(12px*var(--s))}
+.pill{display:inline-flex;align-items:center;justify-content:center;gap:calc(10px*var(--s));min-height:var(--dl-tap);padding:0 calc(20px*var(--s));border-radius:999px;background:var(--pill);font-size:calc(18px*var(--s));font-weight:620;white-space:nowrap;box-sizing:border-box}
+.pill:active:not(:disabled){background:var(--rail-on)}
+.pill:disabled{opacity:.5}
+
+/* ---- Header: the mark, the bridge, scenes, how many lights are on, and the live chip. */
+.top{display:flex;align-items:center;gap:calc(16px*var(--s));min-width:0;min-height:calc(52px*var(--s))}
+.brand{display:flex;align-items:center;gap:calc(10px*var(--s));flex:none}
+.mark{display:block;width:calc(36px*var(--s));height:calc(36px*var(--s))}
+.brand b{font-size:calc(27px*var(--s));font-weight:740;letter-spacing:-.03em}
+.server{margin:0;flex:0 1 auto;min-width:0;padding-left:calc(16px*var(--s));border-left:1px solid var(--line);color:var(--sub);font-size:calc(19px*var(--s));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.server:empty{display:none}
+.scenes{display:flex;gap:calc(10px*var(--s));flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none}
+.scenes::-webkit-scrollbar{display:none}
+.scene[data-state=sending]{opacity:.7}
+.scene[data-state=done]{background:var(--rail-on)}
+.scene[data-state=failed]{color:var(--danger)}
+.summary{flex:1 1 auto;min-width:0;margin:0;text-align:right;color:var(--sub);font-size:calc(19px*var(--s));font-weight:620;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status{display:flex;align-items:center;gap:calc(9px*var(--s));flex:none;min-height:var(--dl-tap);padding:0 calc(18px*var(--s));box-sizing:border-box;border-radius:999px;background:var(--pill);color:var(--sub);font-size:calc(18px*var(--s));font-weight:620;white-space:nowrap}
+.status:has(.retry:not([hidden])){padding-right:calc(4px*var(--s))}
+.status .dot{width:calc(9px*var(--s));height:calc(9px*var(--s));border-radius:50%;background:currentColor}
+.status[data-kind=live]{background:var(--rail-on);color:#fff}
+.status[data-kind=stale]{color:var(--warm)}
+.status[data-kind=error]{color:var(--danger)}
+.status .retry{min-height:calc(var(--dl-tap) - 8px*var(--s));padding:0 calc(14px*var(--s));border-radius:999px;background:var(--rail);color:var(--text);font-size:calc(16px*var(--s))}
+
+/* ---- Body: the rooms beside the chosen room. */
+.body{display:grid;grid-template-columns:calc(370px*var(--s)) minmax(0,1fr);gap:calc(18px*var(--s));min-height:0}
+/* Before the rooms arrive, the stage takes the whole body. */
+.body:has(.rail[hidden]){grid-template-columns:minmax(0,1fr)}
+.rail{background:var(--rail);border-radius:calc(18px*var(--s));padding:calc(10px*var(--s));display:flex;flex-direction:column;min-height:0}
+.rail-title{margin:0;padding:calc(8px*var(--s)) calc(14px*var(--s));font-size:calc(14px*var(--s));letter-spacing:.12em;text-transform:uppercase;color:var(--sub);font-weight:700}
+.rail-list{display:flex;flex-direction:column;gap:calc(2px*var(--s));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;min-height:0}
+.rail-list::-webkit-scrollbar{display:none}
+.room{flex:none;min-height:var(--dl-tap);display:flex;align-items:center;gap:calc(14px*var(--s));padding:0 calc(16px*var(--s));border-radius:calc(12px*var(--s));text-align:left;font-size:calc(20px*var(--s));font-weight:560;color:#d6e3ef}
+.room .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.room .count{flex:none;font-size:calc(17px*var(--s));color:var(--sub);font-variant-numeric:tabular-nums}
+.dot{flex:none;width:calc(9px*var(--s));height:calc(9px*var(--s));border-radius:50%;background:#24425f}
+.on>.dot{background:var(--warm);box-shadow:0 0 calc(10px*var(--s)) rgba(255,210,122,.7)}
+.room.on .count{color:var(--warm-text)}
+.room[aria-current]{background:var(--rail-on);color:#fff}
+.room[aria-current] .count{color:#fff}
+.strip{display:none;gap:calc(8px*var(--s));overflow-x:auto;scrollbar-width:none}
+.strip::-webkit-scrollbar{display:none}
+.chip{flex:none;display:flex;align-items:center;gap:calc(10px*var(--s));min-height:var(--dl-tap);padding:0 calc(18px*var(--s));border-radius:999px;background:var(--rail);font-size:calc(17px*var(--s));font-weight:620;white-space:nowrap}
+.chip:not(.on)>.dot{display:none}
+.chip[aria-current]{background:var(--rail-on)}
+
+/* ---- The stage: the chosen room's devices on a Lutron-blue wall. */
+.stage{position:relative;background:var(--stage);border-radius:calc(18px*var(--s));padding:calc(18px*var(--s)) calc(30px*var(--s)) calc(18px*var(--s));display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:calc(10px*var(--s));min-width:0;min-height:0}
+.stage>.whole{grid-row:1 / -1;align-self:center;justify-self:center;text-align:center}
+.dl-empty p,.dl-error p,.dl-loading{margin:0 auto;max-width:34em;font-size:calc(20px*var(--s))}
+.actions{display:flex;gap:calc(12px*var(--s));justify-content:center;flex-wrap:wrap;margin-top:calc(14px*var(--s))}
+.dl-empty .pill{margin-top:calc(14px*var(--s))}
+.stage-head{display:flex;align-items:center;gap:calc(16px*var(--s));min-width:0}
+.room-name{margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:calc(34px*var(--s));font-weight:760;letter-spacing:-.02em}
+.room-sub{flex:none;color:var(--sub);font-size:calc(20px*var(--s));font-variant-numeric:tabular-nums;white-space:nowrap}
+.occupancy{flex:none;padding:calc(5px*var(--s)) calc(14px*var(--s));border-radius:999px;background:rgba(4,30,56,.4);color:var(--sub);font-size:calc(16px*var(--s));font-weight:620}
+.occupancy[data-state=Occupied]{background:var(--warm);color:#3b2a00}
+.alloff{margin-left:auto;background:rgba(4,30,56,.45)}
+.device-error{margin:0;justify-self:center;padding:calc(6px*var(--s)) calc(16px*var(--s));border-radius:999px;background:rgba(40,0,0,.45);color:#ffd2d2;font-size:calc(16px*var(--s))}
+
+.wall{--h:400px;--gap:calc(var(--h)*.022);display:flex;align-items:flex-end;justify-content:safe center;gap:calc(var(--h)*.15);min-height:0;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding:0 4px}
+.wall::-webkit-scrollbar{display:none}
+.wall.no-picos [data-face=pico]{display:none}
+.device{flex:none;display:flex;flex-direction:column;align-items:center;gap:calc(12px*var(--s))}
+.caption{display:grid;justify-items:center;line-height:1.25;max-width:calc(var(--h)*.62);min-width:0}
+.caption .name{max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:calc(21px*var(--s));font-weight:650}
+.caption .state{font-size:calc(18px*var(--s));color:var(--sub);font-variant-numeric:tabular-nums;white-space:nowrap}
+.device.lit .state{color:var(--warm-text);font-weight:600}
+
+/* ---- The hardware. Every body shares one shadow; a lit load adds a warm halo. */
+.shell{position:relative;box-sizing:border-box;box-shadow:inset 0 1px 0 var(--lift),inset 0 -3px 0 rgba(0,0,0,.06),0 calc(var(--h)*.04) calc(var(--h)*.08) rgba(1,18,40,.5)}
+.device.lit .shell{box-shadow:inset 0 1px 0 var(--lift),inset 0 -3px 0 rgba(0,0,0,.06),0 calc(var(--h)*.04) calc(var(--h)*.08) rgba(1,18,40,.5),0 0 calc(var(--h)*.19) rgba(255,214,140,.3)}
+/* A button face: flat, outlined by its seam. Every device spaces its buttons by the same
+   --gap, so a remote and a switch read as one family. */
+.btn,.rocker{position:relative;background:var(--face);border-radius:3px;box-shadow:inset 0 0 0 1px var(--seam),inset 0 -2px 0 rgba(0,0,0,.035);color:var(--ink);min-width:0;min-height:0}
+.btn.grey{background:var(--grey);color:var(--grey-ink)}
+.btn:active:not(:disabled),.btn.pressing{background:var(--seam)}
+.ic{position:absolute;left:15%;top:12%;width:calc(var(--h)*.07);height:calc(var(--h)*.07);fill:none;stroke:currentColor;stroke-width:1.15;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.tri{position:absolute;width:calc(var(--h)*.04);height:calc(var(--h)*.04);fill:none;stroke:currentColor;stroke-width:1.3;stroke-linejoin:round;pointer-events:none}
+.led{display:block;width:calc(var(--h)*.012);height:calc(var(--h)*.012);min-width:4px;min-height:4px;border-radius:50%;background:var(--led-off);flex:none}
+.led.lit{background:var(--led);box-shadow:0 0 7px var(--led-glow)}
+/* The diagonal rocker: two triangles of one face, split corner to corner. Each half is
+   its own button, so a tap lands on the half it looks like. */
+.rocker .half{position:absolute;inset:0;color:var(--ink)}
+.rocker .half:active:not(:disabled){background:var(--seam)}
+.rocker .up{clip-path:polygon(0 0,100% 0,0 100%)}
+.rocker .down{clip-path:polygon(100% 0,100% 100%,0 100%)}
+.rocker .up .tri{left:16%;top:12%}
+.rocker .down .tri{right:16%;bottom:12%}
+.rocker.grey .down{background:var(--grey);color:var(--grey-ink)}
+.diag{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.diag line{stroke:var(--seam);stroke-width:1.4;vector-effect:non-scaling-stroke}
+.rocker:has(.half:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+.rocker .half:focus-visible{outline:none}
+
+/* Claro plate: a slim frame around a wall control. */
+.plate{background:var(--plate);border-radius:calc(var(--h)*.024);padding:calc(var(--h)*.038) calc(var(--h)*.035)}
+.dev{position:relative;width:calc(var(--h)*.396);height:var(--h);background:var(--face);border-radius:calc(var(--h)*.012);box-shadow:0 0 0 1px var(--seam);display:grid;grid-template-columns:calc(var(--h)*.031) minmax(0,1fr);grid-template-rows:26fr 48fr 26fr;gap:var(--gap) calc(var(--h)*.007);padding:calc(var(--h)*.0165) calc(var(--h)*.019) calc(var(--h)*.0165) calc(var(--h)*.007);box-sizing:border-box}
+.dev>.btn,.dev>.rocker,.dev>.fanmid{grid-column:2}
+.dev .leds{grid-column:1;grid-row:2;display:flex;flex-direction:column-reverse;align-items:center;justify-content:center;gap:calc(var(--h)*.021)}
+/* Switch: two equal buttons, one LED at the seam. */
+.dev.switch{grid-template-rows:1fr 1fr}
+.dev.switch .leds{grid-row:1 / span 2}
+/* Fan control: the rocker becomes raise, a round button, lower. */
+.fanmid{display:grid;grid-template-rows:1fr auto 1fr;gap:var(--gap)}
+.fanmid .btn .tri{left:50%;top:50%;transform:translate(-50%,-50%)}
+.fanmid .round{justify-self:center;width:calc(var(--h)*.11);height:calc(var(--h)*.11);border-radius:50%}
+
+/* Picos are the size of a plated wall control, so a remote and a switch stand the same on
+   the wall. The 5-button one, from its photo: on and off at 232, the rocker at 364 with
+   a round favourite 45% of its width at its centre. */
+.pico{width:calc(var(--h)*.466);height:calc(var(--h)*1.076);background:var(--plate);border-radius:calc(var(--h)*.03);padding:calc(var(--h)*.054) calc(var(--h)*.068) calc(var(--h)*.04);display:grid;gap:var(--gap)}
+.pico>.led{position:absolute;left:calc(var(--h)*.03);top:calc(var(--h)*.082)}
+.pico.p5{grid-template-rows:232fr 364fr 232fr}
+.pico.p2{grid-template-rows:1fr 1fr;padding-top:calc(var(--h)*.032);padding-bottom:calc(var(--h)*.048)}
+.pico.list{grid-auto-rows:1fr}
+.pico .btn{border-radius:4px}
+.pico .rocker .up .tri{left:16%;top:16%}
+.pico .rocker .down .tri{right:16%;bottom:16%}
+.pico .fav{position:absolute;left:50%;top:50%;width:45%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;box-shadow:inset 0 0 0 1px var(--seam),inset 0 -3px 0 rgba(0,0,0,.05),0 0 0 calc(var(--h)*.012) var(--face),0 0 0 calc(var(--h)*.012 + 1px) var(--seam)}
+.pico .pressed{box-shadow:inset 0 0 0 1px var(--seam),0 0 0 3px var(--accent),0 0 16px rgba(79,179,246,.8)}
+.pico .fav.pressed{box-shadow:inset 0 0 0 1px var(--seam),0 0 0 calc(var(--h)*.012) var(--face),0 0 0 calc(var(--h)*.012 + 3px) var(--accent),0 0 18px rgba(79,179,246,.8)}
+.pico .rocker .half.pressed{background:color-mix(in srgb,var(--accent) 22%,var(--face));box-shadow:none}
+.engraving{position:absolute;left:12%;top:12%;right:8%;font-size:calc(var(--h)*.032);font-weight:600;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+
+/* Plug-in lamp dimmer, from its photo (373 × 537): buttons 43% wide, centred; on 110 :
+   rocker 172 : off 111; the rocker's lower half and the off button grey. */
+.plug{width:calc(var(--h)*.665);height:calc(var(--h)*.953);background:var(--plate);border-radius:calc(var(--h)*.038);padding:calc(var(--h)*.097) calc(var(--h)*.191) calc(var(--h)*.104) calc(var(--h)*.186);display:grid;grid-template-rows:110fr 172fr 111fr;gap:var(--gap)}
+.plug .ic{width:calc(var(--h)*.08);height:calc(var(--h)*.08);left:14%;top:12%}
+.plug .tri{width:calc(var(--h)*.057);height:calc(var(--h)*.057)}
+.plug>.led{position:absolute;left:calc(var(--h)*.16);top:calc(var(--h)*.132)}
+
+@media (prefers-reduced-motion:no-preference){.shell,.led,.btn{transition:box-shadow .2s,background-color .15s}}
+
+/* ---- Compact: the rooms become a strip of chips over the stage. */
+@media (max-width:1199px){
+  .body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:calc(12px*var(--s))}
+  .rail{display:none}
+  .strip{display:flex}
+  .body:has(.strip[hidden]){grid-template-rows:minmax(0,1fr)}
+  .server{display:none}
+  .stage{padding:calc(14px*var(--s)) calc(18px*var(--s))}
+  .room-name{font-size:calc(26px*var(--s))}
+  .room-sub{font-size:calc(17px*var(--s))}
+}
+@media (max-width:700px){
+  .brand b,.scenes{display:none}
+  .room-sub{display:none}
+}

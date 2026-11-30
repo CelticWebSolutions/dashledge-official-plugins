@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lutron Caseta</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="model.js"></script>
+<script defer src="view.js"></script>
+</head>
+<body class="dl-surface">
+<!-- Line icons for the device faces, drawn for this plugin. -->
+<svg class="defs" aria-hidden="true">
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M8.7 13.6A4.6 4.6 0 1 1 15.3 13.6C14.6 14.3 14.2 15 14.2 15.9H9.8C9.8 15 9.4 14.3 8.7 13.6Z"/><path d="M9.9 17.6h4.2M10.5 19.4h3"/></symbol>
+  <symbol id="i-bulb-on" viewBox="0 0 24 24"><path d="M8.7 13.6A4.6 4.6 0 1 1 15.3 13.6C14.6 14.3 14.2 15 14.2 15.9H9.8C9.8 15 9.4 14.3 8.7 13.6Z"/><path d="M9.9 17.6h4.2M10.5 19.4h3M12 1.2v1.7M5.2 3.9l1.2 1.2M18.8 3.9l-1.2 1.2M2.6 9.8h1.7M19.7 9.8h1.7"/></symbol>
+  <symbol id="i-fan" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1.6"/><path id="i-blade" d="M12 10.4C10.6 7.4 11.2 4 13.6 4c2.1 0 2 3.6-1.6 6.4Z"/><use href="#i-blade" transform="rotate(120 12 12)"/><use href="#i-blade" transform="rotate(240 12 12)"/><path d="M5 6.5a9 9 0 0 1 3-2.4M19 17.5a9 9 0 0 1-3 2.4"/></symbol>
+  <symbol id="i-fan-off" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1.6"/><use href="#i-blade"/><use href="#i-blade" transform="rotate(120 12 12)"/><use href="#i-blade" transform="rotate(240 12 12)"/></symbol>
+  <symbol id="i-shade-open" viewBox="0 0 24 24"><path d="M4 4h16M6 4v16M18 4v16"/><path d="M6 7.5h12"/></symbol>
+  <symbol id="i-shade-closed" viewBox="0 0 24 24"><path d="M4 4h16M6 4v16M18 4v16"/><path d="M6 7.5h12M6 11h12M6 14.5h12M6 18h12"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 4.5 21 19.5H3Z"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 19.5 3 4.5H21Z"/></symbol>
+</svg>
+
+<main class="caseta" id="main">
+  <header class="top">
+    <div class="brand">
+      <img class="mark" src="mark.svg" alt="">
+      <b>Caseta</b>
+    </div>
+    <p class="server" id="server"></p>
+    <nav class="scenes" id="scenes" aria-label="Scenes" hidden></nav>
+    <p class="summary" id="summary" aria-live="polite"></p>
+    <div class="status" id="status" data-kind="loading" role="status">
+      <span class="dot" aria-hidden="true"></span><span id="statusText">Connecting</span>
+      <button class="retry" id="statusRetry" type="button" data-retry hidden>Retry</button>
+    </div>
+  </header>
+
+  <div class="body" id="body">
+    <nav class="rail" id="rail" aria-label="Rooms" hidden>
+      <p class="rail-title">Rooms</p>
+      <div class="rail-list" id="railList"></div>
+    </nav>
+    <nav class="strip" id="strip" aria-label="Rooms" hidden></nav>
+
+    <section class="stage" id="stage" aria-labelledby="roomName">
+      <header class="stage-head" id="stageHead" hidden>
+        <h1 class="room-name" id="roomName"></h1>
+        <span class="room-sub" id="roomSub"></span>
+        <span class="occupancy" id="occupancy" hidden></span>
+        <button class="pill alloff" id="allOff" type="button">All off</button>
+      </header>
+      <div class="wall" id="wall" hidden></div>
+      <p class="device-error" id="deviceError" role="alert" hidden></p>
+
+      <p class="dl-loading whole" id="loading" role="status">Connecting to your Smart Bridge…</p>
+      <div class="dl-empty whole" id="empty" hidden>
+        <p id="emptyText"></p>
+        <button class="pill" type="button" data-settings id="emptyAction">Choose rooms</button>
+      </div>
+      <div class="dl-error whole" id="failed" role="alert" hidden>
+        <p id="failedText"></p>
+        <div class="actions">
+          <button class="pill" type="button" data-retry>Retry</button>
+          <button class="pill" type="button" data-settings id="fix">Check connection</button>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+</body>
+</html>

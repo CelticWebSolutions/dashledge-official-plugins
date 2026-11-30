@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Lutron Caseta">
+  <rect width="64" height="64" rx="14" fill="#1688d4"/>
+  <rect x="20" y="8" width="24" height="48" rx="4" fill="#fbfbf8"/>
+  <rect x="24" y="12" width="16" height="10" rx="1.5" fill="none" stroke="#c9c7c0" stroke-width="1.5"/>
+  <rect x="24" y="25" width="16" height="16" rx="1.5" fill="none" stroke="#c9c7c0" stroke-width="1.5"/>
+  <path d="M24 41 40 25" stroke="#c9c7c0" stroke-width="1.5"/>
+  <rect x="24" y="44" width="16" height="8" rx="1.5" fill="none" stroke="#c9c7c0" stroke-width="1.5"/>
+  <circle cx="22" cy="33" r="1" fill="#62e27c"/>
+</svg>

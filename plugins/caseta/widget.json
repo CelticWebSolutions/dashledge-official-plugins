@@ -1,0 +1,92 @@
+{
+  "apiVersion": 2,
+  "id": "plugin.dashledge.caseta",
+  "title": "Lutron Caseta",
+  "description": "Your Caseta home by room, drawn as its dimmers, switches and Pico remotes: press them like the real ones, plus scenes and fans.",
+  "version": "1.0.0",
+  "category": "Home",
+  "icon": "icon.svg",
+  "license": "MIT",
+  "homepage": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/caseta",
+  "minAppVersion": "0.22.0",
+  "view": {
+    "entry": "view/index.html",
+    "viewport": "native",
+    "theme": true
+  },
+  "sources": {
+    "min": 1,
+    "max": 1,
+    "auth": "lutron-leap",
+    "setup": {
+      "intro": "Shows the lights, fans and shades on your Caseta Smart Bridge by room, with your scenes, and lets you control them from the Edge.",
+      "steps": [
+        "Press Find bridge. Dashledge looks for Lutron bridges on this network and fills in your Smart Bridge’s name, such as lutron-01abc234.local. The name keeps working when your router gives the bridge a new IP address.",
+        "Press Pair with bridge, then press the small black button on the back of the Smart Bridge within 3 minutes."
+      ],
+      "link": {
+        "label": "Lutron’s Smart Bridge guide",
+        "url": "https://support.casetawireless.com/"
+      },
+      "address": {
+        "label": "Smart Bridge address",
+        "placeholder": "lutron-01abc234.local",
+        "hint": "Find bridge fills this in. You can also type the bridge’s IP address from the Lutron app: Settings → Advanced → Integration → Network Info."
+      }
+    }
+  },
+  "permissions": [
+    "settings",
+    "settings.choices",
+    "ui"
+  ],
+  "settings": [
+    {
+      "id": "rooms",
+      "label": "Rooms",
+      "type": "multi",
+      "dynamic": true,
+      "default": ["*"],
+      "help": "The rooms this placement shows, in the bridge’s order."
+    },
+    {
+      "id": "finish",
+      "label": "Finish",
+      "type": "choice",
+      "options": [
+        {"value": "white", "label": "White"},
+        {"value": "black", "label": "Black"},
+        {"value": "almond", "label": "Light almond"},
+        {"value": "gray", "label": "Gray"}
+      ],
+      "default": "white",
+      "help": "The colour of the dimmers, switches and remotes, to match the ones on your walls."
+    },
+    {
+      "id": "scenes",
+      "label": "Show scenes",
+      "type": "toggle",
+      "default": true,
+      "help": "A row of the scenes you made in the Lutron app."
+    },
+    {
+      "id": "sensors",
+      "label": "Show remotes and sensors",
+      "type": "toggle",
+      "default": true,
+      "help": "The last Pico press and whether each room’s occupancy sensor sees someone."
+    }
+  ],
+  "connector": {
+    "entry": "connector.js",
+    "commands": [
+      "setLevel",
+      "toggle",
+      "setFan",
+      "shade",
+      "scene",
+      "press",
+      "refresh"
+    ]
+  }
+}

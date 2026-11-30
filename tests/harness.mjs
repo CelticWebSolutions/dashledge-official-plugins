@@ -105,6 +105,80 @@ function snmpHost(m, connections, snmp, requests) {
   });
 }
 
+// A LEAP bridge for a connector with "lutron-leap" auth, as Dashledge's `dashledge.leap()`
+// presents it: sessions that open on the next turn, requests answered by `respond(type,
+// url, body)`, subscriptions the test feeds with `event`, and closes the test causes.
+// `respond` returns a whole message (with `Header`), a `Body` (sent as 200 OK), or
+// undefined (404 NotFound); throwing fails the request.
+function fakeLeap({respond = () => undefined, refuse = null} = {}, connections, auth, settle) {
+  const sessions = [], requests = [];
+  let tags = 0;
+  const message = (type, url, reply) => {
+    const base = {CommuniqueType: type.replace(/Request$/, 'Response'), Header: {StatusCode: '200 OK', Url: url}};
+    if (reply === undefined) return {...base, Header: {StatusCode: '404 NotFound', Url: url}};
+    if (reply && reply.Header) return {...base, ...reply, Header: {...base.Header, ...reply.Header}};
+    return {...base, Body: reply};
+  };
+  const open = connection => {
+    if (auth !== 'lutron-leap') throw new Error('dashledge.leap() needs a connection with lutron-leap auth.');
+    if (!connections[connection]) throw new Error('That connection isn’t part of this placement.');
+    if (sessions.some(s => s.connection === connection && s.state !== 'closed')) throw new Error('A connector keeps one LEAP session per connection.');
+    let opened, failed;
+    const session = {
+      connection, state: 'opening', onopen: null, onevent: null, onclose: null, subscriptions: new Map(),
+      ready: new Promise((resolve, reject) => { opened = resolve; failed = reject; }),
+      async request(type, url, body) {
+        await session.ready;
+        requests.push(JSON.parse(JSON.stringify({type, url, body: body ?? null})));
+        return JSON.parse(JSON.stringify(message(type, url, await respond(type, url, body ?? null))));
+      },
+      async subscribe(url, handler, body) {
+        await session.ready;
+        const tag = 'dl-sub-' + (++tags);
+        requests.push(JSON.parse(JSON.stringify({type: 'SubscribeRequest', url, body: body ?? null})));
+        const reply = message('SubscribeRequest', url, await respond('SubscribeRequest', url, body ?? null));
+        if (reply.Header.StatusCode.startsWith('2')) session.subscriptions.set(tag, {url, handler});
+        return {...JSON.parse(JSON.stringify(reply)), tag};
+      },
+      unsubscribe(tag) { session.subscriptions.delete(tag); },
+      close() { end(session, 'The session closed.'); },
+    };
+    session.ready.catch(() => {});
+    session.fail = failed;
+    sessions.push(session);
+    Promise.resolve().then(() => {
+      if (session.state !== 'opening') return;
+      if (refuse) { end(session, refuse); return; }
+      session.state = 'open'; opened(); session.onopen?.({type: 'open'});
+    });
+    return session;
+  };
+  const end = (session, reason) => {
+    if (session.state === 'closed') return;
+    session.state = 'closed';
+    session.fail(new Error(reason));
+    session.onclose?.({type: 'close', reason});
+  };
+  const live = () => sessions.filter(s => s.state === 'open');
+  return {
+    open, sessions, requests,
+    set refuse(reason) { refuse = reason; },
+    // Deliver a message on every live subscription to `subscribed` (such as /zone/status).
+    async event(subscribed, body, url = subscribed) {
+      for (const s of live()) for (const {url: u, handler} of s.subscriptions.values()) if (u === subscribed) handler({CommuniqueType: 'ReadResponse', Header: {StatusCode: '200 OK', Url: url}, Body: body});
+      await settle();
+    },
+    // A message with no tag, such as a status the bridge pushes.
+    async unsolicited(msg) { for (const s of live()) s.onevent?.(msg); await settle(); },
+    // The bridge goes away: every session closes with `reason`.
+    async drop(reason = 'The bridge closed the connection.') { for (const s of live()) end(s, reason); await settle(); },
+  };
+}
+
+// A `respond` for fakeLeap from recorded replies keyed by "CommuniqueType Url", such as
+// {"ReadRequest /device": {...Body}}. Unknown keys answer 404.
+export const recordedLeap = replies => (type, url) => replies[type + ' ' + url];
+
 /**
  * Load plugins/<name>/<connector entry> with:
  * - `respond(url, init)`: returns a recorded reply, or throws to fail the request;
@@ -112,14 +186,18 @@ function snmpHost(m, connections, snmp, requests) {
  * - `storage`: an object shared across loads, to test a restart.
  * - `random`: replaces `Math.random`, for a connector that adds jitter.
  * - `snmp(index)`: the values SNMP connection `index` reports now, or throws to fail.
+ * - `leap`: `{respond, refuse}` for a "lutron-leap" connector; see fakeLeap.
+ * - `dir`: load from this folder instead of plugins/<name> (the harness's own tests).
  */
-export function loadConnector(name, {respond = () => ({status: 404}), connections = [], storage = {}, start = Date.UTC(2026, 10, 27, 19), random, snmp} = {}) {
-  const m = manifest(name);
+export function loadConnector(name, {respond = () => ({status: 404}), connections = [], storage = {}, start = Date.UTC(2026, 10, 27, 19), random, snmp, leap, dir} = {}) {
+  const base = dir || pluginDir(name);
+  const m = dir ? JSON.parse(readFileSync(join(dir, 'widget.json'), 'utf8')) : manifest(name);
   const hosts = m.connector?.hosts || [];
   const allowed = url => hosts.some(h => url === h || url.startsWith(h + '/')) || connections.some(c => url.startsWith(c.address));
   const clock = fakeClock(start);
   const emitted = [], requests = [], logs = [], commands = new Map(), snmpRequests = [];
   const settle = async () => { for (let i = 0; i < 20; i++) await new Promise(r => setImmediate(r)); };
+  const bridge = fakeLeap(leap, connections, m.sources?.auth, settle);
 
   class FakeDate extends Date {
     constructor(...args) { super(...(args.length ? args : [clock.now])); }
@@ -132,6 +210,7 @@ export function loadConnector(name, {respond = () => ({status: 404}), connection
       connections,
       onCommand: (command, handler) => commands.set(command, handler),
       emit: data => emitted.push(JSON.parse(JSON.stringify(data))),
+      leap: (connection = 0) => bridge.open(Number(connection) || 0),
       storage: {
         get: key => (key in storage ? JSON.parse(storage[key]) : undefined),
         set: (key, value) => { storage[key] = JSON.stringify(value); },
@@ -150,10 +229,10 @@ export function loadConnector(name, {respond = () => ({status: 404}), connection
     Date: FakeDate,
     ...(random ? {Math: Object.assign(Object.create(Math), {random})} : {}),
   });
-  vm.runInContext(readFileSync(join(pluginDir(name), m.connector.entry), 'utf8'), context, {filename: m.connector.entry});
+  vm.runInContext(readFileSync(join(base, m.connector.entry), 'utf8'), context, {filename: m.connector.entry});
 
   return {
-    emitted, requests, snmpRequests, logs, storage, clock,
+    emitted, requests, snmpRequests, logs, storage, clock, leap: bridge,
     last: () => emitted[emitted.length - 1],
     settle,
     advance: ms => clock.advance(ms, settle),
