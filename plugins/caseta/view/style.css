@@ -1,0 +1,114 @@
+/* Lutron Caseta, in the bundled family's look: type, panels, buttons and states come from
+   Dashledge's ui kit (--dl-* tokens and dl-* classes). Lutron's warm light colour marks a
+   light that's on. Sizes are reference pixels times --dl-scale, so a placement keeps its
+   physical size at the native viewport (2560 × 720 on the Edge). No gradient sits behind
+   anything that moves: a dimmer's fill is a plain bar whose width follows the finger. */
+:root{
+  --s:var(--dl-scale);
+  --glow:#f6c453;
+  --glow-wash:color-mix(in srgb,var(--glow) 18%,transparent);
+  --line:color-mix(in srgb,var(--dl-text) 12%,transparent);
+  --well:color-mix(in srgb,var(--dl-text) 12%,transparent);
+  --wash:color-mix(in srgb,var(--dl-accent) 16%,transparent);
+  --warn:#f5c86a;
+  --radius-md:calc(12px*var(--s));
+}
+html,body{height:100%}
+/* Solid: a gradient behind the dimmers would repaint with every drag frame. */
+body{overflow:hidden;background:var(--dl-bg)}
+.caseta{box-sizing:border-box;height:100%;padding:calc(8px*var(--s)) var(--dl-gap) var(--dl-gap);display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:calc(10px*var(--s))}
+.caseta>.whole{grid-row:3;align-self:center}
+.dl-empty p,.dl-error p{margin:0;max-width:34em}
+.actions{display:flex;gap:var(--dl-gap);justify-content:center;flex-wrap:wrap}
+button{font:inherit;color:inherit;touch-action:manipulation}
+
+/* ---- Header: the mark, the bridge, how many lights are on, and the live chip. */
+.top{display:flex;align-items:center;gap:calc(14px*var(--s));min-width:0;min-height:calc(52px*var(--s))}
+.brand{display:flex;align-items:center;gap:calc(10px*var(--s));flex:none}
+.mark{display:block;width:calc(36px*var(--s));height:calc(36px*var(--s))}
+.brand b{font-size:calc(26px*var(--s));font-weight:740;letter-spacing:-.04em}
+.server{margin:0;min-width:0;padding-left:calc(14px*var(--s));border-left:1px solid var(--line);color:var(--dl-sub);font-size:calc(19px*var(--s));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.server:empty{display:none}
+.summary{flex:1 1 auto;min-width:0;margin:0;text-align:right;color:var(--dl-text);font-size:calc(19px*var(--s));font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status{display:flex;align-items:center;gap:calc(9px*var(--s));flex:none;min-height:var(--dl-tap);padding:0 calc(16px*var(--s));box-sizing:border-box;border:1px solid var(--line);border-radius:999px;color:var(--dl-sub);font-size:calc(18px*var(--s));font-weight:620;white-space:nowrap}
+.status:has(.retry:not([hidden])){padding-right:calc(5px*var(--s))}
+.status .dot{width:calc(10px*var(--s));height:calc(10px*var(--s));border-radius:50%;background:currentColor}
+.status[data-kind=live]{color:var(--dl-accent);background:var(--wash);border-color:transparent}
+.status[data-kind=stale]{color:var(--warn)}
+.status[data-kind=error]{color:var(--dl-danger)}
+.status .retry{min-height:var(--dl-tap);padding:0 calc(12px*var(--s));border-radius:999px;font-size:calc(16px*var(--s))}
+
+/* ---- Scenes: one tap each, in a row that scrolls sideways when it's long. */
+.scenes{display:flex;gap:calc(10px*var(--s));overflow-x:auto;scrollbar-width:none;padding-bottom:calc(2px*var(--s))}
+.scenes::-webkit-scrollbar{display:none}
+.scene{flex:none;min-height:var(--dl-tap);padding:0 calc(20px*var(--s));border-radius:999px;font-size:calc(18px*var(--s));white-space:nowrap}
+.scene[data-state=sending]{opacity:.7}
+.scene[data-state=done]{color:var(--glow);border-color:var(--glow)}
+.scene[data-state=failed]{color:var(--dl-danger);border-color:var(--dl-danger)}
+
+/* ---- Rooms: side by side on the wide Edge, each scrolling its own devices. */
+.rooms{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(calc(360px*var(--s)),1fr);gap:var(--dl-gap);min-height:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;scrollbar-width:none}
+.rooms::-webkit-scrollbar{display:none}
+.rooms:focus-visible{outline:2px solid var(--dl-accent);outline-offset:2px}
+.room{display:flex;flex-direction:column;gap:calc(10px*var(--s));min-height:0;min-width:0;padding:calc(14px*var(--s));box-sizing:border-box}
+.room-head{display:flex;align-items:center;justify-content:space-between;gap:calc(10px*var(--s));min-width:0}
+.room-name{margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip{margin:0;flex:none;padding:calc(4px*var(--s)) calc(12px*var(--s));border-radius:999px;background:var(--well);color:var(--dl-sub);font-size:calc(15px*var(--s));font-weight:600;white-space:nowrap}
+.chip[hidden]{display:none}
+.occupancy[data-state=Occupied]{background:var(--wash);color:var(--dl-accent)}
+.press{align-self:flex-start;max-width:100%;overflow:hidden;text-overflow:ellipsis;color:var(--glow);background:var(--glow-wash)}
+.room-note{margin:0;color:var(--dl-sub);font-size:calc(17px*var(--s))}
+.devices{display:flex;flex-direction:column;gap:calc(10px*var(--s));min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.devices::-webkit-scrollbar{display:none}
+
+/* ---- A device: name and state on a tap target, then its control. */
+.device{display:grid;gap:calc(8px*var(--s));padding:calc(10px*var(--s));border-radius:var(--radius-md);background:color-mix(in srgb,var(--dl-text) 6%,transparent);border:1px solid transparent}
+.device[data-on=true]{border-color:color-mix(in srgb,var(--glow) 40%,transparent);background:var(--glow-wash)}
+.tap{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:calc(12px*var(--s));min-height:var(--dl-tap);padding:0 calc(6px*var(--s));border:0;border-radius:calc(9px*var(--s));background:none;text-align:left;cursor:pointer}
+.tap[aria-disabled=true]{cursor:default}
+.tap:disabled{opacity:.55}
+.tap:focus-visible{outline:2px solid var(--dl-accent);outline-offset:2px}
+.tap:active:not([aria-disabled=true]){background:var(--well)}
+.icon{width:calc(16px*var(--s));height:calc(16px*var(--s));border-radius:50%;border:calc(2px*var(--s)) solid var(--dl-sub);box-sizing:border-box}
+.device[data-on=true] .icon{border-color:var(--glow);background:var(--glow);box-shadow:0 0 0 calc(4px*var(--s)) var(--glow-wash)}
+.device[data-kind=fan] .icon,.device[data-kind=shade] .icon,.device[data-kind=tilt] .icon,.device[data-kind=openclose] .icon{border-radius:calc(4px*var(--s))}
+.name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:calc(20px*var(--s));font-weight:600}
+.state{min-width:4.2em;text-align:right;color:var(--dl-sub);font-size:calc(18px*var(--s));font-variant-numeric:tabular-nums}
+.device[data-on=true] .state{color:var(--dl-text)}
+
+/* The dimmer: a 44-pixel touch strip over a slim track. The range input on top takes the
+   Edge's replayed drags (data-edge-range) and the keyboard. */
+.bar{position:relative;height:var(--dl-tap);display:flex;align-items:center}
+.bar::before{content:"";position:absolute;left:0;right:0;height:calc(10px*var(--s));border-radius:999px;background:var(--well)}
+.fill{position:relative;height:calc(10px*var(--s));border-radius:999px;background:var(--glow);width:0;max-width:100%}
+.device[data-kind=shade] .fill,.device[data-kind=tilt] .fill{background:var(--dl-accent)}
+.range{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.range:disabled{cursor:default}
+.bar:focus-within::before{outline:2px solid var(--dl-accent);outline-offset:calc(6px*var(--s))}
+@media (prefers-reduced-motion:no-preference){.fill{transition:width .18s ease-out}.device{transition:background-color .2s,border-color .2s}}
+
+.speeds{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:calc(4px*var(--s));padding:calc(3px*var(--s));border-radius:calc(12px*var(--s));background:var(--well)}
+.speed{min-height:var(--dl-tap);white-space:nowrap;border:0;border-radius:calc(9px*var(--s));background:none;color:var(--dl-sub);font-size:calc(16px*var(--s));font-weight:650;cursor:pointer}
+.speed[aria-pressed=true]{background:var(--dl-panel);color:var(--dl-text)}
+.speed:focus-visible{outline:2px solid var(--dl-accent);outline-offset:-2px}
+.moves{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(8px*var(--s))}
+.move{min-height:var(--dl-tap);font-size:calc(17px*var(--s))}
+.device-error{margin:0;color:var(--dl-danger);font-size:calc(15px*var(--s))}
+.device-error[hidden]{display:none}
+
+/* ---- Compact placements: rooms in a grid that scrolls down; fewer words in the header. */
+@media (max-width:999px){
+  /* Each room as tall as its devices; the grid scrolls, not the rooms. */
+  .rooms{grid-auto-flow:row;grid-auto-columns:auto;grid-auto-rows:max-content;grid-template-columns:repeat(auto-fill,minmax(calc(300px*var(--s)),1fr));overflow-x:hidden;overflow-y:auto;align-content:start}
+  .room{min-height:auto}
+  .devices{overflow:visible}
+  .server{display:none}
+}
+@media (max-width:560px){
+  .brand b{display:none}
+  .summary{text-align:left}
+  .rooms{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-height:420px){
+  .scenes{display:none}
+}

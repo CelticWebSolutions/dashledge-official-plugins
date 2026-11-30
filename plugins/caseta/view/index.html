@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lutron Caseta</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="model.js"></script>
+<script defer src="view.js"></script>
+</head>
+<body class="dl-surface">
+<main class="caseta" id="main">
+  <header class="top">
+    <div class="brand">
+      <img class="mark" src="mark.svg" alt="">
+      <b>Caseta</b>
+    </div>
+    <p class="server" id="server"></p>
+    <p class="summary" id="summary" aria-live="polite"></p>
+    <div class="status" id="status" data-kind="loading" role="status">
+      <span class="dot" aria-hidden="true"></span><span id="statusText">Connecting</span>
+      <button class="dl-button retry" id="statusRetry" type="button" data-retry hidden>Retry</button>
+    </div>
+  </header>
+
+  <nav class="scenes" id="scenes" aria-label="Scenes" hidden></nav>
+  <div class="rooms" id="rooms" tabindex="0" aria-label="Rooms" hidden></div>
+
+  <p class="dl-loading whole" id="loading" role="status">Connecting to your Smart Bridge…</p>
+  <div class="dl-empty whole" id="empty" hidden>
+    <p id="emptyText"></p>
+    <button class="dl-button" type="button" data-settings id="emptyAction">Choose rooms</button>
+  </div>
+  <div class="dl-error whole" id="failed" role="alert" hidden>
+    <p id="failedText"></p>
+    <div class="actions">
+      <button class="dl-button" type="button" data-retry>Retry</button>
+      <button class="dl-button" type="button" data-settings id="fix">Check connection</button>
+    </div>
+  </div>
+
+  <template id="roomTemplate">
+    <section class="dl-panel room">
+      <header class="room-head">
+        <h2 class="dl-caption room-name"></h2>
+        <span class="chip occupancy" hidden></span>
+      </header>
+      <p class="chip press" hidden></p>
+      <div class="devices"></div>
+    </section>
+  </template>
+</main>
+</body>
+</html>
