@@ -14,6 +14,18 @@ env:
   DASHLEDGE_REF: main
 
 jobs:
+  # One plugin per pull request, with shared files in their own (scripts/check-scope.sh).
+  scope:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: One plugin per pull request
+        env:
+          BASE: origin/${{ github.base_ref }}
+        run: bash scripts/check-scope.sh
   check:
     runs-on: ubuntu-latest
     steps:
