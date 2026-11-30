@@ -75,7 +75,8 @@ convert() { # raw walk on stdin → JSON list on stdout
         case "STRING": { const s = raw.replace(/^"|"$/g, ""); v = {type: "string", value: s, hex: Buffer.from(s).toString("hex")}; break; }
         case "Opaque": v = {type: "opaque", value: null, hex: hex(raw.replace(/^.*?:/, ""))}; break;
         // An empty subtree prints its root as "No Such Object", which is not a value.
-        case "": if (/""/.test(raw)) v = {type: "string", value: "", hex: ""}; else continue; break;
+        // -Ot prints TimeTicks as a bare number, with no type in front.
+        case "": if (/^\d+$/.test(raw.trim())) v = {type: "timeticks", value: Number(raw)}; else if (/""/.test(raw)) v = {type: "string", value: "", hex: ""}; else continue; break;
         default: continue;
       }
       out.push({oid, ...v});
