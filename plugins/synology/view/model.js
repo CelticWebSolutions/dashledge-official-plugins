@@ -227,7 +227,8 @@
   // What the banner says when DSM won't let Dashledge read, and what fixes it.
   function problemText(problem) {
     if (!problem) return '';
-    if (problem.kind === 'session') return problem.message + ' Dashledge signs in again when you press Test on this connection.';
+    if (problem.kind === 'session' && problem.early) return problem.message;
+    if (problem.kind === 'session') return problem.message + ' Dashledge signs in again when you press Test on this connection in Widgets → Synology DSM.';
     if (problem.kind === 'signin') return 'Dashledge couldn’t sign in to DSM. ' + problem.message + ' It tries again in 5 minutes, or now with Retry.';
     return problem.message || '';
   }

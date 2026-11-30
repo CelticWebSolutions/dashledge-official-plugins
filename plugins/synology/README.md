@@ -1,6 +1,6 @@
 # Synology DSM
 
-Your Synology NAS at a glance: how full each volume is, then CPU, memory and network, the drives' health and temperatures, and whether a DSM update is waiting. It connects to one NAS running DSM 7 with a DSM username and password, which stay in Dashledge. It only reads: it never changes a setting, starts a check or installs an update.
+Your Synology NAS at a glance: how full each volume is, then CPU, memory and network, the drives' health and temperatures, and whether a DSM update is waiting. It connects to one NAS running DSM 7 with a DSM username and password, which stay in Dashledge. It only reads: it never changes a setting, starts a scrub or drive test, or installs an update.
 
 ## What it shows
 
@@ -19,7 +19,8 @@ Your Synology NAS at a glance: how full each volume is, then CPU, memory and net
   - No volumes yet.
   - The NAS unreachable, or an address that isn't DSM, with **Retry** and **Check connection**.
   - A section this account may not read: it says to add the account to the administrators group, and the other sections still show.
-  - **DSM ended the session**, as after the NAS restarts: a banner over the last good data says to press **Test** on the connection, which signs in again. See *Sessions* below.
+  - **DSM ended the session**, as after the NAS restarts: a banner over the last good data says to press **Test** on the connection (in **Widgets → Synology DSM**), which signs in again. See *Sessions* below.
+  - **DSM refused the session right after signing in**, before anything was read: the username or password is wrong, or DSM's *Improve protection against cross-site request forgery attacks* is on (see *Sessions*).
   - **Sign-in failed**: a wrong password, or an account with 2-step verification. Reads stop for 5 minutes, or until **Retry**, so Dashledge never trips DSM's auto block.
   - Stale data after a failed refresh or a restart: the last good storage and system stay, and the chip says how old they are.
 
@@ -40,7 +41,9 @@ The widget names the NAS with the name you gave the connection, else the server 
 
 ### Sessions
 
-Dashledge posts DSM's sign-in form (`SYNO.API.Auth`, `format=cookie`) and keeps the `id` cookie DSM returns for this connection. DSM answers every request with HTTP 200, even when it has ended the session (errors 106, 107, 119 and 150), and Dashledge signs in again only on a 401 or 403. So when DSM forgets the session, usually because the NAS restarted, the widget says so and reads once a minute until you press **Test** on the connection, which signs in again. Restarting Dashledge does the same.
+Dashledge posts DSM's sign-in form (`SYNO.API.Auth`, `format=cookie`) and keeps the `id` cookie DSM returns for this connection. DSM answers every request with HTTP 200, even when it has ended the session (errors 106, 107, 119 and 150), and Dashledge signs in again only on a 401 or 403. So when DSM forgets the session, usually because the NAS restarted, the widget says so and reads once a minute until you press **Test** on the connection in **Widgets → Synology DSM**, which signs in again. Restarting Dashledge does the same.
+
+DSM can also ask every request for a CSRF token (`SynoToken`) when **Control Panel → Security** has *Improve protection against cross-site request forgery attacks* on. Dashledge's sign-in sessions can't send one yet. If DSM refuses the session before the first reading, the widget says so and names that setting.
 
 ## What it may do
 

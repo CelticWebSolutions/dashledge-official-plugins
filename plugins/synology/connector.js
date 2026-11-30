@@ -95,6 +95,8 @@ function refused(code) {
 
 // Where each API lives: {api: {path, version}}. Filled from SYNO.API.Info.
 let apis = null, apisAt = 0;
+// The kind of the latest failure, and whether any signed-in read has worked since the start.
+let lastKind = null, everRead = false;
 
 async function get(url) {
   let response;
@@ -102,8 +104,13 @@ async function get(url) {
     response = await fetch(url, {headers: {accept: 'application/json'}});
   } catch (error) {
     const message = str(String(error?.message || error), 160);
-    // Dashledge's own sign-in errors all start with "Sign-in".
-    if (/^sign-in/i.test(message)) throw new DsmError('signin', message);
+    // Dashledge's own sign-in errors: "Sign-in didn’t start a session…", "Sign-in was
+    // refused…", "Sign-in failed a moment ago…". Right after the NAS didn't answer, the last
+    // one only repeats that failure, so it stays `unreachable`.
+    if (/sign-in (didn|was|failed)/i.test(message)) {
+      if (/a moment ago/i.test(message) && lastKind === 'unreachable') throw new DsmError('unreachable', 'The NAS didn’t answer. ' + message);
+      throw new DsmError('signin', message);
+    }
     throw new DsmError('unreachable', 'The NAS didn’t answer. ' + message);
   }
   if (response.status === 401 || response.status === 403) {
@@ -291,7 +298,7 @@ function publish() {
 // While DSM has ended the session, every section says so; the first one's message stands for all.
 function sessionProblem() {
   const s = SECTIONS.map(name => state[name].error).find(e => e && e.kind === 'session');
-  return s ? {kind: 'session', message: s.message, until: null} : null;
+  return s ? {kind: 'session', message: s.message, until: null, early: !!s.early} : null;
 }
 
 // ---- Polling --------------------------------------------------------------------------
@@ -314,10 +321,20 @@ async function cycle(force) {
       try {
         const data = SHAPE[name](await call(name));
         s.data = data; s.at = Date.now(); s.error = null; s.restored = false;
+        everRead = true; lastKind = null;
         s.next = Date.now() + EVERY[name];
         if (name === 'load') { push(history.cpu, data.cpu.total); push(history.rx, data.network.rx); push(history.tx, data.network.tx); }
       } catch (error) {
+        // A session refused before any read worked isn't an expired one: DSM's protection
+        // against cross-site request forgery wants a SynoToken Dashledge can't send, or the
+        // sign-in only looked like it worked. Pressing Test wouldn't help, so say what would.
+        if (error.kind === 'session' && !everRead) {
+          error.message = 'DSM refused the session right after signing in (DSM error ' + error.code + '). Check the username and password. If they’re right, turn off “Improve protection against cross-site request forgery attacks” in Control Panel → Security, which Dashledge can’t answer yet.';
+          error.early = true;
+        }
         s.error = problem(error);
+        if (error.early) s.error.early = true;
+        lastKind = error.kind;
         s.next = Date.now() + (error.kind === 'session' ? SESSION_EVERY : error.kind === 'permission' ? PERMISSION_EVERY
           : error.kind === 'missing' ? MISSING_EVERY : Math.min(EVERY[name], SESSION_EVERY));
         if (name === 'load') { push(history.cpu, null); push(history.rx, null); push(history.tx, null); }
@@ -333,6 +350,7 @@ async function cycle(force) {
     }
   } catch (error) {
     const p = problem(error);
+    lastKind = p.kind;
     if (p.kind === 'signin') {
       hold = {kind: 'signin', message: p.message, until: Date.now() + SIGNIN_HOLD};
       for (const name of SECTIONS) { state[name].error = p; state[name].next = hold.until; }

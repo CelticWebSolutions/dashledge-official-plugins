@@ -164,6 +164,26 @@ test('when DSM ends the session (HTTP 200, code 119) every section waits and the
   assert.equal(c.last().storage.error, null);
 });
 
+test('a session DSM refuses before any read worked names the CSRF setting, not Test', async () => {
+  const c = start({respond: dsm(Object.fromEntries(['load', 'storage', 'system', 'server', 'update'].map(k => [k, {json: s('error-119-session.json')}])))});
+  await c.settle();
+  const d = c.last();
+  assert.equal(d.problem.kind, 'session');
+  assert.equal(d.problem.early, true);
+  const text = model().problemText(d.problem);
+  assert.match(text, /cross-site request forgery/);
+  assert.doesNotMatch(text, /press Test/);
+});
+
+test('a NAS that was off at the start isn’t taken for a wrong password', async () => {
+  let calls = 0;
+  const c = start({respond: () => { calls++; throw new Error(calls === 1 ? 'Server unreachable' : 'Sign-in failed a moment ago. Check the username and password, then try again.'); }});
+  await c.settle();
+  await c.advance(6 * 1000);
+  assert.equal(c.last().problem, null);
+  assert.equal(c.last().load.error.kind, 'unreachable');
+});
+
 test('a failed sign-in stops every read for 5 minutes, or until Retry', async () => {
   let password = 'wrong';
   const respond = url => {
