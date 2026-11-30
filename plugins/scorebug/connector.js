@@ -158,6 +158,19 @@ function normalizeTeams(json) {
   }
   return map;
 }
+// The same list as {id, abbr, name}, by name: the teams a placement can pick as favorites.
+function teamList(json) {
+  const list = [];
+  for (const entry of json?.sports?.[0]?.leagues?.[0]?.teams || []) {
+    const t = entry?.team || {};
+    const id = text(t.id, 12), name = text(t.displayName, 64);
+    if (/^\d+$/.test(id) && name) list.push({id, abbr: text(t.abbreviation, 8), name});
+  }
+  return list.sort((a, b) => a.name.localeCompare(b.name)).slice(0, 64);
+}
+// Pro leagues have a few dozen teams, all offered as favorites. College has hundreds: the
+// view offers the teams playing today instead.
+const PRO = new Set(['nfl', 'nba', 'nhl', 'mlb']);
 
 // ── Polling ─────────────────────────────────────────────────────────────────────────
 // Both sources are free and unauthenticated, so this is a polite guest: only leagues a
@@ -223,14 +236,15 @@ function withSlugs(board) {
 
 async function loadTeams(key, force = false) {
   const known = S.slugs[key];
-  if (S.teamsLoading[key] || (!force && known && Date.now() - known.at < TEAMS_TTL)) return;
+  if (S.teamsLoading[key] || (!force && known?.list && Date.now() - known.at < TEAMS_TTL)) return;
   // A team missing from a fresh list stays missing: ask again tomorrow at the earliest.
   if (force && known && Date.now() - known.at < DAY) return;
   S.teamsLoading[key] = true;
   try {
     const r = await fetch(endpoint(key, 'teams', 'limit=1000'), {headers: {Accept: 'application/json'}});
     if (!r.ok) throw new Error(`ESPN answered ${r.status}`);
-    S.slugs[key] = {at: Date.now(), map: normalizeTeams(await r.json())};
+    const json = await r.json();
+    S.slugs[key] = {at: Date.now(), map: normalizeTeams(json), list: PRO.has(key) ? teamList(json) : []};
     save('slugs:' + key, S.slugs[key]);
     if (S.boards[key]) { withSlugs(S.boards[key]); publish(); }
   } catch (error) {
@@ -258,7 +272,8 @@ async function poll(key) {
     delete S.errors[key];
     save('board:' + key, board);
     publish();
-    if (board.games.some(g => (g.home.id && !g.home.slug) || (g.away.id && !g.away.slug))) loadTeams(key, Boolean(S.slugs[key]));
+    if (board.games.some(g => (g.home.id && !g.home.slug) || (g.away.id && !g.away.slug))) loadTeams(key, Boolean(S.slugs[key]?.list));
+    else loadTeams(key); // at most weekly: the names favorites are picked from
     schedule(key, jitter(interval(board, now)));
   } catch (error) {
     const n = S.fails[key] = (S.fails[key] || 0) + 1;
@@ -286,17 +301,18 @@ function start() {
 
 function publish() {
   const leagues = [...watched()];
-  const games = [], seasons = {}, errors = {};
+  const games = [], seasons = {}, errors = {}, teams = {};
   let updated = 0;
   for (const key of leagues) {
     const board = S.boards[key];
     if (S.errors[key]) errors[key] = S.errors[key];
+    if (S.slugs[key]?.list?.length) teams[key] = S.slugs[key].list;
     if (!board) continue;
     updated = Math.max(updated, board.at || 0);
     if (board.starts) seasons[key] = {starts: board.starts};
     else games.push(...board.games);
   }
-  dashledge.emit({leagues, games, seasons, errors, updated});
+  dashledge.emit({leagues, games, seasons, errors, updated, teams});
 }
 
 function save(key, value) {

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {loadConnector, sample, manifest} from './harness.mjs';
+import {readFileSync} from 'node:fs';
 
 // Recorded ESPN replies from 2026-11-29 (tests/scorebug/espn). The test clock starts at
 // 12:00 UTC that day, six hours before the NFL's early games.
@@ -239,4 +240,32 @@ test('summaries from every sport keep their sections', () => {
     if (name.endsWith('final')) assert.ok(d.linescore.home.length && d.linescore.away.length, `${name} line score`);
     for (const v of d.videos) assert.ok(v.title && v.thumb, `${name} video`);
   })).finally(() => c);
+});
+
+test('the teams a placement can pick as favorites are published for pro leagues, by name', async () => {
+  const c = load({respond: espn()});
+  await watch(c, ['nfl']);
+  await c.advance(20_000);
+  const teams = c.last().teams?.nfl;
+  assert.equal(teams?.length, 32, 'every NFL team');
+  assert.ok(teams.every(t => /^\d+$/.test(t.id) && t.name && t.abbr), 'id, name and abbreviation');
+  assert.deepEqual(teams.map(t => t.name), [...teams.map(t => t.name)].sort((a, b) => a.localeCompare(b)), 'sorted by name');
+  assert.equal(c.requests.filter(r => r.url.includes('/teams')).length, 1, 'one team list fetch');
+});
+
+test('a favorite setting for every league, offered at run time, named as the view names them', () => {
+  const m = manifest('scorebug');
+  assert.ok(m.permissions.includes('settings.choices'));
+  const view = readFileSync(new URL('../plugins/scorebug/view/view.js', import.meta.url), 'utf8');
+  assert.match(view, /const favSetting = key => 'fav' \+ key\[0\]\.toUpperCase\(\) \+ key\.slice\(1\);/);
+  for (const key of ['nfl', 'nba', 'nhl', 'mlb', 'cfb', 'cbb']) {
+    const id = 'fav' + key[0].toUpperCase() + key.slice(1);
+    const s = m.settings.find(x => x.id === id);
+    assert.ok(s && s.type === 'multi' && s.dynamic === true, `${id} is a dynamic multi setting`);
+  }
+  assert.ok(m.settings.some(s => s.id === 'favoritesOnly' && s.type === 'toggle'));
+  // "Only favorites" on a day none of them play says so, instead of "No games today".
+  assert.match(view, /favoritesHid = games\.length < all\.length/);
+  assert.match(view, /None of your favorites play today/);
+  assert.ok(m.settings.length <= 16, 'within the host limit');
 });
