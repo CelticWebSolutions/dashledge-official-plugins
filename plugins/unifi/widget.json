@@ -1,0 +1,68 @@
+{
+  "apiVersion": 2,
+  "id": "plugin.dashledge.unifi",
+  "title": "UniFi Network",
+  "description": "Your UniFi internet link and throughput, every gateway, switch and access point, and how many clients are on.",
+  "version": "1.0.0",
+  "category": "Servers & storage",
+  "icon": "icon.svg",
+  "license": "MIT",
+  "homepage": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/unifi",
+  "minAppVersion": "0.10.0",
+  "view": {
+    "entry": "view/index.html",
+    "viewport": "native",
+    "theme": true
+  },
+  "sources": {
+    "min": 1,
+    "max": 1,
+    "auth": {
+      "header": "X-API-KEY"
+    },
+    "test": [
+      "proxy/network/integration/v1/sites"
+    ],
+    "setup": {
+      "intro": "Shows your internet link and its throughput, every UniFi device and whether it’s online or has an update, and how many clients are connected.",
+      "steps": [
+        "Copy the address of your UniFi console itself, such as https://192.168.1.1/: a Cloud Gateway, Dream Machine, Cloud Key or UniFi OS Server. Not unifi.ui.com.",
+        "In UniFi Network, open Settings → Control Plane → Integrations, create an API key, and copy it. UniFi shows it only once.",
+        "Consoles use their own certificate. If Test says it isn’t trusted, export the console’s certificate from your browser and paste it in CA certificate."
+      ],
+      "link": {
+        "label": "UniFi’s guide to the official API",
+        "url": "https://help.ui.com/hc/en-us/articles/30076656117655"
+      },
+      "address": {
+        "label": "Console address",
+        "placeholder": "https://192.168.1.1/"
+      },
+      "credential": {
+        "label": "API key",
+        "hint": "From Settings → Control Plane → Integrations."
+      }
+    }
+  },
+  "permissions": [
+    "settings",
+    "settings.choices",
+    "ui"
+  ],
+  "settings": [
+    {
+      "id": "site",
+      "label": "Site",
+      "type": "choice",
+      "dynamic": true,
+      "help": "Which UniFi site this placement shows. Until you choose, it shows the console’s first site."
+    }
+  ],
+  "connector": {
+    "entry": "connector.js",
+    "commands": [
+      "watch"
+    ],
+    "storage": 262144
+  }
+}

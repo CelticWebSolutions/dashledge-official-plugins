@@ -1,0 +1,130 @@
+{
+  "offset": 0,
+  "limit": 200,
+  "count": 7,
+  "totalCount": 7,
+  "data": [
+    {
+      "id": "0d3a1c6e-2f45-4b8a-9c71-6e5f4a3b2c10",
+      "macAddress": "02:00:5e:00:00:0d",
+      "ipAddress": "192.0.2.1",
+      "name": "Cloud Gateway",
+      "model": "UCG-Ultra",
+      "state": "ONLINE",
+      "supported": true,
+      "firmwareVersion": "4.1.13",
+      "firmwareUpdatable": false,
+      "features": [
+        "switching",
+        "gateway"
+      ],
+      "interfaces": [
+        "ports"
+      ]
+    },
+    {
+      "id": "1e4b2d7f-3a56-4c9b-8d82-7f6a5b4c3d21",
+      "macAddress": "02:00:5e:00:00:1e",
+      "ipAddress": "192.0.2.10",
+      "name": "Office Switch",
+      "model": "USW-Lite-8-PoE",
+      "state": "ONLINE",
+      "supported": true,
+      "firmwareVersion": "7.1.26",
+      "firmwareUpdatable": false,
+      "features": [
+        "switching"
+      ],
+      "interfaces": [
+        "ports"
+      ]
+    },
+    {
+      "id": "2f5c3e8a-4b67-4dac-9e93-8a7b6c5d4e32",
+      "macAddress": "02:00:5e:00:00:2f",
+      "ipAddress": "192.0.2.11",
+      "name": "Rack Switch",
+      "model": "USW-Pro-24",
+      "state": "ONLINE",
+      "supported": true,
+      "firmwareVersion": "7.0.50",
+      "firmwareUpdatable": true,
+      "features": [
+        "switching"
+      ],
+      "interfaces": [
+        "ports"
+      ]
+    },
+    {
+      "id": "3a6d4f9b-5c78-4ebd-8fa4-9b8c7d6e5f43",
+      "macAddress": "02:00:5e:00:00:3a",
+      "ipAddress": "192.0.2.20",
+      "name": "Living Room AP",
+      "model": "U6-Pro",
+      "state": "ONLINE",
+      "supported": true,
+      "firmwareVersion": "6.6.77",
+      "firmwareUpdatable": false,
+      "features": [
+        "accessPoint"
+      ],
+      "interfaces": [
+        "ports",
+        "radios"
+      ]
+    },
+    {
+      "id": "4b7e5a0c-6d89-4fce-9ab5-ac9d8e7f6a54",
+      "macAddress": "02:00:5e:00:00:4b",
+      "ipAddress": "192.0.2.21",
+      "name": "Upstairs AP",
+      "model": "U7-Pro",
+      "state": "ONLINE",
+      "supported": true,
+      "firmwareVersion": "7.0.66",
+      "firmwareUpdatable": false,
+      "features": [
+        "accessPoint"
+      ],
+      "interfaces": [
+        "ports",
+        "radios"
+      ]
+    },
+    {
+      "id": "5c8f6b1d-7e9a-4adf-8bc6-bdae9f8a7b65",
+      "macAddress": "02:00:5e:00:00:5c",
+      "ipAddress": "192.0.2.22",
+      "name": "Garage AP",
+      "model": "U6-Mesh",
+      "state": "OFFLINE",
+      "supported": true,
+      "firmwareVersion": "6.6.55",
+      "firmwareUpdatable": false,
+      "features": [
+        "accessPoint"
+      ],
+      "interfaces": [
+        "radios"
+      ]
+    },
+    {
+      "id": "6d9a7c2e-8fab-4bea-9cd7-cebfa09b8c76",
+      "macAddress": "02:00:5e:00:00:6d",
+      "ipAddress": "192.0.2.23",
+      "name": "Patio AP",
+      "model": "UAP-AC-M",
+      "state": "UPDATING",
+      "supported": true,
+      "firmwareVersion": "6.5.62",
+      "firmwareUpdatable": false,
+      "features": [
+        "accessPoint"
+      ],
+      "interfaces": [
+        "radios"
+      ]
+    }
+  ]
+}

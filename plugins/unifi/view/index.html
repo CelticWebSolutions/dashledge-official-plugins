@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UniFi Network</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="model.js"></script>
+<script defer src="view.js"></script>
+</head>
+<body class="dl-surface">
+<main class="unifi" id="main" data-state="loading">
+  <header class="top">
+    <div class="brand">
+      <img class="mark" src="mark.svg" alt="">
+      <b>UniFi Network</b>
+    </div>
+    <p class="server" id="server"></p>
+    <p class="stats" id="stats" aria-live="polite"></p>
+    <div class="status" id="status" data-kind="loading" role="status">
+      <span class="dot" aria-hidden="true"></span><span class="status-text" id="statusText">Connecting</span><span class="status-short" id="statusShort"></span>
+      <button class="dl-button retry" id="statusRetry" type="button" data-retry hidden>Retry</button>
+    </div>
+  </header>
+
+  <div class="stage" id="stage" hidden>
+    <section class="side">
+      <article class="dl-panel wan" id="wan" data-kind="loading" aria-labelledby="wanTitle">
+        <header class="panel-head">
+          <h2 class="dl-caption" id="wanTitle">Internet</h2>
+          <span class="health" id="wanHealth"><span class="dot" aria-hidden="true"></span><span id="wanLabel">Connecting</span></span>
+        </header>
+        <div class="rates">
+          <p class="rate down"><span class="arrow" aria-hidden="true">↓</span><span class="dl-reading" id="wanDown">–</span><span class="dl-unit" id="wanDownUnit">Mbps</span><span class="what">Download</span></p>
+          <p class="rate up"><span class="arrow" aria-hidden="true">↑</span><span class="dl-reading" id="wanUp">–</span><span class="dl-unit" id="wanUpUnit">Mbps</span><span class="what">Upload</span></p>
+        </div>
+        <p class="gateway" id="wanGateway"></p>
+        <p class="note" id="wanNote"></p>
+      </article>
+      <article class="dl-panel clients" id="clients" aria-labelledby="clientsTitle">
+        <header class="panel-head">
+          <h2 class="dl-caption" id="clientsTitle">Clients</h2>
+          <span class="total"><span class="dl-reading" id="clientsTotal">–</span></span>
+        </header>
+        <div class="split" aria-hidden="true"><i class="wired" id="splitWired"></i><i class="wireless" id="splitWireless"></i><i class="vpn" id="splitVpn"></i></div>
+        <dl class="kinds">
+          <div class="kind wired"><dt>Wired</dt><dd id="clientsWired">–</dd></div>
+          <div class="kind wireless"><dt>Wireless</dt><dd id="clientsWireless">–</dd></div>
+          <div class="kind vpn" id="clientsVpnBox" hidden><dt>VPN</dt><dd id="clientsVpn">–</dd></div>
+        </dl>
+        <p class="note" id="clientsNote"></p>
+      </article>
+    </section>
+
+    <section class="devices" aria-labelledby="devicesTitle">
+      <header class="pane-head"><h2 class="dl-caption" id="devicesTitle">Devices</h2><span class="count" id="devicesCount"></span></header>
+      <ul class="dl-list rows" id="rows" tabindex="0" aria-label="UniFi devices"></ul>
+      <p class="clear" id="allClear" hidden></p>
+      <p class="dl-loading" id="devicesLoading" role="status">Loading devices…</p>
+      <div class="dl-empty" id="devicesEmpty" hidden><p>No devices are adopted on this site.</p></div>
+      <div class="dl-error" id="devicesFailed" role="alert" hidden>
+        <p id="devicesFailedText"></p>
+        <div class="actions"><button class="dl-button" type="button" data-retry>Retry</button><button class="dl-button" type="button" data-fix hidden>Check connection</button></div>
+      </div>
+    </section>
+  </div>
+
+  <p class="dl-loading whole" id="loading" role="status">Connecting to UniFi…</p>
+  <div class="dl-empty whole" id="unconnected" hidden>
+    <p>Choose a UniFi console for this widget.</p>
+    <button class="dl-button" type="button" data-settings>Choose a console</button>
+  </div>
+  <div class="dl-empty whole" id="noSite" hidden>
+    <p id="noSiteText"></p>
+    <button class="dl-button" type="button" data-settings>Choose a site</button>
+  </div>
+  <div class="dl-error whole" id="unavailable" role="alert" hidden>
+    <p id="unavailableText"></p>
+    <div class="actions"><button class="dl-button" type="button" data-retry>Retry</button><button class="dl-button" type="button" data-fix hidden>Check connection</button></div>
+  </div>
+  <div class="dl-error whole" id="stopped" role="alert" hidden>
+    <p id="stoppedText"></p>
+    <button class="dl-button" type="button" data-retry>Retry</button>
+  </div>
+</main>
+</body>
+</html>

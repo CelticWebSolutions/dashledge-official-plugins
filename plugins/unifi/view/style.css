@@ -1,0 +1,143 @@
+/* UniFi Network. Type, panels, rows, buttons and states come from Dashledge's ui kit
+   (--dl-* tokens and dl-* classes). UniFi's blue appears only where it identifies UniFi:
+   the mark and the glow behind the header. Sizes are reference pixels times --dl-scale, so
+   a placement keeps its physical size at the native viewport (2560 × 720 on the Edge). */
+:root{
+  --s:var(--dl-scale);
+  --brand:#006fff;
+  --line:color-mix(in srgb,var(--dl-text) 12%,transparent);
+  --well:color-mix(in srgb,var(--dl-text) 12%,transparent);
+  --wash:color-mix(in srgb,var(--dl-accent) 16%,transparent);
+  --ok:#3fcf8e;
+  --warn:#f5c86a;
+  --radius:calc(14px*var(--s));
+}
+html,body{height:100%}
+/* The glow sits behind the static header only; nothing under it changes per frame. */
+body{overflow:hidden;background:radial-gradient(ellipse 60% 110% at 0% -60%,color-mix(in srgb,var(--brand) 18%,transparent),transparent 62%),var(--dl-bg)}
+.unifi{box-sizing:border-box;height:100%;padding:calc(8px*var(--s)) var(--dl-gap) var(--dl-gap);display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(10px*var(--s))}
+.unifi>.whole{grid-row:2;align-self:center}
+.dl-empty p,.dl-error p{margin:0;max-width:32em}
+.actions{display:flex;gap:var(--dl-gap);justify-content:center;flex-wrap:wrap}
+button{font:inherit;color:inherit;touch-action:manipulation}
+p,h2,dl,dd{margin:0}
+
+/* ---- Header: the mark, the console or site, the device figures and a status chip. */
+.top{display:flex;align-items:center;gap:calc(14px*var(--s));min-width:0;min-height:calc(52px*var(--s))}
+.brand{display:flex;align-items:center;gap:calc(10px*var(--s));flex:none}
+.mark{display:block;flex:none;width:calc(36px*var(--s));height:calc(36px*var(--s))}
+.brand b{font-size:calc(26px*var(--s));font-weight:740;letter-spacing:-.04em;white-space:nowrap}
+.server{min-width:0;flex:0 1 auto;padding-left:calc(14px*var(--s));border-left:1px solid var(--line);color:var(--dl-sub);font-size:calc(19px*var(--s));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.server:empty{display:none}
+.stats{display:flex;justify-content:flex-end;gap:calc(18px*var(--s));flex:1 1 auto;min-width:0;color:var(--dl-sub);font-size:calc(19px*var(--s));font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+.stats span{display:inline-flex;align-items:center;gap:calc(18px*var(--s))}
+.stats span+span::before{content:"";width:calc(4px*var(--s));height:calc(4px*var(--s));border-radius:50%;background:var(--dl-sub);opacity:.6}
+.stats span:first-child{color:var(--dl-text);font-weight:600}
+.stats [data-tone=warning]{color:var(--warn)}
+.stats [data-tone=danger]{color:var(--dl-danger)}
+.status{display:flex;align-items:center;gap:calc(9px*var(--s));flex:none;min-height:var(--dl-tap);padding:0 calc(16px*var(--s));box-sizing:border-box;border:1px solid var(--line);border-radius:999px;color:var(--dl-sub);font-size:calc(18px*var(--s));font-weight:620;white-space:nowrap}
+.status:has(.retry:not([hidden])){padding-right:calc(5px*var(--s))}
+.status-short{display:none}
+.status .dot{width:calc(10px*var(--s));height:calc(10px*var(--s));border-radius:50%;background:currentColor;flex:none}
+.status[data-kind=live]{color:var(--dl-accent);background:var(--wash);border-color:transparent}
+.status[data-kind=stale]{color:var(--warn);cursor:pointer}
+.status .retry{min-height:var(--dl-tap);min-width:0;padding:0 calc(12px*var(--s));border-radius:999px;font-size:calc(16px*var(--s))}
+
+/* ---- The stage: the internet and clients beside the devices. */
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.75fr);gap:calc(18px*var(--s));min-height:0}
+.side{display:grid;grid-template-rows:minmax(0,1.45fr) minmax(0,1fr);gap:calc(14px*var(--s));min-height:0;min-width:0}
+.dl-panel{box-sizing:border-box;min-width:0;min-height:0;overflow:hidden;border-radius:var(--radius)}
+.panel-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--dl-gap)}
+.note{color:var(--dl-sub);font-size:var(--dl-small);line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.note:empty{display:none}
+
+/* The internet: its health, then download and upload as the widget's main reading. */
+.wan{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:calc(8px*var(--s))}
+.health{display:inline-flex;align-items:center;gap:calc(8px*var(--s));font-size:calc(18px*var(--s));font-weight:650;color:var(--dl-sub);white-space:nowrap}
+.health .dot{width:calc(11px*var(--s));height:calc(11px*var(--s));border-radius:50%;background:currentColor}
+.wan[data-kind=online] .health{color:var(--ok)}
+.wan[data-kind=stale] .health,.wan[data-kind=busy] .health{color:var(--warn)}
+.wan[data-kind=offline] .health{color:var(--dl-danger)}
+.rates{display:grid;grid-template-columns:1fr 1fr;gap:calc(18px*var(--s));align-items:center;min-height:0}
+.rate{display:grid;grid-template-columns:auto auto auto;justify-content:start;grid-template-rows:auto auto;column-gap:calc(8px*var(--s));align-items:baseline;min-width:0}
+.rate .arrow{grid-row:1;font-size:calc(34px*var(--s));font-weight:600;color:var(--dl-accent)}
+.rate.up .arrow{color:var(--dl-sub)}
+/* Room for "999" or "9.9", so a changing rate never moves its unit. */
+.rate .dl-reading{grid-row:1;min-width:2.6ch;justify-content:flex-end;font-size:clamp(calc(40px*var(--s)),min(4.4vw,15vh),calc(112px*var(--s)));font-weight:300;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+.rate .dl-unit{grid-row:1;font-size:calc(20px*var(--s));color:var(--dl-sub)}
+.rate .what{grid-row:2;grid-column:2/4;color:var(--dl-sub);font-size:var(--dl-small);text-transform:uppercase;letter-spacing:.1em;font-weight:650}
+.wan:is([data-kind=stale],[data-kind=offline],[data-kind=none],[data-kind=busy]) .dl-reading{opacity:.45}
+.gateway{color:var(--dl-sub);font-size:calc(18px*var(--s));font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gateway:empty{display:none}
+
+/* Clients: the total, a wired / wireless split and the figures. */
+.clients{display:grid;grid-template-rows:auto auto auto auto;align-content:start;gap:calc(10px*var(--s))}
+.clients .dl-reading{font-size:calc(52px*var(--s));font-weight:300;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.clients[data-stale=true] .dl-reading,.clients[data-stale=true] dd{opacity:.55}
+.split{display:flex;gap:calc(3px*var(--s));height:calc(8px*var(--s));border-radius:999px;background:var(--well);overflow:hidden}
+.split i{display:block;flex:0 0 0;min-width:0;transition:flex-grow .6s ease}
+.split .wired{background:var(--dl-text)}
+.split .wireless{background:var(--dl-accent)}
+.split .vpn{background:var(--dl-sub)}
+.kinds{display:flex;gap:calc(28px*var(--s));flex-wrap:wrap}
+.kind{display:grid;gap:calc(2px*var(--s))}
+.kind dt{display:flex;align-items:center;gap:calc(8px*var(--s));color:var(--dl-sub);font-size:var(--dl-small)}
+.kind dt::before{content:"";width:calc(10px*var(--s));height:calc(10px*var(--s));border-radius:50%}
+.kind.wired dt::before{background:var(--dl-text)}
+.kind.wireless dt::before{background:var(--dl-accent)}
+.kind.vpn dt::before{background:var(--dl-sub)}
+.kind dd{min-width:3ch;font-size:calc(30px*var(--s));font-weight:500;font-variant-numeric:tabular-nums}
+
+/* ---- Devices: problems first, then gateway, switches and access points. */
+.devices{display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(8px*var(--s));min-height:0;min-width:0}
+.pane-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--dl-gap);min-height:calc(30px*var(--s))}
+.pane-head .count{color:var(--dl-sub);font-size:var(--dl-small);font-variant-numeric:tabular-nums}
+.devices>.dl-loading,.devices>.dl-empty,.devices>.dl-error,.devices>.clear{grid-row:2;align-self:center}
+.clear{justify-self:center;color:var(--ok);font-size:calc(22px*var(--s));font-weight:600;text-align:center}
+.rows{grid-row:2;display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(520px*var(--s)),1fr));grid-auto-rows:max-content;align-content:start;gap:calc(10px*var(--s));margin:0;padding:0;list-style:none;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;min-height:0}
+.rows::-webkit-scrollbar{display:none}
+.rows:focus-visible{outline:2px solid var(--dl-accent);outline-offset:2px;border-radius:var(--radius)}
+.device{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:calc(14px*var(--s));min-height:calc(var(--dl-tap) + 20px*var(--s));box-sizing:border-box;padding:calc(8px*var(--s)) calc(14px*var(--s));border:1px solid var(--line);border-radius:var(--radius);background:var(--dl-panel)}
+.device .icon{display:grid;place-items:center;width:calc(44px*var(--s));height:calc(44px*var(--s));border-radius:calc(12px*var(--s));background:var(--well);color:var(--dl-text)}
+.device .icon svg{width:calc(26px*var(--s));height:calc(26px*var(--s));fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.device .copy{display:grid;gap:calc(3px*var(--s));min-width:0}
+.device .name{font-size:calc(21px*var(--s));font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.device .detail{color:var(--dl-sub);font-size:var(--dl-small);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.device .per{color:var(--dl-text);font-size:calc(18px*var(--s));font-variant-numeric:tabular-nums;white-space:nowrap}
+.device .per:empty{display:none}
+.device .badge{display:inline-flex;align-items:center;gap:calc(7px*var(--s));padding:calc(5px*var(--s)) calc(11px*var(--s));border-radius:999px;font-size:calc(16px*var(--s));font-weight:650;white-space:nowrap;color:var(--ok);background:color-mix(in srgb,var(--ok) 13%,transparent)}
+.device .badge::before{content:"";width:calc(8px*var(--s));height:calc(8px*var(--s));border-radius:50%;background:currentColor}
+.device[data-tone=busy] .badge{color:var(--dl-accent);background:var(--wash)}
+.device[data-flag=update] .badge,.device[data-flag=warning] .badge{color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,transparent)}
+.device[data-flag=offline] .badge{color:var(--dl-danger);background:color-mix(in srgb,var(--dl-danger) 14%,transparent)}
+.device[data-flag=offline] .icon{color:var(--dl-danger)}
+.device[data-flag=offline]{box-shadow:inset calc(3px*var(--s)) 0 0 var(--dl-danger)}
+.device[data-flag=warning],.device[data-flag=update]{box-shadow:inset calc(3px*var(--s)) 0 0 var(--warn)}
+
+/* ---- A compact placement: the internet and clients side by side over the problems. */
+.unifi[data-size=compact] .stats{display:none}
+.unifi[data-size=compact] .stage{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+.unifi[data-size=compact] .side{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);grid-template-rows:auto}
+.unifi[data-size=compact] .rate .dl-reading{font-size:clamp(calc(34px*var(--s)),min(8vw,13vh),calc(72px*var(--s)))}
+.unifi[data-size=compact] .clients .dl-reading{font-size:calc(40px*var(--s))}
+.unifi[data-size=compact] .kind dd{font-size:calc(24px*var(--s))}
+.unifi[data-size=compact] .rows{grid-template-columns:minmax(0,1fr)}
+.unifi[data-size=compact] .wan .note,.unifi[data-size=compact] .gateway{display:none}
+.unifi[data-size=compact] .server{display:none}
+/* Narrow: stack the internet over the clients, and drop the client figures before the total. */
+@media (max-width:620px){
+  .unifi[data-size=compact] .side{grid-template-columns:minmax(0,1fr)}
+  .unifi[data-size=compact] .clients{grid-template-columns:auto 1fr;grid-template-rows:auto;align-items:center;column-gap:calc(28px*var(--s))}
+  .unifi[data-size=compact] .clients .split,.unifi[data-size=compact] .clients .note{display:none}
+  .brand b{font-size:calc(22px*var(--s))}
+  .status-text{display:none}
+  .status[data-kind=stale] .status-short{display:inline}
+  .status .retry{display:none}
+}
+/* Short: slim the header and the panels. */
+@media (max-height:420px){
+  .top{min-height:var(--dl-tap)}
+  .mark{width:calc(28px*var(--s));height:calc(28px*var(--s))}
+  .rate .what{display:none}
+  .wan,.clients{gap:calc(4px*var(--s))}
+}
