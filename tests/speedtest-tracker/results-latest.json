@@ -1,0 +1,122 @@
+{
+ "data": [
+  {
+   "id": 1000,
+   "service": "ookla",
+   "ping": 9.842,
+   "download": 116905734,
+   "upload": 4930773,
+   "download_bits": 935245872,
+   "upload_bits": 39446184,
+   "download_bits_human": "935.25 Mbps",
+   "upload_bits_human": "39.45 Mbps",
+   "download_bytes": 1671751996,
+   "upload_bytes": 47335421,
+   "download_bytes_human": "1671.75 MB",
+   "upload_bytes_human": "47.34 MB",
+   "benchmarks": {
+    "download": {
+     "bar": "min",
+     "passed": true,
+     "type": "absolute",
+     "test_value": 935,
+     "benchmark_value": 500,
+     "unit": "mbps"
+    },
+    "upload": {
+     "bar": "min",
+     "passed": true,
+     "type": "absolute",
+     "test_value": 39,
+     "benchmark_value": 20,
+     "unit": "mbps"
+    },
+    "ping": {
+     "bar": "max",
+     "passed": true,
+     "type": "absolute",
+     "test_value": 10,
+     "benchmark_value": 50,
+     "unit": "ms"
+    }
+   },
+   "healthy": true,
+   "status": "completed",
+   "scheduled": true,
+   "dispatched_by": null,
+   "comments": null,
+   "data": {
+    "isp": "Example Fiber",
+    "ping": {
+     "low": 8.642,
+     "high": 13.942,
+     "jitter": 2.259,
+     "latency": 9.842
+    },
+    "type": "result",
+    "result": {
+     "id": "00000000-0000-4000-8000-795802402000",
+     "url": "https://www.speedtest.net/result/c/00000000-0000-4000-8000-000000000000",
+     "persisted": true
+    },
+    "server": {
+     "id": 12345,
+     "ip": "192.0.2.10",
+     "host": "speedtest.example.net",
+     "name": "Example Networks",
+     "port": 8080,
+     "country": "United States",
+     "location": "Springfield, IL"
+    },
+    "upload": {
+     "bytes": 47335421,
+     "elapsed": 9628,
+     "latency": {
+      "iqm": 41.1,
+      "low": 16.6,
+      "high": 129.8,
+      "jitter": 7.5
+     },
+     "bandwidth": 4930773
+    },
+    "download": {
+     "bytes": 1671751996,
+     "elapsed": 14301,
+     "latency": {
+      "iqm": 24.1,
+      "low": 13.7,
+      "high": 69.5,
+      "jitter": 3.4
+     },
+     "bandwidth": 116905734
+    },
+    "interface": {
+     "name": "eth0",
+     "isVpn": false,
+     "macAddr": "00:00:00:00:00:00",
+     "externalIp": "198.51.100.7",
+     "internalIp": "172.17.0.2"
+    },
+    "timestamp": "2026-11-27T18:00:02Z"
+   },
+   "created_at": "2026-11-27 18:00:02",
+   "updated_at": "2026-11-27 18:00:33"
+  }
+ ],
+ "links": {
+  "first": "http://speedtest.test:8080/api/v1/results?page%5Bnumber%5D=1",
+  "last": "http://speedtest.test:8080/api/v1/results?page%5Bnumber%5D=168",
+  "prev": null,
+  "next": "http://speedtest.test:8080/api/v1/results?page%5Bnumber%5D=2"
+ },
+ "meta": {
+  "current_page": 1,
+  "from": 1,
+  "last_page": 168,
+  "links": [],
+  "path": "http://speedtest.test:8080/api/v1/results",
+  "per_page": 1,
+  "to": 1,
+  "total": 168
+ }
+}

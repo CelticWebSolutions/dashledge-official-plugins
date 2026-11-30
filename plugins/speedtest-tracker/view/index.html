@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Speedtest Tracker</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="model.js"></script>
+<script defer src="view.js"></script>
+</head>
+<body class="dl-surface">
+<main class="st" id="main" data-state="loading">
+  <header class="top">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#123a4a"/><path d="M12 42a20 20 0 1 1 40 0" fill="none" stroke="#2c6d84" stroke-width="6" stroke-linecap="round"/><path d="M12 42a20 20 0 0 1 31-16.7" fill="none" stroke="#38d1c4" stroke-width="6" stroke-linecap="round"/><path d="M32 42 44 26" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="32" cy="42" r="4.5" fill="#fff"/></svg>
+      <b>Speedtest Tracker</b>
+    </div>
+    <p class="server" id="server"></p>
+    <span class="grow"></span>
+    <div class="status" id="status" data-kind="loading" role="status">
+      <span class="dot" aria-hidden="true"></span><span class="status-text" id="statusText">Connecting</span><span class="status-short" id="statusShort"></span>
+      <button class="dl-button retry" id="statusRetry" type="button" data-retry hidden>Retry</button>
+    </div>
+    <button class="dl-button run" id="run" type="button" hidden>Run a test now</button>
+  </header>
+
+  <div class="stage" id="stage" hidden>
+    <section class="now" aria-labelledby="nowTitle">
+      <h2 class="sr" id="nowTitle">Latest test</h2>
+      <div class="readings">
+        <div class="metric down" id="down">
+          <p class="dl-caption"><span class="arrow" aria-hidden="true">↓</span> Download</p>
+          <p class="dl-reading"><strong id="downValue">–</strong><span class="dl-unit" id="downUnit">Mbps</span></p>
+          <p class="flag" id="downFlag"></p>
+        </div>
+        <div class="metric up" id="up">
+          <p class="dl-caption"><span class="arrow" aria-hidden="true">↑</span> Upload</p>
+          <p class="dl-reading"><strong id="upValue">–</strong><span class="dl-unit" id="upUnit">Mbps</span></p>
+          <p class="flag" id="upFlag"></p>
+        </div>
+        <div class="metric ping" id="ping">
+          <p class="dl-caption">Ping</p>
+          <p class="dl-reading"><strong id="pingValue">–</strong><span class="dl-unit">ms</span></p>
+          <p class="flag" id="pingFlag"></p>
+        </div>
+      </div>
+      <ul class="details" id="details"></ul>
+      <p class="note" id="note" hidden></p>
+    </section>
+
+    <section class="history dl-panel" id="history" aria-labelledby="historyTitle">
+      <header class="history-head">
+        <h2 class="dl-caption" id="historyTitle">Last 24 hours</h2>
+        <ul class="legend" aria-hidden="true">
+          <li class="l-down">Download</li><li class="l-up">Upload (right scale)</li><li class="l-limit" id="legendLimit">Expected</li><li class="l-fail" id="legendFail">Failed</li>
+        </ul>
+        <p class="figures" id="figures"></p>
+      </header>
+      <div class="plot" id="plot">
+        <svg class="chart" id="chart" role="img" aria-label="Download and upload over time"></svg>
+        <p class="dl-empty plot-empty" id="plotEmpty" hidden></p>
+      </div>
+    </section>
+  </div>
+
+  <p class="dl-loading whole" id="loading" role="status">Connecting to Speedtest Tracker…</p>
+  <div class="dl-empty whole" id="unconnected" hidden>
+    <p>Choose a Speedtest Tracker server for this widget.</p>
+    <button class="dl-button" type="button" data-settings>Choose a server</button>
+  </div>
+  <div class="dl-empty whole" id="empty" hidden>
+    <p>No speed tests yet. Speedtest Tracker shows results here once its first test finishes.</p>
+    <p class="hint">Set a schedule in Speedtest Tracker’s Settings, or run a test there.</p>
+    <button class="dl-button" type="button" data-retry>Check again</button>
+  </div>
+  <div class="dl-error whole" id="unavailable" role="alert" hidden>
+    <p id="unavailableText"></p>
+    <div class="actions"><button class="dl-button" type="button" data-retry>Retry</button><button class="dl-button" type="button" data-fix hidden>Check connection</button></div>
+  </div>
+  <div class="dl-error whole" id="stopped" role="alert" hidden>
+    <p id="stoppedText"></p>
+    <button class="dl-button" type="button" data-retry>Retry</button>
+  </div>
+</main>
+</body>
+</html>
