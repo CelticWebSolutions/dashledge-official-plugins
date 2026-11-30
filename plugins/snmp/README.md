@@ -4,7 +4,7 @@ Watch the network gear and servers SNMP can read: a switch's ports, a Linux or P
 
 ## Connect a device
 
-In Widget Studio, open **SNMP Monitor** and add a connection for each device. It needs Dashledge 0.19.0 or later, the first with SNMP.
+In Widget Studio, open **SNMP Monitor** and add a connection for each device. It needs Dashledge 0.20.0 or later, the first with SNMP.
 
 | Type | Address | Credential |
 |---|---|---|

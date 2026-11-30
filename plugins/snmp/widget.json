@@ -4,7 +4,7 @@
   "title": "SNMP Monitor",
   "description": "Traffic, load, memory, storage and health from switches, servers, UPSes and printers over SNMP v2c or v3.",
   "version": "1.0.0",
-  "minAppVersion": "0.19.0",
+  "minAppVersion": "0.20.0",
   "homepage": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/snmp",
   "license": "MIT",
   "category": "Servers & storage",
