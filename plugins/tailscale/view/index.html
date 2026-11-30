@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tailscale</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="model.js"></script>
+<script defer src="view.js"></script>
+</head>
+<body class="dl-surface">
+<main class="ts" id="main" data-show="attention">
+  <header class="top">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#242424"/><path d="M32 32 18 20M32 32 46 20M32 32 18 44M32 32 46 44M18 20h28M18 44h28M18 20v24M46 20v24" stroke="#f4f4f2" stroke-width="2.6" stroke-linecap="round" opacity=".55" fill="none"/><g fill="#f4f4f2"><circle cx="18" cy="20" r="5"/><circle cx="46" cy="20" r="5"/><circle cx="18" cy="44" r="5"/><circle cx="46" cy="44" r="5" opacity=".45"/><circle cx="32" cy="32" r="6.5"/></g></svg>
+      <b>Tailscale</b>
+    </div>
+    <p class="server" id="server"></p>
+    <div class="tabs" role="group" aria-label="Show">
+      <button class="tab" id="tabAttention" type="button" aria-pressed="true" data-pane="attention">Attention <span class="count" id="tabAttentionCount"></span></button>
+      <button class="tab" id="tabAll" type="button" aria-pressed="false" data-pane="all">All <span class="count" id="tabAllCount"></span></button>
+    </div>
+    <div class="status" id="status" data-kind="loading" role="status">
+      <span class="dot" aria-hidden="true"></span><span class="status-text" id="statusText">Connecting</span><span class="status-short" id="statusShort"></span>
+      <button class="dl-button retry" id="statusRetry" type="button" data-retry hidden>Retry</button>
+    </div>
+  </header>
+
+  <div class="stage" id="stage" hidden>
+    <section class="summary" aria-labelledby="summaryTitle">
+      <h2 class="dl-caption" id="summaryTitle">Devices</h2>
+      <p class="dl-reading" id="reading"><strong id="onlineCount">0</strong><span class="dl-unit" id="onlineUnit">online</span></p>
+      <ul class="figures" id="figures" aria-live="polite">
+        <li data-kind="offline"><b id="offlineCount">0</b> offline</li>
+        <li data-kind="attention"><b id="attentionCount">0</b> <span id="attentionWord">need attention</span></li>
+      </ul>
+    </section>
+
+    <section class="pane attention" id="attentionPane" aria-labelledby="attentionTitle">
+      <header class="pane-head"><h2 class="dl-caption" id="attentionTitle">Needs attention</h2></header>
+      <ol class="dl-list devices" id="attentionList" aria-label="Devices that need attention"></ol>
+      <p class="dl-empty calm" id="attentionEmpty" hidden>Nothing needs attention.</p>
+    </section>
+
+    <section class="pane all" id="allPane" aria-labelledby="allTitle">
+      <header class="pane-head"><h2 class="dl-caption" id="allTitle">All devices</h2><span class="count" id="allCount"></span></header>
+      <ol class="dl-list devices grid" id="allList" aria-label="All devices"></ol>
+      <div class="dl-empty" id="allEmpty" hidden>
+        <p id="allEmptyText">This tailnet has no devices yet.</p>
+        <button class="dl-button" type="button" data-settings id="allEmptyButton" hidden>Show shared devices</button>
+      </div>
+    </section>
+  </div>
+
+  <p class="dl-loading whole" id="loading" role="status">Connecting to Tailscale…</p>
+  <div class="dl-empty whole" id="unconnected" hidden>
+    <p>Connect your tailnet to see its devices.</p>
+    <button class="dl-button" type="button" data-settings>Connect Tailscale</button>
+  </div>
+  <div class="dl-error whole" id="unavailable" role="alert" hidden>
+    <p id="unavailableText"></p>
+    <div class="actions"><button class="dl-button" type="button" data-retry>Retry</button><button class="dl-button" type="button" data-fix hidden>Check connection</button></div>
+  </div>
+  <div class="dl-error whole" id="stopped" role="alert" hidden>
+    <p id="stoppedText"></p>
+    <button class="dl-button" type="button" data-retry>Retry</button>
+  </div>
+</main>
+</body>
+</html>
