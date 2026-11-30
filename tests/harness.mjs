@@ -53,19 +53,72 @@ function response(reply) {
   };
 }
 
+// --- SNMP -------------------------------------------------------------------------
+// `dashledge.snmp` as Dashledge answers it: OIDs must lie inside the manifest's
+// `snmp.oids`, values past them are dropped (`next` keeps an endOfMibView in place), and
+// only SNMP connections can be read. Each device is a list of recorded values,
+// [{oid, type, value, hex?}], read through `snmp(index)` at call time so a test can
+// change what the device reports between polls, or throw to make it fail.
+const arcs = oid => String(oid).replace(/^\./, '').split('.').map(Number);
+const compare = (a, b) => {
+  for (let i = 0; i < Math.min(a.length, b.length); i++) if (a[i] !== b[i]) return a[i] - b[i];
+  return a.length - b.length;
+};
+const under = (subtree, oid) => subtree.length <= oid.length && subtree.every((n, i) => n === oid[i]);
+
+function snmpHost(m, connections, snmp, requests) {
+  const subtrees = (m.snmp?.oids || []).map(arcs);
+  const allowed = oid => subtrees.some(s => under(s, oid));
+  const check = oid => {
+    if (!/^\.?\d+(\.\d+)+$/.test(String(oid))) throw new Error('“' + oid + '” isn’t a dotted OID.');
+    if (!allowed(arcs(oid))) throw new Error(String(oid).replace(/^\./, '') + ' is outside the OIDs this widget declares in snmp.oids.');
+    return arcs(oid);
+  };
+  const list = oids => {
+    const all = Array.isArray(oids) ? oids : [oids];
+    if (!all.length || all.length > 64) throw new Error('Ask for 1–64 OIDs at a time.');
+    return all.map(check);
+  };
+  const device = async (options = {}) => {
+    const index = options.connection ?? 0;
+    if (!(m.permissions || []).includes('snmp')) throw new Error('This widget doesn’t declare the snmp permission.');
+    if (!connections[index]?.address?.startsWith('snmp://')) throw new Error('Connection ' + index + ' isn’t an SNMP device.');
+    const values = await snmp(index);
+    return [...values].map(v => ({...v, arcs: arcs(v.oid)})).sort((a, b) => compare(a.arcs, b.arcs));
+  };
+  const plain = ({arcs: _, ...v}) => v;
+  const after = (rows, oid) => rows.find(v => compare(v.arcs, oid) > 0);
+  const call = (op, fn) => async (target, options = {}) => {
+    requests.push({op, target, options});
+    return fn(target, options);
+  };
+  return Object.freeze({
+    get: call('get', async (oids, o) => { const want = list(oids), rows = await device(o);
+      return want.map(oid => plain(rows.find(v => compare(v.arcs, oid) === 0) || {arcs: oid, oid: oid.join('.'), type: 'noSuchInstance', value: null})); }),
+    next: call('next', async (oids, o) => { const want = list(oids), rows = await device(o);
+      return want.map(oid => { const v = after(rows, oid); return v && allowed(v.arcs) ? plain(v) : {oid: oid.join('.'), type: 'endOfMibView', value: null}; }); }),
+    bulk: call('bulk', async (oids, o) => { const want = list(oids), rows = await device(o), out = [];
+      for (let start of want) for (let i = 0; i < (o.maxRepetitions ?? 10); i++) { const v = after(rows, start); if (!v) break; start = v.arcs; if (allowed(v.arcs)) out.push(plain(v)); }
+      return out; }),
+    walk: call('walk', async (oid, o) => { const root = check(oid), rows = await device(o);
+      return rows.filter(v => under(root, v.arcs)).slice(0, Math.min(o.limit ?? 500, 2000)).map(plain); }),
+  });
+}
+
 /**
  * Load plugins/<name>/<connector entry> with:
  * - `respond(url, init)`: returns a recorded reply, or throws to fail the request;
  * - `connections`: [{address, name, type}] for plugins that use them;
  * - `storage`: an object shared across loads, to test a restart.
  * - `random`: replaces `Math.random`, for a connector that adds jitter.
+ * - `snmp(index)`: the values SNMP connection `index` reports now, or throws to fail.
  */
-export function loadConnector(name, {respond = () => ({status: 404}), connections = [], storage = {}, start = Date.UTC(2026, 10, 27, 19), random} = {}) {
+export function loadConnector(name, {respond = () => ({status: 404}), connections = [], storage = {}, start = Date.UTC(2026, 10, 27, 19), random, snmp} = {}) {
   const m = manifest(name);
   const hosts = m.connector?.hosts || [];
   const allowed = url => hosts.some(h => url === h || url.startsWith(h + '/')) || connections.some(c => url.startsWith(c.address));
   const clock = fakeClock(start);
-  const emitted = [], requests = [], logs = [], commands = new Map();
+  const emitted = [], requests = [], logs = [], commands = new Map(), snmpRequests = [];
   const settle = async () => { for (let i = 0; i < 20; i++) await new Promise(r => setImmediate(r)); };
 
   class FakeDate extends Date {
@@ -83,6 +136,7 @@ export function loadConnector(name, {respond = () => ({status: 404}), connection
         get: key => (key in storage ? JSON.parse(storage[key]) : undefined),
         set: (key, value) => { storage[key] = JSON.stringify(value); },
       },
+      ...(snmp ? {snmp: snmpHost(m, connections, snmp, snmpRequests)} : {}),
     },
     async fetch(url, init = {}) {
       url = String(url);
@@ -99,7 +153,7 @@ export function loadConnector(name, {respond = () => ({status: 404}), connection
   vm.runInContext(readFileSync(join(pluginDir(name), m.connector.entry), 'utf8'), context, {filename: m.connector.entry});
 
   return {
-    emitted, requests, logs, storage, clock,
+    emitted, requests, snmpRequests, logs, storage, clock,
     last: () => emitted[emitted.length - 1],
     settle,
     advance: ms => clock.advance(ms, settle),

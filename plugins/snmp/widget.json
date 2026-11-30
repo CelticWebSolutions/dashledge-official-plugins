@@ -1,0 +1,119 @@
+{
+  "apiVersion": 2,
+  "id": "plugin.dashledge.snmp",
+  "title": "SNMP Monitor",
+  "description": "Traffic, load, memory, storage and health from switches, servers, UPSes and printers over SNMP v2c or v3.",
+  "version": "1.0.0",
+  "minAppVersion": "0.20.0",
+  "homepage": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/snmp",
+  "license": "MIT",
+  "category": "Servers & storage",
+  "icon": "icon.svg",
+  "view": {
+    "entry": "view/index.html",
+    "viewport": "native",
+    "theme": true
+  },
+  "sources": {
+    "min": 1,
+    "max": 8,
+    "protocol": "snmp",
+    "auth": "snmp-community",
+    "setup": {
+      "intro": "Shows a device’s traffic, load, memory, storage and health. Dashledge only reads: it never changes the device.",
+      "link": {
+        "label": "Net-SNMP’s snmpd.conf guide",
+        "url": "https://net-snmp.sourceforge.io/docs/man/snmpd.conf.html"
+      },
+      "address": {
+        "label": "Device address",
+        "placeholder": "switch.local or 192.168.1.2:161",
+        "hint": "The host name or IP address, and the port if it isn’t 161."
+      },
+      "name": {
+        "placeholder": "From the device’s sysName"
+      }
+    },
+    "types": [
+      {
+        "id": "v2c",
+        "label": "SNMP v2c",
+        "setup": {
+          "steps": [
+            "Turn on SNMP v2c on the device, read-only. On Linux, install snmpd and add “rocommunity <community> <this Mac’s IP>” to /etc/snmp/snmpd.conf. On Proxmox, the same on the node. On Unraid, install the SNMP plugin.",
+            "Allow this Mac’s address, if the device limits who may ask.",
+            "Copy the device’s address and its read-only community."
+          ],
+          "credential": {
+            "label": "Community",
+            "hint": "The read-only community. Avoid the default “public”."
+          }
+        }
+      },
+      {
+        "id": "v3",
+        "label": "SNMP v3",
+        "auth": "snmp-usm",
+        "setup": {
+          "steps": [
+            "Create a read-only SNMPv3 user on the device. On Linux, stop snmpd, add “createUser <name> SHA-256 <passphrase> AES <passphrase>” to /var/lib/snmp/snmpd.conf and “rouser <name> priv” to /etc/snmp/snmpd.conf, then start it.",
+            "Choose the same security level and protocols here. AES-256 with a “C” is Cisco’s key extension.",
+            "Copy the device’s address, the user name and both passphrases."
+          ],
+          "username": {
+            "label": "SNMPv3 user"
+          },
+          "credential": {
+            "label": "Authentication passphrase",
+            "hint": "At least 8 characters."
+          },
+          "privacy": {
+            "hint": "At least 8 characters. Needed for authPriv."
+          }
+        }
+      }
+    ]
+  },
+  "displayName": {
+    "serverField": "devices.0.name"
+  },
+  "snmp": {
+    "oids": ["1.3.6.1.2.1", "1.3.6.1.4.1"]
+  },
+  "connector": {
+    "entry": "connector.js",
+    "storage": 131072,
+    "commands": ["watch", "refresh"]
+  },
+  "permissions": ["snmp", "settings", "settings.choices", "ui"],
+  "settings": [
+    {
+      "id": "profile",
+      "label": "Show",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        {"value": "auto", "label": "What the device has"},
+        {"value": "host", "label": "Server: CPU, memory, storage, traffic"},
+        {"value": "switch", "label": "Switch or router: ports and traffic"},
+        {"value": "ups", "label": "UPS: battery, runtime and load"},
+        {"value": "printer", "label": "Printer: supplies"}
+      ]
+    },
+    {
+      "id": "interfaces",
+      "label": "Interfaces",
+      "type": "multi",
+      "dynamic": true,
+      "default": ["*"],
+      "help": "The ports whose traffic to show. All shows the busiest first."
+    },
+    {
+      "id": "custom",
+      "label": "Extra readings",
+      "type": "text",
+      "default": "",
+      "help": "Optional. Label = OID, then × scale and a unit, separated by semicolons: “Inlet = 1.3.6.1.4.1.9.9.13.1.3.1.3.1 °C; Fan = 1.3.6.1.4.1.2021.13.16.3.1.3.1 rpm”."
+    }
+  ]
+}
