@@ -1,0 +1,187 @@
+/* GitHub. Type, panels, rows, buttons and states come from Dashledge's ui kit (--dl-* tokens
+   and dl-* classes), in the same header, tabs and status chip as Radarr and Downloads. The
+   colours of its own are GitHub's check colours (passing green, failing red, running amber),
+   which say what a check or run is doing. No gradients anywhere: rows and timers change
+   while a run is going, and gradients behind changing content are expensive in Dashledge.
+   Sizes are reference pixels times --dl-scale, so a placement keeps its physical size at the
+   native viewport (2560 × 720 on the Edge). */
+:root{
+  --s:var(--dl-scale);
+  --pass:#3fb950;
+  --fail:#f85149;
+  --pending:#d29922;
+  --glass:color-mix(in srgb,var(--dl-panel) 80%,var(--dl-bg));
+  --line:color-mix(in srgb,var(--dl-text) 12%,transparent);
+  --wash:color-mix(in srgb,var(--dl-accent) 16%,transparent);
+  --warn:#f5c86a;
+  --radius-lg:calc(16px*var(--s));
+  --radius-md:calc(10px*var(--s));
+}
+html,body{height:100%}
+body{overflow:hidden;background:var(--dl-bg)}
+.github{box-sizing:border-box;height:100%;padding:calc(8px*var(--s)) var(--dl-gap) var(--dl-gap);display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(10px*var(--s))}
+.github>.whole{grid-row:2;align-self:center}
+.whole p{margin:0;max-width:34em}
+.actions-row{display:flex;gap:var(--dl-gap);justify-content:center;flex-wrap:wrap}
+button{font:inherit;color:inherit;touch-action:manipulation}
+
+/* ---- Header: the mark, the account, what needs you, and a status chip. */
+.top{display:flex;align-items:center;gap:calc(14px*var(--s));min-width:0;min-height:calc(52px*var(--s))}
+.brand{display:flex;align-items:center;gap:calc(10px*var(--s));flex:none}
+.mark{display:grid;place-items:center;width:calc(36px*var(--s));height:calc(36px*var(--s));border-radius:calc(10px*var(--s));background:#f0f6fc;box-shadow:0 calc(4px*var(--s)) calc(14px*var(--s)) #0008}
+.mark svg{width:70%;height:70%;fill:none;stroke:#1f2328;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.brand b{font-size:calc(26px*var(--s));font-weight:740;letter-spacing:-.05em}
+.server{margin:0;flex:0 1 auto;min-width:0;color:var(--dl-sub);font-size:calc(19px*var(--s));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.server:empty{display:none}
+.stats{display:flex;justify-content:flex-end;gap:calc(18px*var(--s));flex:1 1 auto;min-width:0;margin:0;color:var(--dl-sub);font-size:calc(19px*var(--s));font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+.stats span{display:inline-flex;align-items:center;gap:calc(18px*var(--s))}
+.stats span+span::before{content:"";width:calc(4px*var(--s));height:calc(4px*var(--s));border-radius:50%;background:var(--dl-sub);opacity:.6}
+.stats [data-tone=accent]{color:var(--dl-text);font-weight:600}
+.stats [data-tone=fail]{color:var(--fail);font-weight:600}
+.stats [data-tone=warn]{color:var(--warn)}
+.status{display:flex;align-items:center;gap:calc(9px*var(--s));flex:none;min-height:var(--dl-tap);padding:0 calc(16px*var(--s));box-sizing:border-box;border:1px solid var(--line);border-radius:999px;color:var(--dl-sub);font-size:calc(18px*var(--s));font-weight:620;white-space:nowrap}
+.status:has(.retry:not([hidden])){padding-right:calc(5px*var(--s))}
+.status-short{display:none}
+.status .dot{width:calc(10px*var(--s));height:calc(10px*var(--s));border-radius:50%;background:currentColor;flex:none}
+.status[data-kind=live]{color:var(--dl-accent);background:var(--wash);border-color:transparent}
+.status[data-kind=idle]{color:var(--dl-text)}
+.status[data-kind=idle] .dot{background:none;box-shadow:inset 0 0 0 calc(2px*var(--s)) var(--dl-accent)}
+.status[data-kind=stale]{color:var(--warn)}
+.status .retry{min-height:var(--dl-tap);min-width:0;padding:0 calc(12px*var(--s));border-radius:999px;font-size:calc(16px*var(--s))}
+/* The tabs show only where one pane fits at a time. */
+.tabs{display:none;gap:calc(3px*var(--s));padding:calc(3px*var(--s));border:1px solid var(--line);border-radius:calc(12px*var(--s));background:var(--glass)}
+.tab{display:inline-flex;align-items:center;gap:.45em;min-height:var(--dl-tap);padding:0 calc(16px*var(--s));border:0;border-radius:calc(9px*var(--s));background:none;color:var(--dl-sub);font-size:calc(18px*var(--s));font-weight:650;white-space:nowrap;cursor:pointer}
+.tab[aria-pressed=true]{color:var(--dl-text);background:color-mix(in srgb,var(--dl-accent) 22%,var(--dl-panel))}
+.tab:focus-visible{outline:2px solid var(--dl-accent);outline-offset:-2px}
+.tab .count{color:var(--dl-accent);font-variant-numeric:tabular-nums}
+.tab .count:empty{display:none}
+
+/* ---- The stage: review requests, your pull requests and Actions side by side on the Edge. */
+.stage{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1.2fr) minmax(0,1.1fr);gap:calc(18px*var(--s));min-height:0}
+.pane{display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(8px*var(--s));min-height:0;min-width:0;padding:calc(12px*var(--s)) calc(14px*var(--s));border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--dl-panel)}
+.pane.review{grid-template-rows:auto auto minmax(0,1fr) auto}
+.pane.actions{grid-template-rows:auto minmax(0,1fr) auto}
+.pane-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--dl-gap);min-height:calc(28px*var(--s))}
+.pane-head .count{color:var(--dl-sub);font-size:var(--dl-small);font-variant-numeric:tabular-nums}
+/* The first thing seen: how many pull requests wait on your review. */
+.lead{font-size:clamp(calc(40px*var(--s)),min(5vw,16vh),calc(96px*var(--s)));line-height:.95}
+.lead .dl-unit{font-size:.3em}
+.pane.review[data-none=true] .lead strong{color:var(--dl-sub)}
+.pane-note{margin:0;color:var(--warn);font-size:var(--dl-small)}
+.quiet{align-self:start;justify-self:start;padding:calc(12px*var(--s)) 0;place-items:start;text-align:left}
+.runs{display:grid;align-content:start;gap:calc(4px*var(--s));min-height:0;overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain;touch-action:pan-y}
+.runs::-webkit-scrollbar,.rows::-webkit-scrollbar{display:none}
+.runs:focus-visible{outline:2px solid var(--dl-accent);outline-offset:2px;border-radius:var(--radius-md)}
+.group{margin:calc(6px*var(--s)) 0 0;color:var(--dl-sub);font-size:var(--dl-small);font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+
+/* ---- Rows: each one opens its page on GitHub, so it's a full-width button with a chevron. */
+.rows{align-content:start;gap:calc(4px*var(--s));min-height:0;scrollbar-width:none;overscroll-behavior:contain;touch-action:pan-y}
+.runs .rows{overflow:visible}
+.rows li{display:block}
+.open{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-areas:"icon title aside chev" "icon meta aside chev";align-items:center;column-gap:calc(12px*var(--s));row-gap:calc(2px*var(--s));width:100%;min-height:calc(var(--dl-tap)*1.4);padding:calc(8px*var(--s)) calc(8px*var(--s)) calc(8px*var(--s)) calc(10px*var(--s));box-sizing:border-box;border:0;border-bottom:1px solid var(--line);border-radius:var(--radius-md);background:none;text-align:left;cursor:pointer}
+.open.dl-row>:last-child{color:var(--dl-sub)}
+.open:focus-visible{outline:2px solid var(--dl-accent);outline-offset:-2px}
+.open:active,.open.edge-pressed{background:color-mix(in srgb,var(--dl-accent) 18%,transparent)}
+.open .icon{grid-area:icon;display:grid;place-items:center;width:calc(28px*var(--s));height:calc(28px*var(--s))}
+.open .icon svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.open .title{grid-area:title;min-width:0;font-weight:620;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.open .meta{grid-area:meta;display:flex;gap:calc(8px*var(--s));align-items:center;min-width:0;color:var(--dl-sub);font-size:var(--dl-small);white-space:nowrap;overflow:hidden}
+.open .meta .where{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.open .aside{grid-area:aside;display:grid;justify-items:end;gap:calc(2px*var(--s));font-variant-numeric:tabular-nums;white-space:nowrap}
+/* Reserved width so a timer moving from "9 min" to "10 min" doesn't shift the title. */
+.open .when{min-width:6.5ch;text-align:right;color:var(--dl-text);font-size:calc(19px*var(--s))}
+.open .detail{color:var(--dl-sub);font-size:var(--dl-small)}
+.open .detail:empty{display:none}
+.open .chev{grid-area:chev;width:calc(14px*var(--s));height:calc(14px*var(--s));border:solid var(--dl-sub);border-width:calc(2.5px*var(--s)) calc(2.5px*var(--s)) 0 0;transform:rotate(45deg);margin-right:calc(6px*var(--s))}
+.badge{flex:none;padding:calc(1px*var(--s)) calc(8px*var(--s));border:1px solid var(--line);border-radius:999px;font-size:calc(14px*var(--s));font-weight:650;color:var(--dl-sub)}
+.badge[data-tone=fail]{color:var(--fail);border-color:color-mix(in srgb,var(--fail) 50%,transparent)}
+.badge[data-tone=warn]{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 50%,transparent)}
+.badge[data-tone=pass]{color:var(--pass);border-color:color-mix(in srgb,var(--pass) 50%,transparent)}
+/* The check and run icons, in GitHub's colours. */
+[data-checks=pass] .icon,[data-state=pass] .icon{color:var(--pass)}
+[data-checks=fail] .icon,[data-state=failed] .icon{color:var(--fail)}
+[data-checks=pending] .icon,[data-state=running] .icon,[data-state=queued] .icon{color:var(--pending)}
+[data-checks=none] .icon{color:var(--dl-sub)}
+[data-draft=true] .title{color:var(--dl-sub)}
+[data-state=failed] .when{color:var(--fail)}
+
+/* ---- Counts under Actions: assigned issues and notifications, each opening its page. */
+.counts{list-style:none;margin:0;padding:calc(6px*var(--s)) 0 0;display:grid;grid-template-columns:1fr 1fr;gap:calc(8px*var(--s));border-top:1px solid var(--line)}
+.counts:empty{display:none}
+.count-tile{display:flex;align-items:baseline;justify-content:space-between;gap:calc(10px*var(--s));width:100%;min-height:var(--dl-tap);padding:calc(6px*var(--s)) calc(12px*var(--s));box-sizing:border-box;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--glass);cursor:pointer;text-align:left}
+.count-tile:active,.count-tile.edge-pressed{background:color-mix(in srgb,var(--dl-accent) 18%,var(--glass))}
+.count-tile:focus-visible{outline:2px solid var(--dl-accent);outline-offset:2px}
+.count-tile .what{color:var(--dl-sub);font-size:var(--dl-small);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.count-tile strong{font-size:calc(28px*var(--s));font-weight:400;font-variant-numeric:tabular-nums;min-width:3ch;text-align:right}
+.count-tile[data-note]:not([data-note=""]) strong{color:var(--dl-sub)}
+.notice{position:fixed;left:50%;bottom:var(--dl-gap);transform:translateX(-50%);max-width:80vw;margin:0;padding:calc(10px*var(--s)) calc(18px*var(--s));background:var(--dl-panel);border:1px solid var(--dl-danger);border-radius:999px;color:var(--dl-danger);box-shadow:0 calc(8px*var(--s)) calc(24px*var(--s)) #0008}
+
+@media (prefers-reduced-motion:no-preference){
+  .status[data-kind=live] .dot{animation:breathe 2.8s ease-in-out infinite}
+  [data-state=running] .icon svg{animation:spin 2.4s linear infinite}
+  @keyframes breathe{50%{opacity:.45}}
+  @keyframes spin{to{transform:rotate(1turn)}}
+}
+
+/* ---- Not wide enough for three: review requests stay, tabs switch yours and Actions. */
+@media (min-width:1000px) and (max-width:1599px){
+  .tabs{display:flex}
+  #tabReview{display:none}
+  .stage{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}
+  .github[data-show=review] #actionsPane,.github[data-show=mine] #actionsPane,.github[data-show=actions] #minePane{display:none}
+  .server{display:none}
+  .stats span:nth-child(n+3){display:none}
+}
+
+/* ---- One pane at a time, with tabs in the header. */
+@media (max-width:999px){
+  .tabs{display:flex}
+  .stats,.server{display:none}
+  .top{justify-content:space-between}
+  .brand b{display:none}
+  .stage{grid-template-columns:minmax(0,1fr)}
+  .github[data-show=review] :is(#minePane,#actionsPane),.github[data-show=mine] :is(#reviewPane,#actionsPane),.github[data-show=actions] :is(#reviewPane,#minePane){display:none}
+  .pane{border:0;padding:0;background:none}
+  .status .status-text{display:none}
+  .status[data-kind=stale] .status-short{display:inline}
+  .status{padding:0 calc(14px*var(--s))}
+  .tabs{flex:0 1 auto;min-width:0}
+  .tab{min-width:0;overflow:hidden}
+  /* The review count moves beside the caption, so the list keeps its room. */
+  .pane.review{grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:auto minmax(0,1fr)}
+  .pane.review .pane-head{grid-column:2;grid-row:1;align-self:center}
+  .lead{grid-column:1;grid-row:1;font-size:calc(52px*var(--s))}
+  .lead .dl-unit{display:none}
+  .pane.review>.rows,.pane.review>.quiet,.pane.review>.pane-note{grid-column:1/-1}
+}
+@media (max-width:760px){
+  .status .retry{display:none}
+  .status:has(.retry:not([hidden])){padding:0 calc(12px*var(--s));cursor:pointer}
+}
+/* Very narrow: badges and the actor drop before the titles shrink. */
+@media (max-width:520px){
+  .top{gap:calc(8px*var(--s))}
+  .brand{display:none}
+  .tabs{flex:1 1 0;min-width:0}
+  .tabs .tab{flex:1 1 0;justify-content:center;padding:0 calc(6px*var(--s));font-size:calc(16px*var(--s))}
+  .tab .count{display:none}
+  .mark{display:none}
+  .open .meta .badge:nth-of-type(n+2){display:none}
+  .open .detail{display:none}
+  .counts{grid-template-columns:1fr}
+}
+/* Short: a slimmer header and single-line rows. */
+@media (max-height:420px){
+  .top{min-height:calc(44px*var(--s))}
+  .mark{width:calc(30px*var(--s));height:calc(30px*var(--s))}
+  .brand b{font-size:calc(22px*var(--s))}
+  .open{min-height:var(--dl-tap);padding:calc(4px*var(--s)) calc(6px*var(--s))}
+  .open .detail{display:none}
+  .lead{font-size:calc(52px*var(--s))}
+  .pane{padding:calc(8px*var(--s)) calc(10px*var(--s))}
+}
+@media (max-height:300px){
+  .open{grid-template-areas:"icon title aside chev";grid-template-columns:auto minmax(0,1fr) auto auto}
+  .open .meta{display:none}
+  .counts{display:none}
+}

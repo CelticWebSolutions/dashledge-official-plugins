@@ -1,0 +1,13 @@
+{
+  "status": 403,
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+    "x-ratelimit-remaining": "4990",
+    "x-ratelimit-reset": "1796015891"
+  },
+  "json": {
+    "message": "Resource not accessible by personal access token",
+    "documentation_url": "https://docs.github.com/rest/activity/notifications#list-notifications-for-the-authenticated-user",
+    "status": "403"
+  }
+}

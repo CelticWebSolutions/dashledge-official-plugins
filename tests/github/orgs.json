@@ -1,0 +1,22 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "json": [
+    {
+      "login": "octo-org",
+      "id": 9002,
+      "url": "https://api.github.com/orgs/octo-org",
+      "description": "",
+      "avatar_url": "https://avatars.githubusercontent.com/u/0?v=4"
+    },
+    {
+      "login": "acme-shop",
+      "id": 9003,
+      "url": "https://api.github.com/orgs/acme-shop",
+      "description": "",
+      "avatar_url": "https://avatars.githubusercontent.com/u/0?v=4"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "json": {
+    "login": "octo-dev",
+    "id": 9001,
+    "type": "User",
+    "html_url": "https://github.com/octo-dev",
+    "avatar_url": "https://avatars.githubusercontent.com/u/0?v=4",
+    "name": "Octo Dev",
+    "site_admin": false
+  }
+}

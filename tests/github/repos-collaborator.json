@@ -1,0 +1,80 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "json": [
+    {
+      "id": 9012,
+      "name": "cli-tools",
+      "full_name": "octo-org/cli-tools",
+      "private": true,
+      "owner": {
+        "login": "octo-org",
+        "type": "Organization"
+      },
+      "html_url": "https://github.com/octo-org/cli-tools",
+      "fork": false,
+      "archived": false,
+      "disabled": false,
+      "pushed_at": "2026-11-08T03:19:33Z",
+      "updated_at": "2026-11-08T03:19:37Z",
+      "default_branch": "main",
+      "visibility": "private"
+    },
+    {
+      "id": 9013,
+      "name": "infra",
+      "full_name": "acme-shop/infra",
+      "private": true,
+      "owner": {
+        "login": "acme-shop",
+        "type": "Organization"
+      },
+      "html_url": "https://github.com/acme-shop/infra",
+      "fork": false,
+      "archived": false,
+      "disabled": false,
+      "pushed_at": "2026-10-29T09:30:40Z",
+      "updated_at": "2026-10-29T09:30:45Z",
+      "default_branch": "main",
+      "visibility": "private"
+    },
+    {
+      "id": 9014,
+      "name": "billing",
+      "full_name": "octo-org/billing",
+      "private": true,
+      "owner": {
+        "login": "octo-org",
+        "type": "Organization"
+      },
+      "html_url": "https://github.com/octo-org/billing",
+      "fork": false,
+      "archived": false,
+      "disabled": false,
+      "pushed_at": "2026-09-08T14:03:06Z",
+      "updated_at": "2026-09-08T14:08:51Z",
+      "default_branch": "main",
+      "visibility": "private"
+    },
+    {
+      "id": 9015,
+      "name": "search",
+      "full_name": "octo-org/search",
+      "private": true,
+      "owner": {
+        "login": "octo-org",
+        "type": "Organization"
+      },
+      "html_url": "https://github.com/octo-org/search",
+      "fork": false,
+      "archived": false,
+      "disabled": false,
+      "pushed_at": "2026-09-08T14:02:53Z",
+      "updated_at": "2026-09-08T14:08:39Z",
+      "default_branch": "main",
+      "visibility": "private"
+    }
+  ]
+}

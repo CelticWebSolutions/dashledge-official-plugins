@@ -1,0 +1,697 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+    "etag": "W/\"etag-1\"",
+    "x-ratelimit-limit": "5000",
+    "x-ratelimit-remaining": "4823",
+    "x-ratelimit-reset": "1796015891",
+    "x-ratelimit-resource": "core",
+    "x-ratelimit-used": "177"
+  },
+  "json": {
+    "total_count": 148,
+    "workflow_runs": [
+      {
+        "id": 46355214883,
+        "name": "CI",
+        "display_title": "Add caching to the search endpoint",
+        "head_branch": "feature/branch-1",
+        "head_sha": "0000000100000001000000010000000100000001",
+        "path": ".github/workflows/ci.yml",
+        "run_number": 63,
+        "run_attempt": 1,
+        "event": "pull_request_target",
+        "status": "completed",
+        "conclusion": "success",
+        "workflow_id": 434950840,
+        "html_url": "https://github.com/octo-dev/gadgets/actions/runs/46355214883",
+        "created_at": "2026-11-30T04:45:04Z",
+        "updated_at": "2026-11-30T04:45:16Z",
+        "run_started_at": "2026-11-30T04:45:04Z",
+        "actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "triggering_actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "repository": {
+          "id": 9005,
+          "name": "gadgets",
+          "full_name": "octo-dev/gadgets",
+          "owner": {
+            "login": "octo-dev"
+          }
+        }
+      },
+      {
+        "id": 46355213496,
+        "name": "CI",
+        "display_title": "Add caching to the search endpoint",
+        "head_branch": "feature/branch-1",
+        "head_sha": "0000000100000001000000010000000100000001",
+        "path": ".github/workflows/ci.yml",
+        "run_number": 62,
+        "run_attempt": 1,
+        "event": "pull_request_target",
+        "status": "completed",
+        "conclusion": "cancelled",
+        "workflow_id": 434950840,
+        "html_url": "https://github.com/octo-dev/gadgets/actions/runs/46355213496",
+        "created_at": "2026-11-30T04:45:04Z",
+        "updated_at": "2026-11-30T04:45:06Z",
+        "run_started_at": "2026-11-30T04:45:04Z",
+        "actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "triggering_actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "repository": {
+          "id": 9005,
+          "name": "gadgets",
+          "full_name": "octo-dev/gadgets",
+          "owner": {
+            "login": "octo-dev"
+          }
+        }
+      },
+      {
+        "id": 46355213441,
+        "name": "Tests",
+        "display_title": "Add caching to the search endpoint",
+        "head_branch": "feature/branch-1",
+        "head_sha": "0000000100000001000000010000000100000001",
+        "path": ".github/workflows/tests.yml",
+        "run_number": 78,
+        "run_attempt": 1,
+        "event": "pull_request",
+        "status": "in_progress",
+        "conclusion": null,
+        "workflow_id": 434972944,
+        "html_url": "https://github.com/octo-dev/gadgets/actions/runs/46355213441",
+        "created_at": "2026-11-30T04:45:03Z",
+        "updated_at": "2026-11-30T04:45:09Z",
+        "run_started_at": "2026-11-30T04:45:03Z",
+        "actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "triggering_actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "repository": {
+          "id": 9005,
+          "name": "gadgets",
+          "full_name": "octo-dev/gadgets",
+          "owner": {
+            "login": "octo-dev"
+          }
+        }
+      },
+      {
+        "id": 46355173059,
+        "name": "Tests",
+        "display_title": "Fix flaky login test",
+        "head_branch": "main",
+        "head_sha": "0000000200000002000000020000000200000002",
+        "path": ".github/workflows/tests.yml",
+        "run_number": 77,
+        "run_attempt": 1,
+        "event": "push",
+        "status": "in_progress",
+        "conclusion": null,
+        "workflow_id": 434972944,
+        "html_url": "https://github.com/octo-dev/gadgets/actions/runs/46355173059",
+        "created_at": "2026-11-30T04:44:41Z",
+        "updated_at": "2026-11-30T04:44:45Z",
+        "run_started_at": "2026-11-30T04:44:41Z",
+        "actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "triggering_actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "repository": {
+          "id": 9005,
+          "name": "gadgets",
+          "full_name": "octo-dev/gadgets",
+          "owner": {
+            "login": "octo-dev"
+          }
+        }
+      },
+      {
+        "id": 46354880793,
+        "name": "CI",
+        "display_title": "Update dependencies",
+        "head_branch": "feature/branch-2",
+        "head_sha": "0000000300000003000000030000000300000003",
+        "path": ".github/workflows/ci.yml",
+        "run_number": 61,
+        "run_attempt": 1,
+        "event": "pull_request_target",
+        "status": "completed",
+        "conclusion": "success",
+        "workflow_id": 434950840,
+        "html_url": "https://github.com/octo-dev/gadgets/actions/runs/46354880793",
+        "created_at": "2026-11-30T04:41:47Z",
+        "updated_at": "2026-11-30T04:41:56Z",
+        "run_started_at": "2026-11-30T04:41:47Z",
+        "actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "triggering_actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "repository": {
+          "id": 9005,
+          "name": "gadgets",
+          "full_name": "octo-dev/gadgets",
+          "owner": {
+            "login": "octo-dev"
+          }
+        }
+      },
+      {
+        "id": 46354880601,
+        "name": "Tests",
+        "display_title": "Update dependencies",
+        "head_branch": "feature/branch-2",
+        "head_sha": "0000000300000003000000030000000300000003",
+        "path": ".github/workflows/tests.yml",
+        "run_number": 76,
+        "run_attempt": 1,
+        "event": "pull_request",
+        "status": "completed",
+        "conclusion": "success",
+        "workflow_id": 434972944,
+        "html_url": "https://github.com/octo-dev/gadgets/actions/runs/46354880601",
+        "created_at": "2026-11-30T04:41:47Z",
+        "updated_at": "2026-11-30T04:44:21Z",
+        "run_started_at": "2026-11-30T04:41:47Z",
+        "actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "triggering_actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "repository": {
+          "id": 9005,
+          "name": "gadgets",
+          "full_name": "octo-dev/gadgets",
+          "owner": {
+            "login": "octo-dev"
+          }
+        }
+      },
+      {
+        "id": 46354855343,
+        "name": "CI",
+        "display_title": "Add caching to the search endpoint",
+        "head_branch": "feature/branch-1",
+        "head_sha": "0000000400000004000000040000000400000004",
+        "path": ".github/workflows/ci.yml",
+        "run_number": 60,
+        "run_attempt": 1,
+        "event": "pull_request_target",
+        "status": "completed",
+        "conclusion": "success",
+        "workflow_id": 434950840,
+        "html_url": "https://github.com/octo-dev/gadgets/actions/runs/46354855343",
+        "created_at": "2026-11-30T04:41:32Z",
+        "updated_at": "2026-11-30T04:41:47Z",
+        "run_started_at": "2026-11-30T04:41:32Z",
+        "actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "triggering_actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "repository": {
+          "id": 9005,
+          "name": "gadgets",
+          "full_name": "octo-dev/gadgets",
+          "owner": {
+            "login": "octo-dev"
+          }
+        }
+      },
+      {
+        "id": 46354752470,
+        "name": "Tests",
+        "display_title": "Move settings to a sheet",
+        "head_branch": "main",
+        "head_sha": "0000000500000005000000050000000500000005",
+        "path": ".github/workflows/tests.yml",
+        "run_number": 75,
+        "run_attempt": 1,
+        "event": "push",
+        "status": "completed",
+        "conclusion": "success",
+        "workflow_id": 434972944,
+        "html_url": "https://github.com/octo-dev/gadgets/actions/runs/46354752470",
+        "created_at": "2026-11-30T04:40:32Z",
+        "updated_at": "2026-11-30T04:43:42Z",
+        "run_started_at": "2026-11-30T04:40:32Z",
+        "actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "triggering_actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "repository": {
+          "id": 9005,
+          "name": "gadgets",
+          "full_name": "octo-dev/gadgets",
+          "owner": {
+            "login": "octo-dev"
+          }
+        }
+      },
+      {
+        "id": 46354702725,
+        "name": "Lint",
+        "display_title": "Speed up the image pipeline",
+        "head_branch": "feature/branch-3",
+        "head_sha": "0000000600000006000000060000000600000006",
+        "path": ".github/workflows/lint.yml",
+        "run_number": 7,
+        "run_attempt": 1,
+        "event": "release",
+        "status": "completed",
+        "conclusion": "success",
+        "workflow_id": 435081413,
+        "html_url": "https://github.com/octo-dev/gadgets/actions/runs/46354702725",
+        "created_at": "2026-11-30T04:40:04Z",
+        "updated_at": "2026-11-30T04:40:19Z",
+        "run_started_at": "2026-11-30T04:40:04Z",
+        "actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "triggering_actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "repository": {
+          "id": 9005,
+          "name": "gadgets",
+          "full_name": "octo-dev/gadgets",
+          "owner": {
+            "login": "octo-dev"
+          }
+        }
+      },
+      {
+        "id": 46354352248,
+        "name": "Tests",
+        "display_title": "Add dark mode tokens",
+        "head_branch": "main",
+        "head_sha": "0000000600000006000000060000000600000006",
+        "path": ".github/workflows/tests.yml",
+        "run_number": 74,
+        "run_attempt": 1,
+        "event": "push",
+        "status": "completed",
+        "conclusion": "cancelled",
+        "workflow_id": 434972944,
+        "html_url": "https://github.com/octo-dev/gadgets/actions/runs/46354352248",
+        "created_at": "2026-11-30T04:36:45Z",
+        "updated_at": "2026-11-30T04:40:43Z",
+        "run_started_at": "2026-11-30T04:36:45Z",
+        "actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "triggering_actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "repository": {
+          "id": 9005,
+          "name": "gadgets",
+          "full_name": "octo-dev/gadgets",
+          "owner": {
+            "login": "octo-dev"
+          }
+        }
+      },
+      {
+        "id": 46354293175,
+        "name": "CI",
+        "display_title": "Refactor the queue worker",
+        "head_branch": "feature/branch-4",
+        "head_sha": "0000000700000007000000070000000700000007",
+        "path": ".github/workflows/ci.yml",
+        "run_number": 59,
+        "run_attempt": 1,
+        "event": "pull_request_target",
+        "status": "completed",
+        "conclusion": "success",
+        "workflow_id": 434950840,
+        "html_url": "https://github.com/octo-dev/gadgets/actions/runs/46354293175",
+        "created_at": "2026-11-30T04:36:10Z",
+        "updated_at": "2026-11-30T04:36:26Z",
+        "run_started_at": "2026-11-30T04:36:10Z",
+        "actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "triggering_actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "repository": {
+          "id": 9005,
+          "name": "gadgets",
+          "full_name": "octo-dev/gadgets",
+          "owner": {
+            "login": "octo-dev"
+          }
+        }
+      },
+      {
+        "id": 46353911462,
+        "name": "Tests",
+        "display_title": "Refactor the queue worker",
+        "head_branch": "feature/branch-4",
+        "head_sha": "0000000700000007000000070000000700000007",
+        "path": ".github/workflows/tests.yml",
+        "run_number": 73,
+        "run_attempt": 1,
+        "event": "pull_request",
+        "status": "completed",
+        "conclusion": "success",
+        "workflow_id": 434972944,
+        "html_url": "https://github.com/octo-dev/gadgets/actions/runs/46353911462",
+        "created_at": "2026-11-30T04:32:32Z",
+        "updated_at": "2026-11-30T04:35:26Z",
+        "run_started_at": "2026-11-30T04:32:32Z",
+        "actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "triggering_actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "repository": {
+          "id": 9005,
+          "name": "gadgets",
+          "full_name": "octo-dev/gadgets",
+          "owner": {
+            "login": "octo-dev"
+          }
+        }
+      },
+      {
+        "id": 46353911405,
+        "name": "CI",
+        "display_title": "Refactor the queue worker",
+        "head_branch": "feature/branch-4",
+        "head_sha": "0000000700000007000000070000000700000007",
+        "path": ".github/workflows/ci.yml",
+        "run_number": 58,
+        "run_attempt": 1,
+        "event": "pull_request_target",
+        "status": "completed",
+        "conclusion": "failure",
+        "workflow_id": 434950840,
+        "html_url": "https://github.com/octo-dev/gadgets/actions/runs/46353911405",
+        "created_at": "2026-11-30T04:32:32Z",
+        "updated_at": "2026-11-30T04:32:42Z",
+        "run_started_at": "2026-11-30T04:32:32Z",
+        "actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "triggering_actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "repository": {
+          "id": 9005,
+          "name": "gadgets",
+          "full_name": "octo-dev/gadgets",
+          "owner": {
+            "login": "octo-dev"
+          }
+        }
+      },
+      {
+        "id": 46353812161,
+        "name": "Tests",
+        "display_title": "Document the release steps",
+        "head_branch": "main",
+        "head_sha": "0000000800000008000000080000000800000008",
+        "path": ".github/workflows/tests.yml",
+        "run_number": 72,
+        "run_attempt": 1,
+        "event": "push",
+        "status": "completed",
+        "conclusion": "success",
+        "workflow_id": 434972944,
+        "html_url": "https://github.com/octo-dev/gadgets/actions/runs/46353812161",
+        "created_at": "2026-11-30T04:31:34Z",
+        "updated_at": "2026-11-30T04:33:03Z",
+        "run_started_at": "2026-11-30T04:31:34Z",
+        "actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "triggering_actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "repository": {
+          "id": 9005,
+          "name": "gadgets",
+          "full_name": "octo-dev/gadgets",
+          "owner": {
+            "login": "octo-dev"
+          }
+        }
+      },
+      {
+        "id": 46353244661,
+        "name": "Tests",
+        "display_title": "Handle empty results in the report",
+        "head_branch": "feature/branch-5",
+        "head_sha": "0000000900000009000000090000000900000009",
+        "path": ".github/workflows/tests.yml",
+        "run_number": 71,
+        "run_attempt": 1,
+        "event": "pull_request",
+        "status": "completed",
+        "conclusion": "success",
+        "workflow_id": 434972944,
+        "html_url": "https://github.com/octo-dev/gadgets/actions/runs/46353244661",
+        "created_at": "2026-11-30T04:26:14Z",
+        "updated_at": "2026-11-30T04:28:16Z",
+        "run_started_at": "2026-11-30T04:26:14Z",
+        "actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "triggering_actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "repository": {
+          "id": 9005,
+          "name": "gadgets",
+          "full_name": "octo-dev/gadgets",
+          "owner": {
+            "login": "octo-dev"
+          }
+        }
+      },
+      {
+        "id": 46353244638,
+        "name": "CI",
+        "display_title": "Handle empty results in the report",
+        "head_branch": "feature/branch-5",
+        "head_sha": "0000000900000009000000090000000900000009",
+        "path": ".github/workflows/ci.yml",
+        "run_number": 57,
+        "run_attempt": 1,
+        "event": "pull_request_target",
+        "status": "completed",
+        "conclusion": "success",
+        "workflow_id": 434950840,
+        "html_url": "https://github.com/octo-dev/gadgets/actions/runs/46353244638",
+        "created_at": "2026-11-30T04:26:14Z",
+        "updated_at": "2026-11-30T04:26:25Z",
+        "run_started_at": "2026-11-30T04:26:14Z",
+        "actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "triggering_actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "repository": {
+          "id": 9005,
+          "name": "gadgets",
+          "full_name": "octo-dev/gadgets",
+          "owner": {
+            "login": "octo-dev"
+          }
+        }
+      },
+      {
+        "id": 46352222138,
+        "name": "Tests",
+        "display_title": "Retry webhooks with backoff",
+        "head_branch": "feature/branch-6",
+        "head_sha": "0000000a0000000a0000000a0000000a0000000a",
+        "path": ".github/workflows/tests.yml",
+        "run_number": 70,
+        "run_attempt": 1,
+        "event": "pull_request",
+        "status": "completed",
+        "conclusion": "success",
+        "workflow_id": 434972944,
+        "html_url": "https://github.com/octo-dev/gadgets/actions/runs/46352222138",
+        "created_at": "2026-11-30T04:16:41Z",
+        "updated_at": "2026-11-30T04:18:40Z",
+        "run_started_at": "2026-11-30T04:16:41Z",
+        "actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "triggering_actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "repository": {
+          "id": 9005,
+          "name": "gadgets",
+          "full_name": "octo-dev/gadgets",
+          "owner": {
+            "login": "octo-dev"
+          }
+        }
+      },
+      {
+        "id": 46352222124,
+        "name": "CI",
+        "display_title": "Retry webhooks with backoff",
+        "head_branch": "feature/branch-6",
+        "head_sha": "0000000a0000000a0000000a0000000a0000000a",
+        "path": ".github/workflows/ci.yml",
+        "run_number": 56,
+        "run_attempt": 1,
+        "event": "pull_request_target",
+        "status": "completed",
+        "conclusion": "success",
+        "workflow_id": 434950840,
+        "html_url": "https://github.com/octo-dev/gadgets/actions/runs/46352222124",
+        "created_at": "2026-11-30T04:16:41Z",
+        "updated_at": "2026-11-30T04:16:51Z",
+        "run_started_at": "2026-11-30T04:16:41Z",
+        "actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "triggering_actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "repository": {
+          "id": 9005,
+          "name": "gadgets",
+          "full_name": "octo-dev/gadgets",
+          "owner": {
+            "login": "octo-dev"
+          }
+        }
+      },
+      {
+        "id": 46348839536,
+        "name": "CI",
+        "display_title": "Add a health check route",
+        "head_branch": "feature/branch-7",
+        "head_sha": "0000000b0000000b0000000b0000000b0000000b",
+        "path": ".github/workflows/ci.yml",
+        "run_number": 55,
+        "run_attempt": 1,
+        "event": "pull_request_target",
+        "status": "completed",
+        "conclusion": "success",
+        "workflow_id": 434950840,
+        "html_url": "https://github.com/octo-dev/gadgets/actions/runs/46348839536",
+        "created_at": "2026-11-30T03:43:28Z",
+        "updated_at": "2026-11-30T03:43:43Z",
+        "run_started_at": "2026-11-30T03:43:28Z",
+        "actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "triggering_actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "repository": {
+          "id": 9005,
+          "name": "gadgets",
+          "full_name": "octo-dev/gadgets",
+          "owner": {
+            "login": "octo-dev"
+          }
+        }
+      },
+      {
+        "id": 46348839408,
+        "name": "Tests",
+        "display_title": "Add a health check route",
+        "head_branch": "feature/branch-7",
+        "head_sha": "0000000b0000000b0000000b0000000b0000000b",
+        "path": ".github/workflows/tests.yml",
+        "run_number": 69,
+        "run_attempt": 1,
+        "event": "pull_request",
+        "status": "completed",
+        "conclusion": "success",
+        "workflow_id": 434972944,
+        "html_url": "https://github.com/octo-dev/gadgets/actions/runs/46348839408",
+        "created_at": "2026-11-30T03:43:28Z",
+        "updated_at": "2026-11-30T03:45:51Z",
+        "run_started_at": "2026-11-30T03:43:28Z",
+        "actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "triggering_actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "repository": {
+          "id": 9005,
+          "name": "gadgets",
+          "full_name": "octo-dev/gadgets",
+          "owner": {
+            "login": "octo-dev"
+          }
+        }
+      }
+    ]
+  }
+}

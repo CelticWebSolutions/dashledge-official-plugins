@@ -1,0 +1,11 @@
+{
+  "status": 304,
+  "headers": {
+    "etag": "\"etag-7\"",
+    "x-ratelimit-limit": "5000",
+    "x-ratelimit-remaining": "4814",
+    "x-ratelimit-reset": "1796015891",
+    "x-ratelimit-resource": "core",
+    "x-ratelimit-used": "186"
+  }
+}
