@@ -74,10 +74,12 @@
   const STATE = {playing: 'Playing', paused: 'Paused', buffering: 'Buffering'};
   const ORDER = {playing: 0, buffering: 1, paused: 2};
 
-  // Where playback is now: Plex's position plus the time since it was read, while playing.
+  // Where playback is now: Plex's position plus the time since it was read, while playing
+  // and only while that read is fresh. Stale sessions hold their last known position, so a
+  // card never looks live after Plex stops answering or the app restarts.
   function position(item, at, now) {
     const offset = item.offset || 0, duration = item.duration || 0;
-    const moved = item.state === 'playing' && at && now > at ? now - at : 0;
+    const moved = item.state === 'playing' && at && now > at && now - at <= MAX_AGE.sessions ? now - at : 0;
     return duration ? Math.min(duration, offset + moved) : offset + moved;
   }
 

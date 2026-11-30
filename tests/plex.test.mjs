@@ -261,8 +261,12 @@ test('session cards: playing first, how each streams and why, and progress that 
   const later = M.sessionRows(items, {at, now: START + 30 * 1000});
   assert.equal(later[2].elapsed, '28:30');
   assert.equal(later[3].elapsed, rows[3].elapsed);
-  // Never past the end.
-  assert.equal(M.sessionRows(items, {at, now: START + 10 * 3600 * 1000})[1].percent, '100%');
+  // Never past the end, even a track nearly done.
+  assert.equal(M.sessionRows(items, {at, now: START + 110 * 1000}).find(r => r.title === 'Ember Season').percent, '67%');
+  assert.equal(M.sessionRows([{...items[3], offset: 250000}], {at, now: START + 60 * 1000})[0].percent, '100%');
+  // Stale sessions hold their last known position rather than creeping on.
+  const stale = M.sessionRows(items, {at, now: START + 10 * 60 * 1000});
+  assert.deepEqual(stale.map(r => r.elapsed), rows.map(r => r.elapsed));
 
   // Users can be kept off a shared screen.
   assert.deepEqual(M.sessionRows(items, {at, now: START, users: false}).map(r => r.who), ['Pixel 8', 'Studio Mac', 'Living Room', 'Chrome']);
