@@ -264,5 +264,8 @@ test('a favorite setting for every league, offered at run time, named as the vie
     assert.ok(s && s.type === 'multi' && s.dynamic === true, `${id} is a dynamic multi setting`);
   }
   assert.ok(m.settings.some(s => s.id === 'favoritesOnly' && s.type === 'toggle'));
+  // "Only favorites" on a day none of them play says so, instead of "No games today".
+  assert.match(view, /favoritesHid = games\.length < all\.length/);
+  assert.match(view, /None of your favorites play today/);
   assert.ok(m.settings.length <= 16, 'within the host limit');
 });

@@ -12,7 +12,7 @@
   --glass: rgba(255, 255, 255, .035);
   --live: #ff3d4f;
   --gold: #ffc94a;
-  --accent: var(--accent, #ff8a3d);
+  --accent: #ff8a3d; /* Dashledge sets the theme's accent inline on :root, which wins */
   --cond: "Scores Cond", "SF Pro Display Condensed", "Helvetica Neue", sans-serif;
   --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
 }
@@ -526,9 +526,9 @@ button { font: inherit; color: inherit; }
 .empty .choose:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 
 /* Favorite teams: a gold star after the team, and a Favorites group that leads the list. */
-i.fav { --s: .5em; display: inline-block; width: var(--s); height: var(--s); margin-left: .2em; vertical-align: .32em; background: #ffc83d;
+i.fav { --s: .5em; display: inline-block; width: var(--s); height: var(--s); margin-left: .2em; vertical-align: .32em; background: var(--gold);
   clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
 .fav-bug i.fav { --s: calc(var(--card-h) * .3); margin: 0; vertical-align: 0; }
 .fav-head i.fav { --s: calc(22 * var(--u)); margin: 0; vertical-align: 0; }
-.fav-bug span, .fav-head { color: #ffc83d; }
+.fav-bug span, .fav-head { color: var(--gold); }
 .fav-bug { width: auto; padding-inline: calc(var(--card-h) * .12); }

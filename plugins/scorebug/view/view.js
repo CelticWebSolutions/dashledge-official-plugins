@@ -40,15 +40,16 @@
       return {...g, home: {...g.home, fav: fav(g.home)}, away: {...g.away, fav: fav(g.away)}};
     };
     const onlyFavs = state.settings.favoritesOnly === true && favs.size > 0;
-    const games = (raw.games || []).map(mark).filter(g => mine.includes(g.league)
+    const all = (raw.games || []).map(mark).filter(g => mine.includes(g.league)
       && (!college(g.league) || state.settings.college === 'all' || g.home.rank || g.away.rank || isFav(g))
-      && (!onlyFavs || isFav(g))
       && (state.settings.finals !== false || g.state !== 'post'));
+    const games = onlyFavs ? all.filter(isFav) : all;
+    const favoritesHid = games.length < all.length; // other games are on: say so, not "no games
     const seasons = Object.fromEntries(Object.entries(raw.seasons || {}).filter(([key]) => mine.includes(key)));
     const errors = Object.keys(raw.errors || {}).filter(key => mine.includes(key));
     // Until the connector has polled every league this placement asked for, it's loading.
     const ready = mine.every(key => (raw.leagues || []).includes(key)) && (raw.updated || games.length);
-    return {...raw, games, seasons, failing: errors, leagues: mine, ready: Boolean(ready)};
+    return {...raw, games, favoritesHid, seasons, failing: errors, leagues: mine, ready: Boolean(ready)};
   }
   // A score that went up since the last update flashes on that side for a few seconds.
   function markChanges(games) {
@@ -253,6 +254,10 @@
       app.innerHTML = state.data?.failing?.length
         ? `<div class="empty"><h2>ESPN isn’t answering</h2><p>Scorebug tries again on its own.</p><button type="button" class="choose" data-act="retry">Retry</button></div>`
         : `<div class="empty"><h2>Scorebug</h2><p>Loading today’s games…</p></div>`;
+      return;
+    }
+    if (!games.length && state.data.favoritesHid) {
+      app.innerHTML = `<div class="empty"><h2>None of your favorites play today</h2><p>This placement shows only your favorite teams’ games.</p><button type="button" class="choose" data-act="settings">Change favorites</button></div>`;
       return;
     }
     if (!games.length) {

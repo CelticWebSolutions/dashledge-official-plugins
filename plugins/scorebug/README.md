@@ -59,7 +59,7 @@ Barlow Condensed is by Jeremy Tribby, under the SIL Open Font License (`view/fon
 
 ## Changes
 
-- **1.2.0:** Favorite teams. Pick teams per league; their games lead the ticker, the column and the spotlight, with a gold star. An option shows only your favorites' games.
+- **1.2.0:** Favorite teams. Pick teams per league; their games lead the ticker, the column and the spotlight, with a gold star, and a favorite's college game shows even when the placement shows only Top 25 games. An option shows only your favorites' games. Needs a new grant, `settings.choices`, to list each league's teams.
 - **1.1.2:** In the column, every card's status takes the same width, so the scores line up. In a game's detail, nothing runs past its panel: a line score too wide for its space leaves out its earliest periods (keeping the latest and the total), and long info chips end in an ellipsis.
 - **1.1.1:** Three-digit scores shrink to fit the featured card, so they no longer run over the team logos.
 - **1.1.0:** Scorebug is now a Dashledge plugin, `plugin.dashledge.scorebug`, built in Dashledge's official plugins.
