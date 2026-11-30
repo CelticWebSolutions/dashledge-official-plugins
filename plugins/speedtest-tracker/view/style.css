@@ -20,6 +20,7 @@ body{overflow:hidden}
 .st>.whole{grid-row:2;align-self:center}
 .dl-empty p,.dl-error p{margin:0;max-width:34em}
 .dl-empty .hint{font-size:var(--dl-small)}
+#empty[data-tone=failed] #emptyText{color:var(--dl-danger)}
 .actions{display:flex;gap:var(--dl-gap);justify-content:center;flex-wrap:wrap}
 button{font:inherit;color:inherit;touch-action:manipulation}
 

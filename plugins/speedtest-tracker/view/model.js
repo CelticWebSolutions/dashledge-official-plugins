@@ -97,7 +97,7 @@
   // The widget's state, in the order it matters:
   // - loading: nothing read yet. unconnected: no server chosen.
   // - unavailable: never read, and the read failed (with the reason, and whether it's the token).
-  // - empty: Speedtest Tracker has no results yet.
+  // - empty: no completed test yet; `latest` is a failed or running first test, if any.
   // - ready, with `chip`, the header's status:
   //   offline: the latest read failed, so what's shown is as old as the last good read;
   //   running: a test is running now; failed: the newest test failed;
@@ -133,7 +133,9 @@
     } else {
       chip = {kind: 'ok', label: 'Tested ' + ageLabel(shown?.at, now), short: ageLabel(shown?.at, now), note: ''};
     }
-    return {kind: shown ? 'ready' : 'empty', chip, reading: shown, latest: item, interval: minutes};
+    // No completed test yet, but one failed or is running: still "empty", saying which.
+    if (!shown) return {kind: 'empty', chip, latest: item || null};
+    return {kind: 'ready', chip, reading: shown, latest: item, interval: minutes};
   }
 
   // The window's figures: tests, failures, results below expectations, and averages.

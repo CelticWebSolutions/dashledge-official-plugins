@@ -92,7 +92,8 @@
     const c = M.chart(items, prefs, now, {width, height, left: 64 * scale, right: 60 * scale, top: 12 * scale, bottom: 34 * scale, offset: offset()});
     const empty = $('plotEmpty');
     empty.hidden = c.points > 0;
-    set(empty, data.history?.at || data.history?.error ? (prefs.window === '7d' ? 'No results in the last 7 days.' : 'No results in the last 24 hours.') : 'Loading results…');
+    set(empty, !data.history?.at && data.history?.error ? 'Couldn’t read the history. ' + data.history.error.message
+      : data.history?.at ? (prefs.window === '7d' ? 'No results in the last 7 days.' : 'No results in the last 24 hours.') : 'Loading results…');
     $('legendLimit').hidden = c.limitDown === null && c.limitUp === null;
     $('legendFail').hidden = !c.failed.length;
     const key = JSON.stringify([width, height, c]);
@@ -151,7 +152,15 @@
     drawHeader(s, now);
     if (s.kind === 'loading') return show('loading');
     if (s.kind === 'unconnected') return show('unconnected');
-    if (s.kind === 'empty') return show('empty');
+    if (s.kind === 'empty') {
+      const first = s.latest;
+      set($('emptyText'), first?.status === 'failed' ? 'Speedtest Tracker’s first test failed: ' + (first.error || 'no reason given.')
+        : first && M.RUNNING.includes(first.status) ? 'Speedtest Tracker is running its first test. The result shows here when it finishes.'
+        : 'No speed tests yet. Speedtest Tracker shows results here once its first test finishes.');
+      $('emptyHint').hidden = Boolean(first && M.RUNNING.includes(first.status));
+      $('empty').dataset.tone = first?.status === 'failed' ? 'failed' : '';
+      return show('empty');
+    }
     if (s.kind === 'unavailable') {
       set($('unavailableText'), s.error);
       $('unavailable').querySelector('[data-fix]').hidden = !s.auth;

@@ -177,6 +177,21 @@ test('Speedtest Tracker with no results yet says so, not loading or an error', a
   assert.deepEqual(M.status(data, prefs(), START), {kind: 'empty'});
 });
 
+test('a first test that failed or is running is still “no results”, saying which', async () => {
+  const failedOnly = {...empty, data: latestFailed.data};
+  const c = start({respond: server({latest: {json: latestFailed}, history: {json: failedOnly}})});
+  await ready(c);
+  const s = M.status(c.last(), prefs(), START + 2000);
+  assert.equal(s.kind, 'empty');
+  assert.equal(s.latest.status, 'failed');
+  assert.equal(s.latest.error, 'Ookla server selection failed: no servers available');
+  assert.equal(s.chip.kind, 'failed');
+  const r = start({respond: server({latest: {json: latestRunning}, history: {json: empty}})});
+  await ready(r);
+  const running = M.status(r.last(), prefs(), START + 2000);
+  assert.deepEqual([running.kind, running.latest.status, running.chip.kind], ['empty', 'running', 'running']);
+});
+
 test('before the first reply the view hears it’s loading; with no connection, nothing is read', async () => {
   const c = start({respond: server()});
   assert.deepEqual(M.status(c.emitted[0], prefs(), START), {kind: 'loading'});
