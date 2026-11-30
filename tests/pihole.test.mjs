@@ -187,6 +187,10 @@ test('a wrong password, a 2FA prompt, no free sessions and no password are told 
     ['Sign-in was refused (HTTP 400). Check the username and password.', 'totp', true],
     ['Sign-in was refused (HTTP 429). Check the username and password.', 'seats', false],
     ['Sign-in didn’t return a session token. Check the username and password.', 'nopassword', true],
+    ['Sign-in was refused (HTTP 404). Check the username and password.', 'notpihole', true],
+    ['Sign-in was refused (HTTP 405). Check the username and password.', 'notpihole', true],
+    ['Sign-in didn’t return JSON.', 'notpihole', true],
+    ['Sign-in was refused (HTTP 502). Check the username and password.', 'unreachable', false],
     ['Server unreachable', 'unreachable', false],
     ['Connection interrupted', 'unreachable', false],
   ];
@@ -217,6 +221,35 @@ test('Dashledge’s “failed a moment ago” keeps the real reason, so a down P
   pw = fail('Sign-in failed a moment ago. Check the username and password, then try again.');
   await d.advance(16 * 1000);
   assert.equal(d.last().error.kind, 'auth');
+
+  let v5 = fail('Sign-in was refused (HTTP 404). Check the username and password.');
+  const e = start({respond: (...a) => v5(...a)});
+  await e.settle();
+  v5 = fail('Sign-in failed a moment ago. Check the username and password, then try again.');
+  await e.advance(16 * 1000);
+  assert.equal(e.last().error.kind, 'notpihole');
+});
+
+test('Pause waits for a read in flight, so Pi-hole never gets two requests at once', async () => {
+  let release, inFlight = 0, most = 0;
+  const ok = pihole();
+  let hold = true;
+  const c = start({respond: async (url, init) => {
+    inFlight++; most = Math.max(most, inFlight);
+    if (hold && url.endsWith(ROUTES.history)) await new Promise(r => { release = r; });
+    inFlight--;
+    return ok(url, init);
+  }});
+  await c.settle();
+  assert.ok(release, 'the round is held at the history read');
+  const paused = c.command('pause', {minutes: 5});
+  await c.settle();
+  assert.ok(!c.requests.some(r => r.method === 'POST'), 'the pause waits');
+  hold = false;
+  release();
+  assert.deepEqual(await paused, {ok: true, blocking: 'disabled', timer: 300});
+  assert.equal(most, 1);
+  assert.equal(c.requests.at(-1).method, 'POST');
 });
 
 test('a refused session after renewal is a password problem; with “Without a password” it asks for one', async () => {

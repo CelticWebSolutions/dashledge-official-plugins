@@ -37,10 +37,11 @@ const count = v => (Number.isInteger(v) && v >= 0 ? v : 0);
 //   seats        Pi-hole has no free session (HTTP 429)
 //   nopassword   the Pi-hole has no password, so sign-in returns no session
 //   needspassword  the "Without a password" type, but Pi-hole asks for one
+//   notpihole    sign-in found no Pi-hole 6 API at the address (404, 405 or not JSON)
 //   unreachable  no answer
 // and one that stays with its section:
 //   format       an answer that isn't Pi-hole 6's API (an older Pi-hole, a proxy page)
-const CONNECTION_WIDE = ['auth', 'totp', 'seats', 'nopassword', 'needspassword', 'unreachable'];
+const CONNECTION_WIDE = ['auth', 'totp', 'seats', 'nopassword', 'needspassword', 'notpihole', 'unreachable'];
 class ReadError extends Error {
   constructor(kind, message) { super(message); this.kind = kind; }
 }
@@ -51,6 +52,7 @@ const MESSAGES = {
   seats: 'Pi-hole has no free sessions right now. Sign out of old ones in Pi-hole, or wait a few minutes.',
   nopassword: 'This Pi-hole has no password. Choose “Without a password” in the connection.',
   needspassword: 'Pi-hole asked for a password. Choose “With a password” in the connection.',
+  notpihole: 'The address doesn’t answer like Pi-hole 6. Check the address: Pi-hole 5 and older have no API for this widget.',
 };
 
 // The last connection-wide kind, so Dashledge's "failed a moment ago" keeps its real reason.
@@ -64,11 +66,13 @@ function fetchFailure(error) {
   else if (/Sign-in was refused \(HTTP 400\)/.test(text)) kind = 'totp';
   else if (/HTTP 429/.test(text)) kind = 'seats';
   else if (/didn’t return a session token/.test(text)) kind = 'nopassword';
-  else if (/Sign-in didn’t return JSON/.test(text)) kind = 'format';
+  else if (/Sign-in was refused \(HTTP 40[45]\)/.test(text) || /Sign-in didn’t return JSON/.test(text)) kind = 'notpihole';
   else if (/failed a moment ago/.test(text)) kind = lastKind;
   else kind = 'unreachable';
-  if (kind === 'format') return new ReadError('format', 'The address answered with something that isn’t Pi-hole 6’s API. Check the address.');
-  if (kind === 'unreachable') return new ReadError('unreachable', 'Pi-hole didn’t answer. ' + str(text, 120));
+  if (kind === 'unreachable') {
+    const refused = text.match(/Sign-in was refused \(HTTP (\d+)\)/);
+    return new ReadError('unreachable', refused ? 'Pi-hole answered HTTP ' + refused[1] + ' when signing in.' : 'Pi-hole didn’t answer. ' + str(text, 120));
+  }
   return new ReadError(kind, MESSAGES[kind]);
 }
 
@@ -150,6 +154,8 @@ const state = {
 };
 const ORDER = ['blocking', 'summary', 'history', 'blocked', 'clients'];
 let error = null, failures = 0, busy = false, pending = null;
+// The round in progress, so Pause and Resume wait for it and Pi-hole never gets two requests at once.
+let current = Promise.resolve();
 
 // Shown after a restart until the first read comes back, so the view isn't blank.
 const saved = dashledge.storage.get('last');
@@ -193,9 +199,14 @@ const readers = {
 
 // Read every section that's due, one after another. A connection-wide failure stops the
 // round and holds every section back, so a refused password isn't posted again and again.
-async function round() {
-  if (!connection || busy) return;
+function round() {
+  if (!connection || busy) return current;
   busy = true;
+  current = readDue();
+  return current;
+}
+
+async function readDue() {
   try {
     for (const name of ORDER) {
       const s = state[name];
@@ -240,6 +251,8 @@ async function setBlocking(body, action) {
   if (pending) return {ok: false, error: 'Pi-hole is still answering the last change.'};
   pending = {action, at: Date.now()};
   publish();
+  await current;
+  busy = true;
   try {
     const reply = parseBlocking(await request('api/dns/blocking', {
       method: 'POST',
@@ -252,6 +265,7 @@ async function setBlocking(body, action) {
   } catch (e) {
     return {ok: false, error: str(String(e?.message || e), 200)};
   } finally {
+    busy = false;
     pending = null;
     publish();
   }

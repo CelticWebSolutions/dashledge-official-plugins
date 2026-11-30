@@ -21,7 +21,7 @@ Whether your [Pi-hole](https://pi-hole.net) is blocking, at a glance, with its l
   - Connecting, and no Pi-hole chosen (with **Choose a Pi-hole**).
   - A wrong password, a Pi-hole asking for a two-factor code, a Pi-hole with no password, and one that needs a password: each says so, with **Check connection**.
   - No free sessions on Pi-hole, and Pi-hole unreachable, each with **Retry**.
-  - An address that isn't Pi-hole 6 (such as Pi-hole 5, which has no `/api`), per section.
+  - An address that isn't Pi-hole 6 (such as Pi-hole 5, which has no `/api`), with **Check connection**.
   - Empty lists: nothing blocked, no queries, or names hidden by Pi-hole's privacy level.
   - Stale data after a failed refresh or a restart: the last good data stays, and the chip says how old it is.
 
@@ -47,7 +47,7 @@ Dashledge signs in for the plugin: it posts the password to `api/auth`, keeps th
 | Grant | Why |
 |---|---|
 | A connection (sign-in to `api/auth`, session in `X-FTL-SID`) | Reads your Pi-hole. Dashledge signs in and adds the session to requests for that address only, so the plugin never sees the password or the session. |
-| Connector, no other hosts | It reads five routes, one at a time so it never opens more than one session: `api/dns/blocking` and `api/stats/summary` every 15 seconds, and `api/history`, `api/stats/top_domains?blocked=true&count=10` and `api/stats/top_clients?count=10` every minute. It backs off from 15 seconds to 5 minutes when Pi-hole doesn't answer or refuses the password. It reaches nothing but your Pi-hole. |
+| Connector, no other hosts | It reads five routes, one at a time, and Pause and Resume wait for a read in flight, so Pi-hole never gets two requests from it at once and Dashledge signs in once: `api/dns/blocking` and `api/stats/summary` every 15 seconds, and `api/history`, `api/stats/top_domains?blocked=true&count=10` and `api/stats/top_clients?count=10` every minute. It backs off from 15 seconds to 5 minutes when Pi-hole doesn't answer or refuses the password. It reaches nothing but your Pi-hole. |
 | Command `refresh` | **Retry**: reads everything again now. |
 | Commands `pause` and `resume` | **Pause** sends `POST api/dns/blocking` with `{"blocking": false, "timer": N}`, where N is only 300, 1800 or 3600 seconds, so Pi-hole turns blocking back on by itself. **Resume blocking** sends `{"blocking": true, "timer": null}`. The connector refuses any other duration and sends nothing else that changes Pi-hole. |
 | `settings` | Each placement keeps its own pause buttons, list length and first pane. |

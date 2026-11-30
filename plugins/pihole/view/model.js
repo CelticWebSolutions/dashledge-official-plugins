@@ -4,7 +4,7 @@
   const PAUSES = ['5', '30', '60'];
   // Older than this, a section's data is stale even without an error, as after a restart.
   const MAX_AGE = {fast: 90 * 1000, slow: 5 * 60 * 1000};
-  const FIX = ['auth', 'totp', 'nopassword', 'needspassword'];
+  const FIX = ['auth', 'totp', 'nopassword', 'needspassword', 'notpihole'];
 
   // This placement's settings, tidied.
   function settings(values) {
@@ -146,7 +146,7 @@
     if (!error) return null;
     const kind = error.kind || 'unreachable';
     const short = {auth: 'Password refused', totp: 'Needs app password', seats: 'No free session', nopassword: 'No password set',
-      needspassword: 'Needs a password', unreachable: 'Unreachable', format: 'Not Pi-hole 6'}[kind] || 'Unavailable';
+      needspassword: 'Needs a password', notpihole: 'Not Pi-hole 6', unreachable: 'Unreachable', format: 'Not Pi-hole 6'}[kind] || 'Unavailable';
     return {kind, short, message: error.message || short, fix: FIX.includes(kind)};
   }
 
