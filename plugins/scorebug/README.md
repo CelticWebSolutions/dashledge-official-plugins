@@ -5,6 +5,7 @@ Live scores on the XENEON EDGE, styled like the score graphic in the corner of a
 - **Ticker.** Every game in team colours with logos, scores, the period and clock, who has the ball, the down and distance, and the red zone. Live games come first, then upcoming, then finals. A score that just changed flashes. Pause it with the button at its end.
 - **Spotlight.** On a full page or a big tile, the closest late games in large type above the ticker, taking turns every 10 seconds.
 - **Game detail.** Tap any game for its line score, game leaders with headshots, win probability, scoring plays, broadcasts and the venue, the betting line, each team's last five games, injuries and the season series. Matchup art comes from [Game Thumbs](https://github.com/sethwv/game-thumbs).
+- **Favorite teams.** Pick your teams and their games lead: a Favorites group at the front of the ticker and column, a gold star by the team, and the first spotlight while they play.
 - **Highlights.** ESPN's clips play right in the detail, with controls sized for a finger. Dashledge downloads a clip once and keeps it for the rest of the game's day.
 
 It fits every Dashledge layout: the full Edge, a split page, a tall column and the thin strips.
@@ -16,6 +17,8 @@ Each placement has its own:
 - **Leagues** to show.
 - **College games**: just games with a Top 25 team (the default), or every game.
 - **Show final scores**.
+- **Favorite teams**, one list per league. Pro leagues list every team once Scorebug has loaded that league. College lists the teams playing today, ranked teams first. A team you picked stays picked on days it doesn't play. A favorite's college game shows even when the placement shows only Top 25 games.
+- **Only my favorites' games**: just the games your favorite teams play. With no favorites picked, every game shows.
 
 Needs Dashledge 0.13.0 or later, for highlight clips and art kept through game day.
 
@@ -26,7 +29,7 @@ ESPN's scoreboard API is free, keyless and undocumented, and Game Thumbs is a co
 - It asks ESPN only for the leagues your Scorebug placements show. With no Scorebug on any page, it makes no requests at all. Two placements showing the NFL share one request.
 - **How often:** every 30 seconds while a game is live, every 2 minutes in the 15 minutes before a start, every 15 minutes when games are later today, hourly otherwise, and twice a day out of season. Each wait gets up to 20 % random jitter.
 - **When ESPN fails:** it waits 1, 2, 5, 10, then 15 minutes, and follows `Retry-After` on 429 and 503.
-- Team lists, used to name teams for Game Thumbs, are fetched once a week.
+- Team lists, used to name teams for Game Thumbs and for the Favorite teams lists, are fetched once a week.
 - Game Thumbs is asked for one image per game, only when you open that game. Dashledge keeps it until the end of the game's day.
 
 ESPN can change or close its API without notice. If it does, the scores stop until Scorebug is updated.
@@ -42,7 +45,8 @@ ESPN can change or close its API without notice. If it does, the scores stop unt
 | Command `detail` | Opening a game: reads that game's summary from ESPN. |
 | `images` | Team logos and headshots from `a.espncdn.com`, highlight posters from `espnmedia-cdn.akamaized.net`, and one matchup image per opened game from Game Thumbs. |
 | `media` | Highlight clips (`.mp4`) from `espnmedia-cdn.akamaized.net`, played in the game detail. |
-| `settings` | Each placement keeps its own leagues, college games and final scores. |
+| `settings` | Each placement keeps its own leagues, college games, final scores and favorite teams. |
+| `settings.choices` | Fills each league's Favorite teams list with that league's teams, from ESPN's team list or today's college games. |
 | `ui` | Dashledge's tokens, behind Scorebug's broadcast look. |
 
 The connector stores team lists and the last scoreboards, up to 1 MiB, so a restart shows scores at once and team lists are fetched weekly.
@@ -55,6 +59,7 @@ Barlow Condensed is by Jeremy Tribby, under the SIL Open Font License (`view/fon
 
 ## Changes
 
+- **1.2.0:** Favorite teams. Pick teams per league; their games lead the ticker, the column and the spotlight, with a gold star. An option shows only your favorites' games.
 - **1.1.2:** In the column, every card's status takes the same width, so the scores line up. In a game's detail, nothing runs past its panel: a line score too wide for its space leaves out its earliest periods (keeping the latest and the total), and long info chips end in an ellipsis.
 - **1.1.1:** Three-digit scores shrink to fit the featured card, so they no longer run over the team logos.
 - **1.1.0:** Scorebug is now a Dashledge plugin, `plugin.dashledge.scorebug`, built in Dashledge's official plugins.

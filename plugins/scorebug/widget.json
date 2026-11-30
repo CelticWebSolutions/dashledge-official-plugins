@@ -3,7 +3,7 @@
   "id": "plugin.dashledge.scorebug",
   "title": "Scorebug",
   "description": "Live NFL, NBA, NHL, MLB and college scores from ESPN: a broadcast-style ticker, the closest games, and game detail with highlights.",
-  "version": "1.1.2",
+  "version": "1.2.0",
   "category": "Sports",
   "icon": "icon.svg",
   "license": "MIT",
@@ -18,6 +18,7 @@
     "images",
     "media",
     "settings",
+    "settings.choices",
     "ui"
   ],
   "settings": [
@@ -81,6 +82,61 @@
       "label": "Show final scores",
       "type": "toggle",
       "default": true
+    },
+    {
+      "id": "favNfl",
+      "label": "Favorite NFL teams",
+      "type": "multi",
+      "dynamic": true,
+      "default": [],
+      "help": "Turn on the NFL above; its teams show up here once Scorebug has loaded them."
+    },
+    {
+      "id": "favNba",
+      "label": "Favorite NBA teams",
+      "type": "multi",
+      "dynamic": true,
+      "default": [],
+      "help": "Turn on the NBA above; its teams show up here once Scorebug has loaded them."
+    },
+    {
+      "id": "favNhl",
+      "label": "Favorite NHL teams",
+      "type": "multi",
+      "dynamic": true,
+      "default": [],
+      "help": "Turn on the NHL above; its teams show up here once Scorebug has loaded them."
+    },
+    {
+      "id": "favMlb",
+      "label": "Favorite MLB teams",
+      "type": "multi",
+      "dynamic": true,
+      "default": [],
+      "help": "Turn on the MLB above; its teams show up here once Scorebug has loaded them."
+    },
+    {
+      "id": "favCfb",
+      "label": "Favorite college football teams",
+      "type": "multi",
+      "dynamic": true,
+      "default": [],
+      "help": "Lists the teams playing today, ranked teams first. A favorite stays picked between games."
+    },
+    {
+      "id": "favCbb",
+      "label": "Favorite college basketball teams",
+      "type": "multi",
+      "dynamic": true,
+      "default": [],
+      "help": "Lists the teams playing today, ranked teams first. A favorite stays picked between games."
+    },
+    {
+      "id": "favoritesOnly",
+      "label": "Only my favorites’ games",
+      "type": "toggle",
+      "default": false,
+      "help": "Show just the games your favorite teams play. With no favorites picked, every game shows."
     }
   ],
   "connector": {

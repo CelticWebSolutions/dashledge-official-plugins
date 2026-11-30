@@ -524,3 +524,11 @@ button { font: inherit; color: inherit; }
 .empty .choose { min-height: calc(44 * var(--u)); padding: 0 calc(20 * var(--u)); border: 0; border-radius: calc(22 * var(--u)); background: var(--accent); color: #111;
   font: 700 calc(16 * var(--u)) / 1 var(--sans); cursor: pointer; }
 .empty .choose:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+/* Favorite teams: a gold star after the team, and a Favorites group that leads the list. */
+i.fav { --s: .5em; display: inline-block; width: var(--s); height: var(--s); margin-left: .2em; vertical-align: .32em; background: #ffc83d;
+  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
+.fav-bug i.fav { --s: calc(var(--card-h) * .3); margin: 0; vertical-align: 0; }
+.fav-head i.fav { --s: calc(22 * var(--u)); margin: 0; vertical-align: 0; }
+.fav-bug span, .fav-head { color: #ffc83d; }
+.fav-bug { width: auto; padding-inline: calc(var(--card-h) * .12); }

@@ -13,22 +13,36 @@
   };
   const dev = window.__SCORES_DEV || {};
   const state = {data: null, raw: null, error: null, paused: dev.paused === true, spot: 0, mode: '', w: 0, h: 0, seen: new Map(), now: () => Date.now(),
-    settings: {leagues: ['nfl', 'nba', 'nhl', 'mlb'], college: 'ranked', finals: true}};
+    settings: {leagues: ['nfl', 'nba', 'nhl', 'mlb'], college: 'ranked', finals: true, favoritesOnly: false}};
   const ALL = ['nfl', 'nba', 'nhl', 'mlb', 'cfb', 'cbb'];
+  LEAGUE.fav = {label: 'Favorites'}; // the group a placement's favorite teams' games lead with
 
   // ── This placement's choices ──────────────────────────────────────────────────────
   const leaguesOf = s => {
     const list = Array.isArray(s?.leagues) ? s.leagues : [];
     return list.includes('*') ? ALL : list.filter(key => ALL.includes(key));
   };
+  // Favorite teams, one setting per league (favNfl, favNba…), each value `<league>:<team id>`.
+  const favSetting = key => 'fav' + key[0].toUpperCase() + key.slice(1);
+  const favoritesOf = s => new Set(ALL.flatMap(key => (Array.isArray(s?.[favSetting(key)]) ? s[favSetting(key)] : [])
+    .filter(v => typeof v === 'string' && v.startsWith(key + ':'))));
+  const isFav = g => g.home.fav || g.away.fav;
   // What this placement shows of the connector's games: its leagues, college games with a
-  // ranked team unless it asked for all, and finals unless it turned them off.
+  // ranked team unless it asked for all, and finals unless it turned them off. A favorite
+  // team's game always passes the college filter; "only favorites" keeps just those.
   function shown(raw) {
     if (!raw) return null;
     const mine = leaguesOf(state.settings);
     const college = key => key === 'cfb' || key === 'cbb';
-    const games = (raw.games || []).filter(g => mine.includes(g.league)
-      && (!college(g.league) || state.settings.college === 'all' || g.home.rank || g.away.rank)
+    const favs = favoritesOf(state.settings);
+    const mark = g => {
+      const fav = t => Boolean(t.id) && favs.has(`${g.league}:${t.id}`);
+      return {...g, home: {...g.home, fav: fav(g.home)}, away: {...g.away, fav: fav(g.away)}};
+    };
+    const onlyFavs = state.settings.favoritesOnly === true && favs.size > 0;
+    const games = (raw.games || []).map(mark).filter(g => mine.includes(g.league)
+      && (!college(g.league) || state.settings.college === 'all' || g.home.rank || g.away.rank || isFav(g))
+      && (!onlyFavs || isFav(g))
       && (state.settings.finals !== false || g.state !== 'post'));
     const seasons = Object.fromEntries(Object.entries(raw.seasons || {}).filter(([key]) => mine.includes(key)));
     const errors = Object.keys(raw.errors || {}).filter(key => mine.includes(key));
@@ -48,6 +62,28 @@
       const flash = before?.flash && before.flash.until > now ? before.flash : null;
       state.seen.set(g.id, {home: g.home.score, away: g.away.score, flash});
       if (flash) g.changed = flash.side;
+    }
+  }
+  // Offer each league's teams to its Favorite teams setting. Pro leagues: every team, from
+  // the connector's weekly team list. College: the teams playing today, ranked first.
+  const offered = {};
+  function offerFavorites(raw) {
+    if (!raw || !D.settings?.offer) return;
+    for (const key of ALL) {
+      let options;
+      if (raw.teams?.[key]?.length) {
+        options = raw.teams[key].map(t => ({value: `${key}:${t.id}`, label: t.name, detail: t.abbr}));
+      } else if (key === 'cfb' || key === 'cbb') {
+        const teams = new Map();
+        for (const g of raw.games || []) if (g.league === key) for (const t of [g.away, g.home]) if (t.id) teams.set(t.id, t);
+        options = [...teams.values()].sort((a, b) => (a.rank || 99) - (b.rank || 99) || String(a.name).localeCompare(b.name)).slice(0, 64)
+          .map(t => ({value: `${key}:${t.id}`, label: t.name || t.abbr, detail: t.rank ? `No. ${t.rank} · ${t.abbr}` : t.abbr}));
+      }
+      if (!options?.length) continue;
+      const sig = JSON.stringify(options);
+      if (offered[key] === sig) continue;
+      offered[key] = sig;
+      D.settings.offer(favSetting(key), options).catch(() => { offered[key] = ''; });
     }
   }
   // Tell the connector which leagues to fetch. A lease, renewed every two minutes while
@@ -98,13 +134,14 @@
     const plate = esc((t.abbr || '?').slice(0, 4));
     return `<span class="logo" style="--tc:${t.color || '#3a4048'};--ta:${t.alt || '#ffffff'}" data-src="${esc(t.logo)}"><img alt=""><span class="plate">${plate}</span></span>`;
   }
+  const star = t => (t.fav ? '<i class="fav" aria-label="favorite"></i>' : '');
   function teamRow(g, side, flash) {
     const t = g[side], other = g[side === 'home' ? 'away' : 'home'];
     const result = g.state === 'post' ? (t.winner || (t.score ?? 0) > (other.score ?? 0) ? 'won' : 'lost') : '';
     const poss = g.state === 'in' && g.situation?.possession === side ? `<i class="poss${g.situation.redZone ? ' rz' : ''}" aria-label="has the ball"></i>` : '';
     const rank = t.rank ? `<span class="rank">${t.rank}</span>` : '';
     const score = g.state === 'pre' ? '' : esc(t.score ?? '');
-    return `<div class="team ${result}${flash === side ? ' flash' : ''}">${logo(t)}<span class="abbr">${rank}${esc(t.abbr)}${poss}</span><span class="score">${score}</span></div>`;
+    return `<div class="team ${result}${flash === side ? ' flash' : ''}">${logo(t)}<span class="abbr">${rank}${esc(t.abbr)}${star(t)}${poss}</span><span class="score">${score}</span></div>`;
   }
   function card(g) {
     const st = statusOf(g), sub = subOf(g);
@@ -117,14 +154,14 @@
   }
   function bug(key) {
     const L = LEAGUE[key] || {label: key.toUpperCase()};
-    return `<div class="bug" aria-hidden="true">${L.logo ? `<img data-src="${esc(L.logo)}" alt="" hidden>` : ''}<span>${esc(L.label)}</span></div>`;
+    return `<div class="bug${key === 'fav' ? ' fav-bug' : ''}" aria-hidden="true">${L.logo ? `<img data-src="${esc(L.logo)}" alt="" hidden>` : ''}${key === 'fav' ? '<i class="fav"></i>' : ''}<span>${esc(L.label)}</span></div>`;
   }
   function spot(g) {
     const st = statusOf(g), sub = subOf(g);
     const side = s => {
       const t = g[s], other = g[s === 'home' ? 'away' : 'home'];
       const poss = g.state === 'in' && g.situation?.possession === s ? `<i class="poss${g.situation.redZone ? ' rz' : ''}" aria-label="has the ball"></i>` : '';
-      return `<div class="side-team ${s}">${logo(t)}<span class="abbr">${t.rank ? `<span class="rank">${t.rank}</span>` : ''}${esc(t.abbr)}${poss}</span><span class="name">${esc(t.location || t.short)}</span>${t.record ? `<span class="rec">${esc(t.record)}</span>` : ''}</div>`;
+      return `<div class="side-team ${s}">${logo(t)}<span class="abbr">${t.rank ? `<span class="rank">${t.rank}</span>` : ''}${esc(t.abbr)}${star(t)}${poss}</span><span class="name">${esc(t.location || t.short)}</span>${t.record ? `<span class="rec">${esc(t.record)}</span>` : ''}</div>`;
     };
     const result = s => g.state === 'post' && !(g[s].winner || (g[s].score ?? 0) > (g[s === 'home' ? 'away' : 'home'].score ?? 0)) ? ' lost' : '';
     const scores = g.state === 'pre'
@@ -143,10 +180,12 @@
   // ── Ordering ──────────────────────────────────────────────────────────────────────
   const order = ['nfl', 'nba', 'nhl', 'mlb', 'cfb', 'cbb'];
   const stateRank = {in: 0, pre: 1, post: 2};
+  // By league, live games first; a favorite team's games lead in a group of their own.
   function groups(games) {
     const by = new Map();
-    for (const g of games) by.set(g.league, [...(by.get(g.league) || []), g]);
-    return [...by].sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0]))
+    for (const g of games) { const key = isFav(g) ? 'fav' : g.league; by.set(key, [...(by.get(key) || []), g]); }
+    const rank = key => (key === 'fav' ? -1 : order.indexOf(key));
+    return [...by].sort((a, b) => rank(a[0]) - rank(b[0]))
       .map(([key, list]) => [key, list.sort((a, b) => stateRank[a.state] - stateRank[b.state] || (a.start || 0) - (b.start || 0))]);
   }
   // Late, close, live games first: what a viewer most wants on the big screen.
@@ -159,9 +198,11 @@
       const close = 1 / (1 + margin / ({nba: 6, cbb: 6, nfl: 7, cfb: 7}[g.league] || 1));
       return late * 2 + close * 2 + (g.situation?.redZone ? .6 : 0) + (g.changed ? .4 : 0);
     };
-    const live = games.filter(g => g.state === 'in').sort((a, b) => heat(b) - heat(a));
+    // A favorite team's game comes first: live, then next up.
+    const fav = (a, b) => Number(isFav(b)) - Number(isFav(a));
+    const live = games.filter(g => g.state === 'in').sort((a, b) => fav(a, b) || heat(b) - heat(a));
     if (live.length) return live;
-    const next = games.filter(g => g.state === 'pre').sort((a, b) => a.start - b.start);
+    const next = games.filter(g => g.state === 'pre').sort((a, b) => fav(a, b) || a.start - b.start);
     return next.length ? next : games.filter(g => g.state === 'post');
   }
 
@@ -241,7 +282,7 @@
       let inner = '';
       for (const [key, list] of groups(games)) {
         const L = LEAGUE[key] || {label: key};
-        inner += `<div class="vhead">${L.logo ? `<img data-src="${esc(L.logo)}" alt="" hidden>` : ''}${esc(L.label)}</div>` + list.map(card).join('');
+        inner += `<div class="vhead${key === 'fav' ? ' fav-head' : ''}">${L.logo ? `<img data-src="${esc(L.logo)}" alt="" hidden>` : ''}${key === 'fav' ? '<i class="fav"></i>' : ''}${esc(L.label)}</div>` + list.map(card).join('');
       }
       html = `<header class="col-head"><h1>Scores</h1><span class="count">${live ? `<i class="dot" aria-hidden="true"></i>${live} live` : `${games.length} games`}</span></header>
         <div class="vrail"><div class="vtrack">${staleNote()}${inner}</div></div>`;
@@ -352,7 +393,7 @@
   let timer = 0;
   const schedule = () => { cancelAnimationFrame(timer); timer = requestAnimationFrame(render); };
   addEventListener('resize', schedule);
-  const apply = () => { state.data = shown(state.raw); if (state.data) markChanges(state.data.games); render(); };
+  const apply = () => { offerFavorites(state.raw); state.data = shown(state.raw); if (state.data) markChanges(state.data.games); render(); };
   D.onData(({data, error}) => { state.raw = data; state.error = error; apply(); });
   // The first state may come before the placement's settings: lease only once they're
   // here, so a placement never makes the connector fetch a league it doesn't show.
