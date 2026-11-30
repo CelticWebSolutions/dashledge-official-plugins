@@ -3,7 +3,7 @@
   "id": "plugin.dashledge.scorebug",
   "title": "Scorebug",
   "description": "Live NFL, NBA, NHL, MLB and college scores from ESPN: a broadcast-style ticker, the closest games, and game detail with highlights.",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "category": "Sports",
   "icon": "icon.svg",
   "license": "MIT",

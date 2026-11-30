@@ -35,3 +35,21 @@ test('spotlight scores shrink to fit three digits between the logos', () => {
   const rule = css.match(/\.spot \.score \{([^}]*)\}/)?.[1] || '';
   assert.match(rule, /font-size:\s*min\(.*cqi.*var\(--dg/, 'the score size depends on card width and digits');
 });
+
+// In the column, a live card's status ("Q4 1:09", a broadcast) was wider than a final's, so
+// the scores sat at different places down the list.
+test('column cards give the status one width, so the scores line up', () => {
+  assert.match(css, /\.mode-column:not\(\.narrow\) \.card \{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) calc\(var\(--card-h\) \* [\d.]+\)/);
+  assert.match(css, /\.mode-column \.card \.side > \* \{[^}]*text-overflow:\s*ellipsis/);
+});
+
+// The line score ran past its panel with overtimes or in a small placement. It now drops the
+// logos, then its earliest periods, and only then shrinks a little; never past MIN_ZOOM.
+test('a line score fits its panel by leaving out early periods, not by shrinking far', () => {
+  assert.match(detail, /fitTables\(host\);/, 'every detail render fits its line scores');
+  assert.match(detail, /const MIN_ZOOM = \.8\d?;/);
+  assert.match(detail, /row\.cells\[hide\]\.hidden = true/, 'earliest periods go first');
+  assert.match(css, /\.d-ls \[hidden\] \{ display: none; \}/);
+  assert.match(css, /\.d-sec \{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)/, 'a section never grows past its panel');
+  assert.match(css, /\.chips \.chip \{[^}]*max-width:\s*100%[^}]*text-overflow:\s*ellipsis/);
+});

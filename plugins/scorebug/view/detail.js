@@ -244,6 +244,26 @@
     host.innerHTML = html;
     host.hidden = false;
     K.hydrate(host); // logos, headshots, highlight stills and matchup art, through Dashledge
+    fitTables(host);
+  }
+  // A line score with overtimes or extra innings can be wider than its panel. Never let it
+  // spill: drop the logos and close up the cells, then leave out the earliest periods (each
+  // column keeps its label, and the total stays), and only then shrink what's left a little.
+  const MIN_ZOOM = .85;
+  function fitTables(root) {
+    for (const table of root.querySelectorAll('.d-ls')) {
+      table.style.zoom = '';
+      table.classList.remove('tight');
+      const box = table.parentElement, pad = getComputedStyle(box);
+      const room = box.clientWidth - parseFloat(pad.paddingLeft) - parseFloat(pad.paddingRight);
+      if (room <= 0 || table.scrollWidth <= room) continue;
+      table.classList.add('tight');
+      const rows = [...table.rows], periods = rows[0].cells.length - 2;
+      for (let hide = 1; hide < periods && table.scrollWidth * MIN_ZOOM > room; hide++) {
+        for (const row of rows) row.cells[hide].hidden = true;
+      }
+      if (table.scrollWidth > room) table.style.zoom = String(Math.floor(room / table.scrollWidth * 100) / 100);
+    }
   }
 
   // ── Open, refresh, close ─────────────────────────────────────────────────────────
