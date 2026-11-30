@@ -1,0 +1,18 @@
+{
+  "data": null,
+  "errors": [
+    {
+      "message": "cannot request data older than 86400s",
+      "path": [
+        "viewer",
+        "zones",
+        0,
+        "httpRequests1hGroups"
+      ],
+      "extensions": {
+        "code": "bad_input",
+        "timestamp": "2026-11-27T19:00:00.000Z"
+      }
+    }
+  ]
+}

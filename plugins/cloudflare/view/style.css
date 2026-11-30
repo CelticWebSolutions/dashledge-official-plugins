@@ -1,0 +1,168 @@
+/* Cloudflare. Type, panels, buttons and states come from Dashledge's ui kit (--dl-* tokens
+   and dl-* classes). Cloudflare's orange appears only where it identifies Cloudflare: the
+   mark and the glow behind the header. Status colours mean status: green healthy, amber
+   needs attention, red down. Sizes are reference pixels times --dl-scale, so a placement
+   keeps its physical size at the native viewport (2560 × 720 on the Edge). No gradient sits
+   behind anything that changes: the glow is on the static body background only. */
+:root{
+  --s:var(--dl-scale);
+  --brand:#f38020;
+  --ok:#5fd38d;
+  --warn:#f5c86a;
+  --glass:color-mix(in srgb,var(--dl-bg) 72%,transparent);
+  --line:color-mix(in srgb,var(--dl-text) 12%,transparent);
+  --wash:color-mix(in srgb,var(--dl-accent) 16%,transparent);
+  --row:color-mix(in srgb,var(--dl-panel) 80%,transparent);
+  --radius-md:calc(12px*var(--s));
+}
+html,body{height:100%}
+body{overflow:hidden;background:radial-gradient(ellipse 70% 120% at 0% -55%,color-mix(in srgb,var(--brand) 15%,transparent),transparent 62%),var(--dl-bg)}
+.cf{box-sizing:border-box;height:100%;padding:calc(8px*var(--s)) var(--dl-gap) var(--dl-gap);display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(10px*var(--s))}
+.cf>.whole{grid-row:2;align-self:center}
+.dl-empty p,.dl-error p{margin:0;max-width:32em}
+.actions{display:flex;gap:var(--dl-gap);justify-content:center;flex-wrap:wrap}
+button{font:inherit;color:inherit;touch-action:manipulation}
+
+/* ---- Header: the mark, the account, problems and traffic in figures, and a status chip. */
+.top{display:flex;align-items:center;gap:calc(14px*var(--s));min-width:0;min-height:calc(52px*var(--s))}
+.brand{display:flex;align-items:center;gap:calc(10px*var(--s));flex:none}
+.mark{display:block;flex:none;width:calc(44px*var(--s));height:calc(28px*var(--s));fill:var(--brand)}
+.brand b{font-size:calc(26px*var(--s));font-weight:740;letter-spacing:-.04em}
+.server{margin:0;min-width:0;flex:0 1 auto;padding-left:calc(14px*var(--s));border-left:1px solid var(--line);color:var(--dl-sub);font-size:calc(19px*var(--s));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.server:empty{display:none}
+/* Figures that don't fit wrap onto a hidden second line, so the problems, listed first, stay. */
+.stats{display:flex;flex-wrap:wrap;align-content:flex-start;justify-content:flex-end;height:1.35em;line-height:1.35;column-gap:calc(18px*var(--s));row-gap:2em;flex:1 1 auto;min-width:0;margin:0;color:var(--dl-sub);font-size:calc(19px*var(--s));font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+.stats span{display:inline-flex;align-items:center;gap:calc(18px*var(--s))}
+.stats span+span::before{content:"";width:calc(4px*var(--s));height:calc(4px*var(--s));border-radius:50%;background:var(--dl-sub);opacity:.6}
+.stats [data-tone]{font-weight:650}
+.stats [data-tone=warning]{color:var(--warn)}
+.stats [data-tone=failed]{color:var(--dl-danger)}
+.status{display:flex;align-items:center;gap:calc(9px*var(--s));flex:none;min-height:var(--dl-tap);padding:0 calc(16px*var(--s));box-sizing:border-box;border:1px solid var(--line);border-radius:999px;color:var(--dl-sub);font-size:calc(18px*var(--s));font-weight:620;white-space:nowrap}
+.status:has(.retry:not([hidden])){padding-right:calc(5px*var(--s))}
+.status-short{display:none}
+.status .dot{width:calc(10px*var(--s));height:calc(10px*var(--s));border-radius:50%;background:currentColor;flex:none}
+.status[data-kind=idle]{color:var(--dl-text)}
+.status[data-kind=idle] .dot{background:none;box-shadow:inset 0 0 0 calc(2px*var(--s)) var(--dl-accent)}
+.status[data-kind=stale]{color:var(--warn)}
+.status .retry{min-height:var(--dl-tap);min-width:0;padding:0 calc(12px*var(--s));border-radius:999px;font-size:calc(16px*var(--s))}
+/* The tabs show only where one pane fits at a time. */
+.tabs{display:none;gap:calc(3px*var(--s));padding:calc(3px*var(--s));border:1px solid var(--line);border-radius:calc(12px*var(--s));background:var(--glass)}
+.tab{display:inline-flex;align-items:center;gap:.45em;min-height:var(--dl-tap);padding:0 calc(16px*var(--s));border:0;border-radius:calc(9px*var(--s));background:none;color:var(--dl-sub);font-size:calc(18px*var(--s));font-weight:650;white-space:nowrap;cursor:pointer}
+.tab[aria-pressed=true]{color:var(--dl-text);background:color-mix(in srgb,var(--dl-accent) 22%,var(--dl-panel))}
+.tab:focus-visible{outline:2px solid var(--dl-accent);outline-offset:-2px}
+.tab .count{color:var(--dl-accent);font-variant-numeric:tabular-nums}
+.tab[data-alert=true] .count{color:var(--dl-danger)}
+.tab .count:empty{display:none}
+
+/* ---- The stage: zones and tunnels side by side. */
+.stage{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:calc(18px*var(--s));min-height:0}
+.pane{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:calc(8px*var(--s));min-height:0;min-width:0}
+.pane-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--dl-gap);min-height:calc(30px*var(--s))}
+.pane-head .count{color:var(--dl-sub);font-size:var(--dl-small);font-variant-numeric:tabular-nums}
+.pane>.dl-loading,.pane>.dl-empty,.pane>.dl-error,.pane>.rows{grid-row:2}
+.pane>.dl-loading,.pane>.dl-empty,.pane>.dl-error{align-self:center}
+.note{grid-row:3;margin:0;color:var(--dl-sub);font-size:var(--dl-small)}
+
+/* ---- Rows: each one a button that opens its dashboard page. */
+.rows{grid-template-columns:minmax(0,1fr);align-content:start;gap:calc(8px*var(--s));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-y;min-height:0}
+.rows::-webkit-scrollbar{display:none}
+.item{min-width:0}
+.rows .dl-row{width:100%;box-sizing:border-box;min-height:calc(76px*var(--s));padding:calc(10px*var(--s)) calc(10px*var(--s)) calc(10px*var(--s)) calc(16px*var(--s));border:1px solid var(--line);border-radius:var(--radius-md);background:var(--row);text-align:left;cursor:pointer}
+.rows .dl-row>:last-child{color:var(--dl-sub)}
+.rows .dl-row:focus-visible{outline:2px solid var(--dl-accent);outline-offset:2px}
+.rows .dl-row:active,.rows .dl-row.edge-pressed{background:color-mix(in srgb,var(--dl-accent) 14%,var(--dl-panel))}
+.rows .dl-row:disabled{cursor:default}
+.rows .dl-row:disabled .chev{visibility:hidden}
+.rows .dl-row[data-tone=failed]{border-color:color-mix(in srgb,var(--dl-danger) 55%,transparent);background:color-mix(in srgb,var(--dl-danger) 10%,var(--dl-panel))}
+.rows .dl-row[data-tone=warning]{border-color:color-mix(in srgb,var(--warn) 45%,transparent)}
+.dot{flex:none;width:calc(12px*var(--s));height:calc(12px*var(--s));border-radius:50%;background:var(--ok)}
+[data-tone=warning]>.dot{background:var(--warn)}
+[data-tone=failed]>.dot{background:var(--dl-danger);box-shadow:0 0 0 calc(4px*var(--s)) color-mix(in srgb,var(--dl-danger) 25%,transparent)}
+[data-tone=muted]>.dot{background:none;box-shadow:inset 0 0 0 calc(2px*var(--s)) var(--dl-sub)}
+.who{display:grid;gap:calc(2px*var(--s));flex:1 1 auto;min-width:0}
+.who .name{font-size:calc(23px*var(--s));font-weight:660;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who .sub{color:var(--dl-sub);font-size:var(--dl-small);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-tone=warning] .who .sub{color:var(--warn)}
+[data-tone=failed] .who .sub{color:var(--dl-danger)}
+.chev{flex:none;width:calc(26px*var(--s));height:calc(26px*var(--s));fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* Zone readings: requests is the reading; the others are smaller beside it. Each keeps its
+   width, so a changing number never moves its neighbours. */
+.val{flex:none;display:grid;justify-items:end;gap:0;line-height:1.05;font-variant-numeric:tabular-nums;text-align:right}
+.val strong{font-weight:400;font-size:calc(26px*var(--s));letter-spacing:-.03em;white-space:nowrap}
+.val .dl-unit{font-size:calc(14px*var(--s));letter-spacing:.04em}
+.req{width:calc(112px*var(--s))}
+.req strong{font-size:calc(36px*var(--s));font-weight:330}
+.cached{width:calc(78px*var(--s))}
+.threats{width:calc(78px*var(--s))}
+.bytes{width:calc(110px*var(--s))}
+.spark{width:calc(130px*var(--s));justify-items:stretch}
+.spark svg{display:block;width:100%;height:calc(32px*var(--s))}
+.spark path{fill:color-mix(in srgb,var(--dl-accent) 70%,transparent)}
+.spark .dl-unit{text-align:right}
+.missing{display:none;flex:none;color:var(--dl-sub);font-size:var(--dl-small);white-space:nowrap}
+.zone:not([data-traffic=ready]) .val{display:none}
+.zone:not([data-traffic=ready]) .missing{display:block}
+
+/* Tunnel rows: the state in words, coloured, on the right. */
+.state{flex:none;font-size:calc(19px*var(--s));font-weight:650;white-space:nowrap}
+[data-tone=ok] .state{color:var(--ok)}
+[data-tone=warning] .state{color:var(--warn)}
+[data-tone=failed] .state{color:var(--dl-danger)}
+[data-tone=muted] .state{color:var(--dl-sub)}
+.tunnel .who .name{font-size:calc(21px*var(--s))}
+
+@media (prefers-reduced-motion:no-preference){
+  [data-tone=failed]>.dot{animation:breathe 2.4s ease-in-out infinite}
+  @keyframes breathe{50%{opacity:.45}}
+}
+
+/* ---- A narrower Edge split: drop the sparkline before anything shrinks. */
+@media (max-width:1500px){
+  .spark{display:none!important}
+}
+/* ---- One pane at a time where both don't fit, with tabs in the header. */
+@media (max-width:999px){
+  .tabs{display:flex}
+  .server,.stats{display:none}
+  .top{justify-content:space-between}
+  .brand b{display:none}
+  .stage{grid-template-columns:minmax(0,1fr)}
+  .cf[data-show=zones] #tunnelsPane,.cf[data-show=tunnels] #zonesPane{display:none}
+  .pane{grid-template-rows:minmax(0,1fr) auto}
+  .pane-head{display:none}
+  .pane>.dl-loading,.pane>.dl-empty,.pane>.dl-error,.pane>.rows{grid-row:1}
+  .note{grid-row:2}
+  .status .status-text{display:none}
+  .status[data-kind=stale] .status-short{display:inline}
+  .status{padding:0 calc(14px*var(--s))}
+  .tabs{flex:0 1 auto;min-width:0}
+  .tab{min-width:0;overflow:hidden}
+  .bytes{display:none!important}
+}
+@media (max-width:760px){
+  .status .retry{display:none}
+  .status:has(.retry:not([hidden])){padding:0 calc(12px*var(--s));cursor:pointer}
+  .threats{display:none!important}
+}
+/* Very narrow: the name and requests only, then cached if it fits. */
+@media (max-width:480px){
+  .cached{display:none!important}
+  .mark{display:none}
+  .top{gap:calc(8px*var(--s))}
+  .tabs{flex:1 1 auto}
+  .tabs .tab{flex:1 1 auto;justify-content:center;padding:0 calc(6px*var(--s));font-size:calc(16px*var(--s))}
+  .rows .dl-row{padding-left:calc(12px*var(--s))}
+  .req strong{font-size:calc(30px*var(--s))}
+}
+/* Short: a slimmer header and rows. */
+@media (max-height:420px){
+  .top{min-height:calc(44px*var(--s))}
+  .brand b{font-size:calc(22px*var(--s))}
+  .pane-head{min-height:calc(24px*var(--s))}
+  .rows{gap:calc(6px*var(--s))}
+  .rows .dl-row{min-height:max(var(--dl-tap),calc(58px*var(--s)));padding-top:calc(6px*var(--s));padding-bottom:calc(6px*var(--s))}
+  .who .name{font-size:calc(20px*var(--s))}
+  .req strong{font-size:calc(30px*var(--s))}
+  .val .dl-unit{display:none}
+}

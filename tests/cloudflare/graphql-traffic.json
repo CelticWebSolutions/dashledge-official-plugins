@@ -1,0 +1,2616 @@
+{
+  "data": {
+    "viewer": {
+      "zones": [
+        {
+          "zoneTag": "023e105f4ecef8ad9ca31a8372d0c353",
+          "httpRequests1hGroups": [
+            {
+              "dimensions": {
+                "datetime": "2026-11-24T20:00:00Z"
+              },
+              "sum": {
+                "requests": 2310,
+                "cachedRequests": 1478,
+                "bytes": 95287500,
+                "cachedBytes": 68607000,
+                "threats": 3
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-24T21:00:00Z"
+              },
+              "sum": {
+                "requests": 1821,
+                "cachedRequests": 1165,
+                "bytes": 75116250,
+                "cachedBytes": 54083700,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-24T22:00:00Z"
+              },
+              "sum": {
+                "requests": 1365,
+                "cachedRequests": 874,
+                "bytes": 56306250,
+                "cachedBytes": 40540500,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-24T23:00:00Z"
+              },
+              "sum": {
+                "requests": 974,
+                "cachedRequests": 623,
+                "bytes": 40177500,
+                "cachedBytes": 28927800,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T00:00:00Z"
+              },
+              "sum": {
+                "requests": 673,
+                "cachedRequests": 431,
+                "bytes": 27761250,
+                "cachedBytes": 19988100,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T01:00:00Z"
+              },
+              "sum": {
+                "requests": 484,
+                "cachedRequests": 310,
+                "bytes": 19965000,
+                "cachedBytes": 14374800,
+                "threats": 3
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T02:00:00Z"
+              },
+              "sum": {
+                "requests": 420,
+                "cachedRequests": 269,
+                "bytes": 17325000,
+                "cachedBytes": 12474000,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T03:00:00Z"
+              },
+              "sum": {
+                "requests": 484,
+                "cachedRequests": 310,
+                "bytes": 19965000,
+                "cachedBytes": 14374800,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T04:00:00Z"
+              },
+              "sum": {
+                "requests": 673,
+                "cachedRequests": 431,
+                "bytes": 27761250,
+                "cachedBytes": 19988100,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T05:00:00Z"
+              },
+              "sum": {
+                "requests": 974,
+                "cachedRequests": 623,
+                "bytes": 40177500,
+                "cachedBytes": 28927800,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T06:00:00Z"
+              },
+              "sum": {
+                "requests": 1365,
+                "cachedRequests": 874,
+                "bytes": 56306250,
+                "cachedBytes": 40540500,
+                "threats": 3
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T07:00:00Z"
+              },
+              "sum": {
+                "requests": 1821,
+                "cachedRequests": 1165,
+                "bytes": 75116250,
+                "cachedBytes": 54083700,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T08:00:00Z"
+              },
+              "sum": {
+                "requests": 2310,
+                "cachedRequests": 1478,
+                "bytes": 95287500,
+                "cachedBytes": 68607000,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T09:00:00Z"
+              },
+              "sum": {
+                "requests": 2799,
+                "cachedRequests": 1791,
+                "bytes": 115458750,
+                "cachedBytes": 83130300,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T10:00:00Z"
+              },
+              "sum": {
+                "requests": 3255,
+                "cachedRequests": 2083,
+                "bytes": 134268750,
+                "cachedBytes": 96673500,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T11:00:00Z"
+              },
+              "sum": {
+                "requests": 3646,
+                "cachedRequests": 2333,
+                "bytes": 150397500,
+                "cachedBytes": 108286200,
+                "threats": 3
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T12:00:00Z"
+              },
+              "sum": {
+                "requests": 3947,
+                "cachedRequests": 2526,
+                "bytes": 162813750,
+                "cachedBytes": 117225900,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T13:00:00Z"
+              },
+              "sum": {
+                "requests": 4136,
+                "cachedRequests": 2647,
+                "bytes": 170610000,
+                "cachedBytes": 122839200,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T14:00:00Z"
+              },
+              "sum": {
+                "requests": 4200,
+                "cachedRequests": 2688,
+                "bytes": 173250000,
+                "cachedBytes": 124740000,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T15:00:00Z"
+              },
+              "sum": {
+                "requests": 4136,
+                "cachedRequests": 2647,
+                "bytes": 170610000,
+                "cachedBytes": 122839200,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T16:00:00Z"
+              },
+              "sum": {
+                "requests": 3947,
+                "cachedRequests": 2526,
+                "bytes": 162813750,
+                "cachedBytes": 117225900,
+                "threats": 3
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T17:00:00Z"
+              },
+              "sum": {
+                "requests": 3646,
+                "cachedRequests": 2333,
+                "bytes": 150397500,
+                "cachedBytes": 108286200,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T18:00:00Z"
+              },
+              "sum": {
+                "requests": 3255,
+                "cachedRequests": 2083,
+                "bytes": 134268750,
+                "cachedBytes": 96673500,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T19:00:00Z"
+              },
+              "sum": {
+                "requests": 2799,
+                "cachedRequests": 1791,
+                "bytes": 115458750,
+                "cachedBytes": 83130300,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T20:00:00Z"
+              },
+              "sum": {
+                "requests": 2310,
+                "cachedRequests": 1478,
+                "bytes": 95287500,
+                "cachedBytes": 68607000,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T21:00:00Z"
+              },
+              "sum": {
+                "requests": 1821,
+                "cachedRequests": 1165,
+                "bytes": 75116250,
+                "cachedBytes": 54083700,
+                "threats": 3
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T22:00:00Z"
+              },
+              "sum": {
+                "requests": 1365,
+                "cachedRequests": 874,
+                "bytes": 56306250,
+                "cachedBytes": 40540500,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T23:00:00Z"
+              },
+              "sum": {
+                "requests": 974,
+                "cachedRequests": 623,
+                "bytes": 40177500,
+                "cachedBytes": 28927800,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T00:00:00Z"
+              },
+              "sum": {
+                "requests": 673,
+                "cachedRequests": 431,
+                "bytes": 27761250,
+                "cachedBytes": 19988100,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T01:00:00Z"
+              },
+              "sum": {
+                "requests": 484,
+                "cachedRequests": 310,
+                "bytes": 19965000,
+                "cachedBytes": 14374800,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T02:00:00Z"
+              },
+              "sum": {
+                "requests": 420,
+                "cachedRequests": 269,
+                "bytes": 17325000,
+                "cachedBytes": 12474000,
+                "threats": 3
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T03:00:00Z"
+              },
+              "sum": {
+                "requests": 484,
+                "cachedRequests": 310,
+                "bytes": 19965000,
+                "cachedBytes": 14374800,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T04:00:00Z"
+              },
+              "sum": {
+                "requests": 673,
+                "cachedRequests": 431,
+                "bytes": 27761250,
+                "cachedBytes": 19988100,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T05:00:00Z"
+              },
+              "sum": {
+                "requests": 974,
+                "cachedRequests": 623,
+                "bytes": 40177500,
+                "cachedBytes": 28927800,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T06:00:00Z"
+              },
+              "sum": {
+                "requests": 1365,
+                "cachedRequests": 874,
+                "bytes": 56306250,
+                "cachedBytes": 40540500,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T07:00:00Z"
+              },
+              "sum": {
+                "requests": 1821,
+                "cachedRequests": 1165,
+                "bytes": 75116250,
+                "cachedBytes": 54083700,
+                "threats": 3
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T08:00:00Z"
+              },
+              "sum": {
+                "requests": 2310,
+                "cachedRequests": 1478,
+                "bytes": 95287500,
+                "cachedBytes": 68607000,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T09:00:00Z"
+              },
+              "sum": {
+                "requests": 2799,
+                "cachedRequests": 1791,
+                "bytes": 115458750,
+                "cachedBytes": 83130300,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T10:00:00Z"
+              },
+              "sum": {
+                "requests": 3255,
+                "cachedRequests": 2083,
+                "bytes": 134268750,
+                "cachedBytes": 96673500,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T11:00:00Z"
+              },
+              "sum": {
+                "requests": 3646,
+                "cachedRequests": 2333,
+                "bytes": 150397500,
+                "cachedBytes": 108286200,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T12:00:00Z"
+              },
+              "sum": {
+                "requests": 3947,
+                "cachedRequests": 2526,
+                "bytes": 162813750,
+                "cachedBytes": 117225900,
+                "threats": 3
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T13:00:00Z"
+              },
+              "sum": {
+                "requests": 4136,
+                "cachedRequests": 2647,
+                "bytes": 170610000,
+                "cachedBytes": 122839200,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T14:00:00Z"
+              },
+              "sum": {
+                "requests": 4200,
+                "cachedRequests": 2688,
+                "bytes": 173250000,
+                "cachedBytes": 124740000,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T15:00:00Z"
+              },
+              "sum": {
+                "requests": 4136,
+                "cachedRequests": 2647,
+                "bytes": 170610000,
+                "cachedBytes": 122839200,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T16:00:00Z"
+              },
+              "sum": {
+                "requests": 3947,
+                "cachedRequests": 2526,
+                "bytes": 162813750,
+                "cachedBytes": 117225900,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T17:00:00Z"
+              },
+              "sum": {
+                "requests": 3646,
+                "cachedRequests": 2333,
+                "bytes": 150397500,
+                "cachedBytes": 108286200,
+                "threats": 3
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T18:00:00Z"
+              },
+              "sum": {
+                "requests": 3255,
+                "cachedRequests": 2083,
+                "bytes": 134268750,
+                "cachedBytes": 96673500,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T19:00:00Z"
+              },
+              "sum": {
+                "requests": 2799,
+                "cachedRequests": 1791,
+                "bytes": 115458750,
+                "cachedBytes": 83130300,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T20:00:00Z"
+              },
+              "sum": {
+                "requests": 2310,
+                "cachedRequests": 1478,
+                "bytes": 95287500,
+                "cachedBytes": 68607000,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T21:00:00Z"
+              },
+              "sum": {
+                "requests": 1821,
+                "cachedRequests": 1165,
+                "bytes": 75116250,
+                "cachedBytes": 54083700,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T22:00:00Z"
+              },
+              "sum": {
+                "requests": 1365,
+                "cachedRequests": 874,
+                "bytes": 56306250,
+                "cachedBytes": 40540500,
+                "threats": 3
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T23:00:00Z"
+              },
+              "sum": {
+                "requests": 974,
+                "cachedRequests": 623,
+                "bytes": 40177500,
+                "cachedBytes": 28927800,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T00:00:00Z"
+              },
+              "sum": {
+                "requests": 673,
+                "cachedRequests": 431,
+                "bytes": 27761250,
+                "cachedBytes": 19988100,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T01:00:00Z"
+              },
+              "sum": {
+                "requests": 484,
+                "cachedRequests": 310,
+                "bytes": 19965000,
+                "cachedBytes": 14374800,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T02:00:00Z"
+              },
+              "sum": {
+                "requests": 420,
+                "cachedRequests": 269,
+                "bytes": 17325000,
+                "cachedBytes": 12474000,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T03:00:00Z"
+              },
+              "sum": {
+                "requests": 484,
+                "cachedRequests": 310,
+                "bytes": 19965000,
+                "cachedBytes": 14374800,
+                "threats": 3
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T04:00:00Z"
+              },
+              "sum": {
+                "requests": 673,
+                "cachedRequests": 431,
+                "bytes": 27761250,
+                "cachedBytes": 19988100,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T05:00:00Z"
+              },
+              "sum": {
+                "requests": 974,
+                "cachedRequests": 623,
+                "bytes": 40177500,
+                "cachedBytes": 28927800,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T06:00:00Z"
+              },
+              "sum": {
+                "requests": 1365,
+                "cachedRequests": 874,
+                "bytes": 56306250,
+                "cachedBytes": 40540500,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T07:00:00Z"
+              },
+              "sum": {
+                "requests": 1821,
+                "cachedRequests": 1165,
+                "bytes": 75116250,
+                "cachedBytes": 54083700,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T08:00:00Z"
+              },
+              "sum": {
+                "requests": 2310,
+                "cachedRequests": 1478,
+                "bytes": 95287500,
+                "cachedBytes": 68607000,
+                "threats": 3
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T09:00:00Z"
+              },
+              "sum": {
+                "requests": 2799,
+                "cachedRequests": 1791,
+                "bytes": 115458750,
+                "cachedBytes": 83130300,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T10:00:00Z"
+              },
+              "sum": {
+                "requests": 3255,
+                "cachedRequests": 2083,
+                "bytes": 134268750,
+                "cachedBytes": 96673500,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T11:00:00Z"
+              },
+              "sum": {
+                "requests": 3646,
+                "cachedRequests": 2333,
+                "bytes": 150397500,
+                "cachedBytes": 108286200,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T12:00:00Z"
+              },
+              "sum": {
+                "requests": 3947,
+                "cachedRequests": 2526,
+                "bytes": 162813750,
+                "cachedBytes": 117225900,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T13:00:00Z"
+              },
+              "sum": {
+                "requests": 4136,
+                "cachedRequests": 2647,
+                "bytes": 170610000,
+                "cachedBytes": 122839200,
+                "threats": 3
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T14:00:00Z"
+              },
+              "sum": {
+                "requests": 4200,
+                "cachedRequests": 2688,
+                "bytes": 173250000,
+                "cachedBytes": 124740000,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T15:00:00Z"
+              },
+              "sum": {
+                "requests": 4136,
+                "cachedRequests": 2647,
+                "bytes": 170610000,
+                "cachedBytes": 122839200,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T16:00:00Z"
+              },
+              "sum": {
+                "requests": 3947,
+                "cachedRequests": 2526,
+                "bytes": 162813750,
+                "cachedBytes": 117225900,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T17:00:00Z"
+              },
+              "sum": {
+                "requests": 3646,
+                "cachedRequests": 2333,
+                "bytes": 150397500,
+                "cachedBytes": 108286200,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T18:00:00Z"
+              },
+              "sum": {
+                "requests": 3255,
+                "cachedRequests": 2083,
+                "bytes": 134268750,
+                "cachedBytes": 96673500,
+                "threats": 3
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T19:00:00Z"
+              },
+              "sum": {
+                "requests": 2799,
+                "cachedRequests": 1791,
+                "bytes": 115458750,
+                "cachedBytes": 83130300,
+                "threats": 0
+              }
+            }
+          ]
+        },
+        {
+          "zoneTag": "3b1d6b0b9e1b4f7c8a2e5d6f7a8b9c0d",
+          "httpRequests1hGroups": [
+            {
+              "dimensions": {
+                "datetime": "2026-11-24T20:00:00Z"
+              },
+              "sum": {
+                "requests": 539,
+                "cachedRequests": 167,
+                "bytes": 22233750,
+                "cachedBytes": 8671163,
+                "threats": 3
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-24T21:00:00Z"
+              },
+              "sum": {
+                "requests": 425,
+                "cachedRequests": 132,
+                "bytes": 17531250,
+                "cachedBytes": 6837188,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-24T22:00:00Z"
+              },
+              "sum": {
+                "requests": 318,
+                "cachedRequests": 99,
+                "bytes": 13117500,
+                "cachedBytes": 5115825,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-24T23:00:00Z"
+              },
+              "sum": {
+                "requests": 227,
+                "cachedRequests": 70,
+                "bytes": 9363750,
+                "cachedBytes": 3651863,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T00:00:00Z"
+              },
+              "sum": {
+                "requests": 157,
+                "cachedRequests": 49,
+                "bytes": 6476250,
+                "cachedBytes": 2525738,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T01:00:00Z"
+              },
+              "sum": {
+                "requests": 113,
+                "cachedRequests": 35,
+                "bytes": 4661250,
+                "cachedBytes": 1817888,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T02:00:00Z"
+              },
+              "sum": {
+                "requests": 98,
+                "cachedRequests": 30,
+                "bytes": 4042500,
+                "cachedBytes": 1576575,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T03:00:00Z"
+              },
+              "sum": {
+                "requests": 113,
+                "cachedRequests": 35,
+                "bytes": 4661250,
+                "cachedBytes": 1817888,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T04:00:00Z"
+              },
+              "sum": {
+                "requests": 157,
+                "cachedRequests": 49,
+                "bytes": 6476250,
+                "cachedBytes": 2525738,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T05:00:00Z"
+              },
+              "sum": {
+                "requests": 227,
+                "cachedRequests": 70,
+                "bytes": 9363750,
+                "cachedBytes": 3651863,
+                "threats": 3
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T06:00:00Z"
+              },
+              "sum": {
+                "requests": 319,
+                "cachedRequests": 99,
+                "bytes": 13158750,
+                "cachedBytes": 5131913,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T07:00:00Z"
+              },
+              "sum": {
+                "requests": 425,
+                "cachedRequests": 132,
+                "bytes": 17531250,
+                "cachedBytes": 6837188,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T08:00:00Z"
+              },
+              "sum": {
+                "requests": 539,
+                "cachedRequests": 167,
+                "bytes": 22233750,
+                "cachedBytes": 8671163,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T09:00:00Z"
+              },
+              "sum": {
+                "requests": 653,
+                "cachedRequests": 202,
+                "bytes": 26936250,
+                "cachedBytes": 10505138,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T10:00:00Z"
+              },
+              "sum": {
+                "requests": 760,
+                "cachedRequests": 236,
+                "bytes": 31350000,
+                "cachedBytes": 12226500,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T11:00:00Z"
+              },
+              "sum": {
+                "requests": 851,
+                "cachedRequests": 264,
+                "bytes": 35103750,
+                "cachedBytes": 13690463,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T12:00:00Z"
+              },
+              "sum": {
+                "requests": 921,
+                "cachedRequests": 286,
+                "bytes": 37991250,
+                "cachedBytes": 14816588,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T13:00:00Z"
+              },
+              "sum": {
+                "requests": 965,
+                "cachedRequests": 299,
+                "bytes": 39806250,
+                "cachedBytes": 15524438,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T14:00:00Z"
+              },
+              "sum": {
+                "requests": 980,
+                "cachedRequests": 304,
+                "bytes": 40425000,
+                "cachedBytes": 15765750,
+                "threats": 3
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T15:00:00Z"
+              },
+              "sum": {
+                "requests": 965,
+                "cachedRequests": 299,
+                "bytes": 39806250,
+                "cachedBytes": 15524438,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T16:00:00Z"
+              },
+              "sum": {
+                "requests": 921,
+                "cachedRequests": 286,
+                "bytes": 37991250,
+                "cachedBytes": 14816588,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T17:00:00Z"
+              },
+              "sum": {
+                "requests": 851,
+                "cachedRequests": 264,
+                "bytes": 35103750,
+                "cachedBytes": 13690463,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T18:00:00Z"
+              },
+              "sum": {
+                "requests": 760,
+                "cachedRequests": 236,
+                "bytes": 31350000,
+                "cachedBytes": 12226500,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T19:00:00Z"
+              },
+              "sum": {
+                "requests": 653,
+                "cachedRequests": 202,
+                "bytes": 26936250,
+                "cachedBytes": 10505138,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T20:00:00Z"
+              },
+              "sum": {
+                "requests": 539,
+                "cachedRequests": 167,
+                "bytes": 22233750,
+                "cachedBytes": 8671163,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T21:00:00Z"
+              },
+              "sum": {
+                "requests": 425,
+                "cachedRequests": 132,
+                "bytes": 17531250,
+                "cachedBytes": 6837188,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T22:00:00Z"
+              },
+              "sum": {
+                "requests": 318,
+                "cachedRequests": 99,
+                "bytes": 13117500,
+                "cachedBytes": 5115825,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T23:00:00Z"
+              },
+              "sum": {
+                "requests": 227,
+                "cachedRequests": 70,
+                "bytes": 9363750,
+                "cachedBytes": 3651863,
+                "threats": 3
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T00:00:00Z"
+              },
+              "sum": {
+                "requests": 157,
+                "cachedRequests": 49,
+                "bytes": 6476250,
+                "cachedBytes": 2525738,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T01:00:00Z"
+              },
+              "sum": {
+                "requests": 113,
+                "cachedRequests": 35,
+                "bytes": 4661250,
+                "cachedBytes": 1817888,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T02:00:00Z"
+              },
+              "sum": {
+                "requests": 98,
+                "cachedRequests": 30,
+                "bytes": 4042500,
+                "cachedBytes": 1576575,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T03:00:00Z"
+              },
+              "sum": {
+                "requests": 113,
+                "cachedRequests": 35,
+                "bytes": 4661250,
+                "cachedBytes": 1817888,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T04:00:00Z"
+              },
+              "sum": {
+                "requests": 157,
+                "cachedRequests": 49,
+                "bytes": 6476250,
+                "cachedBytes": 2525738,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T05:00:00Z"
+              },
+              "sum": {
+                "requests": 227,
+                "cachedRequests": 70,
+                "bytes": 9363750,
+                "cachedBytes": 3651863,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T06:00:00Z"
+              },
+              "sum": {
+                "requests": 319,
+                "cachedRequests": 99,
+                "bytes": 13158750,
+                "cachedBytes": 5131913,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T07:00:00Z"
+              },
+              "sum": {
+                "requests": 425,
+                "cachedRequests": 132,
+                "bytes": 17531250,
+                "cachedBytes": 6837188,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T08:00:00Z"
+              },
+              "sum": {
+                "requests": 539,
+                "cachedRequests": 167,
+                "bytes": 22233750,
+                "cachedBytes": 8671163,
+                "threats": 3
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T09:00:00Z"
+              },
+              "sum": {
+                "requests": 653,
+                "cachedRequests": 202,
+                "bytes": 26936250,
+                "cachedBytes": 10505138,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T10:00:00Z"
+              },
+              "sum": {
+                "requests": 760,
+                "cachedRequests": 236,
+                "bytes": 31350000,
+                "cachedBytes": 12226500,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T11:00:00Z"
+              },
+              "sum": {
+                "requests": 851,
+                "cachedRequests": 264,
+                "bytes": 35103750,
+                "cachedBytes": 13690463,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T12:00:00Z"
+              },
+              "sum": {
+                "requests": 921,
+                "cachedRequests": 286,
+                "bytes": 37991250,
+                "cachedBytes": 14816588,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T13:00:00Z"
+              },
+              "sum": {
+                "requests": 965,
+                "cachedRequests": 299,
+                "bytes": 39806250,
+                "cachedBytes": 15524438,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T14:00:00Z"
+              },
+              "sum": {
+                "requests": 980,
+                "cachedRequests": 304,
+                "bytes": 40425000,
+                "cachedBytes": 15765750,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T15:00:00Z"
+              },
+              "sum": {
+                "requests": 965,
+                "cachedRequests": 299,
+                "bytes": 39806250,
+                "cachedBytes": 15524438,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T16:00:00Z"
+              },
+              "sum": {
+                "requests": 921,
+                "cachedRequests": 286,
+                "bytes": 37991250,
+                "cachedBytes": 14816588,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T17:00:00Z"
+              },
+              "sum": {
+                "requests": 851,
+                "cachedRequests": 264,
+                "bytes": 35103750,
+                "cachedBytes": 13690463,
+                "threats": 3
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T18:00:00Z"
+              },
+              "sum": {
+                "requests": 760,
+                "cachedRequests": 236,
+                "bytes": 31350000,
+                "cachedBytes": 12226500,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T19:00:00Z"
+              },
+              "sum": {
+                "requests": 653,
+                "cachedRequests": 202,
+                "bytes": 26936250,
+                "cachedBytes": 10505138,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T20:00:00Z"
+              },
+              "sum": {
+                "requests": 539,
+                "cachedRequests": 167,
+                "bytes": 22233750,
+                "cachedBytes": 8671163,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T21:00:00Z"
+              },
+              "sum": {
+                "requests": 425,
+                "cachedRequests": 132,
+                "bytes": 17531250,
+                "cachedBytes": 6837188,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T22:00:00Z"
+              },
+              "sum": {
+                "requests": 318,
+                "cachedRequests": 99,
+                "bytes": 13117500,
+                "cachedBytes": 5115825,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T23:00:00Z"
+              },
+              "sum": {
+                "requests": 227,
+                "cachedRequests": 70,
+                "bytes": 9363750,
+                "cachedBytes": 3651863,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T00:00:00Z"
+              },
+              "sum": {
+                "requests": 157,
+                "cachedRequests": 49,
+                "bytes": 6476250,
+                "cachedBytes": 2525738,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T01:00:00Z"
+              },
+              "sum": {
+                "requests": 113,
+                "cachedRequests": 35,
+                "bytes": 4661250,
+                "cachedBytes": 1817888,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T02:00:00Z"
+              },
+              "sum": {
+                "requests": 98,
+                "cachedRequests": 30,
+                "bytes": 4042500,
+                "cachedBytes": 1576575,
+                "threats": 3
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T03:00:00Z"
+              },
+              "sum": {
+                "requests": 113,
+                "cachedRequests": 35,
+                "bytes": 4661250,
+                "cachedBytes": 1817888,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T04:00:00Z"
+              },
+              "sum": {
+                "requests": 157,
+                "cachedRequests": 49,
+                "bytes": 6476250,
+                "cachedBytes": 2525738,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T05:00:00Z"
+              },
+              "sum": {
+                "requests": 227,
+                "cachedRequests": 70,
+                "bytes": 9363750,
+                "cachedBytes": 3651863,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T06:00:00Z"
+              },
+              "sum": {
+                "requests": 319,
+                "cachedRequests": 99,
+                "bytes": 13158750,
+                "cachedBytes": 5131913,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T07:00:00Z"
+              },
+              "sum": {
+                "requests": 425,
+                "cachedRequests": 132,
+                "bytes": 17531250,
+                "cachedBytes": 6837188,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T08:00:00Z"
+              },
+              "sum": {
+                "requests": 539,
+                "cachedRequests": 167,
+                "bytes": 22233750,
+                "cachedBytes": 8671163,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T09:00:00Z"
+              },
+              "sum": {
+                "requests": 653,
+                "cachedRequests": 202,
+                "bytes": 26936250,
+                "cachedBytes": 10505138,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T10:00:00Z"
+              },
+              "sum": {
+                "requests": 760,
+                "cachedRequests": 236,
+                "bytes": 31350000,
+                "cachedBytes": 12226500,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T11:00:00Z"
+              },
+              "sum": {
+                "requests": 851,
+                "cachedRequests": 264,
+                "bytes": 35103750,
+                "cachedBytes": 13690463,
+                "threats": 3
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T12:00:00Z"
+              },
+              "sum": {
+                "requests": 921,
+                "cachedRequests": 286,
+                "bytes": 37991250,
+                "cachedBytes": 14816588,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T13:00:00Z"
+              },
+              "sum": {
+                "requests": 965,
+                "cachedRequests": 299,
+                "bytes": 39806250,
+                "cachedBytes": 15524438,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T14:00:00Z"
+              },
+              "sum": {
+                "requests": 980,
+                "cachedRequests": 304,
+                "bytes": 40425000,
+                "cachedBytes": 15765750,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T15:00:00Z"
+              },
+              "sum": {
+                "requests": 965,
+                "cachedRequests": 299,
+                "bytes": 39806250,
+                "cachedBytes": 15524438,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T16:00:00Z"
+              },
+              "sum": {
+                "requests": 921,
+                "cachedRequests": 286,
+                "bytes": 37991250,
+                "cachedBytes": 14816588,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T17:00:00Z"
+              },
+              "sum": {
+                "requests": 851,
+                "cachedRequests": 264,
+                "bytes": 35103750,
+                "cachedBytes": 13690463,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T18:00:00Z"
+              },
+              "sum": {
+                "requests": 760,
+                "cachedRequests": 236,
+                "bytes": 31350000,
+                "cachedBytes": 12226500,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T19:00:00Z"
+              },
+              "sum": {
+                "requests": 653,
+                "cachedRequests": 202,
+                "bytes": 26936250,
+                "cachedBytes": 10505138,
+                "threats": 0
+              }
+            }
+          ]
+        },
+        {
+          "zoneTag": "5c7e2a1d3f4b6a8c9e0d1f2a3b4c5d6e",
+          "httpRequests1hGroups": [
+            {
+              "dimensions": {
+                "datetime": "2026-11-24T20:00:00Z"
+              },
+              "sum": {
+                "requests": 33,
+                "cachedRequests": 30,
+                "bytes": 1361250,
+                "cachedBytes": 1334025,
+                "threats": 3
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-24T21:00:00Z"
+              },
+              "sum": {
+                "requests": 26,
+                "cachedRequests": 23,
+                "bytes": 1072500,
+                "cachedBytes": 1051050,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-24T22:00:00Z"
+              },
+              "sum": {
+                "requests": 19,
+                "cachedRequests": 17,
+                "bytes": 783750,
+                "cachedBytes": 768075,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-24T23:00:00Z"
+              },
+              "sum": {
+                "requests": 14,
+                "cachedRequests": 13,
+                "bytes": 577500,
+                "cachedBytes": 565950,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T00:00:00Z"
+              },
+              "sum": {
+                "requests": 10,
+                "cachedRequests": 9,
+                "bytes": 412500,
+                "cachedBytes": 404250,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T01:00:00Z"
+              },
+              "sum": {
+                "requests": 7,
+                "cachedRequests": 6,
+                "bytes": 288750,
+                "cachedBytes": 282975,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T02:00:00Z"
+              },
+              "sum": {
+                "requests": 6,
+                "cachedRequests": 5,
+                "bytes": 247500,
+                "cachedBytes": 242550,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T03:00:00Z"
+              },
+              "sum": {
+                "requests": 7,
+                "cachedRequests": 6,
+                "bytes": 288750,
+                "cachedBytes": 282975,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T04:00:00Z"
+              },
+              "sum": {
+                "requests": 10,
+                "cachedRequests": 9,
+                "bytes": 412500,
+                "cachedBytes": 404250,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T05:00:00Z"
+              },
+              "sum": {
+                "requests": 14,
+                "cachedRequests": 13,
+                "bytes": 577500,
+                "cachedBytes": 565950,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T06:00:00Z"
+              },
+              "sum": {
+                "requests": 20,
+                "cachedRequests": 18,
+                "bytes": 825000,
+                "cachedBytes": 808500,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T07:00:00Z"
+              },
+              "sum": {
+                "requests": 26,
+                "cachedRequests": 23,
+                "bytes": 1072500,
+                "cachedBytes": 1051050,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T08:00:00Z"
+              },
+              "sum": {
+                "requests": 33,
+                "cachedRequests": 30,
+                "bytes": 1361250,
+                "cachedBytes": 1334025,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T09:00:00Z"
+              },
+              "sum": {
+                "requests": 40,
+                "cachedRequests": 36,
+                "bytes": 1650000,
+                "cachedBytes": 1617000,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T10:00:00Z"
+              },
+              "sum": {
+                "requests": 47,
+                "cachedRequests": 42,
+                "bytes": 1938750,
+                "cachedBytes": 1899975,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T11:00:00Z"
+              },
+              "sum": {
+                "requests": 52,
+                "cachedRequests": 47,
+                "bytes": 2145000,
+                "cachedBytes": 2102100,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T12:00:00Z"
+              },
+              "sum": {
+                "requests": 56,
+                "cachedRequests": 50,
+                "bytes": 2310000,
+                "cachedBytes": 2263800,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T13:00:00Z"
+              },
+              "sum": {
+                "requests": 59,
+                "cachedRequests": 53,
+                "bytes": 2433750,
+                "cachedBytes": 2385075,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T14:00:00Z"
+              },
+              "sum": {
+                "requests": 60,
+                "cachedRequests": 54,
+                "bytes": 2475000,
+                "cachedBytes": 2425500,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T15:00:00Z"
+              },
+              "sum": {
+                "requests": 59,
+                "cachedRequests": 53,
+                "bytes": 2433750,
+                "cachedBytes": 2385075,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T16:00:00Z"
+              },
+              "sum": {
+                "requests": 56,
+                "cachedRequests": 50,
+                "bytes": 2310000,
+                "cachedBytes": 2263800,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T17:00:00Z"
+              },
+              "sum": {
+                "requests": 52,
+                "cachedRequests": 47,
+                "bytes": 2145000,
+                "cachedBytes": 2102100,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T18:00:00Z"
+              },
+              "sum": {
+                "requests": 47,
+                "cachedRequests": 42,
+                "bytes": 1938750,
+                "cachedBytes": 1899975,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T19:00:00Z"
+              },
+              "sum": {
+                "requests": 40,
+                "cachedRequests": 36,
+                "bytes": 1650000,
+                "cachedBytes": 1617000,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T20:00:00Z"
+              },
+              "sum": {
+                "requests": 33,
+                "cachedRequests": 30,
+                "bytes": 1361250,
+                "cachedBytes": 1334025,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T21:00:00Z"
+              },
+              "sum": {
+                "requests": 26,
+                "cachedRequests": 23,
+                "bytes": 1072500,
+                "cachedBytes": 1051050,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T22:00:00Z"
+              },
+              "sum": {
+                "requests": 19,
+                "cachedRequests": 17,
+                "bytes": 783750,
+                "cachedBytes": 768075,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-25T23:00:00Z"
+              },
+              "sum": {
+                "requests": 14,
+                "cachedRequests": 13,
+                "bytes": 577500,
+                "cachedBytes": 565950,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T00:00:00Z"
+              },
+              "sum": {
+                "requests": 10,
+                "cachedRequests": 9,
+                "bytes": 412500,
+                "cachedBytes": 404250,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T01:00:00Z"
+              },
+              "sum": {
+                "requests": 7,
+                "cachedRequests": 6,
+                "bytes": 288750,
+                "cachedBytes": 282975,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T02:00:00Z"
+              },
+              "sum": {
+                "requests": 6,
+                "cachedRequests": 5,
+                "bytes": 247500,
+                "cachedBytes": 242550,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T03:00:00Z"
+              },
+              "sum": {
+                "requests": 7,
+                "cachedRequests": 6,
+                "bytes": 288750,
+                "cachedBytes": 282975,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T04:00:00Z"
+              },
+              "sum": {
+                "requests": 10,
+                "cachedRequests": 9,
+                "bytes": 412500,
+                "cachedBytes": 404250,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T05:00:00Z"
+              },
+              "sum": {
+                "requests": 14,
+                "cachedRequests": 13,
+                "bytes": 577500,
+                "cachedBytes": 565950,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T06:00:00Z"
+              },
+              "sum": {
+                "requests": 20,
+                "cachedRequests": 18,
+                "bytes": 825000,
+                "cachedBytes": 808500,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T07:00:00Z"
+              },
+              "sum": {
+                "requests": 26,
+                "cachedRequests": 23,
+                "bytes": 1072500,
+                "cachedBytes": 1051050,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T08:00:00Z"
+              },
+              "sum": {
+                "requests": 33,
+                "cachedRequests": 30,
+                "bytes": 1361250,
+                "cachedBytes": 1334025,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T09:00:00Z"
+              },
+              "sum": {
+                "requests": 40,
+                "cachedRequests": 36,
+                "bytes": 1650000,
+                "cachedBytes": 1617000,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T10:00:00Z"
+              },
+              "sum": {
+                "requests": 47,
+                "cachedRequests": 42,
+                "bytes": 1938750,
+                "cachedBytes": 1899975,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T11:00:00Z"
+              },
+              "sum": {
+                "requests": 52,
+                "cachedRequests": 47,
+                "bytes": 2145000,
+                "cachedBytes": 2102100,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T12:00:00Z"
+              },
+              "sum": {
+                "requests": 56,
+                "cachedRequests": 50,
+                "bytes": 2310000,
+                "cachedBytes": 2263800,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T13:00:00Z"
+              },
+              "sum": {
+                "requests": 59,
+                "cachedRequests": 53,
+                "bytes": 2433750,
+                "cachedBytes": 2385075,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T14:00:00Z"
+              },
+              "sum": {
+                "requests": 60,
+                "cachedRequests": 54,
+                "bytes": 2475000,
+                "cachedBytes": 2425500,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T15:00:00Z"
+              },
+              "sum": {
+                "requests": 59,
+                "cachedRequests": 53,
+                "bytes": 2433750,
+                "cachedBytes": 2385075,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T16:00:00Z"
+              },
+              "sum": {
+                "requests": 56,
+                "cachedRequests": 50,
+                "bytes": 2310000,
+                "cachedBytes": 2263800,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T17:00:00Z"
+              },
+              "sum": {
+                "requests": 52,
+                "cachedRequests": 47,
+                "bytes": 2145000,
+                "cachedBytes": 2102100,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T18:00:00Z"
+              },
+              "sum": {
+                "requests": 47,
+                "cachedRequests": 42,
+                "bytes": 1938750,
+                "cachedBytes": 1899975,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T19:00:00Z"
+              },
+              "sum": {
+                "requests": 40,
+                "cachedRequests": 36,
+                "bytes": 1650000,
+                "cachedBytes": 1617000,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T20:00:00Z"
+              },
+              "sum": {
+                "requests": 33,
+                "cachedRequests": 30,
+                "bytes": 1361250,
+                "cachedBytes": 1334025,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T21:00:00Z"
+              },
+              "sum": {
+                "requests": 26,
+                "cachedRequests": 23,
+                "bytes": 1072500,
+                "cachedBytes": 1051050,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T22:00:00Z"
+              },
+              "sum": {
+                "requests": 19,
+                "cachedRequests": 17,
+                "bytes": 783750,
+                "cachedBytes": 768075,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-26T23:00:00Z"
+              },
+              "sum": {
+                "requests": 14,
+                "cachedRequests": 13,
+                "bytes": 577500,
+                "cachedBytes": 565950,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T00:00:00Z"
+              },
+              "sum": {
+                "requests": 10,
+                "cachedRequests": 9,
+                "bytes": 412500,
+                "cachedBytes": 404250,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T01:00:00Z"
+              },
+              "sum": {
+                "requests": 7,
+                "cachedRequests": 6,
+                "bytes": 288750,
+                "cachedBytes": 282975,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T02:00:00Z"
+              },
+              "sum": {
+                "requests": 6,
+                "cachedRequests": 5,
+                "bytes": 247500,
+                "cachedBytes": 242550,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T03:00:00Z"
+              },
+              "sum": {
+                "requests": 7,
+                "cachedRequests": 6,
+                "bytes": 288750,
+                "cachedBytes": 282975,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T04:00:00Z"
+              },
+              "sum": {
+                "requests": 10,
+                "cachedRequests": 9,
+                "bytes": 412500,
+                "cachedBytes": 404250,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T05:00:00Z"
+              },
+              "sum": {
+                "requests": 14,
+                "cachedRequests": 13,
+                "bytes": 577500,
+                "cachedBytes": 565950,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T06:00:00Z"
+              },
+              "sum": {
+                "requests": 20,
+                "cachedRequests": 18,
+                "bytes": 825000,
+                "cachedBytes": 808500,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T07:00:00Z"
+              },
+              "sum": {
+                "requests": 26,
+                "cachedRequests": 23,
+                "bytes": 1072500,
+                "cachedBytes": 1051050,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T08:00:00Z"
+              },
+              "sum": {
+                "requests": 33,
+                "cachedRequests": 30,
+                "bytes": 1361250,
+                "cachedBytes": 1334025,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T09:00:00Z"
+              },
+              "sum": {
+                "requests": 40,
+                "cachedRequests": 36,
+                "bytes": 1650000,
+                "cachedBytes": 1617000,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T10:00:00Z"
+              },
+              "sum": {
+                "requests": 47,
+                "cachedRequests": 42,
+                "bytes": 1938750,
+                "cachedBytes": 1899975,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T11:00:00Z"
+              },
+              "sum": {
+                "requests": 52,
+                "cachedRequests": 47,
+                "bytes": 2145000,
+                "cachedBytes": 2102100,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T12:00:00Z"
+              },
+              "sum": {
+                "requests": 56,
+                "cachedRequests": 50,
+                "bytes": 2310000,
+                "cachedBytes": 2263800,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T13:00:00Z"
+              },
+              "sum": {
+                "requests": 59,
+                "cachedRequests": 53,
+                "bytes": 2433750,
+                "cachedBytes": 2385075,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T14:00:00Z"
+              },
+              "sum": {
+                "requests": 60,
+                "cachedRequests": 54,
+                "bytes": 2475000,
+                "cachedBytes": 2425500,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T15:00:00Z"
+              },
+              "sum": {
+                "requests": 59,
+                "cachedRequests": 53,
+                "bytes": 2433750,
+                "cachedBytes": 2385075,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T16:00:00Z"
+              },
+              "sum": {
+                "requests": 56,
+                "cachedRequests": 50,
+                "bytes": 2310000,
+                "cachedBytes": 2263800,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T17:00:00Z"
+              },
+              "sum": {
+                "requests": 52,
+                "cachedRequests": 47,
+                "bytes": 2145000,
+                "cachedBytes": 2102100,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T18:00:00Z"
+              },
+              "sum": {
+                "requests": 47,
+                "cachedRequests": 42,
+                "bytes": 1938750,
+                "cachedBytes": 1899975,
+                "threats": 0
+              }
+            },
+            {
+              "dimensions": {
+                "datetime": "2026-11-27T19:00:00Z"
+              },
+              "sum": {
+                "requests": 40,
+                "cachedRequests": 36,
+                "bytes": 1650000,
+                "cachedBytes": 1617000,
+                "threats": 0
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "errors": null
+}
