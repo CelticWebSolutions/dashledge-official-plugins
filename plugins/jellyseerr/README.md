@@ -26,7 +26,7 @@ The media requests waiting for your answer in [Jellyseerr](https://docs.seerr.de
 
 The connection form walks you through it, with a link to the product's guide. Dashledge 0.10.0 or later.
 
-Choose **Jellyseerr / Seerr** or **Overseerr**, then enter the address you open it at, such as `http://jellyseerr.local:5055/`. Include a URL base if you serve it under one. Enter the **API key**: sign in as an admin, open **Settings → General**, and copy the API Key at the top of the page. **Test** reads `api/v1/request/count`, which needs the key. A wrong key fails with HTTP 401. The key acts as the server's admin, so it can approve and decline. The widget names the server with the name you gave the connection, else the product's **Application Title**.
+Choose **Jellyseerr / Seerr** or **Overseerr**, then enter the address you open it at, such as `http://jellyseerr.local:5055/`. Include a URL base if you serve it under one. Enter the **API key**: sign in as an admin, open **Settings → General**, and copy the API Key at the top of the page. **Test** reads `api/v1/request/count`, which needs the key. A wrong key fails with HTTP 401 or 403. The key acts as the server's admin, so it can approve and decline. The widget names the server with the name you gave the connection, else the product's **Application Title**.
 
 ## What it may do
 
