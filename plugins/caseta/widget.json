@@ -2,7 +2,7 @@
   "apiVersion": 2,
   "id": "plugin.dashledge.caseta",
   "title": "Lutron Caseta",
-  "description": "Your Caseta lights by room: tap to switch, drag to dim, plus fans, shades, scenes, Pico presses and occupancy.",
+  "description": "Your Caseta home by room, drawn as its dimmers, switches and Pico remotes: press them like the real ones, plus scenes and fans.",
   "version": "1.0.0",
   "category": "Home",
   "icon": "icon.svg",
@@ -50,6 +50,19 @@
       "help": "The rooms this placement shows, in the bridge’s order."
     },
     {
+      "id": "finish",
+      "label": "Finish",
+      "type": "choice",
+      "options": [
+        {"value": "white", "label": "White"},
+        {"value": "black", "label": "Black"},
+        {"value": "almond", "label": "Light almond"},
+        {"value": "gray", "label": "Gray"}
+      ],
+      "default": "white",
+      "help": "The colour of the dimmers, switches and remotes, to match the ones on your walls."
+    },
+    {
       "id": "scenes",
       "label": "Show scenes",
       "type": "toggle",
@@ -72,6 +85,7 @@
       "setFan",
       "shade",
       "scene",
+      "press",
       "refresh"
     ]
   }

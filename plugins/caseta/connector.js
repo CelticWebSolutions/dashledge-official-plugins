@@ -115,7 +115,7 @@ function applyButton(body) {
   for (const pico of Object.values(model.picos)) {
     const b = pico.buttons.find(x => x.id === button);
     // A Release follows every Press; keep the press, so the view shows which button.
-    if (b && event !== 'Release') pico.last = {button, name: b.name, event, at: Date.now()};
+    if (b && event !== 'Release') pico.last = {button, number: b.number, name: b.name, event, at: Date.now()};
   }
 }
 
@@ -259,6 +259,18 @@ dashledge.onCommand('scene', async args => {
   if (!scene) throw new Error('That scene isn’t on this bridge any more.');
   if (model.status !== 'live') throw new Error('The bridge isn’t connected right now.');
   const answer = await bridge.request('CreateRequest', '/virtualbutton/' + scene.id + '/commandprocessor', {Command: {CommandType: 'PressAndRelease'}});
+  if (!ok(answer)) throw new Error('The bridge refused that (' + (answer?.Header?.StatusCode || 'no answer') + ').');
+  return true;
+});
+
+// A tap on a Pico's face presses that button on the real remote, through the bridge
+// (pylutron-caseta's tap_button): the remote's own programming decides what it does.
+dashledge.onCommand('press', async args => {
+  const id = String(args?.button ?? '');
+  const pico = Object.values(model.picos).find(p => p.buttons.some(b => b.id === id));
+  if (!pico) throw new Error('That button isn’t on this bridge any more.');
+  if (model.status !== 'live') throw new Error('The bridge isn’t connected right now.');
+  const answer = await bridge.request('CreateRequest', '/button/' + id + '/commandprocessor', {Command: {CommandType: 'PressAndRelease'}});
   if (!ok(answer)) throw new Error('The bridge refused that (' + (answer?.Header?.StatusCode || 'no answer') + ').');
   return true;
 });
