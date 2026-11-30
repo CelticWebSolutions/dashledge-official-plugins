@@ -8,7 +8,7 @@
   "icon": "icon.svg",
   "license": "MIT",
   "homepage": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/caseta",
-  "minAppVersion": "0.19.0",
+  "minAppVersion": "0.22.0",
   "view": {
     "entry": "view/index.html",
     "viewport": "native",
@@ -21,8 +21,7 @@
     "setup": {
       "intro": "Shows the lights, fans and shades on your Caseta Smart Bridge by room, with your scenes, and lets you control them from the Edge.",
       "steps": [
-        "In the Lutron app, open Settings → Advanced → Integration → Network Info and copy the Smart Bridge’s IP address.",
-        "Give the bridge a fixed address: reserve that IP for it in your router’s DHCP settings, so the connection keeps working.",
+        "Press Find bridge. Dashledge looks for Lutron bridges on this network and fills in your Smart Bridge’s name, such as lutron-01abc234.local. The name keeps working when your router gives the bridge a new IP address.",
         "Press Pair with bridge, then press the small black button on the back of the Smart Bridge within 3 minutes."
       ],
       "link": {
@@ -31,8 +30,8 @@
       },
       "address": {
         "label": "Smart Bridge address",
-        "placeholder": "192.168.1.20",
-        "hint": "The IP address or name of your Caseta Smart Bridge, such as Lutron-01abc234.local."
+        "placeholder": "lutron-01abc234.local",
+        "hint": "Find bridge fills this in. You can also type the bridge’s IP address from the Lutron app: Settings → Advanced → Integration → Network Info."
       }
     }
   },

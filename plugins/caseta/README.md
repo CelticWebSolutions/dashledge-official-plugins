@@ -1,6 +1,6 @@
 # Lutron Caseta
 
-Your [Lutron Caseta](https://www.casetawireless.com) lights by room, on the Edge: tap a light to switch it, drag to dim it, and run fans, shades and scenes. It also shows Pico remote presses and occupancy sensors. It talks to the Caseta Smart Bridge on your network over LEAP, Lutron's local protocol, with no cloud account. It needs Dashledge 0.19.0 or later, the first with `lutron-leap` pairing.
+Your [Lutron Caseta](https://www.casetawireless.com) lights by room, on the Edge: tap a light to switch it, drag to dim it, and run fans, shades and scenes. It also shows Pico remote presses and occupancy sensors. It talks to the Caseta Smart Bridge on your network over LEAP, Lutron's local protocol, with no cloud account. It needs Dashledge 0.22.0 or later, the first with `lutron-leap` pairing.
 
 ## What it shows
 
@@ -17,7 +17,9 @@ Your [Lutron Caseta](https://www.casetawireless.com) lights by room, on the Edge
 
 ## Connection
 
-The connection form walks you through it. Enter the **Smart Bridge address**: its IP address from the Lutron app (Settings › Advanced › Integration › Network Info) or its name, such as `Lutron-01abc234.local`. Reserve that IP for the bridge in your router, so the address doesn't change.
+The connection form walks you through it. **Find bridge** runs as the form opens: Dashledge looks for Lutron bridges on your network over Bonjour and fills in the **Smart Bridge address** with the bridge's name, such as `lutron-01abc234.local`. The name keeps working when your router gives the bridge a new IP address, so there's nothing to reserve. If the bridge isn't found, type its IP address from the Lutron app (Settings › Advanced › Integration › Network Info).
+
+If this Mac already paired with that bridge, the form says so and you can connect without pairing again.
 
 Then press **Pair with bridge**, and press the small black button on the back of the Smart Bridge within 3 minutes. Dashledge makes its own key on this Mac and the bridge signs a certificate for it. Dashledge keeps both in its encrypted store; the plugin never sees them. The bridge lists the pairing as "Dashledge" in the Lutron app. **Test** pings the bridge with that certificate.
 
