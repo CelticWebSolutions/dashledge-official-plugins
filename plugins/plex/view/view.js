@@ -1,0 +1,267 @@
+// Plex view. It runs in a sandboxed frame and reaches Dashledge only through
+// window.Dashledge. The connector reads Plex and emits {server, sessions, recent}. This
+// view draws each session as a card over its artwork, and Recently added as a shelf of
+// posters, filtered by its placement's settings.
+(function () {
+  const M = window.PlexModel;
+  const D = window.Dashledge;
+  const $ = id => document.getElementById(id);
+
+  let data = null, stopped = '', prefs = M.settings(D.settings.values), shown = '', chosen = false;
+
+  // ---- Artwork: one request per Plex path, cached. Only paths the manifest allows.
+  const cache = new Map();
+  function art(path) {
+    if (!cache.has(path)) cache.set(path, D.image(path).catch(() => null));
+    return cache.get(path);
+  }
+  // Show one image in its box: the box keeps its space, and its initial, until it loads.
+  function paint(box, path, title) {
+    const img = box.querySelector('img');
+    const id = M.isArt(path) ? path : '';
+    const ph = box.querySelector('.ph');
+    if (ph) set(ph, (title || '?').trim().charAt(0).toUpperCase());
+    if (box.dataset.art === id) return;
+    box.dataset.art = id;
+    box.classList.remove('loaded');
+    img.removeAttribute('src');
+    if (!id) return;
+    // Shown only once decoded, so a swipe never paints a poster that isn't ready as a dark tile.
+    art(id).then(async url => {
+      if (!url || box.dataset.art !== id) return;
+      img.src = url;
+      await img.decode().catch(() => {});
+      if (box.dataset.art === id) box.classList.add('loaded');
+    });
+  }
+
+  // ---- Keyed reuse, so a refresh every few seconds never rebuilds artwork or scrolls.
+  function reconcile(list, rows, make, fill) {
+    const existing = new Map([...list.children].map(el => [el.dataset.key, el]));
+    rows.forEach((row, i) => {
+      let el = existing.get(row.key);
+      if (el) existing.delete(row.key); else { el = make(); el.dataset.key = row.key; }
+      fill(el, row);
+      if (list.children[i] !== el) list.insertBefore(el, list.children[i] || null);
+    });
+    for (const el of existing.values()) el.remove();
+  }
+  function set(el, text) { if (el.textContent !== text) el.textContent = text; }
+  const html = markup => { const t = document.createElement('template'); t.innerHTML = markup.trim(); return t.content.firstChild; };
+
+  // ---- Session cards.
+  const makeCard = () => html(`
+    <article class="card">
+      <div class="backdrop"><img alt=""></div>
+      <div class="film">
+        <div class="sleeve"><span class="ph"></span><img alt=""></div>
+        <div class="copy">
+          <p class="eyebrow"><span class="phase"></span><span class="decision"></span><span class="hw">HW</span></p>
+          <h3 class="title"></h3><p class="subtitle"></p><p class="who"></p><p class="meta"></p><p class="note"></p>
+        </div>
+      </div>
+      <div class="rail">
+        <span class="track"><i></i></span><span class="pct"></span>
+        <span class="sub"><span class="amount"></span><span class="left"></span></span>
+      </div>
+    </article>`);
+  function fillCard(card, row) {
+    card.dataset.tone = row.tone;
+    card.dataset.state = row.state;
+    card.dataset.square = String(row.square);
+    paint(card.querySelector('.backdrop'), row.backdrop, '');
+    paint(card.querySelector('.sleeve'), row.poster, row.title);
+    set(card.querySelector('.phase'), row.phase);
+    set(card.querySelector('.decision'), row.decision);
+    card.querySelector('.hw').hidden = !row.hardware;
+    set(card.querySelector('.title'), row.title);
+    set(card.querySelector('.subtitle'), row.subtitle);
+    set(card.querySelector('.who'), row.who);
+    set(card.querySelector('.meta'), [row.quality, row.meta].filter(Boolean).join(' · '));
+    set(card.querySelector('.note'), row.why);
+    const track = card.querySelector('.track');
+    track.hidden = row.progress === null;
+    track.firstChild.style.width = ((row.progress || 0) * 100).toFixed(2) + '%';
+    set(card.querySelector('.pct'), row.percent);
+    set(card.querySelector('.amount'), row.length ? row.elapsed + ' / ' + row.length : row.elapsed);
+    set(card.querySelector('.left'), row.left);
+    card.setAttribute('aria-label', [row.title, row.subtitle, row.phase, row.decision, row.why, row.who, row.left].filter(Boolean).join(', '));
+  }
+
+  // ---- Recently added shelf.
+  const makeTile = () => html(`
+    <li class="tile">
+      <div class="art"><span class="ph"></span><img alt=""><span class="chip"></span></div>
+      <p class="name"><b></b></p>
+      <p class="when"></p>
+    </li>`);
+  function fillTile(tile, row) {
+    tile.dataset.square = String(row.square);
+    tile.dataset.fresh = String(row.fresh);
+    paint(tile.querySelector('.art'), row.poster, row.title);
+    set(tile.querySelector('.chip'), row.chip);
+    set(tile.querySelector('.name b'), row.title);
+    set(tile.querySelector('.when'), [row.subtitle, row.section].filter(Boolean).join(' · '));
+    tile.setAttribute('aria-label', [row.title, row.subtitle, 'added ' + row.chip.toLowerCase()].filter(Boolean).join(', '));
+  }
+
+  // ---- Panes and states.
+  function paneFailure(name, s) {
+    const failed = $(name + 'Failed');
+    failed.hidden = s.kind !== 'failed';
+    if (s.kind === 'failed') {
+      set($(name + 'FailedText'), s.error);
+      failed.querySelector('[data-fix]').hidden = !s.auth;
+    }
+    $(name + 'Loading').hidden = s.kind !== 'loading';
+  }
+
+  function drawPlaying(rows, recent, now) {
+    const s = M.paneState(data.sessions, now, M.MAX_AGE.sessions);
+    paneFailure('playing', s);
+    const ready = s.kind === 'ready';
+    const cards = $('cards');
+    cards.hidden = !ready || !rows.length;
+    $('idle').hidden = !ready || rows.length > 0;
+    $('main').dataset.playing = ready && !rows.length ? 'idle' : 'busy';
+    const t = M.totals(data.sessions?.items);
+    set($('playingCount'), rows.length ? (t.remote ? t.remote + ' remote · ' : '') + rows.length + (rows.length === 1 ? ' stream' : ' streams') : '');
+    if (!ready) return;
+    // Up to three cards share the width; more scroll sideways, with the next one peeking.
+    cards.style.setProperty('--cols', String(rows.length <= 3 ? Math.max(rows.length, 1) : 2.6));
+    reconcile(cards, rows, makeCard, fillCard);
+    cards.dataset.more = String(cards.scrollWidth - cards.scrollLeft > cards.clientWidth + 2);
+    if (!rows.length) {
+      // Nobody watching: feature the newest arrival over its artwork.
+      const next = recent[0];
+      const idle = $('idle');
+      idle.dataset.square = String(Boolean(next?.square));
+      paint(idle.querySelector('.backdrop'), next?.backdrop, '');
+      paint(idle.querySelector('.sleeve'), next?.poster, next?.title || 'P');
+      idle.querySelector('.sleeve').hidden = !next;
+      set($('idleTitle'), next ? next.title : 'All quiet');
+      set($('idleMeta'), next ? ['Newest', next.subtitle, next.chip].filter(Boolean).join(' · ') : 'Nothing is playing on this server.');
+    }
+  }
+
+  function drawRecent(rows, now) {
+    const s = M.paneState(data.recent, now, M.MAX_AGE.recent);
+    paneFailure('recent', s);
+    const ready = s.kind === 'ready';
+    $('shelf').hidden = !ready || !rows.length;
+    $('recentEmpty').hidden = !ready || rows.length > 0;
+    set($('recentCount'), rows.length ? rows.length + ' newest' : '');
+    set($('recentEmptyText'), !prefs.kinds.length ? 'No kinds of media are chosen.'
+      : (data.recent?.items || []).length ? 'Nothing of the chosen kinds was added lately.' : 'Nothing was added to Plex lately.');
+    if (ready) reconcile($('shelf'), rows, makeTile, fillTile);
+  }
+
+  function drawHeader(now) {
+    set($('server'), data ? D.displayName(data.server?.name) || '' : '');
+    const f = M.freshness(data, now);
+    const status = $('status');
+    status.dataset.kind = data?.connected === false ? 'loading' : f.kind;
+    set($('statusText'), data?.connected === false ? 'Not set up' : f.label);
+    set($('statusShort'), f.short || '');
+    status.title = f.note;
+    $('statusRetry').hidden = f.kind !== 'stale';
+    const stats = data?.sessions?.at ? M.headerStats(data.sessions.items) : [];
+    const box = $('stats');
+    const key = JSON.stringify(stats);
+    if (box.dataset.key !== key) {
+      box.dataset.key = key;
+      box.replaceChildren(...stats.map(stat => {
+        const span = document.createElement('span');
+        span.textContent = stat.text;
+        if (stat.tone) span.dataset.tone = stat.tone;
+        return span;
+      }));
+    }
+  }
+
+  function show(id) {
+    for (const panel of ['loading', 'unconnected', 'unavailable', 'stopped']) $(panel).hidden = panel !== id;
+    $('stage').hidden = Boolean(id);
+    $('main').dataset.state = id || 'ready';
+  }
+
+  function select(pane) {
+    shown = pane;
+    $('main').dataset.show = pane;
+    $('tabPlaying').setAttribute('aria-pressed', String(pane === 'playing'));
+    $('tabRecent').setAttribute('aria-pressed', String(pane === 'recent'));
+  }
+
+  function draw() {
+    const now = Date.now();
+    drawHeader(now);
+    if (stopped && !data) {
+      set($('stoppedText'), 'The Plex connector stopped: ' + stopped);
+      return show('stopped');
+    }
+    if (!data) return show('loading');
+    if (!data.connected) return show('unconnected');
+    // Nothing read yet and both reads failed: one message for the widget, not one per pane.
+    const s = M.paneState(data.sessions, now, M.MAX_AGE.sessions), r = M.paneState(data.recent, now, M.MAX_AGE.recent);
+    if (s.kind === 'failed' && r.kind === 'failed') {
+      set($('unavailableText'), s.error);
+      $('unavailable').querySelector('[data-fix]').hidden = !s.auth;
+      return show('unavailable');
+    }
+    show('');
+
+    const sessions = data.sessions?.items || [];
+    const rows = M.sessionRows(sessions, {at: data.sessions?.at, now, users: prefs.users});
+    const recent = M.recentRows(data.recent?.items, {kinds: prefs.kinds, all: prefs.all, now});
+    set($('tabPlayingCount'), rows.length ? String(rows.length) : '');
+    drawPlaying(rows, recent, now);
+    drawRecent(recent, now);
+    // A small placement opens on Now playing while someone watches, else Recently added,
+    // decided once sessions are in, and then stays where the user puts it.
+    if (!chosen && data.sessions?.at) { select(M.firstPane(sessions)); chosen = true; }
+    else if (!shown) select('playing');
+  }
+
+  async function retry() {
+    stopped = '';
+    try { await D.command('refresh', {}); } catch (error) { stopped = String(error?.message || error); }
+    draw();
+  }
+
+  D.subscribe(state => {
+    prefs = M.settings(state.settings);
+    draw();
+  });
+  D.onData(({data: next, error}) => {
+    stopped = error ? String(error) : '';
+    if (next && typeof next === 'object' && 'sessions' in next) data = next;
+    draw();
+  });
+
+  $('cards').addEventListener('scroll', () => {
+    const cards = $('cards');
+    cards.dataset.more = String(cards.scrollWidth - cards.scrollLeft > cards.clientWidth + 2);
+  }, {passive: true});
+  window.addEventListener('resize', draw);
+  // Where the chip has no room for its own Retry, the stale chip itself retries.
+  $('status').addEventListener('click', event => {
+    if ($('status').dataset.kind === 'stale' && !event.target.closest('button')) retry();
+  });
+  for (const tab of [$('tabPlaying'), $('tabRecent')]) tab.addEventListener('click', () => { chosen = true; select(tab.dataset.pane); });
+  document.addEventListener('click', event => {
+    const target = event.target.closest('button');
+    if (!target) return;
+    if (target.hasAttribute('data-retry')) retry();
+    if (target.hasAttribute('data-settings') || target.hasAttribute('data-fix')) D.settings.open();
+  });
+  // Playback positions move between reads: redraw each second while something plays,
+  // and each minute otherwise so "3 h ago" and "Updated 5 min ago" stay true.
+  let ticks = 0;
+  setInterval(() => {
+    ticks += 1;
+    const playing = (data?.sessions?.items || []).some(i => i.state === 'playing');
+    if (playing || ticks % 60 === 0) draw();
+  }, 1000);
+
+  draw();
+})();

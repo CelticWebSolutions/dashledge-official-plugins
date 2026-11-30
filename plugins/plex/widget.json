@@ -1,0 +1,98 @@
+{
+  "apiVersion": 2,
+  "id": "plugin.dashledge.plex",
+  "title": "Plex",
+  "description": "Who's watching on your Plex server, with direct play or transcode and why, beside what was recently added, with posters.",
+  "version": "1.0.0",
+  "category": "Music & media",
+  "icon": "icon.svg",
+  "license": "MIT",
+  "homepage": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/plex",
+  "minAppVersion": "0.10.0",
+  "view": {
+    "entry": "view/index.html",
+    "viewport": "native",
+    "theme": true
+  },
+  "sources": {
+    "min": 1,
+    "max": 1,
+    "auth": {
+      "header": "X-Plex-Token"
+    },
+    "test": [
+      "status/sessions"
+    ],
+    "setup": {
+      "intro": "Shows what's playing on your Plex Media Server right now, who's watching and how it streams, beside what was recently added.",
+      "steps": [
+        "Copy your server's own address with its port, such as http://plex.local:32400/. Use the Plex Media Server itself, not app.plex.tv.",
+        "Sign in to Plex Web as the server's owner. Open any movie or episode, choose ⋯ → Get Info, then View XML at the bottom of the window.",
+        "In the address bar of the page that opens, copy everything after X-Plex-Token= at the end of the URL. Only the owner's token can list who is watching."
+      ],
+      "link": {
+        "label": "Finding your X-Plex-Token",
+        "url": "https://support.plex.tv/articles/204059436-finding-an-authentication-token-x-plex-token/"
+      },
+      "address": {
+        "label": "Plex Media Server URL",
+        "placeholder": "http://plex.local:32400/"
+      },
+      "credential": {
+        "label": "X-Plex-Token",
+        "hint": "About 20 letters, digits, hyphens and underscores."
+      }
+    }
+  },
+  "displayName": {
+    "serverField": "server.name"
+  },
+  "permissions": [
+    "images",
+    "settings",
+    "ui"
+  ],
+  "images": [
+    "library/metadata/*/thumb/*",
+    "library/metadata/*/art/*"
+  ],
+  "settings": [
+    {
+      "id": "libraries",
+      "label": "Recently added shows",
+      "type": "multi",
+      "options": [
+        {
+          "value": "movie",
+          "label": "Movies"
+        },
+        {
+          "value": "show",
+          "label": "TV shows"
+        },
+        {
+          "value": "music",
+          "label": "Music"
+        }
+      ],
+      "default": [
+        "*"
+      ],
+      "help": "Which kinds of media Recently added lists."
+    },
+    {
+      "id": "users",
+      "label": "Show who's watching",
+      "type": "toggle",
+      "default": true,
+      "help": "Turn off to keep Plex user names off a shared screen. The player's name still shows."
+    }
+  ],
+  "connector": {
+    "entry": "connector.js",
+    "commands": [
+      "refresh"
+    ],
+    "storage": 262144
+  }
+}

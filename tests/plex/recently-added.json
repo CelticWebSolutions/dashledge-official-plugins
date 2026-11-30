@@ -1,0 +1,120 @@
+{
+  "MediaContainer": {
+    "size": 8,
+    "allowSync": false,
+    "identifier": "com.plexapp.plugins.library",
+    "mediaTagPrefix": "/system/bundle/media/flags/",
+    "mediaTagVersion": 1763400000,
+    "mixedParents": true,
+    "Metadata": [
+      {
+        "ratingKey": "6400",
+        "key": "/library/metadata/6400",
+        "type": "movie",
+        "title": "The Lantern Keeper",
+        "year": 2026,
+        "thumb": "/library/metadata/6400/thumb/1795798800",
+        "art": "/library/metadata/6400/art/1795798800",
+        "addedAt": 1795798800,
+        "librarySectionID": "1",
+        "librarySectionTitle": "Movies",
+        "duration": 6900000,
+        "originallyAvailableAt": "2026-09-12"
+      },
+      {
+        "ratingKey": "5101",
+        "key": "/library/metadata/5101/children",
+        "type": "season",
+        "title": "Season 2",
+        "parentTitle": "Harbor Lights",
+        "parentRatingKey": "5100",
+        "index": 2,
+        "leafCount": 8,
+        "viewedLeafCount": 2,
+        "thumb": "/library/metadata/5101/thumb/1795788000",
+        "parentThumb": "/library/metadata/5100/thumb/1795788000",
+        "art": "/library/metadata/5100/art/1795788000",
+        "addedAt": 1795788000,
+        "librarySectionID": "2",
+        "librarySectionTitle": "TV Shows"
+      },
+      {
+        "ratingKey": "7101",
+        "key": "/library/metadata/7101/children",
+        "type": "album",
+        "title": "Glass Orchard",
+        "parentTitle": "The Static Bloom",
+        "parentRatingKey": "7100",
+        "year": 2026,
+        "thumb": "/library/metadata/7101/thumb/1795719600",
+        "parentThumb": "/library/metadata/7100/thumb/1795719600",
+        "art": "/library/metadata/7100/art/1795719600",
+        "addedAt": 1795716000,
+        "librarySectionID": "3",
+        "librarySectionTitle": "Music",
+        "leafCount": 11
+      },
+      {
+        "ratingKey": "5212",
+        "key": "/library/metadata/5212",
+        "type": "episode",
+        "title": "Low Tide",
+        "grandparentTitle": "North of Quiet",
+        "parentTitle": "Season 1",
+        "parentIndex": 1,
+        "index": 12,
+        "grandparentThumb": "/library/metadata/5200/thumb/1795633200",
+        "parentThumb": "/library/metadata/5201/thumb/1795633200",
+        "thumb": "/library/metadata/5212/thumb/1795633200",
+        "grandparentArt": "/library/metadata/5200/art/1795633200",
+        "addedAt": 1795633200,
+        "librarySectionID": "2",
+        "librarySectionTitle": "TV Shows",
+        "year": 2026
+      },
+      {
+        "ratingKey": "6500",
+        "key": "/library/metadata/6500",
+        "type": "movie",
+        "title": "A Quiet Reckoning on the Far Side of an Unreasonably Long Title",
+        "year": 2024,
+        "thumb": "/library/metadata/6500/thumb/1795546800",
+        "art": "/library/metadata/6500/art/1795546800",
+        "addedAt": 1795546800,
+        "librarySectionID": "1",
+        "librarySectionTitle": "Movies"
+      },
+      {
+        "ratingKey": "6600",
+        "key": "/library/metadata/6600",
+        "type": "movie",
+        "title": "Tidewater",
+        "year": 2025,
+        "thumb": "https://metadata-static.plex.tv/0/gracenote/0000000000000000.jpg",
+        "addedAt": 1795460400,
+        "librarySectionID": "1",
+        "librarySectionTitle": "Movies"
+      },
+      {
+        "ratingKey": "6700",
+        "key": "/library/metadata/6700",
+        "type": "movie",
+        "title": "Midnight Ferry",
+        "year": 2025,
+        "addedAt": 1795287600,
+        "librarySectionID": "1",
+        "librarySectionTitle": "Movies"
+      },
+      {
+        "ratingKey": "8100",
+        "key": "/library/metadata/8100",
+        "type": "photo",
+        "title": "IMG_0001",
+        "thumb": "/library/metadata/8100/thumb/1795114800",
+        "addedAt": 1795114800,
+        "librarySectionID": "4",
+        "librarySectionTitle": "Photos"
+      }
+    ]
+  }
+}
