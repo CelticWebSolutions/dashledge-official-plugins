@@ -1,0 +1,22 @@
+[
+  {"uuid": "a1", "source": "", "klass": "ZpoolCapacityCritical", "args": {"volume": "backup", "capacity": 91}, "node": "A",
+   "key": "[\"backup\"]", "datetime": {"$date": 1795791600000}, "last_occurrence": {"$date": 1795802400000}, "dismissed": false,
+   "mail": null, "text": "Space usage for pool %(volume)s is %(capacity)d%%.", "id": "a1", "level": "CRITICAL",
+   "formatted": "Space usage for pool \"backup\" is 91%. Optimal pool performance requires used space remain below 80%.", "one_shot": false},
+  {"uuid": "a2", "source": "", "klass": "VolumeStatus", "args": {"volume": "backup", "state": "DEGRADED"}, "node": "A",
+   "key": "[\"backup\"]", "datetime": {"$date": 1795798800000}, "last_occurrence": {"$date": 1795798800000}, "dismissed": false,
+   "mail": null, "text": "Pool %(volume)s state is %(state)s.", "id": "a2", "level": "CRITICAL",
+   "formatted": "Pool backup state is DEGRADED: One or more devices could not be used because the label is missing or invalid.", "one_shot": false},
+  {"uuid": "a3", "source": "", "klass": "SMART", "args": {"device": "/dev/sdc"}, "node": "A",
+   "key": "[\"sdc\"]", "datetime": {"$date": 1795719600000}, "last_occurrence": {"$date": 1795719600000}, "dismissed": false,
+   "mail": null, "text": "Device: %(device)s, ...", "id": "a3", "level": "WARNING",
+   "formatted": "Device: /dev/sdc [SAT], 8 Currently unreadable (pending) sectors.", "one_shot": false},
+  {"uuid": "a4", "source": "", "klass": "HasUpdate", "args": null, "node": "A",
+   "key": "null", "datetime": {"$date": 1795633200000}, "last_occurrence": {"$date": 1795633200000}, "dismissed": false,
+   "mail": null, "text": "A system update is available.", "id": "a4", "level": "INFO",
+   "formatted": "A system update is available. Go to <a href=\"/ui/system/update\">System → Update</a> to download and apply the update.", "one_shot": true},
+  {"uuid": "a5", "source": "", "klass": "NTPHealthCheck", "args": null, "node": "A",
+   "key": "null", "datetime": {"$date": 1795436000000}, "last_occurrence": {"$date": 1795436000000}, "dismissed": true,
+   "mail": null, "text": "NTP health check failed", "id": "a5", "level": "WARNING",
+   "formatted": "NTP health check failed - No Active NTP peers.", "one_shot": false}
+]

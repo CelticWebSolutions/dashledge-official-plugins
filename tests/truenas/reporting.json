@@ -1,0 +1,6 @@
+[
+  {"name": "cpu", "identifier": null, "legend": ["time", "cpu", "cpu0", "cpu1"], "start": 1795805880, "end": 1795806000, "aggregations": null,
+   "data": [[1795805990, 11.2, 9.0, 13.4], [1795805995, 12.6, 10.1, 15.1], [1795806000, null, null, null]]},
+  {"name": "memory", "identifier": null, "legend": ["time", "available"], "start": 1795805880, "end": 1795806000, "aggregations": null,
+   "data": [[1795805990, 25769803776], [1795805995, 24696061952]]}
+]

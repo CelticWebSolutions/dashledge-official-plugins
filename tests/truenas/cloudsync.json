@@ -1,0 +1,5 @@
+[
+  {"id": 1, "description": "Photos to B2", "direction": "PUSH", "transfer_mode": "SYNC", "path": "/mnt/tank/photos", "enabled": true,
+   "job": {"id": 812, "method": "cloudsync.sync", "state": "SUCCESS", "error": null, "time_started": {"$date": 1795744800000}, "time_finished": {"$date": 1795748400000}},
+   "locked": false}
+]

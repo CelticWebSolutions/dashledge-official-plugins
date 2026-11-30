@@ -1,0 +1,108 @@
+{
+  "apiVersion": 2,
+  "id": "plugin.dashledge.truenas",
+  "title": "TrueNAS",
+  "description": "Your TrueNAS pools’ health, space and scrubs first, then alerts, CPU and memory, disk temperatures, apps and failed backup tasks.",
+  "version": "1.0.0",
+  "category": "Servers & storage",
+  "icon": "icon.svg",
+  "license": "MIT",
+  "homepage": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/truenas",
+  "minAppVersion": "0.10.0",
+  "view": {
+    "entry": "view/index.html",
+    "viewport": "native",
+    "theme": true
+  },
+  "sources": {
+    "min": 1,
+    "max": 1,
+    "auth": "bearer",
+    "address": "origin",
+    "test": [
+      "api/v2.0/system/info"
+    ],
+    "setup": {
+      "intro": "Shows your TrueNAS pools’ health, space and scrubs, with its alerts, CPU and memory, disk temperatures, apps and replication or cloud sync failures. It only reads; it never changes anything.",
+      "steps": [
+        "Copy the address you open TrueNAS at, starting with https://, such as https://truenas.local/. TrueNAS revokes an API key that’s sent over plain http, so always use https.",
+        "In TrueNAS, open the user menu at the top right, choose My API Keys, then Add. Name the key, leave Non-expiring on or pick a date, and Save. Copy the key from the API Key dialog: TrueNAS shows it only once.",
+        "A read-only admin is enough. To use one, add a user in Credentials → Users with the Read-only Administrator role, sign in as them, and create the key there.",
+        "If TrueNAS uses its own self-signed certificate, export it from Credentials → Certificates (Download) and paste it under CA certificate below.",
+        "Works with TrueNAS 24.10 to 25.10, which still have the REST API. TrueNAS 26 and later removed it."
+      ],
+      "link": {
+        "label": "TrueNAS: managing API keys",
+        "url": "https://www.truenas.com/docs/scale/25.10/scaletutorials/toptoolbar/managingapikeys/"
+      },
+      "address": {
+        "label": "TrueNAS URL",
+        "placeholder": "https://truenas.local/",
+        "hint": "Use https. TrueNAS revokes an API key sent over http."
+      },
+      "credential": {
+        "label": "API key",
+        "hint": "Starts with a number and a dash, such as 3-…"
+      }
+    }
+  },
+  "displayName": {
+    "serverField": "system.hostname"
+  },
+  "permissions": [
+    "settings",
+    "ui"
+  ],
+  "settings": [
+    {
+      "id": "units",
+      "label": "Temperatures in",
+      "type": "choice",
+      "options": [
+        {
+          "value": "c",
+          "label": "Celsius"
+        },
+        {
+          "value": "f",
+          "label": "Fahrenheit"
+        }
+      ],
+      "default": "c"
+    },
+    {
+      "id": "hot",
+      "label": "Disk is hot at (°C)",
+      "type": "number",
+      "min": 30,
+      "max": 80,
+      "step": 1,
+      "default": 50,
+      "help": "Disks at or above this many degrees Celsius are marked hot."
+    },
+    {
+      "id": "first",
+      "label": "In a small placement, show",
+      "type": "choice",
+      "options": [
+        {
+          "value": "storage",
+          "label": "Pools and alerts"
+        },
+        {
+          "value": "system",
+          "label": "System, disks, apps and tasks"
+        }
+      ],
+      "default": "storage",
+      "help": "The other is a tap away."
+    }
+  ],
+  "connector": {
+    "entry": "connector.js",
+    "commands": [
+      "refresh"
+    ],
+    "storage": 262144
+  }
+}

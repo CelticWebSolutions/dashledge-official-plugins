@@ -1,0 +1,243 @@
+/* TrueNAS. Type, panels, buttons and states come from Dashledge's ui kit (--dl-* tokens and
+   dl-* classes), in the same design as Radarr and Downloads. Colours of its own are TrueNAS's
+   blue, only where it identifies TrueNAS (its mark and the glow behind the header), and the
+   health colours a status needs (healthy, warning, critical, hot). Sizes are reference pixels
+   times --dl-scale, so a placement keeps its physical size at the native viewport (2560 × 720
+   on the Edge). Nothing that changes per refresh sits on a gradient. */
+:root{
+  --s:var(--dl-scale);
+  --brand:#0095d5;
+  --ok:#5fcf80;
+  --warn:#f5c86a;
+  --bad:var(--dl-danger);
+  --glass:color-mix(in srgb,var(--dl-bg) 72%,transparent);
+  --line:color-mix(in srgb,var(--dl-text) 12%,transparent);
+  --well:color-mix(in srgb,var(--dl-text) 14%,transparent);
+  --wash:color-mix(in srgb,var(--dl-accent) 16%,transparent);
+  --radius-lg:calc(16px*var(--s));
+  --radius-md:calc(10px*var(--s));
+}
+html,body{height:100%}
+body{overflow:hidden;background:radial-gradient(ellipse 70% 120% at 0% -55%,color-mix(in srgb,var(--brand) 18%,transparent),transparent 62%),radial-gradient(ellipse 60% 90% at 100% 130%,color-mix(in srgb,var(--dl-accent) 9%,transparent),transparent 60%),var(--dl-bg)}
+.truenas{box-sizing:border-box;height:100%;padding:calc(8px*var(--s)) var(--dl-gap) var(--dl-gap);display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(10px*var(--s))}
+.truenas>.whole{grid-row:2;align-self:center}
+.dl-empty p,.dl-error p{margin:0;max-width:36em}
+.actions{display:flex;gap:var(--dl-gap);justify-content:center;flex-wrap:wrap}
+button{font:inherit;color:inherit;touch-action:manipulation}
+p,h2,h3,ol{margin:0}
+ol{padding:0;list-style:none}
+[hidden]{display:none!important}
+
+/* ---- Header: the mark, the server with its version and uptime, the verdict and a status chip. */
+.top{display:flex;align-items:center;gap:calc(14px*var(--s));min-width:0;min-height:calc(52px*var(--s))}
+.brand{display:flex;align-items:center;gap:calc(10px*var(--s));flex:none}
+.mark{display:grid;place-items:center;width:calc(36px*var(--s));height:calc(36px*var(--s));border-radius:calc(10px*var(--s));background:var(--brand);box-shadow:0 calc(4px*var(--s)) calc(14px*var(--s)) color-mix(in srgb,var(--brand) 35%,transparent),inset 0 1px 0 #ffffff60}
+.mark svg{width:70%;height:70%;fill:none;stroke:#fff;stroke-width:2;stroke-linejoin:round}
+.brand b{font-size:calc(26px*var(--s));font-weight:740;letter-spacing:-.05em}
+.server{display:flex;align-items:baseline;gap:calc(12px*var(--s));margin:0;min-width:0;flex:0 1 auto;padding-left:calc(14px*var(--s));border-left:1px solid var(--line);color:var(--dl-sub);font-size:calc(19px*var(--s));white-space:nowrap;overflow:hidden}
+.server>span{overflow:hidden;text-overflow:ellipsis}
+#server{color:var(--dl-text);font-weight:600;flex:0 1 auto}
+.system{font-variant-numeric:tabular-nums;flex:0 100 auto}
+.system:empty{display:none}
+.stats{display:flex;justify-content:flex-end;gap:calc(18px*var(--s));flex:1 1 auto;min-width:0;margin:0;color:var(--dl-sub);font-size:calc(19px*var(--s));font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+.stats span{display:inline-flex;align-items:center;gap:calc(18px*var(--s))}
+.stats span+span::before{content:"";width:calc(4px*var(--s));height:calc(4px*var(--s));border-radius:50%;background:var(--dl-sub);opacity:.6}
+.stats span:first-child{color:var(--dl-text);font-weight:600}
+.stats [data-tone=warning]{color:var(--warn)}
+.stats [data-tone=danger]{color:var(--bad)}
+.status{display:flex;align-items:center;gap:calc(9px*var(--s));flex:none;min-height:var(--dl-tap);padding:0 calc(16px*var(--s));box-sizing:border-box;border:1px solid var(--line);border-radius:999px;color:var(--dl-sub);font-size:calc(18px*var(--s));font-weight:620;white-space:nowrap}
+.status:has(.retry:not([hidden])){padding-right:calc(5px*var(--s))}
+.status-short{display:none}
+.status .dot{width:calc(10px*var(--s));height:calc(10px*var(--s));border-radius:50%;background:currentColor;flex:none}
+.status[data-kind=live]{color:var(--dl-accent);background:var(--wash);border-color:transparent}
+.status[data-kind=live] .dot{box-shadow:0 0 0 calc(4px*var(--s)) var(--wash)}
+.status[data-kind=stale]{color:var(--warn)}
+.status .retry{min-height:var(--dl-tap);min-width:0;padding:0 calc(12px*var(--s));border-radius:999px;font-size:calc(16px*var(--s))}
+/* The tabs show only where storage and system don't fit side by side. */
+.tabs{display:none;gap:calc(3px*var(--s));padding:calc(3px*var(--s));border:1px solid var(--line);border-radius:calc(12px*var(--s));background:var(--glass)}
+.tab{display:inline-flex;align-items:center;gap:.45em;min-height:var(--dl-tap);padding:0 calc(16px*var(--s));border:0;border-radius:calc(9px*var(--s));background:none;color:var(--dl-sub);font-size:calc(18px*var(--s));font-weight:650;white-space:nowrap;cursor:pointer}
+.tab[aria-pressed=true]{color:var(--dl-text);background:color-mix(in srgb,var(--dl-accent) 22%,var(--dl-panel))}
+.tab:focus-visible{outline:2px solid var(--dl-accent);outline-offset:-2px}
+.tab .count{min-width:1.4em;padding:0 .35em;border-radius:999px;background:var(--warn);color:var(--dl-bg);font-size:.85em;text-align:center;font-variant-numeric:tabular-nums}
+.tab .count:empty{display:none}
+
+/* ---- The stage on the Edge: pools (the widest), alerts, the machine, then apps and tasks. */
+.stage{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1.15fr) minmax(0,1fr) minmax(0,.95fr);gap:calc(18px*var(--s));min-height:0}
+.truenas[data-pools="1"] .stage{grid-template-columns:minmax(0,1.3fr) minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr)}
+.pane{display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(8px*var(--s));min-height:0;min-width:0}
+.pane.dl-panel{padding:calc(14px*var(--s)) calc(16px*var(--s));border-radius:var(--radius-lg);box-sizing:border-box}
+.pane-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--dl-gap);min-height:calc(30px*var(--s));min-width:0}
+.pane-head .count,.sub-head .count{color:var(--dl-sub);font-size:var(--dl-small);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.pane>.dl-loading,.pane>.dl-empty,.pane>.dl-error{grid-row:2;align-self:center}
+.pool-list,.alert-list,.disk-list,.app-list,.task-list{scrollbar-width:none;overscroll-behavior:contain;overflow-y:auto;min-height:0}
+.pool-list::-webkit-scrollbar,.alert-list::-webkit-scrollbar,.disk-list::-webkit-scrollbar,.app-list::-webkit-scrollbar,.task-list::-webkit-scrollbar{display:none}
+:is(.pool-list,.alert-list,.disk-list,.app-list,.task-list):focus-visible{outline:2px solid var(--dl-accent);outline-offset:2px;border-radius:var(--radius-md)}
+.eyebrow{font-size:var(--dl-small);font-weight:750;letter-spacing:.12em;text-transform:uppercase;color:var(--dl-sub)}
+.track{display:block;height:calc(8px*var(--s));border-radius:999px;background:var(--well);overflow:hidden}
+.track i{display:block;height:100%;width:0;border-radius:inherit;background:var(--dl-accent);transition:width .8s ease-out}
+.quiet,.calm{color:var(--dl-sub);font-size:var(--dl-small)}
+
+/* ---- Pools: one card each, the health and how full it is first. Up to two share a row. */
+.pool-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(calc(340px*var(--s)),1fr));grid-auto-rows:minmax(min-content,1fr);gap:var(--dl-gap);align-content:start}
+.pool{display:grid;grid-template-rows:auto auto auto auto 1fr;gap:calc(8px*var(--s));min-width:0;padding:calc(16px*var(--s)) calc(18px*var(--s));border-radius:var(--radius-lg);box-sizing:border-box;border:1px solid var(--line)}
+.pool[data-tone=warning]{border-color:color-mix(in srgb,var(--warn) 55%,transparent)}
+.pool[data-tone=danger]{border-color:color-mix(in srgb,var(--bad) 65%,transparent)}
+.pool-head{display:flex;align-items:center;justify-content:space-between;gap:calc(12px*var(--s));min-width:0}
+.pool .name{font-size:calc(28px*var(--s));font-weight:700;letter-spacing:-.03em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.badge{display:inline-flex;align-items:center;gap:calc(8px*var(--s));flex:none;padding:calc(5px*var(--s)) calc(12px*var(--s));border-radius:999px;font-size:calc(17px*var(--s));font-weight:700;white-space:nowrap}
+.badge .dot{width:calc(10px*var(--s));height:calc(10px*var(--s));border-radius:50%;background:currentColor}
+.pool[data-tone=ok] .badge{color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,transparent)}
+.pool[data-tone=warning] .badge{color:var(--warn);background:color-mix(in srgb,var(--warn) 16%,transparent)}
+.pool[data-tone=danger] .badge{color:var(--bad);background:color-mix(in srgb,var(--bad) 18%,transparent)}
+.pool .value{display:flex;align-items:baseline;gap:calc(6px*var(--s))}
+.pool .pct{display:inline-block;min-width:2.2ch;text-align:right;font-size:clamp(calc(40px*var(--s)),13vh,calc(84px*var(--s)));font-weight:300;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+.pool .dl-unit{color:var(--dl-sub);font-size:calc(19px*var(--s))}
+.pool[data-space=warning] .track i{background:var(--warn)}
+.pool[data-space=danger] .track i{background:var(--bad)}
+.space{display:flex;justify-content:space-between;gap:var(--dl-gap);color:var(--dl-sub);font-size:calc(18px*var(--s));font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+.space .free{color:var(--dl-text);font-weight:600}
+.scan{display:flex;align-items:center;gap:calc(10px*var(--s));min-width:0;color:var(--dl-sub);font-size:calc(17px*var(--s));font-variant-numeric:tabular-nums;align-self:end}
+.scan-text{overflow:hidden;min-width:0;line-height:1.25;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.scan-bar{flex:0 0 calc(90px*var(--s));height:calc(6px*var(--s));border-radius:999px;background:var(--well);overflow:hidden}
+.scan-bar i{display:block;height:100%;width:0;background:var(--dl-accent);transition:width .8s ease-out}
+.scan[data-tone=active]{color:var(--dl-accent)}
+.scan[data-tone=warning]{color:var(--warn)}
+.scan[data-tone=warning] .scan-bar i{background:var(--warn)}
+.scan[data-tone=danger]{color:var(--bad)}
+.detail{color:var(--warn);font-size:var(--dl-small);line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.pool[data-tone=danger] .detail{color:var(--bad)}
+.detail:empty{display:none}
+
+/* ---- Alerts: counts, then the list, worst first. */
+.alert-body{display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(12px*var(--s));min-height:0}
+.tallies{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(10px*var(--s))}
+.tally{display:grid;gap:calc(2px*var(--s));padding:calc(8px*var(--s)) calc(12px*var(--s));border-radius:var(--radius-md);background:color-mix(in srgb,var(--dl-text) 5%,transparent)}
+.tally .dl-reading{font-size:calc(40px*var(--s));font-weight:300;line-height:1;font-variant-numeric:tabular-nums;color:var(--dl-sub)}
+.tally .label{color:var(--dl-sub);font-size:var(--dl-small);font-weight:650}
+.tallies[data-critical=true] [data-tone=critical]{background:color-mix(in srgb,var(--bad) 16%,transparent)}
+.tallies[data-critical=true] [data-tone=critical] :is(.dl-reading,.label){color:var(--bad)}
+.tallies[data-warning=true] [data-tone=warning]{background:color-mix(in srgb,var(--warn) 14%,transparent)}
+.tallies[data-warning=true] [data-tone=warning] :is(.dl-reading,.label){color:var(--warn)}
+.alert-list{display:grid;align-content:start;gap:calc(2px*var(--s))}
+.alert{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:baseline;gap:calc(10px*var(--s));min-height:var(--dl-tap);padding:calc(6px*var(--s)) 0;border-bottom:1px solid var(--line);font-size:calc(17px*var(--s))}
+.alert .level{font-size:calc(13px*var(--s));font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--dl-sub);min-width:6.2em}
+.alert[data-tone=critical] .level{color:var(--bad)}
+.alert[data-tone=warning] .level{color:var(--warn)}
+.alert .text{line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.alert .age{color:var(--dl-sub);font-size:var(--dl-small);white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* ---- The machine: CPU and memory, then disk temperatures, hottest first. */
+.machine,.jobs{display:flex;flex-direction:column}
+.machine>.disk-list{flex:1 1 0}
+.jobs>.app-list{flex:1 1 0}
+.jobs>.task-list{flex:0 1 auto}
+.gauges{display:grid;grid-template-columns:1fr 1fr;gap:calc(14px*var(--s))}
+.gauge{display:grid;gap:calc(6px*var(--s));min-width:0}
+.gauge .value{display:flex;align-items:baseline;gap:calc(4px*var(--s))}
+.gauge .dl-reading{display:inline-block;min-width:2ch;text-align:right;font-size:calc(46px*var(--s));font-weight:300;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.gauge .dl-unit{color:var(--dl-sub);font-size:calc(19px*var(--s))}
+.gauge[data-state=idle] .dl-reading{color:var(--dl-sub)}
+.gauge .sub{color:var(--dl-sub);font-size:var(--dl-small);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;min-height:1.3em}
+.sub-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--dl-gap);margin-top:calc(6px*var(--s))}
+.sub-head .count[data-tone=hot]{color:var(--bad)}
+.disk-list{display:grid;align-content:start}
+.disk{display:flex;align-items:center;justify-content:space-between;gap:calc(10px*var(--s));min-height:var(--dl-tap);border-bottom:1px solid var(--line)}
+.dname{display:grid;min-width:0}
+.dname b{font-size:calc(17px*var(--s));font-weight:650}
+.where{color:var(--dl-sub);font-size:calc(14px*var(--s));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.where:empty{display:none}
+.temp{flex:none;font-variant-numeric:tabular-nums;font-size:calc(22px*var(--s));font-weight:500;min-width:3.6ch;text-align:right}
+.temp .u{color:var(--dl-sub);font-size:.7em;margin-left:.1em}
+.disk[data-tone=warm] .temp{color:var(--warn)}
+.disk[data-tone=hot] .temp{color:var(--bad)}
+.disk[data-tone=idle] .temp{color:var(--dl-sub)}
+
+/* ---- Apps and tasks. */
+.app-tally,.task-tally{color:var(--dl-sub);font-size:calc(17px*var(--s));font-variant-numeric:tabular-nums}
+.app-tally:empty,.task-tally:empty{display:none}
+.app-tally[data-tone=danger],.task-tally[data-tone=danger]{color:var(--bad);font-weight:600}
+.task-tally[data-tone=ok]{color:var(--ok)}
+.app-list{display:grid;align-content:start}
+.app{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:calc(10px*var(--s));min-height:calc(36px*var(--s));border-bottom:1px solid var(--line);font-size:calc(17px*var(--s))}
+.app .dot{width:calc(9px*var(--s));height:calc(9px*var(--s));border-radius:50%;background:var(--dl-sub)}
+.app[data-tone=ok] .dot{background:var(--ok)}
+.app[data-tone=busy] .dot{background:var(--dl-accent)}
+.app[data-tone=danger] .dot{background:var(--bad)}
+.app[data-tone=danger] .astate{color:var(--bad)}
+.aname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.astate{color:var(--dl-sub);font-size:var(--dl-small);white-space:nowrap}
+.task-list{display:grid;align-content:start}
+.task{display:grid;gap:calc(2px*var(--s));padding:calc(6px*var(--s)) 0;border-bottom:1px solid var(--line)}
+.tname{display:flex;justify-content:space-between;gap:calc(10px*var(--s));min-width:0}
+.tname b{font-size:calc(17px*var(--s));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kind{color:var(--dl-sub);font-size:calc(14px*var(--s));white-space:nowrap}
+.terr{color:var(--bad);font-size:calc(14px*var(--s));line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+
+@media (prefers-reduced-motion:no-preference){
+  .status[data-kind=live] .dot{animation:breathe 2.8s ease-in-out infinite}
+  .scan[data-active=true] .scan-bar i{animation:breathe 1.6s ease-in-out infinite}
+  @keyframes breathe{50%{opacity:.45}}
+}
+@media (prefers-reduced-motion:reduce){.track i,.scan-bar i{transition:none}}
+
+/* ---- A medium placement: storage on top of the row, the machine and apps beside it narrower. */
+@media (min-width:1000px) and (max-width:1699px){
+  .stage{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr)}
+  #jobsPane{display:none}
+  .system{display:none}
+}
+
+/* ---- One side at a time where they don't fit, with tabs in the header. */
+@media (max-width:999px){
+  .tabs{display:flex}
+  .server,.stats{display:none}
+  .top{justify-content:space-between}
+  .brand b{display:none}
+  .stage{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+  .truenas[data-show=storage] [data-group=system],.truenas[data-show=system] [data-group=storage]{display:none}
+  .stage>.pane{grid-row:1}
+  .status .status-text{display:none}
+  .status[data-kind=stale] .status-short{display:inline}
+  .status{padding:0 calc(14px*var(--s))}
+  .tabs{flex:0 1 auto;min-width:0}
+  .tab{min-width:0;overflow:hidden}
+  .pool-list{grid-template-columns:minmax(0,1fr)}
+  .truenas[data-show=storage] .stage{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+  .pool .detail{display:none}
+  .alert{grid-template-columns:minmax(0,1fr) auto;row-gap:0}
+  .alert .level{grid-column:1/-1;min-width:0}
+  .alert .text{grid-column:1}
+}
+@media (max-width:760px){
+  .status .retry{display:none}
+  .status:has(.retry:not([hidden])){padding:0 calc(12px*var(--s));cursor:pointer}
+}
+/* Narrow: one column. Pools first; alerts keep their counts and the latest two. */
+@media (max-width:640px){
+  .stage,.truenas[data-show] .stage{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-auto-rows:auto;overflow-y:auto;scrollbar-width:none}
+  .pool-list,.alert-list,.disk-list,.app-list{overflow:visible}
+  .pane,.alert-body{grid-template-rows:auto auto}
+  .pool-list{grid-auto-rows:auto}
+  .machine>.disk-list,.jobs>.app-list{flex:none}
+  .stage::-webkit-scrollbar{display:none}
+  .stage,.truenas[data-show] .stage{display:flex;flex-direction:column}
+  .stage>.pane{grid-row:auto;flex:none}
+  .alert-list .alert:nth-child(n+3){display:none}
+  .tally .dl-reading{font-size:calc(30px*var(--s))}
+  .pool .pct{font-size:calc(44px*var(--s))}
+  .top{gap:calc(8px*var(--s))}
+  .tabs{flex:1 1 auto}
+  .tabs .tab{flex:1 1 auto;justify-content:center;padding:0 calc(6px*var(--s));font-size:calc(16px*var(--s))}
+  .mark{display:none}
+}
+/* Short: a slimmer header, no pane captions, and the pool cards' secondary lines go first. */
+@media (max-height:420px){
+  .top{min-height:calc(44px*var(--s))}
+  .mark{width:calc(30px*var(--s));height:calc(30px*var(--s))}
+  .brand b{font-size:calc(22px*var(--s))}
+  .pool .detail{display:none}
+  .pool{padding:calc(10px*var(--s)) calc(14px*var(--s));gap:calc(6px*var(--s))}
+  .pool .name{font-size:calc(22px*var(--s))}
+  .tallies .label{font-size:calc(13px*var(--s))}
+  .alert .age{display:none}
+}

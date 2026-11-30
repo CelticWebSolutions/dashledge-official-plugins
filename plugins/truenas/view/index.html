@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TrueNAS</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="model.js"></script>
+<script defer src="view.js"></script>
+</head>
+<body class="dl-surface">
+<main class="truenas" id="main" data-show="storage">
+  <header class="top">
+    <div class="brand">
+      <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.5 20 8v8l-8 4.5L4 16V8z"/><path d="M4 8l8 4.5L20 8M12 12.5v8"/></svg></span>
+      <b>TrueNAS</b>
+    </div>
+    <p class="server"><span id="server"></span><span class="system" id="systemLine"></span></p>
+    <div class="tabs" role="group" aria-label="Show">
+      <button class="tab" id="tabStorage" type="button" aria-pressed="true" data-pane="storage">Storage <span class="count" id="tabStorageCount"></span></button>
+      <button class="tab" id="tabSystem" type="button" aria-pressed="false" data-pane="system">System <span class="count" id="tabSystemCount"></span></button>
+    </div>
+    <p class="stats" id="stats" aria-live="polite"></p>
+    <div class="status" id="status" data-kind="loading" role="status">
+      <span class="dot" aria-hidden="true"></span><span class="status-text" id="statusText">Connecting</span><span class="status-short" id="statusShort"></span>
+      <button class="dl-button retry" id="statusRetry" type="button" data-retry hidden>Retry</button>
+    </div>
+  </header>
+
+  <div class="stage" id="stage" hidden>
+    <section class="pane pools" id="poolsPane" data-group="storage" aria-labelledby="poolsTitle">
+      <header class="pane-head"><h2 class="dl-caption" id="poolsTitle">Pools</h2><span class="count" id="poolsNote"></span></header>
+      <div class="pool-list" id="poolList" tabindex="0" aria-label="Pools"></div>
+      <p class="dl-loading" id="poolsLoading" role="status">Loading pools…</p>
+      <div class="dl-empty" id="poolsEmpty" hidden><p>This TrueNAS has no pools yet.</p></div>
+      <div class="dl-error" id="poolsFailed" role="alert" hidden>
+        <p id="poolsFailedText"></p>
+        <div class="actions"><button class="dl-button" type="button" data-retry>Retry</button><button class="dl-button" type="button" data-fix hidden>Check connection</button></div>
+      </div>
+    </section>
+
+    <section class="pane alerts dl-panel" id="alertsPane" data-group="storage" aria-labelledby="alertsTitle">
+      <header class="pane-head"><h2 class="dl-caption" id="alertsTitle">Alerts</h2><span class="count" id="alertsNote"></span></header>
+      <div class="alert-body" id="alertBody">
+        <div class="tallies" id="tallies">
+          <p class="tally" data-tone="critical"><span class="dl-reading" id="critical">0</span><span class="label">Critical</span></p>
+          <p class="tally" data-tone="warning"><span class="dl-reading" id="warning">0</span><span class="label">Warning</span></p>
+          <p class="tally" data-tone="info"><span class="dl-reading" id="info">0</span><span class="label">Info</span></p>
+        </div>
+        <ol class="dl-list alert-list" id="alertList" tabindex="0" aria-label="Alerts"></ol>
+        <p class="calm" id="alertsCalm" hidden>No alerts. TrueNAS is quiet.</p>
+      </div>
+      <p class="dl-loading" id="alertsLoading" role="status">Loading alerts…</p>
+      <div class="dl-error" id="alertsFailed" role="alert" hidden>
+        <p id="alertsFailedText"></p>
+        <div class="actions"><button class="dl-button" type="button" data-retry>Retry</button><button class="dl-button" type="button" data-fix hidden>Check connection</button></div>
+      </div>
+    </section>
+
+    <section class="pane machine dl-panel" id="machinePane" data-group="system" aria-labelledby="machineTitle">
+      <header class="pane-head"><h2 class="dl-caption" id="machineTitle">System</h2><span class="count" id="machineNote"></span></header>
+      <div class="gauges">
+        <div class="gauge" id="cpuGauge">
+          <p class="eyebrow">CPU</p>
+          <p class="value"><span class="dl-reading" id="cpu">–</span><span class="dl-unit">%</span></p>
+          <span class="track"><i id="cpuBar"></i></span>
+          <p class="sub" id="cpuSub"></p>
+        </div>
+        <div class="gauge" id="memGauge">
+          <p class="eyebrow">Memory</p>
+          <p class="value"><span class="dl-reading" id="mem">–</span><span class="dl-unit">%</span></p>
+          <span class="track"><i id="memBar"></i></span>
+          <p class="sub" id="memSub"></p>
+        </div>
+      </div>
+      <h3 class="dl-caption sub-head">Disks <span class="count" id="disksNote"></span></h3>
+      <ol class="dl-list disk-list" id="diskList" tabindex="0" aria-label="Disk temperatures"></ol>
+      <p class="quiet" id="disksQuiet" hidden></p>
+    </section>
+
+    <section class="pane jobs dl-panel" id="jobsPane" data-group="system" aria-labelledby="appsTitle">
+      <header class="pane-head"><h2 class="dl-caption" id="appsTitle">Apps</h2><span class="count" id="appsNote"></span></header>
+      <p class="app-tally" id="appTally"></p>
+      <ol class="dl-list app-list" id="appList" tabindex="0" aria-label="Apps"></ol>
+      <p class="quiet" id="appsQuiet" hidden></p>
+      <h3 class="dl-caption sub-head">Replication &amp; cloud sync</h3>
+      <p class="task-tally" id="taskTally"></p>
+      <ol class="dl-list task-list" id="taskList" tabindex="0" aria-label="Failed tasks"></ol>
+    </section>
+  </div>
+
+  <p class="dl-loading whole" id="loading" role="status">Connecting to TrueNAS…</p>
+  <div class="dl-empty whole" id="unconnected" hidden>
+    <p>Choose a TrueNAS server for this widget.</p>
+    <button class="dl-button" type="button" data-settings>Choose a server</button>
+  </div>
+  <div class="dl-error whole" id="unavailable" role="alert" hidden>
+    <p id="unavailableText"></p>
+    <div class="actions"><button class="dl-button" type="button" data-retry>Retry</button><button class="dl-button" type="button" data-settings>Check connection</button></div>
+  </div>
+  <div class="dl-error whole" id="stopped" role="alert" hidden>
+    <p id="stoppedText"></p>
+    <button class="dl-button" type="button" data-retry>Retry</button>
+  </div>
+</main>
+</body>
+</html>

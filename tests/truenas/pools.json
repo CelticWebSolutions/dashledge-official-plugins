@@ -1,0 +1,27 @@
+[
+  {
+    "id": 1, "name": "tank", "guid": "1111111111111111111", "status": "ONLINE", "path": "/mnt/tank",
+    "scan": {"function": "SCRUB", "state": "FINISHED", "start_time": {"$date": 1795406400000}, "end_time": {"$date": 1795428000000},
+             "percentage": 100.0, "bytes_to_process": 6871947673600, "bytes_processed": 6871947673600, "bytes_issued": 6871947673600,
+             "pause": null, "errors": 0, "total_secs_left": null},
+    "expand": null, "is_upgraded": true, "healthy": true, "warning": false, "status_code": "OK", "status_detail": null,
+    "size": 11991548690432, "allocated": 7434760188166, "free": 4556788502266, "freeing": 0,
+    "dedup_table_size": 0, "dedup_table_quota": "auto", "fragmentation": "7",
+    "size_str": "11991548690432", "allocated_str": "7434760188166", "free_str": "4556788502266", "freeing_str": "0",
+    "autotrim": {"parsed": "off", "rawvalue": "off", "source": "DEFAULT", "value": "off"},
+    "topology": {"data": [], "log": [], "cache": [], "spare": [], "special": [], "dedup": []}
+  },
+  {
+    "id": 2, "name": "backup", "guid": "2222222222222222222", "status": "DEGRADED", "path": "/mnt/backup",
+    "scan": {"function": "RESILVER", "state": "SCANNING", "start_time": {"$date": 1795798800000}, "end_time": null,
+             "percentage": 41.7, "bytes_to_process": 3298534883328, "bytes_processed": 1375489045201, "bytes_issued": 1375489045201,
+             "pause": null, "errors": 0, "total_secs_left": 9000},
+    "expand": null, "is_upgraded": true, "healthy": false, "warning": false, "status_code": "DEGRADED",
+    "status_detail": "One or more devices could not be used because the label is missing or invalid.",
+    "size": 7999376588800, "allocated": 7279432695808, "free": 719943892992, "freeing": 0,
+    "dedup_table_size": 0, "dedup_table_quota": "auto", "fragmentation": "21",
+    "size_str": "7999376588800", "allocated_str": "7279432695808", "free_str": "719943892992", "freeing_str": "0",
+    "autotrim": {"parsed": "off", "rawvalue": "off", "source": "DEFAULT", "value": "off"},
+    "topology": {"data": [], "log": [], "cache": [], "spare": [], "special": [], "dedup": []}
+  }
+]
