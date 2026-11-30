@@ -1,0 +1,96 @@
+{
+  "apiVersion": 2,
+  "id": "plugin.dashledge.vercel",
+  "title": "Vercel",
+  "description": "Your Vercel deployments as they build, with failures flagged, beside each project's production state. Tap one to open it.",
+  "version": "1.0.0",
+  "category": "AI & development",
+  "icon": "icon.svg",
+  "license": "MIT",
+  "homepage": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/vercel",
+  "minAppVersion": "0.20.0",
+  "view": {
+    "entry": "view/index.html",
+    "viewport": "native",
+    "theme": true
+  },
+  "sources": {
+    "min": 1,
+    "max": 1,
+    "auth": "bearer",
+    "address": "origin",
+    "test": [
+      "v2/teams?limit=1"
+    ],
+    "setup": {
+      "intro": "Shows what's building on Vercel right now, your recent deployments with failures flagged, and each project's production state, for every team the token can see.",
+      "steps": [
+        "Enter https://api.vercel.com as the address. It's the same for every Vercel account.",
+        "In Vercel, open your avatar menu → Account Settings → Tokens (vercel.com/account/tokens).",
+        "Name the token. Under Scope choose Full Account to see your account and all its teams, or one team (all its projects or just one). Pick an expiration and click Create.",
+        "Copy the token: Vercel shows it only once. It can change things, but this widget only ever reads."
+      ],
+      "link": {
+        "label": "Vercel’s access tokens guide",
+        "url": "https://vercel.com/docs/accounts/access-tokens"
+      },
+      "address": {
+        "label": "API address",
+        "placeholder": "https://api.vercel.com",
+        "hint": "Always https://api.vercel.com."
+      },
+      "credential": {
+        "label": "Access token"
+      }
+    }
+  },
+  "displayName": {
+    "serverField": "account.name"
+  },
+  "permissions": [
+    "links",
+    "settings",
+    "settings.choices",
+    "ui"
+  ],
+  "links": [
+    "https://vercel.com",
+    "https://*.vercel.app"
+  ],
+  "settings": [
+    {
+      "id": "teams",
+      "label": "Teams",
+      "type": "multi",
+      "dynamic": true,
+      "default": ["*"],
+      "help": "Which of the token's teams to show. All of them unless you choose."
+    },
+    {
+      "id": "projects",
+      "label": "Projects",
+      "type": "multi",
+      "dynamic": true,
+      "default": ["*"],
+      "help": "Which projects to show. All of them unless you choose."
+    },
+    {
+      "id": "targets",
+      "label": "Recent deployments",
+      "type": "choice",
+      "options": [
+        {"value": "production", "label": "Production only"},
+        {"value": "all", "label": "Production and preview"}
+      ],
+      "default": "production",
+      "help": "Anything building or queued shows either way."
+    }
+  ],
+  "connector": {
+    "entry": "connector.js",
+    "commands": [
+      "refresh"
+    ],
+    "storage": 262144
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "teams": [
+    {
+      "id": "team_test0001",
+      "slug": "acme",
+      "name": "Acme",
+      "createdAt": 1734006382913,
+      "created": "2024-12-12T12:26:22.913Z",
+      "membership": {
+        "role": "OWNER"
+      }
+    },
+    {
+      "id": "team_test0002",
+      "slug": "side-projects",
+      "name": "Side Projects",
+      "createdAt": 1712132849320,
+      "created": "2024-04-03T08:27:29.320Z",
+      "membership": {
+        "role": "OWNER"
+      }
+    }
+  ],
+  "pagination": {
+    "count": 2,
+    "next": null,
+    "prev": null
+  }
+}

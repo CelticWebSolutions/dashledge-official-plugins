@@ -1,0 +1,23 @@
+{
+  "user": {
+    "id": "user_test0001",
+    "email": "sam@example.com",
+    "name": "Sam Dev",
+    "username": "sam-dev",
+    "avatar": null,
+    "defaultTeamId": "team_test0001",
+    "version": "northstar",
+    "createdAt": 1700000000000,
+    "softBlock": null,
+    "billing": null,
+    "resourceConfig": {},
+    "stagingPrefix": "sam-dev",
+    "hasTrialAvailable": false,
+    "remoteCaching": {"enabled": true},
+    "dataCache": {"excessBillingEnabled": false},
+    "featureBlocks": {},
+    "importFlowGitNamespaceId": null,
+    "importFlowGitProvider": null,
+    "dismissedToasts": []
+  }
+}

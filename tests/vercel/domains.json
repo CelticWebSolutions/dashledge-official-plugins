@@ -1,0 +1,49 @@
+{
+  "domains": [
+    {
+      "id": "domain_test0001",
+      "name": "example-1.com",
+      "serviceType": "external",
+      "verified": true,
+      "configVerifiedAt": 1795765119015,
+      "createdAt": 1795764700276,
+      "teamId": "team_test0001",
+      "cdnEnabled": true
+    },
+    {
+      "id": "domain_test0002",
+      "name": "example-2.com",
+      "serviceType": "external",
+      "verified": true,
+      "configVerifiedAt": null,
+      "createdAt": 1788591065777,
+      "teamId": "team_test0001",
+      "cdnEnabled": true
+    },
+    {
+      "id": "domain_test0003",
+      "name": "example-3.com",
+      "serviceType": "external",
+      "verified": true,
+      "configVerifiedAt": null,
+      "createdAt": 1784045096670,
+      "teamId": "team_test0001",
+      "cdnEnabled": true
+    },
+    {
+      "id": "domain_test0004",
+      "name": "example-4.com",
+      "serviceType": "external",
+      "verified": true,
+      "configVerifiedAt": 1773406134663,
+      "createdAt": 1772789648425,
+      "teamId": "team_test0001",
+      "cdnEnabled": true
+    }
+  ],
+  "pagination": {
+    "count": 4,
+    "next": null,
+    "prev": null
+  }
+}

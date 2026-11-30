@@ -1,0 +1,180 @@
+/* Vercel. Type, panels, buttons and states come from Dashledge's ui kit (--dl-* tokens and
+   dl-* classes). Deployment states keep the colours Vercel's dashboard uses for them (ready
+   green, error red, building amber, queued and canceled grey), since they identify the
+   state. Sizes are reference pixels times --dl-scale, so a placement keeps its physical size
+   at the native viewport (2560 × 720 on the Edge). No gradients: build timers redraw every
+   second, and the page stays flat behind them. */
+:root{
+  --s:var(--dl-scale);
+  --ready:#50e3a4;
+  --error:var(--dl-danger);
+  --building:#f5c86a;
+  --idle:var(--dl-sub);
+  --line:color-mix(in srgb,var(--dl-text) 12%,transparent);
+  --glass:color-mix(in srgb,var(--dl-bg) 72%,transparent);
+  --wash:color-mix(in srgb,var(--dl-accent) 16%,transparent);
+  --warn:#f5c86a;
+  --radius-lg:calc(16px*var(--s));
+}
+html,body{height:100%}
+body{overflow:hidden;background:var(--dl-bg)}
+.vercel{box-sizing:border-box;height:100%;padding:calc(8px*var(--s)) var(--dl-gap) var(--dl-gap);display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(10px*var(--s))}
+.vercel>.whole{grid-row:2;align-self:center}
+.dl-empty p,.dl-error p{margin:0;max-width:32em}
+.actions{display:flex;gap:var(--dl-gap);justify-content:center;flex-wrap:wrap}
+button{font:inherit;color:inherit;touch-action:manipulation}
+
+/* ---- Header: the mark, the account, the figures and a live status chip. */
+.top{display:flex;align-items:center;gap:calc(14px*var(--s));min-width:0;min-height:calc(52px*var(--s))}
+.brand{display:flex;align-items:center;gap:calc(10px*var(--s));flex:none}
+.mark{display:block;flex:none;width:calc(30px*var(--s));height:calc(30px*var(--s));fill:var(--dl-text)}
+.brand b{font-size:calc(26px*var(--s));font-weight:740;letter-spacing:-.05em}
+.server{margin:0;min-width:0;flex:0 1 auto;padding-left:calc(14px*var(--s));border-left:1px solid var(--line);color:var(--dl-sub);font-size:calc(19px*var(--s));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.server:empty{display:none}
+.stats{display:flex;justify-content:flex-end;gap:calc(18px*var(--s));flex:1 1 auto;min-width:0;margin:0;color:var(--dl-sub);font-size:calc(19px*var(--s));font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+.stats span{display:inline-flex;align-items:center;gap:calc(18px*var(--s))}
+.stats span+span::before{content:"";width:calc(4px*var(--s));height:calc(4px*var(--s));border-radius:50%;background:var(--dl-sub);opacity:.6}
+.stats span:first-child{color:var(--dl-text);font-weight:600}
+.stats [data-tone=building]{color:var(--building)}
+.stats [data-tone=error]{color:var(--error)}
+.status{display:flex;align-items:center;gap:calc(9px*var(--s));flex:none;min-height:var(--dl-tap);padding:0 calc(16px*var(--s));box-sizing:border-box;border:1px solid var(--line);border-radius:999px;color:var(--dl-sub);font-size:calc(18px*var(--s));font-weight:620;white-space:nowrap}
+.status:has(.retry:not([hidden])){padding-right:calc(5px*var(--s))}
+.status-short{display:none}
+.status .dot{width:calc(10px*var(--s));height:calc(10px*var(--s));border-radius:50%;background:currentColor;flex:none}
+.status[data-kind=live]{color:var(--building);background:color-mix(in srgb,var(--building) 14%,transparent);border-color:transparent}
+.status[data-kind=idle]{color:var(--dl-text)}
+.status[data-kind=idle] .dot{background:none;box-shadow:inset 0 0 0 calc(2px*var(--s)) var(--dl-accent)}
+.status[data-kind=stale]{color:var(--warn)}
+.status .retry{min-height:var(--dl-tap);min-width:0;padding:0 calc(12px*var(--s));border-radius:999px;font-size:calc(16px*var(--s))}
+.tabs{display:none;gap:calc(3px*var(--s));padding:calc(3px*var(--s));border:1px solid var(--line);border-radius:calc(12px*var(--s));background:var(--glass)}
+.tab{display:inline-flex;align-items:center;gap:.45em;min-height:var(--dl-tap);padding:0 calc(16px*var(--s));border:0;border-radius:calc(9px*var(--s));background:none;color:var(--dl-sub);font-size:calc(18px*var(--s));font-weight:650;white-space:nowrap;cursor:pointer}
+.tab[aria-pressed=true]{color:var(--dl-text);background:color-mix(in srgb,var(--dl-accent) 22%,var(--dl-panel))}
+.tab:focus-visible{outline:2px solid var(--dl-accent);outline-offset:-2px}
+.tab .count{color:var(--dl-accent);font-variant-numeric:tabular-nums}
+.tab .count:empty{display:none}
+
+/* ---- The stage: deployments, then projects beside them. */
+.stage{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:calc(18px*var(--s));min-height:0}
+.pane{display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(8px*var(--s));min-height:0;min-width:0}
+.pane-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--dl-gap);min-height:calc(30px*var(--s))}
+.pane-head .count{color:var(--dl-sub);font-size:var(--dl-small);font-variant-numeric:tabular-nums}
+.pane>.dl-loading,.pane>.dl-error,.pane>.scroll{grid-row:2}
+.pane>.dl-loading,.pane>.dl-error{align-self:center}
+.scroll{min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-y;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:calc(12px*var(--s))}
+.scroll::-webkit-scrollbar{display:none}
+.scroll:focus-visible{outline:2px solid var(--dl-accent);outline-offset:2px;border-radius:var(--radius-lg)}
+.dl-list.rows{overflow:visible}
+
+/* State colours, shared by cards and rows. */
+[data-tone=ready]{--tone:var(--ready)}
+[data-tone=error]{--tone:var(--error)}
+[data-tone=building]{--tone:var(--building)}
+[data-tone=queued],[data-tone=canceled],[data-tone=none]{--tone:var(--idle)}
+.dot{display:inline-block;flex:none;width:calc(11px*var(--s));height:calc(11px*var(--s));border-radius:50%;background:var(--tone,var(--idle))}
+
+/* ---- Building now: cards share the width up to three; the elapsed time is the reading. */
+.now{display:grid;grid-template-columns:repeat(var(--cols,1),minmax(0,1fr));gap:var(--dl-gap)}
+.now:empty{display:none}
+.card{display:grid;gap:calc(6px*var(--s));align-content:start;text-align:left;min-width:0;min-height:calc(180px*var(--s));padding:calc(14px*var(--s)) calc(18px*var(--s));box-sizing:border-box;border:1px solid color-mix(in srgb,var(--tone) 45%,var(--line));border-radius:var(--radius-lg);background:color-mix(in srgb,var(--tone) 9%,var(--dl-panel));cursor:pointer}
+.card:focus-visible{outline:2px solid var(--dl-accent);outline-offset:2px}
+.card:active,.card.edge-pressed{background:color-mix(in srgb,var(--tone) 18%,var(--dl-panel))}
+.card>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card-top{display:flex;align-items:center;justify-content:space-between;gap:var(--dl-gap)}
+.badge{display:inline-flex;align-items:center;gap:calc(8px*var(--s));color:var(--tone);font-size:var(--dl-small);font-weight:750;letter-spacing:.12em;text-transform:uppercase}
+.reading{font-size:clamp(calc(40px*var(--s)),min(4vw,11vh),calc(76px*var(--s)));font-weight:300;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums;min-height:1em}
+.card .project{font-size:calc(26px*var(--s));font-weight:700;letter-spacing:-.03em}
+.card .message{color:var(--dl-sub);font-size:calc(18px*var(--s))}
+.foot{display:flex;gap:calc(14px*var(--s));color:var(--dl-sub);font-size:var(--dl-small)}
+.foot .branch{color:var(--dl-text);font-family:ui-monospace,Menlo,monospace;overflow:hidden;text-overflow:ellipsis}
+.target{flex:none;padding:calc(2px*var(--s)) calc(9px*var(--s));border-radius:999px;border:1px solid var(--line);color:var(--dl-sub);font-size:calc(14px*var(--s));font-weight:650;letter-spacing:.02em}
+[data-target=production] .target{color:var(--dl-text);border-color:color-mix(in srgb,var(--dl-text) 30%,transparent)}
+
+/* ---- Rows: a state column, what deployed, who, when and how long, and a chevron. */
+.item{display:block}
+.row{box-sizing:border-box;width:100%;min-height:calc(var(--dl-tap)*1.45);padding:calc(6px*var(--s)) calc(4px*var(--s)) calc(6px*var(--s)) calc(10px*var(--s));display:grid;grid-template-columns:calc(150px*var(--s)) minmax(0,1fr) minmax(0,calc(150px*var(--s))) calc(110px*var(--s)) calc(20px*var(--s));align-items:center;gap:var(--dl-gap);border:0;border-bottom:1px solid var(--line);background:none;text-align:left;cursor:pointer;border-radius:calc(8px*var(--s))}
+.row:focus-visible{outline:2px solid var(--dl-accent);outline-offset:-2px}
+.row:active,.row.edge-pressed{background:color-mix(in srgb,var(--dl-text) 7%,transparent)}
+.row:disabled{cursor:default}
+.row:disabled .chev{visibility:hidden}
+.dl-row.row>:last-child{color:var(--dl-sub)}
+.state{display:flex;align-items:center;gap:calc(9px*var(--s));color:var(--tone);font-size:calc(18px*var(--s));font-weight:650;white-space:nowrap;overflow:hidden}
+.what{display:grid;gap:calc(2px*var(--s));min-width:0}
+.line{display:flex;align-items:center;gap:calc(10px*var(--s));min-width:0;white-space:nowrap}
+.line .project{font-size:calc(20px*var(--s));font-weight:680;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
+.line .branch,.line .team{color:var(--dl-sub);font-size:var(--dl-small);overflow:hidden;text-overflow:ellipsis;min-width:0}
+.line .branch{font-family:ui-monospace,Menlo,monospace}
+.branch:empty,.team:empty,.message:empty,.creator:empty{display:none}
+.row .message{color:var(--dl-sub);font-size:var(--dl-small);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who{color:var(--dl-sub);font-size:var(--dl-small);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.when{display:grid;justify-items:end;font-size:var(--dl-small);font-variant-numeric:tabular-nums;white-space:nowrap}
+.when .age{color:var(--dl-text)}
+.when .took{color:var(--dl-sub)}
+.chev{width:calc(20px*var(--s));height:calc(20px*var(--s));fill:none;stroke:var(--dl-sub);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* A failed deployment is flagged across its row, and its reason replaces the commit line. */
+.item[data-tone=error] .row{background:color-mix(in srgb,var(--error) 9%,transparent);box-shadow:inset calc(4px*var(--s)) 0 0 var(--error)}
+.item[data-tone=error] .message{color:var(--error)}
+.item[data-tone=canceled] .project{color:var(--dl-sub)}
+.project-row{grid-template-columns:calc(150px*var(--s)) minmax(0,1fr) calc(90px*var(--s)) calc(20px*var(--s))}
+
+/* ---- Domains that need attention, above the projects. */
+.domains{display:grid;gap:calc(4px*var(--s));padding:calc(10px*var(--s)) calc(14px*var(--s));border:1px solid color-mix(in srgb,var(--warn) 45%,var(--line));border-radius:var(--radius-lg);background:color-mix(in srgb,var(--warn) 7%,var(--dl-panel))}
+.domains .dl-caption{color:var(--warn)}
+.domain{font-size:calc(19px*var(--s))}
+.domain .problem{color:var(--warn)!important;font-size:var(--dl-small)}
+.domain:last-child{border-bottom:0}
+
+@media (prefers-reduced-motion:no-preference){
+  [data-tone=building] .dot,.status[data-kind=live] .dot{animation:breathe 1.6s ease-in-out infinite}
+  @keyframes breathe{50%{opacity:.4}}
+}
+
+/* ---- Narrower than the full stage: drop who deployed before shrinking the rows. */
+@media (max-width:1700px){
+  .row{grid-template-columns:calc(140px*var(--s)) minmax(0,1fr) calc(100px*var(--s)) calc(20px*var(--s))}
+  .row .who{display:none}
+}
+/* ---- One pane at a time, with tabs in the header. */
+@media (max-width:999px){
+  .tabs{display:flex}
+  .server,.stats{display:none}
+  .top{justify-content:space-between}
+  .brand b{display:none}
+  .stage{grid-template-columns:minmax(0,1fr)}
+  .vercel[data-show=deployments] #projectsPane,.vercel[data-show=projects] #deploymentsPane{display:none}
+  .pane{grid-template-rows:minmax(0,1fr)}
+  .pane-head{display:none}
+  .pane>*{grid-row:1!important}
+  .status .status-text{display:none}
+  .status[data-kind=stale] .status-short{display:inline}
+  .status{padding:0 calc(14px*var(--s))}
+  .tabs{flex:0 1 auto;min-width:0}
+  .tab{min-width:0;overflow:hidden}
+}
+@media (max-width:760px){
+  .status .retry{display:none}
+  .status:has(.retry:not([hidden])){padding:0 calc(12px*var(--s));cursor:pointer}
+  .now{grid-template-columns:minmax(0,1fr)}
+  .card{min-height:0}
+}
+/* ---- Very narrow: the state keeps only its dot, and the build time drops. */
+@media (max-width:520px){
+  .row,.project-row{grid-template-columns:calc(14px*var(--s)) minmax(0,1fr) auto calc(16px*var(--s))}
+  .state-label{display:none}
+  .card .state-label{display:inline}
+  .when .took,.line .target,.line .branch{display:none}
+  .mark{display:none}
+  .tabs{flex:1 1 auto}
+  .tabs .tab{flex:1 1 auto;justify-content:center;padding:0 calc(6px*var(--s));font-size:calc(16px*var(--s))}
+  .tab .count{display:none}
+}
+/* ---- Short: a slimmer header and cards. */
+@media (max-height:420px){
+  .top{min-height:calc(44px*var(--s))}
+  .pane-head{display:none}
+  .pane{grid-template-rows:minmax(0,1fr)}
+  .pane>*{grid-row:1!important}
+  .card{min-height:0;padding:calc(10px*var(--s)) calc(14px*var(--s))}
+  .card .message{display:none}
+  .row{min-height:var(--dl-tap)}
+  .row .message{display:none}
+}

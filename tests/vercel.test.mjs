@@ -1,0 +1,308 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {loadConnector, loadViewScript, manifest, sample} from './harness.mjs';
+
+// tests/vercel/SOURCES.md says which replies were recorded from Vercel's API (scrubbed) and
+// which states are derived from them here, such as a deployment that is still building.
+const user = sample('vercel', 'user.json');
+const teams = sample('vercel', 'teams.json');
+const deployments = sample('vercel', 'deployments.json');
+const projects = sample('vercel', 'projects.json');
+const domains = sample('vercel', 'domains.json');
+const domainConfig = sample('vercel', 'domain-config.json');
+
+const ADDRESS = 'https://api.vercel.com/';
+const connections = [{address: ADDRESS, name: '', type: ''}];
+const START = Date.UTC(2026, 10, 27, 19);
+const TEAM = 'team_test0001', OTHER = 'team_test0002';
+const empty = {deployments: {json: {deployments: [], pagination: {count: 0, next: null, prev: null}}},
+  projects: {json: {projects: [], pagination: {count: 0, next: null, prev: null}}}, domains: {json: {domains: [], pagination: {count: 0}}}};
+
+const copy = v => JSON.parse(JSON.stringify(v));
+// A recorded deployment turned into another state: building (no `ready` yet), queued or canceled.
+function derived(state, {from = 0, project = null, created = START - 60 * 1000, target = 'production'} = {}) {
+  const d = copy(deployments.deployments[from]);
+  Object.assign(d, {uid: 'dpl_derived' + state + from, state, readyState: state, created, createdAt: created, target,
+    buildingAt: state === 'BUILDING' ? created + 1000 : null, ready: state === 'CANCELED' ? created + 5000 : null});
+  if (project) Object.assign(d, {name: project.name, projectId: project.id});
+  d.inspectorUrl = 'https://vercel.com/acme/' + d.name + '/' + d.uid.slice(4);
+  return d;
+}
+
+// Replies by route and team. `overrides[route]` replaces one; a function is called with the URL.
+const vercel = (overrides = {}) => url => {
+  const u = new URL(url);
+  const route = u.pathname.slice(1);
+  const team = u.searchParams.get('teamId');
+  const pick = (name, reply) => {
+    const o = overrides[name];
+    return o === undefined ? reply : typeof o === 'function' ? o(url, team) : o;
+  };
+  if (route === 'v2/user') return pick('user', {json: user});
+  if (route === 'v2/teams') return pick('teams', {json: teams});
+  // The second team was not recorded: it answers with nothing, as an empty team does.
+  if (route === 'v6/deployments') return pick('deployments', team === TEAM ? {json: deployments} : empty.deployments);
+  if (route === 'v10/projects') return pick('projects', team === TEAM ? {json: projects} : empty.projects);
+  if (route === 'v5/domains') return pick('domains', team === TEAM ? {json: domains} : empty.domains);
+  if (/^v6\/domains\/[^/]+\/config$/.test(route)) return pick('config', {json: domainConfig});
+  return {status: 404};
+};
+
+const start = (options = {}) => loadConnector('vercel', {connections, start: START, ...options});
+const reads = (c, route) => c.requests.filter(r => new URL(r.url).pathname === '/' + route);
+
+function model() {
+  const {VercelModel: m} = loadViewScript('vercel', 'view/model.js');
+  return Object.fromEntries(Object.entries(m).map(([k, f]) =>
+    [k, typeof f === 'function' ? (...a) => JSON.parse(JSON.stringify(f(...a)) ?? 'null') : JSON.parse(JSON.stringify(f))]));
+}
+const ALL = {teams: null, projects: null, targets: 'production'};
+
+test('the manifest asks for a bearer connection to the API origin, two link origins and one command', () => {
+  const m = manifest('vercel');
+  assert.equal(m.sources.auth, 'bearer');
+  assert.equal(m.sources.address, 'origin');
+  assert.deepEqual(m.sources.test, ['v2/teams?limit=1']);
+  assert.deepEqual(m.links, ['https://vercel.com', 'https://*.vercel.app']);
+  assert.deepEqual(m.permissions, ['links', 'settings', 'settings.choices', 'ui']);
+  assert.deepEqual(m.connector.commands, ['refresh'], 'no redeploy, promote or cancel');
+  assert.equal(m.connector.hosts, undefined, 'nothing but the connection');
+  assert.equal(m.minAppVersion, '0.20.0', 'links ship in Dashledge 0.20.0');
+  assert.deepEqual(m.settings.filter(s => s.dynamic).map(s => s.id), ['teams', 'projects']);
+});
+
+test('deployments, projects and domains arrive for every team, in one object, with only GETs', async () => {
+  const c = start({respond: vercel()});
+  await c.settle();
+  assert.ok(c.requests.every(r => r.method === 'GET'), 'read-only');
+  assert.equal(reads(c, 'v2/user').length, 1);
+  assert.equal(reads(c, 'v2/teams').length, 1);
+  const teamsRead = new Set(reads(c, 'v6/deployments').map(r => new URL(r.url).searchParams.get('teamId')));
+  assert.deepEqual(teamsRead, new Set([TEAM, OTHER]), 'each team, and no personal scope for an account with a default team');
+  const data = c.last();
+  assert.equal(data.connected, true);
+  assert.equal(data.account.name, 'Sam Dev', 'displayName.serverField reads account.name');
+  assert.deepEqual(data.scopes.map(s => [s.id, s.slug, s.team]), [[TEAM, 'acme', true], [OTHER, 'side-projects', true]]);
+  assert.equal(data.deployments.at, START);
+  assert.equal(data.deployments.items.length, 20);
+  const first = data.deployments.items[0];
+  assert.deepEqual([first.project, first.state, first.target, first.branch, first.message, first.creator],
+    ['storefront', 'READY', 'production', 'main', 'Update dependencies', 'sam-dev']);
+  assert.equal(first.url, 'storefront-9e3779b1-acme.vercel.app');
+  assert.equal(first.inspector, 'https://vercel.com/acme/storefront/test0001Ab9e3779b1');
+  const preview = data.deployments.items.find(d => d.branch === 'feature/search');
+  assert.equal(preview.target, 'preview', 'a null target is a preview');
+  assert.equal(preview.message, 'Add pricing page copy', 'the first line of the commit only');
+  const failed = data.deployments.items.find(d => d.state === 'ERROR');
+  assert.equal(failed.error, 'Command "npm run build" exited with 1');
+  assert.ok(!JSON.stringify(data).includes('sam@example.com'), 'no email reaches the view');
+  assert.equal(data.projects.items.length, 6);
+  assert.equal(data.projects.items[0].production.state, 'READY');
+  assert.deepEqual([data.domains.items, data.domains.checked], [[], 4], 'four domains checked, none misconfigured');
+});
+
+test('the view lists building first, then production deployments, each opening an allowed page', async () => {
+  const building = derived('BUILDING', {project: {name: 'docs-site', id: 'prj_test0002'}});
+  const queued = derived('QUEUED', {created: START - 10 * 1000, target: null});
+  const json = copy(deployments);
+  json.deployments.unshift(queued, building);
+  const c = start({respond: vercel({deployments: (url, team) => (team === TEAM ? {json} : empty.deployments)})});
+  await c.settle();
+  const data = c.last();
+  const M = model();
+  const rows = M.deploymentRows(data.deployments.items, {now: START, prefs: ALL, scopes: data.scopes});
+  assert.deepEqual(rows.active.map(r => [r.project, r.label, r.targetLabel]), [['docs-site', 'Building', 'Production'], ['storefront', 'Queued', 'Preview']]);
+  assert.equal(rows.active[0].duration, '59s', 'time so far, from when the build started');
+  assert.equal(rows.active[1].duration, '', 'a queued one has no build time yet');
+  assert.ok(rows.recent.every(r => r.target === 'production'), 'production only by default');
+  assert.equal(rows.recent.length, 14);
+  assert.deepEqual([rows.recent[0].age, rows.recent[0].duration, rows.recent[0].creator], ['5m ago', '9s', 'sam-dev']);
+  const error = rows.recent.find(r => r.failed);
+  assert.deepEqual([error.tone, error.label], ['error', 'Error']);
+  for (const row of [...rows.active, ...rows.recent]) {
+    assert.match(row.link, /^https:\/\/(vercel\.com\/|[a-z0-9-]+\.vercel\.app)/, 'only the manifest’s link origins');
+  }
+  const withPreviews = M.deploymentRows(data.deployments.items, {now: START, prefs: {...ALL, targets: 'all'}, scopes: data.scopes});
+  assert.equal(withPreviews.recent.length, 20);
+  assert.deepEqual(M.stats(rows, M.projectRows(data.projects.items, data.deployments.items, {now: START, prefs: ALL, scopes: data.scopes})).map(s => s.text),
+    ['2 building', '6 projects']);
+});
+
+test('while something builds the deployments are read every 10 seconds, else every minute', async () => {
+  let active = true;
+  const c = start({respond: vercel({deployments: (url, team) => {
+    if (team !== TEAM) return empty.deployments;
+    const json = copy(deployments);
+    if (active) json.deployments.unshift(derived('BUILDING'));
+    return {json};
+  }})});
+  await c.settle();
+  const count = () => reads(c, 'v6/deployments').filter(r => r.url.includes(TEAM)).length;
+  const before = count();
+  await c.advance(10 * 1000);
+  assert.equal(count(), before + 1, 'again after 10 seconds');
+  active = false;
+  await c.advance(10 * 1000);
+  const idle = count();
+  await c.advance(50 * 1000);
+  assert.equal(count(), idle, 'nothing for 50 seconds once nothing builds');
+  await c.advance(10 * 1000);
+  assert.equal(count(), idle + 1, 'then once a minute');
+  assert.equal(reads(c, 'v10/projects').filter(r => r.url.includes(TEAM)).length, 1, 'projects stay on their 5 minutes');
+});
+
+test('projects show their latest production state, newer deployments overlaid, failures first', async () => {
+  const failed = derived('ERROR', {project: {name: 'blog', id: 'prj_test0006'}, created: START - 2 * 60 * 1000});
+  failed.errorMessage = 'Build failed';
+  const json = copy(deployments);
+  json.deployments.unshift(failed);
+  const c = start({respond: vercel({deployments: (url, team) => (team === TEAM ? {json} : empty.deployments)})});
+  await c.settle();
+  const data = c.last();
+  const M = model();
+  const rows = M.projectRows(data.projects.items, data.deployments.items, {now: START, prefs: ALL, scopes: data.scopes});
+  assert.deepEqual(rows.map(r => r.name), ['blog', 'storefront', 'docs-site', 'dashboard', 'marketing', 'api-edge']);
+  assert.deepEqual([rows[0].tone, rows[0].label, rows[0].age], ['error', 'Error', '2m ago'], 'the newer failed deployment wins');
+  assert.ok(rows.every(r => /^https:\/\/vercel\.com\//.test(r.link)));
+  assert.equal(M.stats(M.deploymentRows(data.deployments.items, {now: START, prefs: ALL, scopes: data.scopes}), rows)[0].text, '1 production failing');
+});
+
+test('a placement’s teams and projects filter what it shows, and the settings are offered', async () => {
+  const c = start({respond: vercel()});
+  await c.settle();
+  const data = c.last();
+  const M = model();
+  const prefs = M.settings({teams: [OTHER], projects: ['*'], targets: 'all'});
+  assert.deepEqual(prefs, {teams: [OTHER], projects: null, targets: 'all'});
+  assert.equal(M.deploymentRows(data.deployments.items, {now: START, prefs, scopes: data.scopes}).recent.length, 0);
+  const one = M.settings({teams: ['*'], projects: ['prj_test0002']});
+  assert.deepEqual(M.projectRows(data.projects.items, data.deployments.items, {now: START, prefs: one, scopes: data.scopes}).map(r => r.name), ['docs-site']);
+  const offers = M.offers(data);
+  assert.deepEqual(offers.teams, [{value: TEAM, label: 'Acme', detail: 'acme'}, {value: OTHER, label: 'Side Projects', detail: 'side-projects'}]);
+  assert.equal(offers.projects.length, 6);
+  assert.deepEqual(offers.projects[0], {value: 'prj_test0005', label: 'api-edge', detail: 'Acme'});
+  for (const o of [...offers.teams, ...offers.projects]) assert.match(o.value, /^[A-Za-z0-9._:@/-]{1,128}$/, 'a dynamic value Dashledge accepts');
+});
+
+test('a misconfigured domain is listed; a domain name that could step out of its path is never read', async () => {
+  const json = copy(domains);
+  json.domains.push({name: '../v2/user', verified: true});
+  const c = start({respond: vercel({domains: (url, team) => (team === TEAM ? {json} : empty.domains),
+    config: url => ({json: {...domainConfig, misconfigured: url.includes('example-2.com')}})})});
+  await c.settle();
+  const data = c.last();
+  assert.deepEqual(data.domains.items, [{name: 'example-2.com', scope: TEAM, misconfigured: true, verified: true}]);
+  assert.ok(c.requests.every(r => !r.url.includes('..')));
+  const M = model();
+  assert.deepEqual(M.domainRows(data.domains.items, {prefs: ALL, scopes: data.scopes}), [{key: 'example-2.com', name: 'example-2.com', team: 'Acme', problem: 'Misconfigured DNS'}]);
+});
+
+test('an older account without a default team also reads its personal scope', async () => {
+  const legacy = copy(user);
+  delete legacy.user.defaultTeamId;
+  const c = start({respond: vercel({user: {json: legacy}})});
+  await c.settle();
+  const data = c.last();
+  assert.deepEqual(data.scopes.map(s => s.id), ['personal', TEAM, OTHER]);
+  assert.ok(reads(c, 'v6/deployments').some(r => !r.url.includes('teamId')), 'a call without teamId');
+  const M = model();
+  const d = {id: 'dpl_abc123', scope: 'personal', project: 'site', inspector: '', url: 'site-abc.vercel.app'};
+  assert.equal(M.link(d, data.scopes), 'https://vercel.com/sam-dev/site/abc123', 'built from the username when Vercel sends no inspector URL');
+  assert.equal(M.link({...d, project: 'has space'}, data.scopes), 'https://site-abc.vercel.app', 'else the deployment itself');
+  assert.equal(M.link({...d, project: 'x y', url: 'evil.example.com'}, data.scopes), '', 'never another origin');
+});
+
+test('a team that refuses the token doesn’t fail the others, and a team-scoped token works without v2/user', async () => {
+  const c = start({respond: vercel({user: {status: 403, json: {error: {code: 'forbidden'}}},
+    deployments: (url, team) => (team === TEAM ? {json: deployments} : {status: 403, json: {error: {code: 'forbidden'}}})})});
+  await c.settle();
+  const data = c.last();
+  assert.equal(data.accountState.error, null);
+  assert.equal(data.account.name, '', 'two teams and no user: Dashledge falls back to the connection name or host');
+  assert.equal(data.deployments.error, null);
+  assert.equal(data.deployments.items.length, 20);
+  assert.deepEqual(data.deployments.scopeErrors, {[OTHER]: {kind: 'auth', message: 'Vercel refused the token (HTTP 403).'}});
+  const M = model();
+  assert.equal(M.freshness(data, START).note, 'Side Projects: Vercel refused the token (HTTP 403).');
+});
+
+test('a refused token, a rate limit, an unreachable API and a page that isn’t Vercel are told apart', async () => {
+  const M = model();
+  const cases = [
+    [{status: 401, json: {error: {code: 'forbidden'}}}, 'auth', 'Vercel refused the token (HTTP 401).'],
+    [{status: 429, json: {error: {code: 'rate_limited'}}}, 'rate', 'Vercel’s rate limit was reached. Trying again shortly.'],
+    [{status: 503, text: 'Service Unavailable'}, 'unreachable', 'Vercel answered HTTP 503.'],
+    [() => { throw new Error('getaddrinfo ENOTFOUND'); }, 'unreachable', 'Vercel didn’t answer. getaddrinfo ENOTFOUND'],
+    [{status: 200, text: '<!doctype html><title>Vercel</title>'}, 'format', 'The address answered with something that isn’t Vercel’s API. Use https://api.vercel.com.'],
+  ];
+  for (const [reply, kind, message] of cases) {
+    const c = start({respond: vercel({user: reply, teams: reply})});
+    await c.settle();
+    const data = c.last();
+    assert.deepEqual(data.accountState.error, {kind, message}, kind);
+    assert.equal(data.deployments.at, 0);
+    assert.equal(reads(c, 'v6/deployments').length, 0, 'nothing else is read without the account');
+    assert.deepEqual(M.freshness(data, START), {kind: 'stale', label: 'Unavailable', short: 'Offline', note: message, auth: kind === 'auth'});
+  }
+});
+
+test('a failed refresh keeps the last data as stale, backs off, and Retry reads at once', async () => {
+  let failing = false;
+  const c = start({respond: vercel({deployments: (url, team) => (failing ? {status: 500} : team === TEAM ? {json: deployments} : empty.deployments)})});
+  await c.settle();
+  failing = true;
+  await c.advance(60 * 1000);
+  let data = c.last();
+  assert.deepEqual(data.deployments.error, {kind: 'unreachable', message: 'Vercel answered HTTP 500.'});
+  assert.equal(data.deployments.items.length, 20, 'the last good list stays');
+  const M = model();
+  assert.deepEqual(M.paneState(data.deployments, START + 60 * 1000, M.MAX_AGE.deployments),
+    {kind: 'ready', stale: true, note: 'Last updated 1 min ago · Vercel answered HTTP 500.', auth: false});
+  assert.equal(M.freshness(data, START + 60 * 1000).kind, 'stale');
+  const tries = reads(c, 'v6/deployments').length;
+  await c.advance(9 * 1000);
+  assert.equal(reads(c, 'v6/deployments').length, tries, 'no retry within 10 seconds');
+  failing = false;
+  assert.deepEqual(await c.command('refresh', {}), {ok: true});
+  await c.settle();
+  data = c.last();
+  assert.equal(data.deployments.error, null);
+  assert.equal(M.freshness(data, Date.UTC(2026, 10, 27, 19, 1, 9)).kind, 'idle');
+});
+
+test('before the first reply the view hears it’s loading; empty teams are ready, not loading', async () => {
+  const c = start({respond: vercel({deployments: empty.deployments, projects: empty.projects, domains: empty.domains})});
+  const first = c.emitted[0];
+  const M = model();
+  assert.deepEqual(M.paneState(first.deployments, START, M.MAX_AGE.deployments), {kind: 'loading'});
+  assert.deepEqual(M.freshness(first, START), {kind: 'loading', label: 'Connecting', note: ''});
+  await c.settle();
+  const data = c.last();
+  assert.deepEqual(M.paneState(data.deployments, START, M.MAX_AGE.deployments), {kind: 'ready', stale: false, note: '', auth: false});
+  assert.deepEqual(M.deploymentRows(data.deployments.items, {now: START, prefs: ALL, scopes: data.scopes}), {active: [], recent: []});
+  assert.deepEqual(M.stats({active: [], recent: []}, []), []);
+});
+
+test('without a connection it says so and reads nothing', async () => {
+  const c = loadConnector('vercel', {connections: [], start: START});
+  await c.settle();
+  assert.equal(c.last().connected, false);
+  assert.equal(c.requests.length, 0);
+});
+
+test('after a restart the last data shows at once, stale until Vercel answers', async () => {
+  const storage = {};
+  const one = start({respond: vercel(), storage});
+  await one.settle();
+  const later = START + 2 * 60 * 60 * 1000;
+  const two = loadConnector('vercel', {connections, start: later, storage, respond: () => { throw new Error('offline'); }});
+  const first = two.emitted[0];
+  assert.equal(first.deployments.items.length, 20);
+  assert.equal(first.deployments.at, START);
+  assert.equal(first.scopes.length, 2);
+  assert.equal(first.account.name, 'Sam Dev');
+  const M = model();
+  assert.equal(M.paneState(first.deployments, later, M.MAX_AGE.deployments).stale, true);
+  assert.equal(M.freshness(first, later).label, 'Updated 2 hours ago');
+  await two.settle();
+});
