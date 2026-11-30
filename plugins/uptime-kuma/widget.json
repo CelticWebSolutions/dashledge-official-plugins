@@ -1,0 +1,120 @@
+{
+  "apiVersion": 2,
+  "id": "plugin.dashledge.uptime-kuma",
+  "title": "Uptime Kuma",
+  "description": "Your Uptime Kuma monitors at a glance: what's down first, then pending and up, with response times and certificate days left.",
+  "version": "1.0.0",
+  "category": "Servers & storage",
+  "icon": "icon.svg",
+  "license": "MIT",
+  "homepage": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/uptime-kuma",
+  "minAppVersion": "0.10.0",
+  "view": {
+    "entry": "view/index.html",
+    "viewport": "native",
+    "theme": true
+  },
+  "sources": {
+    "min": 1,
+    "max": 1,
+    "auth": "none",
+    "types": [
+      {
+        "id": "metrics",
+        "label": "Metrics (API key)",
+        "auth": "basic",
+        "test": [
+          "api/entry-page"
+        ],
+        "setup": {
+          "steps": [
+            "Copy the address you open Uptime Kuma at, such as http://uptime-kuma.local:3001/.",
+            "In Uptime Kuma, open Settings → API Keys and choose Add API Key. Name it Dashledge, choose Generate, and copy the key it shows: it’s shown only once.",
+            "Uptime Kuma 3 only: also turn on Settings → General → Prometheus API."
+          ],
+          "link": {
+            "label": "Uptime Kuma’s API keys",
+            "url": "https://github.com/louislam/uptime-kuma/wiki/Prometheus-API-Keys"
+          },
+          "address": {
+            "label": "Uptime Kuma URL",
+            "placeholder": "http://uptime-kuma.local:3001/"
+          },
+          "username": {
+            "label": "Username",
+            "placeholder": "kuma",
+            "hint": "Uptime Kuma ignores it with an API key: any word works. Without API keys, use your Uptime Kuma username and password."
+          },
+          "credential": {
+            "label": "API key",
+            "hint": "Starts with uk, such as uk1_…"
+          }
+        }
+      },
+      {
+        "id": "status",
+        "label": "Status page (public)",
+        "auth": "none",
+        "test": [
+          "api/entry-page"
+        ],
+        "setup": {
+          "steps": [
+            "Copy the address you open Uptime Kuma at, such as http://uptime-kuma.local:3001/, without /status/… on the end.",
+            "Nothing else is needed here: this reads what a published status page shows anyone. Each placement picks its page by slug, the last part of the page’s address, such as home in /status/home."
+          ],
+          "link": {
+            "label": "Uptime Kuma’s status pages",
+            "url": "https://github.com/louislam/uptime-kuma/wiki/Status-Page"
+          },
+          "address": {
+            "label": "Uptime Kuma URL",
+            "placeholder": "http://uptime-kuma.local:3001/"
+          }
+        }
+      }
+    ],
+    "setup": {
+      "intro": "Shows which of your Uptime Kuma monitors are down, pending or up, with response times and certificate days left. Read every monitor with an API key, or one public status page without one."
+    }
+  },
+  "permissions": [
+    "settings",
+    "ui"
+  ],
+  "settings": [
+    {
+      "id": "slug",
+      "label": "Status page",
+      "type": "text",
+      "maxLength": 64,
+      "default": "",
+      "help": "Status page connections only: the page’s slug, the last part of its address, such as home in /status/home."
+    },
+    {
+      "id": "certDays",
+      "label": "Warn about certificates expiring within",
+      "type": "number",
+      "min": 1,
+      "max": 90,
+      "step": 1,
+      "default": 14,
+      "help": "Days. A certificate closer to expiring than this is marked amber; an expired or invalid one red."
+    },
+    {
+      "id": "showUp",
+      "label": "List monitors that are up",
+      "type": "toggle",
+      "default": true,
+      "help": "Off lists only monitors that need attention. The counts always include every monitor."
+    }
+  ],
+  "connector": {
+    "entry": "connector.js",
+    "commands": [
+      "refresh",
+      "watch"
+    ],
+    "storage": 262144
+  }
+}

@@ -1,0 +1,206 @@
+/* Uptime Kuma. Type, panels, buttons and states come from Dashledge's ui kit (--dl-* tokens
+   and dl-* classes), in the same design as Radarr and Downloads. Colours of its own are
+   Uptime Kuma's status colours, because they say what a monitor is doing: green up, red down,
+   amber pending and blue maintenance. Sizes are reference pixels times --dl-scale, so a
+   placement keeps its physical size at the native viewport (2560 × 720 on the Edge). Nothing
+   here animates over a gradient: backgrounds are flat colours. */
+:root{
+  --s:var(--dl-scale);
+  --up:#5cdd8b;
+  --down:#dc3545;
+  --down-text:#ff6b78;
+  --pending:#f8a306;
+  --maint:#1747f5;
+  --maint-text:#7d97ff;
+  --glass:color-mix(in srgb,var(--dl-bg) 72%,transparent);
+  --line:color-mix(in srgb,var(--dl-text) 12%,transparent);
+  --well:color-mix(in srgb,var(--dl-text) 8%,transparent);
+  --wash:color-mix(in srgb,var(--dl-accent) 16%,transparent);
+  --warn:#f5c86a;
+  --radius-lg:calc(16px*var(--s));
+  --radius-md:calc(10px*var(--s));
+}
+html,body{height:100%}
+body{overflow:hidden;background:var(--dl-bg)}
+.kuma{box-sizing:border-box;height:100%;padding:calc(8px*var(--s)) var(--dl-gap) var(--dl-gap);display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(10px*var(--s))}
+.kuma>.whole{grid-row:2;align-self:center}
+.dl-error p,.dl-empty p{margin:0;max-width:34em}
+.actions{display:flex;gap:var(--dl-gap);justify-content:center;flex-wrap:wrap}
+button{font:inherit;color:inherit;touch-action:manipulation}
+[data-status=down],[data-tone=down]{--tone:var(--down);--tone-text:var(--down-text)}
+[data-status=pending],[data-tone=pending]{--tone:var(--pending);--tone-text:var(--pending)}
+[data-status=maintenance],[data-tone=maintenance]{--tone:var(--maint);--tone-text:var(--maint-text)}
+[data-status=unknown],[data-tone=unknown],[data-tone=empty]{--tone:var(--dl-sub);--tone-text:var(--dl-sub)}
+[data-status=up],[data-tone=up]{--tone:var(--up);--tone-text:var(--up)}
+
+/* ---- Header: the mark, the server, the counts and a live status chip. */
+.top{display:flex;align-items:center;gap:calc(14px*var(--s));min-width:0;min-height:calc(52px*var(--s))}
+.brand{display:flex;align-items:center;gap:calc(10px*var(--s));flex:none}
+.mark{display:grid;place-items:center;width:calc(36px*var(--s));height:calc(36px*var(--s));border-radius:calc(10px*var(--s));background:var(--up);box-shadow:0 calc(4px*var(--s)) calc(14px*var(--s)) color-mix(in srgb,var(--up) 30%,transparent),inset 0 1px 0 #ffffff80}
+.mark svg{width:74%;height:74%;fill:none;stroke:#0b2a17;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.kuma[data-tone=down] .mark{background:var(--down);box-shadow:0 calc(4px*var(--s)) calc(14px*var(--s)) color-mix(in srgb,var(--down) 40%,transparent),inset 0 1px 0 #ffffff60}
+.kuma[data-tone=down] .mark svg{stroke:#fff}
+.brand b{font-size:calc(26px*var(--s));font-weight:740;letter-spacing:-.05em;white-space:nowrap}
+.server{margin:0;flex:0 1 auto;min-width:0;color:var(--dl-sub);font-size:calc(19px*var(--s));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.server:empty{display:none}
+.stats{display:flex;justify-content:flex-end;gap:calc(18px*var(--s));flex:1 1 auto;min-width:0;margin:0;color:var(--dl-sub);font-size:calc(19px*var(--s));font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+.stats span{display:inline-flex;align-items:center;gap:calc(8px*var(--s))}
+.stats span::before{content:"";width:calc(10px*var(--s));height:calc(10px*var(--s));border-radius:50%;background:var(--tone)}
+.stats [data-tone=down]{color:var(--down-text);font-weight:700}
+.stats [data-tone=up]{color:var(--dl-text)}
+.status{display:flex;align-items:center;gap:calc(9px*var(--s));flex:none;min-height:var(--dl-tap);padding:0 calc(16px*var(--s));box-sizing:border-box;border:1px solid var(--line);border-radius:999px;color:var(--dl-sub);font-size:calc(18px*var(--s));font-weight:620;white-space:nowrap}
+.status:has(.retry:not([hidden])){padding-right:calc(5px*var(--s))}
+.status-short{display:none}
+.status .dot{width:calc(10px*var(--s));height:calc(10px*var(--s));border-radius:50%;background:currentColor;flex:none}
+.status[data-kind=live]{color:var(--dl-accent);background:var(--wash);border-color:transparent}
+.status[data-kind=live] .dot{box-shadow:0 0 0 calc(4px*var(--s)) var(--wash)}
+.status[data-kind=stale]{color:var(--warn)}
+.status .retry{min-height:var(--dl-tap);min-width:0;padding:0 calc(12px*var(--s));border-radius:999px;font-size:calc(16px*var(--s))}
+
+/* ---- The stage: the headline reading beside every monitor, worst first. */
+.stage{display:grid;grid-template-columns:minmax(calc(300px*var(--s)),.85fr) minmax(0,3fr);gap:calc(18px*var(--s));min-height:0}
+.kuma[data-list=none] .stage{grid-template-columns:minmax(0,1fr)}
+.kuma[data-list=none] .board{display:none}
+/* Nothing to list (every monitor up, with up monitors hidden): the calm reading beside its details. */
+.kuma[data-list=none] .hero{grid-template-columns:auto minmax(0,calc(620px*var(--s)));grid-template-areas:"title title" "reading lines" "reading rest";align-content:center;justify-content:center;align-items:center;column-gap:calc(48px*var(--s))}
+.kuma[data-list=none] .hero .eyebrow{grid-area:title}
+.kuma[data-list=none] .hero .dl-reading{grid-area:reading}
+.kuma[data-list=none] .hero .lines{grid-area:lines}
+.kuma[data-list=none] .hero .rest{grid-area:rest}
+.eyebrow{margin:0;font-size:var(--dl-small);font-weight:750;letter-spacing:.12em;text-transform:uppercase;color:var(--dl-sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* The hero: how many are down, in red, and which; or a calm "all up" with what's useful. */
+.hero{display:grid;align-content:start;gap:calc(10px*var(--s));min-height:0;min-width:0;padding:calc(18px*var(--s)) calc(22px*var(--s));overflow:hidden;border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--dl-panel);box-shadow:0 calc(8px*var(--s)) calc(24px*var(--s)) #0006,inset 0 1px 0 var(--line);container-type:inline-size}
+.hero .eyebrow{color:var(--tone-text)}
+.hero .dl-reading{font-size:clamp(calc(56px*var(--s)),34cqi,calc(150px*var(--s)));line-height:.95}
+.hero .dl-reading strong{color:var(--tone-text);font-weight:300}
+.hero[data-tone=up] .dl-reading strong{color:var(--dl-text)}
+.hero .dl-unit{font-size:.3em}
+.hero[data-tone=down]{background:color-mix(in srgb,var(--down) 20%,var(--dl-panel));border:2px solid var(--down);box-shadow:0 calc(8px*var(--s)) calc(30px*var(--s)) color-mix(in srgb,var(--down) 30%,transparent)}
+.hero[data-tone=down] .eyebrow{color:#fff}
+.hero[data-tone=down] .dl-reading strong{color:#fff;font-weight:500}
+.hero[data-tone=down] .dl-unit{color:#ffd3d7}
+.hero[data-tone=pending]{background:color-mix(in srgb,var(--pending) 12%,var(--dl-panel));border-color:color-mix(in srgb,var(--pending) 60%,transparent)}
+.hero[data-tone=maintenance]{background:color-mix(in srgb,var(--maint) 16%,var(--dl-panel));border-color:color-mix(in srgb,var(--maint) 60%,transparent)}
+.lines{list-style:none;margin:0;padding:0;display:grid;gap:calc(6px*var(--s))}
+.lines li{display:flex;justify-content:space-between;align-items:baseline;gap:var(--dl-gap);min-width:0;font-size:calc(20px*var(--s));font-variant-numeric:tabular-nums}
+.lines b{font-weight:650;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lines span{flex:none;color:var(--dl-sub);white-space:nowrap}
+.hero[data-tone=up] .lines b{font-weight:500;color:var(--dl-sub)}
+.hero[data-tone=up] .lines span{color:var(--dl-text)}
+.lines [data-tone=warn] span{color:var(--warn)}
+.lines [data-tone=bad] span{color:var(--down-text)}
+.hero[data-tone=down] .lines span{color:#ffd3d7}
+.rest{margin:0;color:var(--dl-sub);font-size:var(--dl-small);font-variant-numeric:tabular-nums}
+.rest:empty{display:none}
+.hero[data-tone=down] .rest{color:#ffd3d7}
+
+/* ---- The board: incidents, then the monitors in as many columns as fit. */
+.board{display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(10px*var(--s));min-height:0;min-width:0}
+.notices{display:grid;gap:calc(8px*var(--s))}
+.notices:empty{display:none}
+.notice{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:baseline;gap:calc(4px*var(--s)) calc(12px*var(--s));margin:0;padding:calc(10px*var(--s)) calc(16px*var(--s));border:1px solid color-mix(in srgb,var(--tone) 55%,transparent);border-left-width:calc(5px*var(--s));border-radius:var(--radius-md);background:color-mix(in srgb,var(--tone) 12%,var(--dl-panel))}
+.notice .eyebrow{color:var(--tone-text)}
+.notice b{font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.notice p{grid-column:2;margin:0;color:var(--dl-sub);font-size:var(--dl-small);overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.notice p:empty{display:none}
+.monitors{grid-template-columns:repeat(auto-fill,minmax(min(100%,calc(560px*var(--s))),1fr));align-content:start;gap:calc(8px*var(--s)) calc(12px*var(--s));overflow-y:auto;min-height:0;scrollbar-width:none;overscroll-behavior:contain;touch-action:pan-y}
+.monitors::-webkit-scrollbar{display:none}
+.monitors:focus-visible{outline:2px solid var(--dl-accent);outline-offset:2px;border-radius:var(--radius-md)}
+.mon.dl-row{display:grid;grid-template-columns:calc(118px*var(--s)) minmax(0,1fr) calc(120px*var(--s)) 8ch 9ch;align-items:center;gap:calc(14px*var(--s));min-height:calc(64px*var(--s));padding:calc(8px*var(--s)) calc(14px*var(--s));box-sizing:border-box;border:1px solid var(--line);border-left:calc(5px*var(--s)) solid var(--tone);border-radius:var(--radius-md);background:var(--glass)}
+.mon.dl-row>:last-child{text-align:right}
+.mon[data-status=down]{background:color-mix(in srgb,var(--down) 18%,var(--dl-panel));border-color:var(--down)}
+.mon[data-status=pending]{background:color-mix(in srgb,var(--pending) 9%,var(--dl-panel))}
+.mon[data-status=maintenance]{background:color-mix(in srgb,var(--maint) 12%,var(--dl-panel))}
+.pill{display:inline-flex;align-items:center;justify-self:start;gap:calc(8px*var(--s));padding:calc(3px*var(--s)) calc(10px*var(--s));border-radius:999px;background:color-mix(in srgb,var(--tone) 18%,transparent);color:var(--tone-text);font-size:var(--dl-small);font-weight:750;white-space:nowrap}
+.pill i{width:calc(9px*var(--s));height:calc(9px*var(--s));border-radius:50%;background:var(--tone)}
+.mon[data-status=down] .pill{background:var(--down);color:#fff}
+.mon[data-status=down] .pill i{background:#fff}
+.who{display:grid;gap:calc(1px*var(--s));min-width:0}
+.who .name{font-weight:620;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mon[data-status=down] .name{font-weight:750}
+.mon[data-status=up] .name{font-weight:520}
+.who .detail{color:var(--dl-sub);font-size:var(--dl-small);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.who .detail:empty{display:none}
+.mon[data-status=down] .detail{color:#ffd3d7}
+.spark{display:block;width:100%;height:calc(28px*var(--s));overflow:visible}
+.spark path{fill:none;stroke:var(--up);stroke-width:calc(2px*var(--s));stroke-linejoin:round;stroke-linecap:round;opacity:.85}
+.mon:not([data-status=up]) .spark path{stroke:var(--dl-sub);opacity:.6}
+.ms{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mon:not([data-status=up]) .ms{color:var(--dl-sub)}
+.cert{justify-self:end;font-size:var(--dl-small);font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--dl-sub)}
+.cert:empty::before{content:""}
+.cert[data-tone=warn]{color:var(--warn);font-weight:700}
+.cert[data-tone=bad]{color:var(--down-text);font-weight:750}
+.cert[data-tone]:not(:empty)::before{content:"";display:inline-block;width:calc(14px*var(--s));height:calc(14px*var(--s));margin-right:calc(6px*var(--s));vertical-align:-.12em;background:currentColor;opacity:.9;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 7V5a4 4 0 0 1 8 0v2h1v8H3V7zm2 0h4V5a2 2 0 0 0-4 0z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 7V5a4 4 0 0 1 8 0v2h1v8H3V7zm2 0h4V5a2 2 0 0 0-4 0z'/%3E%3C/svg%3E") center/contain no-repeat}
+.quiet{align-self:start;justify-self:start;margin:0;padding:calc(12px*var(--s)) 0}
+
+@media (prefers-reduced-motion:no-preference){
+  .status[data-kind=live] .dot{animation:breathe 2.8s ease-in-out infinite}
+  .mon[data-status=down] .pill i{animation:breathe 1.6s ease-in-out infinite}
+  @keyframes breathe{50%{opacity:.35}}
+}
+
+/* ---- Narrower than the Edge: the headline becomes a band above the list. */
+@media (max-width:1199px){
+  .stage{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:calc(12px*var(--s))}
+  .kuma[data-list=none] .stage{grid-template-rows:minmax(0,1fr)}
+  .hero{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"title title" "reading lines" "reading rest";align-items:center;column-gap:calc(24px*var(--s));row-gap:calc(4px*var(--s));padding:calc(12px*var(--s)) calc(18px*var(--s))}
+  .kuma[data-list=none] .hero{align-content:center}
+  .hero .eyebrow{grid-area:title}
+  .hero .dl-reading{grid-area:reading;font-size:calc(72px*var(--s))}
+  .hero .lines{grid-area:lines}
+  .hero .rest{grid-area:rest}
+  .lines li{font-size:calc(18px*var(--s))}
+  .lines li:nth-child(n+3){display:none}
+  .stats span:not([data-tone=down]):not([data-tone=up]){display:none}
+}
+@media (max-width:900px){
+  .server{display:none}
+  .mon.dl-row{grid-template-columns:auto minmax(0,1fr) calc(90px*var(--s)) 7.5ch 8ch;gap:calc(10px*var(--s))}
+  .pill span{display:none}
+  .pill{padding:calc(6px*var(--s))}
+}
+@media (max-width:700px){
+  .stats{display:none}
+  .top{justify-content:space-between}
+  .spark{display:none}
+  .mon.dl-row{grid-template-columns:auto minmax(0,1fr) 7.5ch 8ch}
+  .status .status-text{display:none}
+  .status[data-kind=stale] .status-short{display:inline}
+  .status{padding:0 calc(14px*var(--s))}
+}
+/* No room for the Retry pill: the stale chip itself retries. */
+@media (max-width:560px){
+  .status .retry{display:none}
+  .status:has(.retry:not([hidden])){padding:0 calc(12px*var(--s));cursor:pointer}
+  .brand b{display:none}
+  .who .detail{display:none}
+  .mon.dl-row{grid-template-columns:auto minmax(0,1fr) 7.5ch;min-height:calc(52px*var(--s))}
+  .mon .cert:not([data-tone=warn]):not([data-tone=bad]){display:none}
+  .mon.dl-row:has(.cert[data-tone=warn],.cert[data-tone=bad]){grid-template-columns:auto minmax(0,1fr) 7.5ch 8ch}
+  .hero{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"title title" "reading rest"}
+  .hero .lines{display:none}
+  .hero .dl-reading{font-size:calc(56px*var(--s))}
+}
+/* Short: a slimmer header and band, one-line rows. */
+@media (max-height:420px){
+  .top{min-height:calc(44px*var(--s))}
+  .mark{width:calc(30px*var(--s));height:calc(30px*var(--s))}
+  .brand b{font-size:calc(22px*var(--s))}
+  .mon.dl-row{min-height:calc(48px*var(--s));padding:calc(4px*var(--s)) calc(12px*var(--s))}
+  .who .detail{display:none}
+  .notice p{display:none}
+}
+@media (max-width:1199px) and (max-height:420px){
+  .hero{padding:calc(8px*var(--s)) calc(14px*var(--s))}
+  .hero .dl-reading{font-size:calc(52px*var(--s))}
+  .kuma:not([data-list=none]) .hero .lines{display:none}
+  .kuma:not([data-list=none]) .hero{grid-template-areas:"title title" "reading rest"}
+}
+/* The smallest tiles: the reading and the worst monitors only. */
+@media (max-height:300px){
+  .brand,.server,.stats{display:none}
+  .top{justify-content:flex-end;min-height:0}
+  .notices{display:none}
+}

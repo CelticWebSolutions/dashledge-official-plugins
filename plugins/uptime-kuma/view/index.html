@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Uptime Kuma</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="model.js"></script>
+<script defer src="view.js"></script>
+</head>
+<body class="dl-surface">
+<main class="kuma" id="main" data-state="loading" data-tone="up">
+  <header class="top">
+    <div class="brand">
+      <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2.5 12.5h4l2.2-5.5 4.2 11 2.6-7 1.4 1.5h4.6"/></svg></span>
+      <b>Uptime Kuma</b>
+    </div>
+    <p class="server" id="server"></p>
+    <p class="stats" id="stats" aria-live="polite"></p>
+    <div class="status" id="status" data-kind="loading" role="status">
+      <span class="dot" aria-hidden="true"></span><span class="status-text" id="statusText">Connecting</span><span class="status-short" id="statusShort"></span>
+      <button class="dl-button retry" id="statusRetry" type="button" data-retry hidden>Retry</button>
+    </div>
+  </header>
+
+  <div class="stage" id="stage" hidden>
+    <section class="hero" id="hero" data-tone="up" aria-labelledby="heroTitle">
+      <p class="eyebrow" id="heroTitle"></p>
+      <p class="dl-reading"><strong id="heroValue">0</strong><span class="dl-unit" id="heroUnit"></span></p>
+      <ul class="lines" id="heroLines"></ul>
+      <p class="rest" id="heroRest"></p>
+    </section>
+    <section class="board" aria-label="Monitors">
+      <div class="notices" id="notices"></div>
+      <ul class="dl-list monitors" id="monitors" tabindex="0" aria-label="Monitors, worst first"></ul>
+      <p class="dl-empty quiet" id="listEmpty" hidden></p>
+    </section>
+  </div>
+
+  <p class="dl-loading whole" id="loading" role="status">Connecting to Uptime Kuma…</p>
+  <div class="dl-empty whole" id="unconnected" hidden>
+    <p>Choose an Uptime Kuma server for this widget.</p>
+    <button class="dl-button" type="button" data-settings>Choose a server</button>
+  </div>
+  <div class="dl-empty whole" id="needsSlug" hidden>
+    <p id="needsSlugText">Choose which status page this placement shows.</p>
+    <button class="dl-button" type="button" data-settings>Choose a status page</button>
+  </div>
+  <div class="dl-error whole" id="failed" role="alert" hidden>
+    <p id="failedText"></p>
+    <div class="actions"><button class="dl-button" type="button" data-retry>Retry</button><button class="dl-button" type="button" data-settings data-fix hidden>Check settings</button></div>
+  </div>
+</main>
+</body>
+</html>
