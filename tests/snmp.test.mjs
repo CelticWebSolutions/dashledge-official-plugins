@@ -203,3 +203,66 @@ test('every SNMP request stays inside the declared subtrees and reads only', asy
   assert.ok(c.snmpRequests.every(r => ['get', 'walk'].includes(r.op)), 'only get and walk');
   assert.equal(c.requests.length, 0, 'no HTTP');
 });
+
+// ---- The view's model ----------------------------------------------------------------------
+import {loadViewScript} from './harness.mjs';
+const model = loadViewScript('snmp', 'view/model.js').SnmpModel;
+// The model runs in its own context: compare its results as plain JSON.
+const M = new Proxy(model, {get: (m, key) => (typeof m[key] === 'function' ? (...args) => {
+  const out = m[key](...args);
+  return out && typeof out === 'object' ? JSON.parse(JSON.stringify(out)) : out;
+} : m[key])});
+
+test('rates and sizes read in the largest unit, with steady precision', () => {
+  assert.deepEqual(M.bits(0), {value: '0', unit: 'b/s'});
+  assert.deepEqual(M.bits(999), {value: '999', unit: 'b/s'});
+  assert.deepEqual(M.bits(1500), {value: '1.50', unit: 'kb/s'});
+  assert.deepEqual(M.bits(384e6), {value: '384', unit: 'Mb/s'});
+  assert.deepEqual(M.bits(12.34e9), {value: '12.3', unit: 'Gb/s'});
+  assert.deepEqual(M.bits(null), {value: '—', unit: 'b/s'}, 'unknown is a dash, not zero');
+  assert.equal(M.bytes(9.5 * 1024 ** 3), '9.5 GiB');
+  assert.equal(M.uptime(32 * 86400 + 5), 'Up 32d');
+  assert.equal(M.uptime(3 * 3600), 'Up 3h');
+  assert.equal(M.percent(1, 0), null);
+});
+
+test('a placement shows the busiest up interfaces, or the ones it chose', () => {
+  const device = {index: 0, interfaces: [
+    {index: 1, name: 'lo', up: true, inBps: 9e9, outBps: 0},
+    {index: 2, name: 'eth0', up: true, inBps: 5e6, outBps: 1e6},
+    {index: 3, name: 'eth1', up: true, inBps: 9e6, outBps: 1e6},
+    {index: 4, name: 'eth2', up: false, inBps: null, outBps: null},
+  ]};
+  assert.deepEqual(M.interfaces(device, ['*'], false).map(i => i.name), ['eth1', 'eth0'], 'loopback and down ports left out');
+  assert.deepEqual(M.interfaces(device, ['eth2', 'lo'], false).map(i => i.name), ['lo', 'eth2']);
+  assert.deepEqual(M.interfaces(device, ['0:eth0'], true).map(i => i.name), ['eth0'], 'several devices prefix the device');
+  assert.deepEqual(M.traffic(M.interfaces(device, ['*'], false)), {in: 14e6, out: 2e6, known: true});
+  const choices = M.interfaceChoices([{...device, name: 'sw'}, {index: 1, name: 'ups', interfaces: [{index: 1, name: 'eth0', up: true, speed: 1e9}]}]);
+  assert.deepEqual(choices.at(-1), {value: '1:eth0', label: 'ups · eth0', detail: '1.00 Gb'});
+});
+
+test('extra readings parse from one line and format with their scale and unit', () => {
+  const specs = M.custom('Inlet = 1.3.6.1.4.1.9.9.13.1.3.1.3.1 °C; Fan = .1.3.6.1.4.1.2021.13.16.3.1.3.1 × 0.001 krpm; junk; Bad = 1.3 x');
+  assert.deepEqual(specs, [
+    {label: 'Inlet', oid: '1.3.6.1.4.1.9.9.13.1.3.1.3.1', scale: 1, unit: '°C'},
+    {label: 'Fan', oid: '1.3.6.1.4.1.2021.13.16.3.1.3.1', scale: 0.001, unit: 'krpm'},
+  ]);
+  assert.equal(M.customValue(specs[0], 31), '31 °C');
+  assert.equal(M.customValue(specs[1], 1234), '1.23 krpm');
+  assert.equal(M.customValue(specs[0], null), '—');
+  assert.equal(M.customValue(specs[0], 'OK'), 'OK');
+});
+
+test('status reads as a word, and the profile follows the setting or the device', () => {
+  assert.deepEqual(M.status({state: 'ok'}), {kind: 'live', word: 'Live'});
+  assert.deepEqual(M.status({state: 'ok', stale: true}), {kind: 'stale', word: 'Stale'});
+  assert.deepEqual(M.status({state: 'error', name: 'sw'}), {kind: 'error', word: 'Offline'});
+  assert.deepEqual(M.status({state: 'connecting'}), {kind: 'loading', word: 'Connecting'});
+  assert.equal(M.profile({kind: 'ups'}, 'auto'), 'ups');
+  assert.equal(M.profile({kind: 'host'}, 'switch'), 'switch');
+  let h = [];
+  for (let i = 0; i < 70; i++) h = M.push(h, i, i);
+  assert.equal(h.length, 60);
+  assert.deepEqual(M.push(h, 69, 1), h, 'the same snapshot isn’t sampled twice');
+  assert.equal(M.path([0, 10], 100, 50), 'M0.0 50.0 L100.0 0.0');
+});

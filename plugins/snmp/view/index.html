@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SNMP Monitor</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="model.js"></script>
+<script defer src="view.js"></script>
+</head>
+<body class="dl-surface">
+<main class="snmp" id="main" data-state="loading" data-devices="one">
+  <header class="top">
+    <div class="brand">
+      <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 18h3M9 18V12M14 18V8M19 18V4"/></svg></span>
+      <b>SNMP</b>
+    </div>
+    <span class="rule" aria-hidden="true"></span>
+    <p class="title" id="title"></p>
+    <p class="meta" id="meta"></p>
+    <div class="status" id="status" data-kind="loading" role="status"><span class="dot" aria-hidden="true"></span><span id="statusWord">Connecting</span></div>
+    <time class="clock" id="clock"></time>
+  </header>
+
+  <section class="stage" id="stage" hidden>
+    <article class="hero" id="hero">
+      <p class="eyebrow" id="heroLabel">Traffic</p>
+      <p class="reading"><strong id="heroValue">—</strong><span class="unit" id="heroUnit"></span></p>
+      <p class="hero-sub" id="heroSub"></p>
+    </article>
+
+    <article class="dl-panel chart-card" id="chartCard">
+      <header class="card-head"><h2>Traffic</h2><p class="legend"><span class="in">In</span><span class="out">Out</span></p></header>
+      <div class="chart">
+        <svg id="chart" viewBox="0 0 600 200" preserveAspectRatio="none" aria-hidden="true">
+          <path class="grid" d="M0 100H600M0 50H600M0 150H600"/>
+          <path class="line out" id="lineOut" vector-effect="non-scaling-stroke"/>
+          <path class="line in" id="lineIn" vector-effect="non-scaling-stroke"/>
+        </svg>
+        <p class="axis"><span id="axisTop"></span><span>−10 min</span><span>Now</span></p>
+      </div>
+    </article>
+
+    <article class="dl-panel gauges" id="gauges" aria-label="Utilization"></article>
+
+    <article class="dl-panel ports" id="ports">
+      <header class="card-head"><h2 id="portsTitle">Interfaces</h2><p class="count" id="portsCount"></p></header>
+      <ol class="port-list" id="portList"></ol>
+    </article>
+
+    <section class="devices" id="devices" aria-label="Devices"></section>
+  </section>
+
+  <section class="dl-empty empty" id="empty" hidden>
+    <p id="emptyText">No interfaces chosen.</p>
+    <button class="dl-button" type="button" data-settings>Choose interfaces</button>
+  </section>
+  <section class="dl-error failed" id="failed" hidden>
+    <p id="failedText"></p>
+    <button class="dl-button" type="button" data-retry>Retry</button>
+  </section>
+  <section class="dl-loading loading" id="loading"><p>Reading the device…</p></section>
+</main>
+</body>
+</html>
