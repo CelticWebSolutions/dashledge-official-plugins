@@ -1,0 +1,4 @@
+{
+  "data": {"codepage": "enu", "model": "DS920+", "ram": 4096, "temperature": 41, "temperature_warn": false, "time": "Sun Nov 29 18:42:10 2026", "uptime": 1094520, "version": "72806", "version_string": "DSM 7.2.2-72806 Update 2"},
+  "success": true
+}

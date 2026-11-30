@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Synology DSM</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="model.js"></script>
+<script defer src="view.js"></script>
+</head>
+<body class="dl-surface">
+<main class="nas" id="main">
+  <header class="top">
+    <div class="brand">
+      <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7.5h7M8.5 11h7M8.5 14.5h7"/><circle class="led" cx="9" cy="18" r=".9"/></svg></span>
+      <b id="server">Synology</b>
+    </div>
+    <p class="facts" id="facts"></p>
+    <span class="update" id="update" hidden></span>
+    <div class="status" id="status" data-kind="loading" role="status">
+      <span class="dot" aria-hidden="true"></span><span class="status-text" id="statusText">Connecting</span><span class="status-short" id="statusShort"></span>
+      <button class="dl-button retry" id="statusRetry" type="button" data-retry hidden>Retry</button>
+    </div>
+  </header>
+
+  <div class="notice" id="notice" role="alert" hidden>
+    <p id="noticeText"></p>
+    <div class="actions"><button class="dl-button" type="button" data-retry>Retry</button><button class="dl-button" type="button" data-fix>Check connection</button></div>
+  </div>
+
+  <div class="stage" id="stage" hidden>
+    <section class="pane storage" id="storagePane" aria-labelledby="storageTitle">
+      <header class="pane-head"><h2 class="dl-caption" id="storageTitle">Storage</h2><span class="count" id="storageCount"></span></header>
+      <ol class="volumes" id="volumes" tabindex="0" aria-label="Volumes"></ol>
+      <p class="drive-alert" id="driveAlert" hidden></p>
+      <p class="dl-loading" id="storageLoading" role="status">Reading storage…</p>
+      <div class="dl-empty" id="storageEmpty" hidden><p>This NAS has no volumes yet. Create one in DSM’s Storage Manager.</p></div>
+      <div class="dl-error" id="storageFailed" role="alert" hidden>
+        <p id="storageFailedText"></p>
+        <div class="actions"><button class="dl-button" type="button" data-retry>Retry</button><button class="dl-button" type="button" data-fix hidden>Check connection</button></div>
+      </div>
+    </section>
+
+    <section class="pane vitals" id="vitalsPane" aria-label="Load">
+      <article class="dl-panel tile cpu" id="cpuTile">
+        <p class="dl-caption">CPU</p>
+        <p class="dl-reading"><span id="cpu">–</span><span class="dl-unit">%</span></p>
+        <svg class="trend" viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true"><path class="line" id="cpuTrend" vector-effect="non-scaling-stroke"/></svg>
+        <span class="meter" aria-hidden="true"><i id="cpuBar"></i></span>
+        <p class="detail" id="cpuDetail"></p>
+      </article>
+      <article class="dl-panel tile memory" id="memoryTile">
+        <p class="dl-caption">Memory</p>
+        <p class="dl-reading"><span id="memory">–</span><span class="dl-unit">%</span></p>
+        <span class="meter" aria-hidden="true"><i id="memoryBar"></i></span>
+        <p class="detail" id="memoryDetail"></p>
+      </article>
+      <article class="dl-panel tile network" id="networkTile">
+        <p class="dl-caption">Network</p>
+        <div class="rates">
+          <p class="rate down"><span class="arrow" aria-hidden="true">↓</span><span class="dl-reading"><span id="down">–</span><span class="dl-unit" id="downUnit"></span></span></p>
+          <p class="rate up"><span class="arrow" aria-hidden="true">↑</span><span class="dl-reading"><span id="up">–</span><span class="dl-unit" id="upUnit"></span></span></p>
+        </div>
+        <svg class="trend" viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true"><path class="line rx" id="rxTrend" vector-effect="non-scaling-stroke"/><path class="line tx" id="txTrend" vector-effect="non-scaling-stroke"/></svg>
+      </article>
+      <p class="pane-note" id="loadNote" hidden></p>
+    </section>
+
+    <section class="pane drives" id="drivesPane" aria-labelledby="drivesTitle">
+      <header class="pane-head"><h2 class="dl-caption" id="drivesTitle">Drives</h2><span class="count" id="drivesCount"></span></header>
+      <ol class="dl-list disks" id="disks" tabindex="0" aria-label="Drives"></ol>
+    </section>
+  </div>
+
+  <p class="dl-loading whole" id="loading" role="status">Connecting to your Synology…</p>
+  <div class="dl-empty whole" id="unconnected" hidden>
+    <p>Choose a Synology NAS for this widget.</p>
+    <button class="dl-button" type="button" data-settings>Choose a NAS</button>
+  </div>
+  <div class="dl-error whole" id="unavailable" role="alert" hidden>
+    <p id="unavailableText"></p>
+    <div class="actions"><button class="dl-button" type="button" data-retry>Retry</button><button class="dl-button" type="button" data-fix hidden>Check connection</button></div>
+  </div>
+  <div class="dl-error whole" id="stopped" role="alert" hidden>
+    <p id="stoppedText"></p>
+    <button class="dl-button" type="button" data-retry>Retry</button>
+  </div>
+</main>
+</body>
+</html>

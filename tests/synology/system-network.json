@@ -1,0 +1,4 @@
+{
+  "data": {"dns_manual": true, "dns_primary": "192.0.2.53", "dns_secondary": "", "enable_ip_conflict_detect": true, "enable_windomain": false, "gateway": "192.0.2.1", "gateway_info": {"ifname": "eth0", "ip": "192.0.2.10", "mask": "255.255.255.0", "status": "connected", "type": "lan", "use_dhcp": true}, "ipv4_first": false, "multi_gateway": false, "server_name": "ExampleNAS", "use_dhcp_domain": true, "v6gateway": "", "workgroup": "WORKGROUP"},
+  "success": true
+}

@@ -1,0 +1,117 @@
+{
+  "apiVersion": 2,
+  "id": "plugin.dashledge.synology",
+  "title": "Synology DSM",
+  "description": "Your Synology NAS at a glance: how full each volume is, CPU, memory, network, drive health and temperatures, and DSM updates.",
+  "version": "1.0.0",
+  "minAppVersion": "0.10.0",
+  "homepage": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/synology",
+  "license": "MIT",
+  "category": "Servers & storage",
+  "icon": "icon.svg",
+  "view": {
+    "entry": "view/index.html",
+    "viewport": "native",
+    "theme": true
+  },
+  "sources": {
+    "min": 1,
+    "max": 1,
+    "auth": {
+      "login": {
+        "path": "webapi/entry.cgi",
+        "fields": {
+          "api": "SYNO.API.Auth",
+          "version": "6",
+          "method": "login",
+          "account": "{user}",
+          "passwd": "{key}",
+          "session": "Dashledge",
+          "format": "cookie"
+        },
+        "session": "cookie"
+      }
+    },
+    "test": [
+      "webapi/entry.cgi?api=SYNO.DSM.Info&version=2&method=getinfo"
+    ],
+    "setup": {
+      "intro": "Shows how full each volume on your Synology NAS is, with its CPU, memory, network, drive health and temperatures, and whether a DSM update is waiting. It only reads; it never changes the NAS.",
+      "steps": [
+        "Copy the address you open DSM at on your network, with https and port 5001, such as https://nas.local:5001/. Not a QuickConnect link, and not an http address DSM redirects.",
+        "If DSM uses a self-signed certificate, export it in Control Panel → Security → Certificate (Action → Export certificate) and add it as this connection’s certificate.",
+        "In Control Panel → User & Group, create a user for Dashledge and add it to administrators: DSM shares resource and storage readings only with them.",
+        "Under that user’s Permissions and Applications, deny every shared folder and application. It only needs to read.",
+        "Leave 2-step verification off for that user: Dashledge can’t answer a code. If Control Panel → Security → Account enforces it, exclude this user.",
+        "Enter that user’s name and password below. Test signs in to DSM and reads the model and DSM version."
+      ],
+      "link": {
+        "label": "Synology’s guide to creating a user",
+        "url": "https://kb.synology.com/en-global/DSM/help/DSM/AdminCenter/file_user_create"
+      },
+      "address": {
+        "label": "DSM address",
+        "placeholder": "https://nas.local:5001/",
+        "hint": "The https address and port you open DSM at, on your own network."
+      },
+      "username": {
+        "label": "DSM username",
+        "placeholder": "dashledge"
+      },
+      "credential": {
+        "label": "Password",
+        "hint": "That user’s DSM password. It stays in Dashledge."
+      }
+    }
+  },
+  "displayName": {
+    "serverField": "server.name"
+  },
+  "permissions": [
+    "settings",
+    "ui"
+  ],
+  "settings": [
+    {
+      "id": "temperature",
+      "label": "Temperatures in",
+      "type": "choice",
+      "options": [
+        {
+          "value": "c",
+          "label": "Celsius"
+        },
+        {
+          "value": "f",
+          "label": "Fahrenheit"
+        }
+      ],
+      "default": "c",
+      "help": "Drive and system temperatures."
+    },
+    {
+      "id": "network",
+      "label": "Network speed in",
+      "type": "choice",
+      "options": [
+        {
+          "value": "bytes",
+          "label": "Bytes per second (MB/s)"
+        },
+        {
+          "value": "bits",
+          "label": "Bits per second (Mbps)"
+        }
+      ],
+      "default": "bytes",
+      "help": "How the network’s download and upload speeds read."
+    }
+  ],
+  "connector": {
+    "entry": "connector.js",
+    "commands": [
+      "refresh"
+    ],
+    "storage": 65536
+  }
+}

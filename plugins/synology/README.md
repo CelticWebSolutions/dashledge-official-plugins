@@ -1,0 +1,59 @@
+# Synology DSM
+
+Your Synology NAS at a glance: how full each volume is, then CPU, memory and network, the drives' health and temperatures, and whether a DSM update is waiting. It connects to one NAS running DSM 7 with a DSM username and password, which stay in Dashledge. It only reads: it never changes a setting, starts a check or installs an update.
+
+## What it shows
+
+- **Header:** the NAS's name, then its model, DSM version, uptime and system temperature (amber when DSM warns about it). **Update available** shows when DSM has a newer version, with the version on hover. A status chip reads **Live**, **Updated 5 min ago** with **Retry** when the data is stale, or **Signed out** / **Can't sign in** in red.
+- **Storage (noticed first):** a card per volume, with how full it is as the big reading, a bar, what's used of the size and what's free. Its RAID type (SHR, SHR-2, RAID 5, Basic…), file system and description sit beside its name, and its status in a pill: **Healthy**, **Degraded**, **Crashed**, **Repairing** and so on.
+  - A volume 80 % full turns amber and one 90 % full turns red, as DSM warns at 20 % and 10 % left.
+  - Up to three cards share the height. More scroll.
+- **Load:** CPU in percent with a 6-minute trend line, and user and system load. Memory in percent with a bar and what's used of the total. Network down and up speeds with their trend lines.
+- **Drives:** each drive with its model, size, temperature (amber from 50 °C, red from 60 °C), the SSD's remaining life, and its health in DSM's words: **Healthy**, **Warning**, **Bad sectors**, **Wearing out**, **Failing** or **Not in use**.
+- **Layout:**
+  - The full Edge, or any placement 1000 pixels wide or more, shows storage, load and drives side by side, storage widest.
+  - A smaller placement shows the volumes, then CPU and memory in a strip under them. The drives and network drop out, but a drive that needs a look still says so under the volumes ("Drive 3: failing").
+  - A short placement slims the header and the volume cards.
+- **States:**
+  - Connecting, and no NAS chosen (with **Choose a NAS**).
+  - No volumes yet.
+  - The NAS unreachable, or an address that isn't DSM, with **Retry** and **Check connection**.
+  - A section this account may not read: it says to add the account to the administrators group, and the other sections still show.
+  - **DSM ended the session**, as after the NAS restarts: a banner over the last good data says to press **Test** on the connection, which signs in again. See *Sessions* below.
+  - **Sign-in failed**: a wrong password, or an account with 2-step verification. Reads stop for 5 minutes, or until **Retry**, so Dashledge never trips DSM's auto block.
+  - Stale data after a failed refresh or a restart: the last good storage and system stay, and the chip says how old they are.
+
+## Settings (per placement)
+
+- **Temperatures in:** Celsius (the default) or Fahrenheit.
+- **Network speed in:** bytes per second (MB/s, the default) or bits per second (Mbps).
+
+## Connecting
+
+The connection form in Widget Studio walks you through it. Dashledge 0.10.0 or later, and DSM 7.
+
+- **DSM address:** the https address and port you open DSM at on your network, such as `https://nas.local:5001/`. Dashledge doesn't follow redirects, so use https directly rather than an http address DSM redirects, and not a QuickConnect link. If DSM uses its own self-signed certificate, export it in **Control Panel → Security → Certificate** and add it as the connection's certificate.
+- **Username and password:** a DSM user made for Dashledge in **Control Panel → User & Group**. DSM gives resource and storage readings only to administrators, so add it to the **administrators** group, then deny it every shared folder and application. Leave 2-step verification off for it: Dashledge can't answer a code.
+- **Test** signs in afresh and reads `SYNO.DSM.Info`. A wrong password fails with "Sign-in didn't start a session".
+
+The widget names the NAS with the name you gave the connection, else the server name DSM reports, else the address.
+
+### Sessions
+
+Dashledge posts DSM's sign-in form (`SYNO.API.Auth`, `format=cookie`) and keeps the `id` cookie DSM returns for this connection. DSM answers every request with HTTP 200, even when it has ended the session (errors 106, 107, 119 and 150), and Dashledge signs in again only on a 401 or 403. So when DSM forgets the session, usually because the NAS restarted, the widget says so and reads once a minute until you press **Test** on the connection, which signs in again. Restarting Dashledge does the same.
+
+## What it may do
+
+| Grant | Why |
+|---|---|
+| A connection (DSM sign-in, cookie session) | Reads your NAS. Dashledge signs in with the saved username and password and adds DSM's session cookie to requests for that address only, so the plugin never sees either. |
+| Connector, no other hosts | It reads six read-only DSM Web API methods at `webapi/entry.cgi`: `SYNO.API.Info` `query` (where the others live, hourly), `SYNO.Core.System.Utilization` `get` (CPU, memory, network, every 5 seconds), `SYNO.Storage.CGI.Storage` `load_info` (volumes, pools, drives, every minute), `SYNO.DSM.Info` `getinfo` (model, version, temperature, uptime, every minute), `SYNO.Core.System` `info` with `type=network` (the server name only, every 10 minutes) and `SYNO.Core.Upgrade.Server` `check` (a newer DSM, every 6 hours). It reaches nothing but your NAS, never signs out, and never calls a method that changes it. |
+| Command `refresh` | **Retry**: reads everything now, and lets a failed sign-in try again. |
+| `settings` | Each placement keeps its own temperature and network units. |
+| `ui` | Dashledge's look: its tokens, panels, rows, buttons and state styles. |
+
+The last good storage, system, server name and update are stored, up to 64 KiB, so a restart shows them at once, marked stale until DSM answers. Load isn't stored: an old CPU reading would mislead. Drive serial numbers and network settings other than the server name never leave the connector.
+
+## Changes
+
+- **1.0.0:** First release. Volumes first, with how full each is, its RAID type and health; CPU, memory and network with trend lines; each drive's health and temperature; the model, DSM version, uptime and any DSM update.

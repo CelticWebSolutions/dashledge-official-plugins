@@ -1,0 +1,25 @@
+{
+  "data": {
+    "cpu": {"15min_load": 38, "1min_load": 52, "5min_load": 44, "device": "System", "other_load": 2, "system_load": 5, "user_load": 11},
+    "disk": {
+      "disk": [
+        {"device": "sata1", "display_name": "Drive 1", "read_access": 3, "read_byte": 122880, "type": "internal", "utilization": 4, "write_access": 5, "write_byte": 204800},
+        {"device": "sata2", "display_name": "Drive 2", "read_access": 3, "read_byte": 118784, "type": "internal", "utilization": 4, "write_access": 5, "write_byte": 204800}
+      ],
+      "total": {"device": "total", "read_access": 6, "read_byte": 241664, "utilization": 4, "write_access": 10, "write_byte": 409600}
+    },
+    "lun": [],
+    "memory": {"avail_real": 1318232, "avail_swap": 4194300, "buffer": 48120, "cached": 2010440, "device": "Memory", "memory_size": 4194304, "real_usage": 31, "si_disk": 0, "so_disk": 0, "swap_usage": 1, "total_real": 3920972, "total_swap": 4194300},
+    "network": [
+      {"device": "total", "rx": 1834522, "tx": 412790},
+      {"device": "eth0", "rx": 1834522, "tx": 412790},
+      {"device": "eth1", "rx": 0, "tx": 0}
+    ],
+    "space": {
+      "total": {"device": "total", "read_access": 6, "read_byte": 241664, "utilization": 3, "write_access": 10, "write_byte": 409600},
+      "volume": [{"device": "dm-1", "display_name": "volume1", "read_access": 6, "read_byte": 241664, "utilization": 3, "write_access": 10, "write_byte": 409600}]
+    },
+    "time": 1795891330
+  },
+  "success": true
+}
