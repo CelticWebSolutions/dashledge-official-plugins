@@ -42,7 +42,7 @@ In Widget Studio, add a connection with the address `https://api.cloudflare.com/
 | Account → Cloudflare Tunnel → Read | Tunnels and their health. |
 | Account → Cloudflare Pages → Read | Failed Pages builds. |
 
-Under **Zone Resources** choose **All zones**, or the zones you want, and under **Account Resources** your accounts. **Test** reads `client/v4/zones?per_page=1`. It passes when the token can list zones, and a refused token fails. The widget names the connection with the name you gave it, else your first account's name. Dashledge 0.20.0 or later.
+Under **Zone Resources** choose **All zones**, or the zones you want, and under **Account Resources** your accounts. **Test** reads `client/v4/zones?per_page=1`. It passes when the token can list zones, and a refused token fails. The widget names the connection with the name you gave it, else your first account's name. Dashledge 0.20.1 or later.
 
 ## What it may do
 
@@ -57,6 +57,15 @@ Under **Zone Resources** choose **All zones**, or the zones you want, and under 
 | `ui` | Dashledge's look: its tokens, panels, rows, buttons and state styles. |
 
 One connector serves every placement on a connection. Placement settings reach only the view, so the connector reads every zone and the widest window, and each view filters it. Tunnel origin IPs, name servers, owners and Pages environment variables never leave the connector. The last good reading is stored, up to 256 KiB, so a restart shows it at once, marked stale until Cloudflare answers.
+
+## Limits
+
+A large account shows only part of what it has:
+
+- **Zones:** the first 200, by name (4 pages of 50). The **Zones** setting offers only the first 64 of them by name; a zone past that can't be picked on its own, but shows when all zones are.
+- **Traffic:** for the first 100 zones, active ones first, and the widget says so when there are more. When one batch of 10 zones fails, the others still show, that batch keeps its last reading or says its traffic didn't load, and the status chip offers **Retry**.
+- **Tunnels:** the first 100 per account, for up to 10 accounts.
+- **Pages:** up to 5 pages of projects per account, for up to 10 accounts.
 
 ## Changes
 

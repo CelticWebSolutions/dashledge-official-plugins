@@ -53,7 +53,7 @@ test('the manifest asks for a bearer token on Cloudflare’s API, links to the d
   assert.deepEqual(m.permissions, ['links', 'settings', 'settings.choices', 'ui']);
   assert.deepEqual(m.connector.commands, ['refresh']);
   assert.equal(m.connector.hosts, undefined, 'no host besides the connection');
-  assert.equal(m.minAppVersion, '0.20.0', 'links ship in Dashledge 0.20.0');
+  assert.equal(m.minAppVersion, '0.20.1', 'links first shipped in Dashledge 0.20.1');
 });
 
 test('zones across pages, accounts, tunnels, Pages and traffic arrive in one object', async () => {
@@ -134,6 +134,70 @@ test('a plan that keeps less than 3 days falls back to 24 hours', async () => {
   const M = model();
   const rows = M.zoneRows(data, {...ALL, window: '72h'});
   assert.ok(rows.find(r => r.id === Z.com).requests, 'a 3-day placement shows the 24 hours there are');
+});
+
+test('a 3-day placement on a plan that keeps 24 hours says “in 24 h”, not “in 3 days”', async () => {
+  const c = start({respond: cloudflare({graphql: (url, init) => ({json: S(JSON.parse(init.body).query.includes('limit: 74') ? 'graphql-too-old.json' : 'graphql-traffic-24h.json')})})});
+  await c.settle();
+  const M = model();
+  const prefs = {...ALL, window: '72h'};
+  const rows = M.zoneRows(c.last(), prefs);
+  assert.ok(rows.filter(r => r.traffic === 'ready').every(r => r.span === 24), 'each row knows the span its figures cover');
+  assert.match(M.stats(rows, []).find(s => / requests in /.test(s.text)).text, / requests in 24 h$/);
+  const wide = start({respond: cloudflare()});
+  await wide.settle();
+  assert.match(M.stats(M.zoneRows(wide.last(), prefs), []).find(s => / requests in /.test(s.text)).text, / requests in 3 days$/);
+  assert.match(M.stats(M.zoneRows(wide.last(), ALL), []).find(s => / requests in /.test(s.text)).text, / requests in 24 h$/);
+});
+
+test('when one batch of zones’ traffic fails, the rest still show, and the section is stale with Retry', async () => {
+  const many = Array.from({length: 23}, (_, i) => ({...S('zones-page1.json').result[0], id: i.toString(16).padStart(32, 'a'), name: 'z' + i + '.example.com'}));
+  const group = S('graphql-traffic.json').data.viewer.zones[0].httpRequests1hGroups;
+  const bad = many[12].id;
+  let failing = false;
+  // Each query is answered for the zones it names, except the batch with `bad` while failing.
+  const graphql = (url, init) => {
+    const tags = (JSON.parse(init.body).query.match(/"[0-9a-f]{32}"/g) || []).map(t => t.slice(1, -1));
+    if (failing && tags.includes(bad)) return {status: 502, json: {success: false, errors: [{code: 10000, message: 'Bad gateway'}]}};
+    return {json: {data: {viewer: {zones: tags.map(zoneTag => ({zoneTag, httpRequests1hGroups: group}))}}, errors: null}};
+  };
+  const c = start({respond: cloudflare({zones: {json: {success: true, errors: [], result: many, result_info: {page: 1, total_pages: 1, total_count: 23}}}, graphql})});
+  await c.settle();
+  const M = model();
+  assert.equal(c.last().analytics.partialError, null);
+  assert.ok(M.zoneRows(c.last(), ALL).every(r => r.traffic === 'ready'));
+
+  // The next read loses the middle batch: its zones keep their last reading.
+  failing = true;
+  await c.advance(5 * 60 * 1000);
+  let data = c.last();
+  assert.equal(data.analytics.error, null, 'not a failed read: most zones were read');
+  assert.deepEqual(data.analytics.partialError, {kind: 'unreachable', message: 'Cloudflare answered HTTP 502: Bad gateway'});
+  assert.equal(data.analytics.at, START + 5 * 60 * 1000);
+  assert.ok(M.zoneRows(data, ALL).every(r => r.traffic === 'ready'), 'the failed batch keeps its last reading');
+  const now = data.analytics.at;
+  const pane = M.paneState(data.analytics, now, M.MAX_AGE.analytics);
+  assert.deepEqual([pane.kind, pane.stale, pane.partial], ['ready', true, true]);
+  assert.match(pane.note, /Bad gateway/);
+  const f = M.freshness(data, now);
+  assert.deepEqual([f.kind, f.label, f.short], ['stale', 'Traffic incomplete', 'Retry']);
+
+  // Without an earlier reading, those zones say their traffic didn't load, not that they have none.
+  const fresh = start({respond: cloudflare({zones: {json: {success: true, errors: [], result: many, result_info: {page: 1, total_pages: 1, total_count: 23}}}, graphql})});
+  await fresh.settle();
+  data = fresh.last();
+  const rows = M.zoneRows(data, ALL);
+  assert.equal(rows.filter(r => r.traffic === 'failed').length, 10);
+  assert.equal(rows.find(r => r.id === bad).traffic, 'failed');
+  assert.equal(rows.filter(r => r.traffic === 'ready').length, 13);
+
+  // Retry, with the batch back, clears it.
+  failing = false;
+  await fresh.command('refresh', {});
+  await fresh.settle();
+  data = fresh.last();
+  assert.equal(data.analytics.partialError, null);
+  assert.equal(M.freshness(data, data.analytics.at).kind, 'idle');
 });
 
 test('a zone the analytics don’t cover shows its status without traffic', async () => {

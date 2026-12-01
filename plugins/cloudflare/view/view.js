@@ -65,7 +65,7 @@
     const d = M.sparkPath(row.hours, 120, 32);
     const path = b.querySelector('.spark path');
     if (path.getAttribute('d') !== d) path.setAttribute('d', d);
-    set(b.querySelector('.missing'), row.traffic === 'unavailable' ? 'No analytics for this zone' : row.traffic === 'loading' ? 'Loading traffic…' : row.traffic === 'none' ? 'Not serving traffic' : '');
+    set(b.querySelector('.missing'), row.traffic === 'unavailable' ? 'No analytics for this zone' : row.traffic === 'failed' ? 'Traffic didn’t load' : row.traffic === 'loading' ? 'Loading traffic…' : row.traffic === 'none' ? 'Not serving traffic' : '');
     b.setAttribute('aria-label', [row.name, row.label, row.requests && row.requests + ' requests', row.cached && row.cached + ' cached', row.threats && row.threats + ' threats', 'Opens the Cloudflare dashboard'].filter(Boolean).join(', '));
   }
 
@@ -116,6 +116,7 @@
     const note = $('trafficNote');
     const text = narrow ? 'Cloudflare keeps 24 hours of hourly traffic for these zones, so that’s what’s shown.'
       : a.kind === 'failed' ? 'Traffic unavailable: ' + a.error
+      : a.partial ? 'Some zones’ traffic didn’t load: ' + data.analytics.partialError.message
       : data.analytics?.skipped ? 'Traffic for the first 100 zones only.' : '';
     set(note, text);
     note.hidden = !ready || !text;
@@ -145,7 +146,7 @@
     set($('statusShort'), f.short || '');
     status.title = f.note;
     $('statusRetry').hidden = f.kind !== 'stale';
-    const stats = data?.zones?.at ? M.stats(zones, tunnels, prefs) : [];
+    const stats = data?.zones?.at ? M.stats(zones, tunnels) : [];
     const box = $('stats');
     const key = JSON.stringify(stats);
     if (box.dataset.key !== key) {

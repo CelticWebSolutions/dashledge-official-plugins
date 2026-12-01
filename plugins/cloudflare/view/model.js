@@ -81,20 +81,23 @@
     }
   }
 
-  // A zone's traffic over the placement's window: totals, and requests per hour.
+  // A zone's traffic over the placement's window: totals, requests per hour, and the span
+  // in hours they actually cover. A plan that keeps only 24 hours gives 24 even for "72h".
   function traffic(analytics, window) {
     if (!analytics || typeof analytics !== 'object') return null;
     const wide = window === '72h' && analytics.wide;
     const totals = wide ? analytics.wide : analytics.day;
     if (!totals) return null;
     const hours = Array.isArray(analytics.hours) ? analytics.hours : [];
-    return {totals, hours: wide ? hours : hours.slice(-24), hoursShown: wide ? hours.length : Math.min(24, hours.length)};
+    return {totals, hours: wide ? hours : hours.slice(-24), hoursShown: wide ? hours.length : Math.min(24, hours.length), span: wide ? hours.length : 24};
   }
 
   function zoneRows(data, prefs) {
     const items = Array.isArray(data?.zones?.items) ? data.zones.items : [];
     const analytics = data?.analytics?.zones || {};
     const read = Boolean(data?.analytics?.at);
+    // Analytics read, but this zone's batch failed: its traffic didn't load.
+    const partial = Boolean(data?.analytics?.partialError);
     const rows = [];
     for (const zone of items) {
       if (!picked(prefs.accounts, zone.accountId) || !picked(prefs.zones, zone.id)) continue;
@@ -111,8 +114,9 @@
         threats: sum ? count(sum.threats) : '',
         bandwidth: sum ? bytes(sum.bytes) : '',
         hours: t?.hours || [],
+        span: t ? t.span : 0,
         // Analytics read, but none for this zone: its plan or the token doesn't cover it.
-        traffic: sum ? 'ready' : read ? (zone.status === 'active' ? 'unavailable' : 'none') : 'loading',
+        traffic: sum ? 'ready' : partial && !(zone.id in analytics) ? 'failed' : read ? (zone.status === 'active' ? 'unavailable' : 'none') : 'loading',
         url: zoneUrl(zone.accountId, zone.name),
       });
     }
@@ -151,7 +155,7 @@
   }
 
   // The header's figures: problems first, in their tone, then the traffic.
-  function stats(zones, tunnels, prefs) {
+  function stats(zones, tunnels) {
     const out = [];
     const down = tunnels.filter(r => r.kind === 'tunnel' && r.tone === 'failed').length;
     const degraded = tunnels.filter(r => r.kind === 'tunnel' && r.tone === 'warning').length;
@@ -166,7 +170,9 @@
     if (measured.length) {
       const requests = measured.reduce((n, r) => n + r.requestsValue, 0);
       const cached = measured.reduce((n, r) => n + r.cachedValue, 0);
-      out.push({text: count(requests) + ' requests in ' + (prefs.window === '72h' ? '3 days' : '24 h')});
+      // Labelled by the span the figures cover, not the one asked for.
+      const span = Math.min(...measured.map(r => r.span || 24));
+      out.push({text: count(requests) + ' requests in ' + (span > 24 ? '3 days' : '24 h')});
       out.push({text: percent(cached, requests) + ' cached'});
     }
     return out;
@@ -181,6 +187,10 @@
     if (section?.denied) return {kind: 'denied'};
     const at = section?.at || 0, error = section?.error || null;
     if (!at) return error ? {kind: 'failed', error: error.message, auth: error.kind === 'auth'} : {kind: 'loading'};
+    // A read that got only part of the data, such as one batch of zones' traffic.
+    if (!error && section?.partialError) {
+      return {kind: 'ready', stale: true, partial: true, note: 'Partly updated ' + ageLabel(at, now) + ' · ' + section.partialError.message, auth: section.partialError.kind === 'auth'};
+    }
     const stale = Boolean(error) || now - at > maxAge;
     const note = stale ? ['Last updated ' + ageLabel(at, now), error?.message].filter(Boolean).join(' · ') : '';
     return {kind: 'ready', stale, note, auth: error?.kind === 'auth'};
@@ -196,7 +206,7 @@
       const at = data?.zones?.at || 0;
       const age = at ? ageLabel(at, now) : '';
       const [k, s] = stale;
-      const label = k === 'zones' ? (at ? 'Updated ' + age : 'Unavailable') : k === 'tunnels' ? 'Tunnels unavailable' : 'Traffic unavailable';
+      const label = k === 'zones' ? (at ? 'Updated ' + age : 'Unavailable') : k === 'tunnels' ? 'Tunnels unavailable' : s.partial ? 'Traffic incomplete' : 'Traffic unavailable';
       return {kind: 'stale', label, short: k === 'zones' ? (age ? age[0].toUpperCase() + age.slice(1) : 'Offline') : 'Retry',
         note: s.note || s.error || '', auth: Boolean(s.auth)};
     }

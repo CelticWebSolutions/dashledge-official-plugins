@@ -1,9 +1,9 @@
 /* Cloudflare. Type, panels, buttons and states come from Dashledge's ui kit (--dl-* tokens
    and dl-* classes). Cloudflare's orange appears only where it identifies Cloudflare: the
-   mark and the glow behind the header. Status colours mean status: green healthy, amber
-   needs attention, red down. Sizes are reference pixels times --dl-scale, so a placement
-   keeps its physical size at the native viewport (2560 × 720 on the Edge). No gradient sits
-   behind anything that changes: the glow is on the static body background only. */
+   mark. Status colours mean status: green healthy, amber needs attention, red down. Sizes
+   are reference pixels times --dl-scale, so a placement keeps its physical size at the
+   native viewport (2560 × 720 on the Edge). No gradients anywhere: the body is a solid
+   colour, because rows, sparklines and the status dots change on top of it. */
 :root{
   --s:var(--dl-scale);
   --brand:#f38020;
@@ -16,7 +16,7 @@
   --radius-md:calc(12px*var(--s));
 }
 html,body{height:100%}
-body{overflow:hidden;background:radial-gradient(ellipse 70% 120% at 0% -55%,color-mix(in srgb,var(--brand) 15%,transparent),transparent 62%),var(--dl-bg)}
+body{overflow:hidden;background:var(--dl-bg)}
 .cf{box-sizing:border-box;height:100%;padding:calc(8px*var(--s)) var(--dl-gap) var(--dl-gap);display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(10px*var(--s))}
 .cf>.whole{grid-row:2;align-self:center}
 .dl-empty p,.dl-error p{margin:0;max-width:32em}

@@ -187,7 +187,7 @@ const state = {
   zones: section({items: [], accounts: [], total: 0, accountsError: null}),
   tunnels: section({items: [], denied: false}),
   pages: section({items: [], denied: false}),
-  analytics: section({zones: {}, span: SPAN_WIDE, until: 0, skipped: 0}),
+  analytics: section({zones: {}, span: SPAN_WIDE, until: 0, skipped: 0, partialError: null}),
 };
 let narrowUntil = 0;
 
@@ -209,7 +209,7 @@ function snapshot() {
     zones: {items: zones.items, accounts: zones.accounts, total: zones.total, at: zones.at, error: zones.error, accountsError: zones.accountsError},
     tunnels: {items: tunnels.items, at: tunnels.at, error: tunnels.error, denied: tunnels.denied},
     pages: {items: pages.items, at: pages.at, error: pages.error, denied: pages.denied},
-    analytics: {zones: analytics.zones, span: analytics.span, until: analytics.until, skipped: analytics.skipped, at: analytics.at, error: analytics.error},
+    analytics: {zones: analytics.zones, span: analytics.span, until: analytics.until, skipped: analytics.skipped, at: analytics.at, error: analytics.error, partialError: analytics.partialError},
   };
 }
 
@@ -317,24 +317,39 @@ const readers = {
     const now = Date.now();
     const out = {};
     let span = now < narrowUntil ? SPAN_NARROW : SPAN_WIDE, failed = null;
+    const missed = [];
     for (let i = 0; i < asked.length; i += CHUNK) {
       const chunk = asked.slice(i, i + CHUNK);
-      let reply = await traffic(chunk, now, span);
+      let reply;
+      try {
+        reply = await traffic(chunk, now, span);
+      } catch (error) {
+        // A rate limit or a refused token stops here; another batch's failure doesn't stop the rest.
+        if (error?.kind === 'rate' || error?.kind === 'auth') { failed = error; missed.push(...asked.slice(i)); break; }
+        reply = {error};
+      }
       // Some plans keep less than 3 days of hourly data: ask for 24 hours instead.
       if (reply.error && span > SPAN_NARROW && /older than|duration|time range|retention/i.test(reply.error.message)) {
         span = SPAN_NARROW;
         narrowUntil = now + NARROW_FOR;
         for (const k of Object.keys(out)) delete out[k];
+        missed.length = 0;
+        failed = null;
         i = -CHUNK;
         continue;
       }
-      if (reply.error) { failed = reply.error; break; }
+      if (reply.error) { failed = failed || reply.error; missed.push(...chunk); continue; }
       Object.assign(out, reply.zones);
+      // A zone the reply left out (no analytics for it) is null: shown as unavailable.
+      for (const zone of chunk) if (!(zone in out)) out[zone] = null;
     }
     if (failed && !Object.keys(out).length) throw failed;
-    // A zone the reply left out (no analytics for it) is null: shown as unavailable.
-    for (const zone of asked) if (!(zone in out)) out[zone] = null;
-    Object.assign(state.analytics, {zones: out, span, until: now, skipped: Math.max(0, zones.length - asked.length)});
+    // Zones whose batch failed keep their last reading when it covers the same span, else
+    // are left out, so the view says their traffic didn't load rather than that they have none.
+    const before = state.analytics.span === span ? state.analytics.zones : {};
+    for (const zone of missed) if (before[zone]) out[zone] = before[zone];
+    Object.assign(state.analytics, {zones: out, span, until: now, skipped: Math.max(0, zones.length - asked.length),
+      partialError: failed ? problem(failed) : null});
     return ANALYTICS_EVERY;
   },
 };
