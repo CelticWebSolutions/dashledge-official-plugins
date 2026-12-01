@@ -260,6 +260,7 @@ p,h2,h3{margin:0}
   .item{gap:calc(10px*var(--s));padding:0 calc(10px*var(--s))}
   .line .kind{display:none}
   .line .by::before{content:none}
+  .answer .btn svg{display:none}
 }
 /* Short: a slimmer header and tighter cards. */
 @media (max-height:420px){
@@ -285,4 +286,7 @@ p,h2,h3{margin:0}
   .item{padding:0 calc(12px*var(--s)) 0 calc(8px*var(--s))}
   .thumb{height:calc(var(--row-h) - 14px*var(--s))}
   .text .year{display:none}
+  /* A refused change's reason takes the place of who asked. */
+  .copy:has(.note:not(:empty)) .who{display:none}
+  .copy:has(.note:not(:empty)) .title{-webkit-line-clamp:1}
 }
