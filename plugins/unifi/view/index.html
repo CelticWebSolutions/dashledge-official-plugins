@@ -9,7 +9,7 @@
 <script defer src="view.js"></script>
 </head>
 <body class="dl-surface">
-<main class="unifi" id="main" data-state="loading">
+<main class="unifi" id="main" data-state="loading" data-size="wide">
   <header class="top">
     <div class="brand">
       <img class="mark" src="mark.svg" alt="">
@@ -24,63 +24,116 @@
   </header>
 
   <div class="stage" id="stage" hidden>
-    <section class="side">
-      <article class="dl-panel wan" id="wan" data-kind="loading" aria-labelledby="wanTitle">
-        <header class="panel-head">
-          <h2 class="dl-caption" id="wanTitle">Internet</h2>
-          <span class="health" id="wanHealth"><span class="dot" aria-hidden="true"></span><span id="wanLabel">Connecting</span></span>
-        </header>
-        <div class="rates">
-          <p class="rate down"><span class="arrow" aria-hidden="true">↓</span><span class="dl-reading" id="wanDown">–</span><span class="dl-unit" id="wanDownUnit">Mbps</span><span class="what">Download</span></p>
-          <p class="rate up"><span class="arrow" aria-hidden="true">↑</span><span class="dl-reading" id="wanUp">–</span><span class="dl-unit" id="wanUpUnit">Mbps</span><span class="what">Upload</span></p>
-        </div>
-        <p class="gateway" id="wanGateway"></p>
-        <p class="note" id="wanNote"></p>
-      </article>
-      <article class="dl-panel clients" id="clients" aria-labelledby="clientsTitle">
-        <header class="panel-head">
-          <h2 class="dl-caption" id="clientsTitle">Clients</h2>
-          <span class="total"><span class="dl-reading" id="clientsTotal">–</span></span>
-        </header>
-        <div class="split" aria-hidden="true"><i class="wired" id="splitWired"></i><i class="wireless" id="splitWireless"></i><i class="vpn" id="splitVpn"></i></div>
-        <dl class="kinds">
-          <div class="kind wired"><dt>Wired</dt><dd id="clientsWired">–</dd></div>
-          <div class="kind wireless"><dt>Wireless</dt><dd id="clientsWireless">–</dd></div>
-          <div class="kind vpn" id="clientsVpnBox" hidden><dt>VPN</dt><dd id="clientsVpn">–</dd></div>
-        </dl>
-        <p class="note" id="clientsNote"></p>
-      </article>
-    </section>
+    <article class="card wan" id="wan" data-kind="loading" aria-labelledby="wanTitle">
+      <header class="card-head">
+        <h2 class="title" id="wanTitle">Internet</h2>
+        <span class="health" id="wanHealth"><span class="dot" aria-hidden="true"></span><span id="wanLabel">Connecting</span></span>
+        <span class="via" id="wanVia"></span>
+      </header>
+      <div class="rates">
+        <p class="rate down">
+          <span class="arrow" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M8 2.5v11M3.5 9 8 13.5 12.5 9"/></svg></span>
+          <span class="figure"><span class="value" id="wanDown">–</span><span class="unit" id="wanDownUnit">Mbps</span></span>
+          <span class="what">Download</span>
+        </p>
+        <p class="rate up">
+          <span class="arrow" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M8 13.5v-11M3.5 7 8 2.5 12.5 7"/></svg></span>
+          <span class="figure"><span class="value" id="wanUp">–</span><span class="unit" id="wanUpUnit">Mbps</span></span>
+          <span class="what">Upload</span>
+        </p>
+      </div>
+      <figure class="chart" id="chart" aria-hidden="true">
+        <svg class="plot" viewBox="0 0 1000 200" preserveAspectRatio="none">
+          <path class="grid" d="M0,50H1000M0,100H1000M0,150H1000" vector-effect="non-scaling-stroke"/>
+          <path class="area" id="chartArea" d=""/>
+          <path class="line up" id="chartUp" d="" vector-effect="non-scaling-stroke"/>
+          <path class="line down" id="chartDown" d="" vector-effect="non-scaling-stroke"/>
+        </svg>
+        <span class="peak" id="chartPeak"></span>
+        <span class="legend"><i class="k-down"></i>Download<i class="k-up"></i>Upload</span>
+        <span class="span-start">15 min</span>
+        <span class="span-end">Now</span>
+        <span class="waiting" id="chartWaiting">Collecting throughput…</span>
+      </figure>
+      <p class="note" id="wanNote"></p>
+      <dl class="facts" id="wanFacts">
+        <div class="gw"><dt>Gateway</dt><dd id="factGateway">–</dd></div>
+        <div><dt>Uptime</dt><dd id="factUptime">–</dd></div>
+        <div class="cpu"><dt>CPU</dt><dd id="factCpu">–</dd></div>
+        <div class="mem"><dt>Memory</dt><dd id="factMem">–</dd></div>
+      </dl>
+    </article>
 
-    <section class="devices" aria-labelledby="devicesTitle">
-      <header class="pane-head"><h2 class="dl-caption" id="devicesTitle">Devices</h2><span class="count" id="devicesCount"></span></header>
-      <ul class="dl-list rows" id="rows" tabindex="0" aria-label="UniFi devices"></ul>
-      <p class="clear" id="allClear" hidden></p>
+    <article class="card clients" id="clients" aria-labelledby="clientsTitle">
+      <header class="card-head">
+        <h2 class="title" id="clientsTitle">Clients</h2>
+      </header>
+      <p class="total"><span class="value" id="clientsTotal">–</span><span class="unit">connected</span></p>
+      <div class="split" aria-hidden="true"><i class="wireless" id="splitWireless"></i><i class="wired" id="splitWired"></i><i class="vpn" id="splitVpn"></i></div>
+      <dl class="kinds">
+        <div class="kind wireless"><dt><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.8 6.2a9 9 0 0 1 12.4 0M4 8.6a5.8 5.8 0 0 1 8 0M6.2 11a2.6 2.6 0 0 1 3.6 0"/><circle cx="8" cy="13" r=".6"/></svg>WiFi</dt><dd id="clientsWireless">–</dd></div>
+        <div class="kind wired"><dt><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="4" width="10" height="8" rx="1"/><path d="M5.5 12V9.5M8 12V9.5M10.5 12V9.5M6.5 4V2.5h3V4"/></svg>Wired</dt><dd id="clientsWired">–</dd></div>
+        <div class="kind vpn" id="clientsVpnBox" hidden><dt><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="7" width="9" height="6.5" rx="1"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>VPN</dt><dd id="clientsVpn">–</dd></div>
+      </dl>
+      <p class="note" id="clientsNote"></p>
+      <div class="aps" id="aps" hidden>
+        <h3 class="sub">WiFi by access point</h3>
+        <ul class="ap-list" id="apList"></ul>
+      </div>
+    </article>
+
+    <section class="card devices" aria-labelledby="devicesTitle">
+      <header class="card-head">
+        <h2 class="title" id="devicesTitle">UniFi Devices</h2>
+        <span class="count" id="devicesCount"></span>
+      </header>
+      <div class="columns" id="columns" aria-hidden="true"><span class="c-name">Device</span><span class="c-clients">Clients</span><span class="c-uptime">Uptime</span><span class="c-cpu">CPU</span><span class="c-status">Status</span></div>
+      <ul class="rows" id="rows" tabindex="0" aria-label="UniFi devices"></ul>
       <p class="dl-loading" id="devicesLoading" role="status">Loading devices…</p>
       <div class="dl-empty" id="devicesEmpty" hidden><p>No devices are adopted on this site.</p></div>
       <div class="dl-error" id="devicesFailed" role="alert" hidden>
         <p id="devicesFailedText"></p>
-        <div class="actions"><button class="dl-button" type="button" data-retry>Retry</button><button class="dl-button" type="button" data-fix hidden>Check connection</button></div>
+        <div class="actions"><button class="dl-button" type="button" data-retry>Retry</button><button class="dl-button primary" type="button" data-fix hidden>Check connection</button></div>
       </div>
     </section>
+
+    <p class="summary" id="summary" aria-live="polite"><span class="dot" aria-hidden="true"></span><span class="summary-text" id="summaryText"></span></p>
   </div>
 
-  <p class="dl-loading whole" id="loading" role="status">Connecting to UniFi…</p>
-  <div class="dl-empty whole" id="unconnected" hidden>
-    <p>Choose a UniFi console for this widget.</p>
-    <button class="dl-button" type="button" data-settings>Choose a console</button>
+  <div class="whole" id="loading" role="status">
+    <p class="dl-loading">Connecting to UniFi…</p>
   </div>
-  <div class="dl-empty whole" id="noSite" hidden>
-    <p id="noSiteText"></p>
-    <button class="dl-button" type="button" data-settings>Choose a site</button>
+  <div class="whole" id="unconnected" hidden>
+    <div class="state-card">
+      <img class="state-mark" src="mark.svg" alt="">
+      <p class="state-title">No console chosen</p>
+      <p class="state-text">Choose a UniFi console for this widget.</p>
+      <button class="dl-button primary" type="button" data-settings>Choose a console</button>
+    </div>
   </div>
-  <div class="dl-error whole" id="unavailable" role="alert" hidden>
-    <p id="unavailableText"></p>
-    <div class="actions"><button class="dl-button" type="button" data-retry>Retry</button><button class="dl-button" type="button" data-fix hidden>Check connection</button></div>
+  <div class="whole" id="noSite" hidden>
+    <div class="state-card">
+      <span class="state-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg></span>
+      <p class="state-title" id="noSiteTitle">Site not found</p>
+      <p class="state-text" id="noSiteText"></p>
+      <button class="dl-button primary" type="button" data-settings>Choose a site</button>
+    </div>
   </div>
-  <div class="dl-error whole" id="stopped" role="alert" hidden>
-    <p id="stoppedText"></p>
-    <button class="dl-button" type="button" data-retry>Retry</button>
+  <div class="whole" id="unavailable" role="alert" hidden>
+    <div class="state-card problem">
+      <span class="state-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></svg></span>
+      <p class="state-title" id="unavailableTitle">Can’t reach the console</p>
+      <p class="state-text" id="unavailableText"></p>
+      <div class="actions"><button class="dl-button" type="button" data-retry>Retry</button><button class="dl-button primary" type="button" data-fix hidden>Check connection</button></div>
+    </div>
+  </div>
+  <div class="whole" id="stopped" role="alert" hidden>
+    <div class="state-card problem">
+      <span class="state-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></svg></span>
+      <p class="state-title">The widget stopped</p>
+      <p class="state-text" id="stoppedText"></p>
+      <button class="dl-button" type="button" data-retry>Retry</button>
+    </div>
   </div>
 </main>
 </body>

@@ -4,21 +4,25 @@ Your UniFi network at a glance: the internet link and its throughput, every gate
 
 ## What it shows
 
-- **Header:** a UniFi mark, the connection's name (or the site's, when the console has several sites or yours isn't called Default), the devices in figures, such as "6 of 7 online · 1 offline · 1 update", and a status chip: **Live**, or **Updated 4 min ago** with **Retry** when the data is stale.
-- **Internet**, noticed first: the gateway's health (**Online**, **Offline**, or what it's doing, such as Updating) and its live **download** and **upload** rates as the large readings. Under them: the gateway's name, uptime, CPU and memory.
-  - The integration API has no separate WAN health, so the gateway being online and reporting is the health. With the gateway offline it reads **Offline** and says the internet is likely down.
-  - Rates come from the gateway's uplink, read every 10 seconds. If they stop arriving, the last ones stay, dimmed, with how old they are and why.
+It's drawn in the look of UniFi Network's own dark interface: near-black cards with hairline borders, UniFi blue, and its green, red and amber status colours, taken from the UniFi design system's tokens.
+
+- **Header:** a UniFi mark, the connection's name (or the site's, when the console has several sites or yours isn't called Default), the devices as status chips, such as "5 of 7 online · 1 offline · 1 update", and a status chip: **Live**, or **Updated 4 min ago** with **Retry** when the data is stale.
+- **Internet**, noticed first: the gateway's health (**Online**, **Offline**, or what it's doing, such as Updating) and its live **download** and **upload** rates as the large readings, with a line of both over the last 15 minutes and its peak. Under them: the gateway's name and model, uptime, CPU and memory.
+  - The integration API has no separate WAN health, and no ISP name, so the gateway being online and reporting is the health. With the gateway offline it reads **No internet** and says the gateway is offline.
+  - Rates come from the gateway's uplink, read every 10 seconds. The line starts when the widget does and fills over 15 minutes. If rates stop arriving, the last ones stay, dimmed, with how old they are and why.
   - **Unverified:** UniFi's API documents don't say whether the uplink's `rxRateBps` and `txRateBps` are bits or bytes per second. The plugin reads them as bits per second; that hasn't been checked against a real console yet. If your readings look 8 times too low, that's why.
-  - A site without a UniFi gateway says so instead.
-- **Clients:** how many are connected, a wired / wireless bar, and the wired, wireless and (when there are any) VPN and Teleport counts. Over 2,000 clients it says it counted the first 2,000.
-- **Devices:** a row per adopted device with its kind, name, model, uptime, CPU and memory, and for each access point how many wireless clients it has.
-  - Devices that are **offline** (also *connection lost* or *isolated*) come first, marked red. Then devices that need attention (such as waiting for adoption), then devices with a **firmware update available**, marked amber with their current version. Then the gateway, switches and access points by name.
+  - A site without a UniFi gateway says it isn't measured there.
+- **Clients:** how many are connected, a WiFi / wired / VPN bar, the WiFi, wired and (when there are any) VPN and Teleport counts, and on the full Edge the WiFi clients of each access point. Over 2,000 clients it says it counted the first 2,000.
+- **Devices:** UniFi's device table, a row per adopted device with a status dot, its kind, name and model, its clients (for access points), uptime, CPU and status.
+  - Devices that are **offline** (also *connection lost* or *isolated*) come first, marked red. Then devices that need attention (such as waiting for adoption), marked amber, then devices with a **firmware update available**, marked blue with their current version. Then the gateway, switches and access points by name.
   - A device that's updating, adopting or getting ready shows that in blue and isn't counted as a problem.
 - **Layout:**
-  - The full Edge, or any placement 1000 pixels wide or more, shows the internet and clients on the left and the devices in columns on the right.
-  - A smaller placement shows the internet and clients side by side, and under them only the devices that need attention, or "All 7 devices are online and up to date." A narrow one stacks them and keeps the clients' total.
-  - A short placement (a strip) turns the devices into one line, such as "Needs attention: 1 offline · 1 update", and drops the client split and VPN count. A short, narrow one also leaves out the clients.
+  - The full Edge shows the internet, the clients and the device table side by side.
+  - A featured placement shows the internet over the clients, beside the devices. Narrower tables leave out CPU, then uptime, then clients.
+  - A smaller placement stacks the internet, the clients as one line, and the devices, offline and updatable first.
+  - A short placement (a strip) keeps the internet's rates and the clients' total over one device line, such as "5 of 7 online · 1 offline · 1 update". A short, narrow one keeps the rates and the device line.
 - **States:** connecting; the console refused the key or didn't answer (the chip reads **Key refused** or **Unavailable**); no console chosen (with **Choose a console**); the console unavailable, with the reason and **Retry** (a refused key also offers **Check connection**); a site that has gone (with **Choose a site**); a site with no devices; and stale data after a failed refresh or a restart, until the console answers.
+- **Type:** UniFi's own typeface isn't open-licensed, so the view uses the system's UI font, which matches it closely. No font is bundled.
 
 ## Settings (per placement)
 

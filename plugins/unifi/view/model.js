@@ -161,7 +161,7 @@
     const out = [{text: n.online + ' of ' + n.devices + ' online', tone: n.offline ? 'danger' : ''}];
     if (n.offline) out.push({text: n.offline + ' offline', tone: 'danger'});
     if (n.warnings) out.push({text: n.warnings + (n.warnings === 1 ? ' needs attention' : ' need attention'), tone: 'warning'});
-    if (n.updates) out.push({text: n.updates + (n.updates === 1 ? ' update' : ' updates'), tone: 'warning'});
+    if (n.updates) out.push({text: n.updates + (n.updates === 1 ? ' update' : ' updates'), tone: 'update'});
     return out;
   }
 

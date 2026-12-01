@@ -1,19 +1,20 @@
 // UniFi Network view. It runs in a sandboxed frame and reaches Dashledge only through
 // window.Dashledge. The connector emits {connected, info, sites, detail}; this view picks
-// its placement's site, tells the connector with `watch`, and draws the internet link,
-// the clients and the devices. A compact placement keeps the internet, the counts and the
-// devices that need attention.
+// its placement's site, tells the connector with `watch`, and draws the internet link and
+// its last 15 minutes, the clients and the devices, in the look of UniFi Network.
+// Layouts follow the placement's size in reference pixels (the size divided by
+// --px-scale): wide, medium or compact, and short (a strip) or narrow (a small split).
 (function () {
   const M = window.UnifiModel;
   const D = window.Dashledge;
   const $ = id => document.getElementById(id);
   const KEEP_ALIVE = 2 * 60 * 1000;
-  const COMPACT = 1000;
-  const SHORT = 420;     // matches style.css's max-height:420px
+  const WIDE = 1500, MEDIUM = 1000, SHORT = 420, NARROW = 500;
 
   let data = null, stopped = '', prefs = M.settings(D.settings.values), offered = '', watching = '';
 
   function set(el, text) { if (el.textContent !== text) el.textContent = text; }
+  function attr(el, name, value) { if (el.getAttribute(name) !== value) el.setAttribute(name, value); }
 
   // ---- Telling the connector which site this placement shows.
   async function watch(refresh = false) {
@@ -36,6 +37,18 @@
     D.settings.offer('site', options).catch(() => { offered = ''; });
   }
 
+  // ---- The placement's size, in reference pixels.
+  function layout() {
+    const main = $('main');
+    const scale = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--px-scale')) || 1;
+    const w = window.innerWidth / scale, h = window.innerHeight / scale;
+    const size = w >= WIDE ? 'wide' : w >= MEDIUM ? 'medium' : 'compact';
+    if (main.dataset.size !== size) main.dataset.size = size;
+    const short = String(size === 'compact' && h <= SHORT), narrow = String(w < NARROW);
+    if (main.dataset.short !== short) main.dataset.short = short;
+    if (main.dataset.narrow !== narrow) main.dataset.narrow = narrow;
+  }
+
   // ---- Keyed reuse, so a refresh never rebuilds rows or loses the scroll position.
   function reconcile(list, rows, make, fill) {
     const existing = new Map([...list.children].map(el => [el.dataset.key, el]));
@@ -48,38 +61,44 @@
     for (const el of existing.values()) el.remove();
   }
 
+  // Neutral line drawings of each kind of device (not Ubiquiti's product icons).
   const ICONS = {
-    gateway: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 12h.01M11 12h.01M15 12h2"/></svg>',
-    switch: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="8" width="19" height="8" rx="1.5"/><path d="M6 12h1M9 12h1M12 12h1M15 12h1M18 12h1"/></svg>',
-    ap: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="14" r="4.5"/><path d="M6.5 7.5a8 8 0 0 1 11 0M9 10a4.5 4.5 0 0 1 6 0"/></svg>',
+    gateway: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7.5" width="18" height="9" rx="2"/><path d="M6.5 12h.01M9.5 12h.01M14 12h3.5"/></svg>',
+    switch: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="8.5" width="19" height="7" rx="1.5"/><path d="M5.5 12h1M8.5 12h1M11.5 12h1M14.5 12h1M17.5 12h1"/></svg>',
+    ap: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.2"/></svg>',
     other: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2.5"/></svg>',
   };
+  function span(cls) { const el = document.createElement('span'); el.className = cls; return el; }
   function makeRow() {
     const li = document.createElement('li');
-    li.className = 'dl-row device';
-    const icon = document.createElement('span'); icon.className = 'icon';
-    const copy = document.createElement('span'); copy.className = 'copy';
+    li.className = 'device';
+    const who = span('who');
+    const copy = span('copy');
     const name = document.createElement('b'); name.className = 'name';
-    const detail = document.createElement('span'); detail.className = 'detail';
-    copy.append(name, detail);
-    const clients = document.createElement('span'); clients.className = 'per';
-    const badge = document.createElement('span'); badge.className = 'badge';
-    li.append(icon, copy, clients, badge);
+    copy.append(name, span('model'));
+    who.append(span('dot'), span('icon'), copy);
+    const state = span('state');
+    state.append(span('badge'));
+    li.append(who, span('num clients-n'), span('num uptime'), span('num cpu'), state);
     return li;
   }
   function fillRow(li, row) {
-    li.dataset.tone = row.tone;
-    li.dataset.flag = row.flag || 'none';
+    if (li.dataset.tone !== row.tone) li.dataset.tone = row.tone;
+    const flag = row.flag || 'none';
+    if (li.dataset.flag !== flag) li.dataset.flag = flag;
     const icon = li.querySelector('.icon');
+    // The icons are this file's own fixed markup, never server text.
     if (icon.dataset.kind !== row.kind) { icon.dataset.kind = row.kind; icon.innerHTML = ICONS[row.kind] || ICONS.other; }
     set(li.querySelector('.name'), row.name);
-    set(li.querySelector('.detail'), row.detail || row.kindLabel);
-    set(li.querySelector('.per'), row.clientsText);
-    set(li.querySelector('.badge'), row.badge);
-    li.setAttribute('aria-label', [row.name, row.kindLabel, row.stateLabel, row.update ? 'update available' : '', row.clientsText].filter(Boolean).join(', '));
+    set(li.querySelector('.model'), [row.model || row.kindLabel, row.update && row.firmware ? 'Firmware ' + row.firmware : ''].filter(Boolean).join(' · '));
+    set(li.querySelector('.clients-n'), row.clients === null ? '' : String(row.clients));
+    set(li.querySelector('.uptime'), row.uptime);
+    set(li.querySelector('.cpu'), row.cpu);
+    set(li.querySelector('.badge'), row.flag === 'update' ? 'Update available' : row.stateLabel);
+    attr(li, 'aria-label', [row.name, row.kindLabel, row.stateLabel, row.update ? 'update available' : '', row.clientsText].filter(Boolean).join(', '));
   }
 
-  // ---- Panels.
+  // ---- The internet card.
   function drawWan(detail, now) {
     const w = M.wan(detail, now);
     $('wan').dataset.kind = w.kind;
@@ -87,11 +106,28 @@
     set($('wanDown'), w.down.value); set($('wanDownUnit'), w.down.unit);
     set($('wanUp'), w.up.value); set($('wanUpUnit'), w.up.unit);
     const g = w.gateway;
-    set($('wanGateway'), g ? [g.name, g.uptime && 'up ' + g.uptime, g.cpu && 'CPU ' + g.cpu, g.memory && 'Mem ' + g.memory].filter(Boolean).join(' · ') : '');
+    set($('wanVia'), g ? g.name : '');
+    set($('factGateway'), g ? [g.name, g.model].filter(Boolean).join(' · ') : '–');
+    set($('factUptime'), g?.uptime || '–');
+    set($('factCpu'), g?.cpu || '–');
+    set($('factMem'), g?.memory || '–');
     set($('wanNote'), w.note);
+    drawChart(detail, w, now);
   }
 
-  function drawClients(detail, n, now) {
+  function drawChart(detail, w, now) {
+    const gateway = (detail?.devices?.items || []).find(d => d.kind === 'gateway');
+    const history = gateway ? detail?.stats?.[gateway.id]?.history : null;
+    const line = M.sparkline(history, now, 1000, 200);
+    const ready = Boolean(line.down || line.up);
+    $('chart').dataset.ready = String(ready);
+    attr($('chartDown'), 'd', line.down);
+    attr($('chartUp'), 'd', line.up);
+    attr($('chartArea'), 'd', line.downArea);
+    set($('chartPeak'), ready ? 'Peak ' + M.rateText(line.peak) : '');
+  }
+
+  function drawClients(detail, rows, n, now) {
     const s = M.paneState(detail?.clients, now, M.MAX_AGE.clients);
     const ready = s.kind === 'ready';
     $('clients').dataset.stale = String(ready && s.stale);
@@ -104,13 +140,31 @@
     $('splitWired').style.flexGrow = String(ready ? n.wired / sum : 0);
     $('splitWireless').style.flexGrow = String(ready ? n.wireless / sum : 0);
     $('splitVpn').style.flexGrow = String(ready ? n.vpn / sum : 0);
+    drawAps(rows, ready);
     set($('clientsNote'), s.kind === 'failed' ? s.error : s.kind === 'loading' ? 'Counting clients…'
       : s.stale ? s.note : n.partial ? 'Counted the first ' + n.clients + ' of ' + n.total + '.' : '');
   }
 
+  // Wireless clients per access point, busiest first: the wide layout's clients card.
+  function drawAps(rows, ready) {
+    const aps = ready ? rows.filter(r => r.kind === 'ap' && r.clients !== null).sort((a, b) => b.clients - a.clients || a.name.localeCompare(b.name)).slice(0, 5) : [];
+    $('aps').hidden = !aps.length;
+    const top = Math.max(1, ...aps.map(r => r.clients));
+    reconcile($('apList'), aps, () => {
+      const li = document.createElement('li');
+      li.className = 'ap';
+      const bar = span('bar'); bar.append(span('fill'));
+      li.append(span('ap-name'), span('ap-n'), bar);
+      return li;
+    }, (li, row) => {
+      set(li.querySelector('.ap-name'), row.name);
+      set(li.querySelector('.ap-n'), String(row.clients));
+      li.querySelector('.fill').style.width = (100 * row.clients / top).toFixed(1) + '%';
+    });
+  }
+
   function drawDevices(detail, rows, n, now) {
     const s = M.paneState(detail?.devices, now, M.MAX_AGE.devices);
-    const compact = $('main').dataset.size === 'compact';
     const ready = s.kind === 'ready';
     $('devicesLoading').hidden = s.kind !== 'loading';
     $('devicesFailed').hidden = s.kind !== 'failed';
@@ -119,20 +173,49 @@
       $('devicesFailed').querySelector('[data-fix]').hidden = !s.auth;
     }
     $('devicesEmpty').hidden = !ready || rows.length > 0;
-    // A compact placement lists only the devices that need attention.
-    const shown = compact ? M.problems(rows) : rows;
-    $('rows').hidden = !ready || !shown.length;
-    $('allClear').hidden = !ready || !rows.length || shown.length > 0;
-    set($('allClear'), M.allClear(n));
-    // Short and compact (a strip or small split): no room for rows, so the pane is one line
-    // that names what needs attention, or says all is well.
-    const line = compact && window.innerHeight <= SHORT;
-    const trouble = M.summary(n).slice(1).map(x => x.text).join(' · ');
-    set($('devicesTitle'), line ? (trouble ? 'Needs attention' : 'Devices') : compact ? 'Needs attention' : 'Devices');
-    set($('devicesCount'), !ready ? '' : line ? trouble || (rows.length ? 'All ' + n.online + ' of ' + n.devices + ' online' : 'No devices')
-      : rows.length ? n.online + ' of ' + n.devices + ' online' : '');
-    $('devicesCount').dataset.tone = line && trouble ? (n.offline ? 'danger' : 'warning') : '';
-    if (ready) reconcile($('rows'), shown, makeRow, fillRow);
+    $('rows').hidden = !ready || !rows.length;
+    $('columns').hidden = !ready || !rows.length;
+    set($('devicesCount'), ready && rows.length ? n.online + ' of ' + n.devices + ' online' : '');
+    if (ready) { reconcile($('rows'), rows, makeRow, fillRow); fitRows(); }
+    drawSummary(s, rows, n);
+  }
+
+  // The list shows whole rows only, so none is cut through its text; the rest scroll.
+  function fitRows() {
+    const list = $('rows');
+    list.style.maxHeight = '';
+    const first = list.firstElementChild;
+    if (list.hidden || !first) return;
+    const room = list.clientHeight, row = first.getBoundingClientRect().height;
+    if (row > 0 && room > 0 && list.scrollHeight > room + 1) list.style.maxHeight = Math.max(row, Math.floor(room / row) * row) + 'px';
+  }
+
+  // The one line a strip keeps: "5 of 7 online · 1 offline · 1 update".
+  function drawSummary(s, rows, n) {
+    const box = $('summary'), text = $('summaryText');
+    let parts, tone;
+    if (s.kind === 'loading') { parts = [{text: 'Loading devices…'}]; tone = 'none'; }
+    else if (s.kind === 'failed') { parts = [{text: s.error, tone: 'danger'}]; tone = 'danger'; }
+    else if (!rows.length) { parts = [{text: 'No devices on this site'}]; tone = 'none'; }
+    else {
+      const all = M.summary(n);
+      parts = [{text: all[0].text, strong: true}, ...all.slice(1)];
+      if (all.length === 1) parts.push({text: 'all up to date'});
+      tone = n.offline ? 'danger' : n.warnings ? 'warning' : n.updates ? 'update' : 'ok';
+    }
+    box.dataset.tone = tone;
+    const key = JSON.stringify(parts);
+    if (text.dataset.key === key) return;
+    text.dataset.key = key;
+    const nodes = [];
+    parts.forEach((p, i) => {
+      if (i) nodes.push(document.createTextNode(' · '));
+      const el = document.createElement(p.strong ? 'b' : 'span');
+      el.textContent = p.text;
+      if (p.tone) el.className = p.tone;
+      nodes.push(el);
+    });
+    text.replaceChildren(...nodes);
   }
 
   function drawHeader(detail, siteName, now) {
@@ -155,10 +238,10 @@
     if (box.dataset.key === key) return;
     box.dataset.key = key;
     box.replaceChildren(...stats.map(stat => {
-      const span = document.createElement('span');
-      span.textContent = stat.text;
-      if (stat.tone) span.dataset.tone = stat.tone;
-      return span;
+      const el = document.createElement('span');
+      el.textContent = stat.text;
+      if (stat.tone) el.dataset.tone = stat.tone;
+      return el;
     }));
   }
 
@@ -170,7 +253,7 @@
 
   function draw() {
     const now = Date.now();
-    $('main').dataset.size = window.innerWidth < COMPACT ? 'compact' : 'wide';
+    layout();
     const {site, missing} = M.chooseSite(data?.sites, prefs.site);
     const detail = site ? data?.detail?.[site.id] : null;
     drawHeader(detail, M.siteLabel(data?.sites, site), now);
@@ -183,6 +266,7 @@
     if (!data.connected) { drawStats([]); return show('unconnected'); }
     const sites = M.paneState(data.sites, now, M.MAX_AGE.sites);
     if (sites.kind === 'failed') {
+      set($('unavailableTitle'), sites.auth ? 'The console refused the API key' : 'Can’t reach the console');
       set($('unavailableText'), sites.error);
       $('unavailable').querySelector('[data-fix]').hidden = !sites.auth;
       drawStats([]);
@@ -190,16 +274,21 @@
     }
     if (sites.kind === 'loading') { drawStats([]); return show('loading'); }
     if (missing || !site) {
+      set($('noSiteTitle'), missing ? 'Site not found' : 'No sites');
       set($('noSiteText'), missing ? 'The site this placement showed is gone from the console.' : 'This console has no UniFi sites.');
+      // The console answers; there's just nothing to show for this placement.
+      $('status').dataset.kind = 'idle';
+      set($('statusText'), missing ? 'No site' : 'No sites');
+      $('statusRetry').hidden = true;
       drawStats([]);
       return show('noSite');
     }
     show('');
     const rows = M.deviceRows(detail, now);
     const n = M.counts(detail, rows);
-    drawStats(detail?.devices?.at ? M.summary(n) : []);
+    drawStats(detail?.devices?.at && rows.length ? M.summary(n) : []);
     drawWan(detail, now);
-    drawClients(detail, n, now);
+    drawClients(detail, rows, n, now);
     drawDevices(detail, rows, n, now);
   }
 
@@ -233,7 +322,7 @@
     if (target.hasAttribute('data-retry')) watch(true);
     if (target.hasAttribute('data-settings') || target.hasAttribute('data-fix')) D.settings.open();
   });
-  // Keep watching while on screen, and keep "Updated 5 min ago" true.
+  // Keep watching while on screen, and keep "Updated 5 min ago" and the line's clock true.
   setInterval(() => watch(), KEEP_ALIVE);
   setInterval(draw, 30 * 1000);
 
