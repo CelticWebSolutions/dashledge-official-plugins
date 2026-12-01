@@ -41,7 +41,7 @@ function model() {
   return Object.fromEntries(Object.entries(m).map(([k, f]) =>
     [k, typeof f === 'function' ? (...a) => JSON.parse(JSON.stringify(f(...a)) ?? 'null') : JSON.parse(JSON.stringify(f))]));
 }
-const ALL = {accounts: ['*'], zones: ['*'], window: '24h', first: 'auto'};
+const ALL = {accounts: ['*'], zones: ['*'], window: '24h', first: 'auto', appearance: 'auto'};
 
 test('the manifest asks for a bearer token on Cloudflare’s API, links to the dashboard, and nothing else', () => {
   const m = manifest('cloudflare');
@@ -362,7 +362,7 @@ test('the view puts zones and tunnels in trouble first and links each to its das
     ['pages', 'docs-site', 'failed', 'Build failed'],
     ['tunnel', 'office', 'warning', 'Degraded'],
     ['tunnel', 'home-lab', 'ok', 'Healthy'],
-    ['tunnel', 'spare', 'muted', 'Never run'],
+    ['tunnel', 'spare', 'muted', 'Inactive'],
   ], 'a tunnel that never ran is not down; a successful Pages build is not listed');
   assert.equal(tunnels[0].detail, 'No connections for 2 h');
   assert.equal(tunnels[3].detail, '4 connections · AMS01, FRA08, AMS06, FRA15');
@@ -374,6 +374,18 @@ test('the view puts zones and tunnels in trouble first and links each to its das
     ['1 tunnel down', 'failed'], ['1 tunnel degraded', 'warning'], ['1 Pages build failed', 'failed'], ['3 zones need attention', 'warning'], ['5 zones', undefined],
   ]);
   assert.match(stats[5].text, / requests in 24 h$/);
+  assert.ok(stats.filter(s => s.traffic).length === 2, 'the traffic figures are marked, so the full Edge can leave them to the overview');
+
+  // The Analytics overview adds up the zones whose traffic is in, hour by hour.
+  const o = M.overview(zones);
+  const measured = zones.filter(z => z.traffic === 'ready');
+  assert.equal(o.zones, measured.length);
+  assert.equal(o.requests, M.count(measured.reduce((n, z) => n + z.requestsValue, 0)));
+  assert.equal(o.cached, M.percent(measured.reduce((n, z) => n + z.cachedValue, 0), measured.reduce((n, z) => n + z.requestsValue, 0)));
+  assert.equal(o.served, M.bytes(measured.reduce((n, z) => n + z.bytesValue, 0)));
+  assert.equal(o.hours.length, 24);
+  assert.equal(o.hours.at(-1), measured.reduce((n, z) => n + z.hours.at(-1), 0));
+  assert.equal(M.overview(zones.filter(z => z.traffic !== 'ready')), null, 'no measured zone, no overview');
   assert.equal(M.firstPane('auto', tunnels), 'tunnels', 'a small placement opens where the trouble is');
   assert.equal(M.firstPane('auto', tunnels.filter(t => t.tone === 'ok')), 'zones');
 });
@@ -395,7 +407,18 @@ test('settings filter by account and zone, and offer what the token sees', async
   for (const opt of [...o.accounts, ...o.zones]) assert.match(opt.value, /^[A-Za-z0-9._:@/-]{1,128}$/);
 
   assert.deepEqual(M.settings({}), ALL);
-  assert.deepEqual(M.settings({accounts: [A1], zones: [], window: '72h', first: 'tunnels'}), {accounts: [A1], zones: ['*'], window: '72h', first: 'tunnels'});
+  assert.deepEqual(M.settings({accounts: [A1], zones: [], window: '72h', first: 'tunnels'}), {accounts: [A1], zones: ['*'], window: '72h', first: 'tunnels', appearance: 'auto'});
+  assert.equal(M.settings({appearance: 'light'}).appearance, 'light');
+  assert.equal(M.settings({appearance: 'sepia'}).appearance, 'auto');
+});
+
+test('Appearance picks light or dark, and Automatic follows Dashledge', () => {
+  const M = model();
+  assert.equal(M.mode(M.settings({}), {mode: 'light'}), 'light');
+  assert.equal(M.mode(M.settings({}), {mode: 'dark'}), 'dark');
+  assert.equal(M.mode(M.settings({}), null), 'dark');
+  assert.equal(M.mode(M.settings({appearance: 'light'}), {mode: 'dark'}), 'light');
+  assert.equal(M.mode(M.settings({appearance: 'dark'}), {mode: 'light'}), 'dark');
 });
 
 test('dashboard links take only names and IDs Cloudflare could have sent', () => {

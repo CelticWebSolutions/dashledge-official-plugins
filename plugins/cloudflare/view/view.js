@@ -34,18 +34,18 @@
 
   const CHEVRON = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>';
 
-  // ---- Zone rows: status, name, then the readings, requests first.
+  // ---- Zone rows, like a row of the dashboard's zone list: the name and plan, a status
+  // badge, then the readings, requests first. Each reading keeps its column's width.
   const makeZone = () => html(`
-    <li class="item"><button class="dl-row zone" type="button">
-      <span class="dot" aria-hidden="true"></span>
-      <span class="who"><b class="name"></b><span class="sub"></span></span>
-      <span class="val req"><strong></strong><span class="dl-unit">requests</span></span>
-      <span class="val cached"><strong></strong><span class="dl-unit">cached</span></span>
-      <span class="val threats"><strong></strong><span class="dl-unit">threats</span></span>
-      <span class="val bytes"><strong></strong><span class="dl-unit">served</span></span>
-      <span class="val spark"><svg viewBox="0 0 120 32" preserveAspectRatio="none" aria-hidden="true"><path/></svg><span class="dl-unit">per hour</span></span>
+    <li class="item"><button class="row zone" type="button">
+      <span class="c-name who"><b class="name"></b><span class="sub"></span></span>
+      <span class="c-status"><span class="badge"><span class="bdot" aria-hidden="true"></span><span class="blabel"></span></span></span>
+      <span class="c-num c-req"><strong></strong><span class="unit">requests</span></span>
+      <span class="c-num c-cached"><strong></strong><span class="unit">cached</span></span>
+      <span class="c-num c-threats"><strong></strong><span class="unit">threats</span></span>
+      <span class="c-num c-bytes"><strong></strong><span class="unit">served</span></span>
       <span class="missing"></span>
-      ${CHEVRON}
+      <span class="c-chev">${CHEVRON}</span>
     </button></li>`);
   function fillZone(li, row) {
     const b = li.firstChild;
@@ -57,25 +57,22 @@
     // Healthy zones say their plan, and their account when the token sees several.
     const several = new Set((data.zones.items || []).map(z => z.accountId)).size > 1;
     set(b.querySelector('.sub'), row.tone === 'ok' ? [row.plan, several ? row.accountName : ''].filter(Boolean).join(' · ') || row.label
-      : [row.label, row.note].filter(Boolean).join(' · '));
-    set(b.querySelector('.req strong'), row.requests);
-    set(b.querySelector('.cached strong'), row.cached);
-    set(b.querySelector('.threats strong'), row.threats);
-    set(b.querySelector('.bytes strong'), row.bandwidth);
-    const d = M.sparkPath(row.hours, 120, 32);
-    const path = b.querySelector('.spark path');
-    if (path.getAttribute('d') !== d) path.setAttribute('d', d);
+      : row.note || row.label);
+    set(b.querySelector('.blabel'), row.label);
+    set(b.querySelector('.c-req strong'), row.requests);
+    set(b.querySelector('.c-cached strong'), row.cached);
+    set(b.querySelector('.c-threats strong'), row.threats);
+    set(b.querySelector('.c-bytes strong'), row.bandwidth);
     set(b.querySelector('.missing'), row.traffic === 'unavailable' ? 'No analytics for this zone' : row.traffic === 'failed' ? 'Traffic didn’t load' : row.traffic === 'loading' ? 'Loading traffic…' : row.traffic === 'none' ? 'Not serving traffic' : '');
     b.setAttribute('aria-label', [row.name, row.label, row.requests && row.requests + ' requests', row.cached && row.cached + ' cached', row.threats && row.threats + ' threats', 'Opens the Cloudflare dashboard'].filter(Boolean).join(', '));
   }
 
-  // ---- Tunnel and Pages rows.
+  // ---- Tunnel and Pages rows, like Zero Trust's tunnel list: name, detail, status badge.
   const makeTunnel = () => html(`
-    <li class="item"><button class="dl-row tunnel" type="button">
-      <span class="dot" aria-hidden="true"></span>
-      <span class="who"><b class="name"></b><span class="sub"></span></span>
-      <span class="state"></span>
-      ${CHEVRON}
+    <li class="item"><button class="row tunnel" type="button">
+      <span class="c-name who"><b class="name"></b><span class="sub"></span></span>
+      <span class="c-status"><span class="badge"><span class="bdot" aria-hidden="true"></span><span class="blabel"></span></span></span>
+      <span class="c-chev">${CHEVRON}</span>
     </button></li>`);
   function fillTunnel(li, row) {
     const b = li.firstChild;
@@ -85,9 +82,70 @@
     b.disabled = !row.url;
     set(b.querySelector('.name'), row.name);
     set(b.querySelector('.sub'), row.detail);
-    set(b.querySelector('.state'), row.label);
+    set(b.querySelector('.blabel'), row.label);
     b.setAttribute('aria-label', [row.kind === 'pages' ? 'Pages project ' + row.name : 'Tunnel ' + row.name, row.label, row.detail].join(', '));
   }
+
+  // ---- The Analytics overview (the full Edge): totals over every measured zone and the
+  // requests per hour, as the dashboard's overview shows them.
+  function drawOverview(zones, now) {
+    const o = M.overview(zones);
+    const a = M.paneState(data.analytics, now, M.MAX_AGE.analytics);
+    $('overviewPane').dataset.ready = String(Boolean(o));
+    set($('overviewRange'), o ? (o.span > 24 ? 'Last 3 days' : 'Last 24 hours') + ' · ' + o.zones + (o.zones === 1 ? ' zone' : ' zones') : '');
+    set($('overviewState'), o ? '' : a.kind === 'loading' ? 'Loading traffic…' : a.kind === 'failed' ? 'Traffic unavailable: ' + a.error
+      : zones.length ? 'No traffic analytics for these zones.' : 'No zones to measure.');
+    $('overviewState').hidden = Boolean(o);
+    $('kpis').hidden = !o;
+    $('chart').hidden = !o;
+    if (!o) return;
+    set($('kpiRequests'), o.requests);
+    set($('kpiCached'), o.cached);
+    set($('kpiThreats'), o.threats);
+    set($('kpiServed'), o.served);
+    set($('chartPeak'), 'Peak ' + o.peak);
+    set($('chartFrom'), o.span > 24 ? '3 days ago' : '24 h ago');
+    const d = M.sparkPath(o.hours, 240, 100);
+    const path = $('chartPath');
+    if (path.getAttribute('d') !== d) path.setAttribute('d', d);
+  }
+
+  // ---- Whole rows only. Each list is cut to a whole number of rows that fills its card, the
+  // rows share the height that's left, and the list snaps to them, with room after the last
+  // so the last page lands whole too. Measured again only when the rows, size or fonts change.
+  const fits = {};
+  function fit(list) {
+    const items = [...list.children];
+    const clear = () => { list.style.removeProperty('height'); list.style.removeProperty('--row-h'); list.style.removeProperty('--tail'); };
+    if (list.hidden || !items.length || !list.offsetParent) { fits[list.id] = ''; return clear(); }
+    const card = list.parentElement;
+    const key = [items.map(el => el.dataset.key).join(','), card.clientWidth, card.clientHeight, document.documentElement.dataset.mode].join('|');
+    if (fits[list.id] === key) return;
+    fits[list.id] = key;
+    clear();
+    const H = Math.floor(list.getBoundingClientRect().height);
+    const natural = Math.ceil(Math.max(...items.map(el => el.firstChild.getBoundingClientRect().height)));
+    const n = Math.max(1, Math.floor(H / natural));
+    const rowH = items.length > n ? Math.floor(H / n) : natural;
+    list.style.setProperty('--row-h', rowH + 'px');
+    if (items.length > n) {
+      list.style.height = n * rowH + 'px';
+      const pages = Math.ceil(items.length / n);
+      const tail = pages * n * rowH - items.length * rowH;
+      if (tail > 0) list.style.setProperty('--tail', tail + 'px');
+    } else list.style.height = items.length * rowH + 'px';
+  }
+  // The header's figures: those that would wrap past the one line are left out, last first,
+  // so the problems, listed first, always stay.
+  function fitStats() {
+    const spans = [...$('stats').children];
+    for (const el of spans) el.hidden = false;
+    if (!spans.length || !$('stats').offsetParent) return;
+    const shown = spans.filter(el => el.offsetParent);
+    const top = shown[0]?.offsetTop;
+    for (const el of shown) if (el.offsetTop > top) el.hidden = true;
+  }
+  function fitAll() { fit($('zoneList')); fit($('tunnelList')); fitStats(); }
 
   // ---- Panes and states.
   function paneFailure(name, s) {
@@ -113,7 +171,7 @@
     set($('zonesEmptyAction'), all ? 'Change what’s shown' : 'Check connection');
     // The window shown, and whether Cloudflare kept less than asked for.
     const narrow = prefs.window === '72h' && data.analytics?.at && data.analytics.span < 72;
-    set($('zonesCount'), rows.length ? (narrow || prefs.window === '24h' ? 'Last 24 h' : 'Last 3 days') : '');
+    set($('zonesCount'), rows.length ? rows.length + (rows.length === 1 ? ' zone · ' : ' zones · ') + (narrow || prefs.window === '24h' ? 'last 24 h' : 'last 3 days') : '');
     const a = M.paneState(data.analytics, now, M.MAX_AGE.analytics);
     const note = $('trafficNote');
     const text = narrow ? 'Cloudflare keeps 24 hours of hourly traffic for these zones, so that’s what’s shown.'
@@ -163,6 +221,7 @@
         const span = document.createElement('span');
         span.textContent = stat.text;
         if (stat.tone) span.dataset.tone = stat.tone;
+        if (stat.traffic) span.dataset.traffic = 'true';
         return span;
       }));
     }
@@ -179,6 +238,7 @@
     $('main').dataset.show = pane;
     $('tabZones').setAttribute('aria-pressed', String(pane === 'zones'));
     $('tabTunnels').setAttribute('aria-pressed', String(pane === 'tunnels'));
+    fitAll();
   }
 
   // Offer the accounts and zones this token sees to the placement's settings.
@@ -216,12 +276,14 @@
     set($('tabTunnelsCount'), bad(tunnels) ? String(bad(tunnels)) : '');
     $('tabZones').dataset.alert = String(bad(zones) > 0);
     $('tabTunnels').dataset.alert = String(bad(tunnels) > 0);
+    drawOverview(zones, now);
     drawZones(zones, now);
     drawTunnels(tunnels, now);
     // A small placement opens on the pane its setting names, decided once the tunnels are
     // in, and then stays where the user puts it.
     if (!chosen && (data.tunnels?.at || data.tunnels?.denied)) { select(M.firstPane(prefs.first, tunnels)); chosen = true; }
     else if (!shown) select(prefs.first === 'tunnels' ? 'tunnels' : 'zones');
+    fitAll();
   }
 
   async function retry() {
@@ -230,10 +292,17 @@
     draw();
   }
 
+  // Cloudflare's light or dark dashboard: the placement's Appearance, else Dashledge's theme.
+  function applyMode(state) {
+    const mode = M.mode(prefs, state?.theme);
+    if (document.documentElement.dataset.mode !== mode) { document.documentElement.dataset.mode = mode; fits.zoneList = fits.tunnelList = ''; }
+  }
+
   D.subscribe(state => {
     const next = M.settings(state.settings);
     if (next.first !== prefs.first) chosen = false;
     prefs = next;
+    applyMode(state);
     draw();
   });
   D.onData(({data: next, error}) => {
@@ -244,6 +313,7 @@
   if (D.settings.onRefresh) D.settings.onRefresh(() => { offered = ''; retry(); });
 
   window.addEventListener('resize', draw);
+  if (document.fonts) document.fonts.ready.then(() => { fits.zoneList = fits.tunnelList = ''; fitAll(); });
   // Where the chip has no room for its own Retry, the stale chip itself retries.
   $('status').addEventListener('click', event => {
     if ($('status').dataset.kind !== 'stale' || event.target.closest('button')) return;
@@ -253,7 +323,7 @@
   document.addEventListener('click', event => {
     const target = event.target.closest('button');
     if (!target) return;
-    if (target.classList.contains('zone') || target.classList.contains('tunnel')) return open(target);
+    if (target.classList.contains('row')) return open(target);
     if (target.hasAttribute('data-retry')) retry();
     if (target.hasAttribute('data-settings') || target.hasAttribute('data-fix')) D.settings.open();
   });

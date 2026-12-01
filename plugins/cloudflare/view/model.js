@@ -19,7 +19,13 @@
       zones: list(values?.zones),
       window: values?.window === '72h' ? '72h' : '24h',
       first: ['zones', 'tunnels'].includes(values?.first) ? values.first : 'auto',
+      appearance: ['light', 'dark'].includes(values?.appearance) ? values.appearance : 'auto',
     };
+  }
+  // Light or dark: this placement's Appearance, or Dashledge's theme when it's Automatic.
+  function mode(prefs, theme) {
+    if (prefs?.appearance === 'light' || prefs?.appearance === 'dark') return prefs.appearance;
+    return theme?.mode === 'light' ? 'light' : 'dark';
   }
   const picked = (chosen, value) => chosen.includes('*') || chosen.includes(value);
 
@@ -109,6 +115,8 @@
         plan: zone.plan || '', tone: s.tone, label: s.label, note: s.note,
         requestsValue: sum ? sum.requests : -1,
         cachedValue: sum ? sum.cachedRequests : 0,
+        threatsValue: sum ? sum.threats : 0,
+        bytesValue: sum ? sum.bytes : 0,
         requests: sum ? count(sum.requests) : '',
         cached: sum ? percent(sum.cachedRequests, sum.requests) : '',
         threats: sum ? count(sum.threats) : '',
@@ -128,7 +136,7 @@
     down: {tone: 'failed', label: 'Down'},
     degraded: {tone: 'warning', label: 'Degraded'},
     healthy: {tone: 'ok', label: 'Healthy'},
-    inactive: {tone: 'muted', label: 'Never run'},
+    inactive: {tone: 'muted', label: 'Inactive'},
   };
 
   function tunnelRows(data, prefs, now) {
@@ -172,10 +180,31 @@
       const cached = measured.reduce((n, r) => n + r.cachedValue, 0);
       // Labelled by the span the figures cover, not the one asked for.
       const span = Math.min(...measured.map(r => r.span || 24));
-      out.push({text: count(requests) + ' requests in ' + (span > 24 ? '3 days' : '24 h')});
-      out.push({text: percent(cached, requests) + ' cached'});
+      out.push({text: count(requests) + ' requests in ' + (span > 24 ? '3 days' : '24 h'), traffic: true});
+      out.push({text: percent(cached, requests) + ' cached', traffic: true});
     }
     return out;
+  }
+
+  // The Analytics overview: every measured zone's traffic added up, and requests per hour
+  // summed hour by hour (aligned on the latest hour). Null until some zone's traffic is in.
+  function overview(zones) {
+    const measured = zones.filter(r => r.traffic === 'ready');
+    if (!measured.length) return null;
+    const sum = key => measured.reduce((n, r) => n + (typeof r[key] === 'number' && r[key] > 0 ? r[key] : 0), 0);
+    const requests = sum('requestsValue'), cached = sum('cachedValue'), threats = sum('threatsValue'), served = sum('bytesValue');
+    const span = Math.min(...measured.map(r => r.span || 24));
+    const length = Math.min(span, Math.max(...measured.map(r => r.hours.length)));
+    const hours = Array.from({length}, () => 0);
+    for (const r of measured) {
+      const h = r.hours.slice(-length);
+      h.forEach((v, i) => { hours[length - h.length + i] += typeof v === 'number' && v > 0 ? v : 0; });
+    }
+    return {
+      zones: measured.length, span, hours,
+      requests: count(requests), cached: percent(cached, requests), threats: count(threats), served: bytes(served),
+      peak: count(Math.max(0, ...hours)),
+    };
   }
 
   // ---- States.
@@ -248,6 +277,6 @@
     }).join('');
   }
 
-  root.CloudflareModel = {MAX_AGE, settings, count, bytes, percent, ageLabel, since, zoneUrl, tunnelsUrl, pagesUrl, zoneStatus, traffic,
+  root.CloudflareModel = {MAX_AGE, settings, mode, overview, count, bytes, percent, ageLabel, since, zoneUrl, tunnelsUrl, pagesUrl, zoneStatus, traffic,
     zoneRows, tunnelRows, stats, paneState, freshness, firstPane, offers, sparkPath};
 })(globalThis);

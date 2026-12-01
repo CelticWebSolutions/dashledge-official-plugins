@@ -121,6 +121,27 @@
       ],
       "default": "auto",
       "help": "The other is a tap away."
+    },
+    {
+      "id": "appearance",
+      "label": "Appearance",
+      "type": "choice",
+      "options": [
+        {
+          "value": "auto",
+          "label": "Automatic"
+        },
+        {
+          "value": "light",
+          "label": "Light"
+        },
+        {
+          "value": "dark",
+          "label": "Dark"
+        }
+      ],
+      "default": "auto",
+      "help": "Cloudflare’s light or dark dashboard. Automatic follows Dashledge’s appearance."
     }
   ],
   "connector": {
