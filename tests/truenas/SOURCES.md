@@ -22,8 +22,8 @@ https://github.com/truenas/middleware) and the REST API docs that TrueNAS serves
 
 Dates are `{"$date": milliseconds}`, as TrueNAS's JSON encoder writes them. The alert class
 the view marks, `RESTAPIUsage`, is `RESTAPIUsageAlertClass` in alert/source/rest.py on
-`release/25.10.2`; alert `klass` names drop the `AlertClass` suffix, as `ZpoolCapacityCritical`
-in `alerts.json` does. The `legend` of the
+`release/25.10.2`: `AlertClassMeta` in alert/base.py names each class without its `AlertClass`
+suffix, and plugins/alert.py sends that name as `klass`. The `legend` of the
 `cpu` and `memory` charts (`["time", "cpu", …]` and `["time", "available"]`) is the least
 certain part: it comes from netdata's dimension names, not a typed model. The same goes for
 `reporting-24.10.json`. Re-record these from a real TrueNAS 24.10 and 25.10 with a read-only API

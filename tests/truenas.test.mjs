@@ -79,6 +79,7 @@ test('every section arrives in one object, from read-only requests', async () =>
   assert.deepEqual([tank.status, tank.healthy, tank.scan.function, tank.scan.state, tank.scan.end], ['ONLINE', true, 'SCRUB', 'FINISHED', 1795428000000]);
   assert.equal(d.alerts.items.length, 4, 'the dismissed alert is left out');
   assert.ok(!d.alerts.items.some(a => /<a/.test(a.text)), 'markup in an alert is stripped');
+  assert.equal(d.alerts.items.find(a => a.klass === 'HasUpdate').text, 'A system update is available. Go to System → Update to download and apply the update.');
   assert.equal(Math.round(d.usage.cpu * 10), 126, 'the newest row with a value');
   assert.equal(d.usage.available, 24696061952);
   assert.deepEqual(d.space.values, {tank: {used: 5435817984000, available: 3196962816000}, backup: {used: 7046447267840, available: 690195578880}});
@@ -355,4 +356,12 @@ test('a stopped connector wins the status chip and says why', () => {
   assert.deepEqual(M.freshness(ready, START, 'Script error'),
     {kind: 'stopped', label: 'Connector stopped', short: 'Stopped', note: 'The TrueNAS connector stopped: Script error', auth: false});
   assert.equal(M.freshness(ready, START, '').kind, 'live');
+});
+
+test('an alert’s <br> becomes a space, not words run together', async () => {
+  const rest = {uuid: 'r', klass: 'RESTAPIUsage', level: 'WARNING', dismissed: false, last_occurrence: {$date: START},
+    formatted: 'The deprecated REST API was used to authenticate 12 times in the last 24 hours from the following IP addresses:<br>192.0.2.10.<br>The REST API will be removed in version 26.04.'};
+  const c = start({respond: truenas({alerts: {json: [rest]}})});
+  await c.settle();
+  assert.equal(c.last().alerts.items[0].text, 'The deprecated REST API was used to authenticate 12 times in the last 24 hours from the following IP addresses: 192.0.2.10. The REST API will be removed in version 26.04.');
 });

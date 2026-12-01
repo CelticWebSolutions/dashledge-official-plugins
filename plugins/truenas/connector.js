@@ -120,7 +120,8 @@ function parsePools(json) {
 function parseAlerts(json) {
   return list(json, 'alerts').filter(a => a.dismissed !== true).map(a => ({
     id: str(a.uuid || a.id, 80), level: upper(a.level, 12) || 'INFO', klass: str(a.klass, 60),
-    text: str(a.formatted || a.text, 400).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim(),
+    // Tags become spaces: TrueNAS separates an alert's parts with <br>.
+    text: str(a.formatted || a.text, 400).replace(/<[^>]*>/g, ' ').replace(/\s+([.,:;])/g, '$1').replace(/\s+/g, ' ').trim(),
     at: when(a.last_occurrence) || when(a.datetime),
   })).sort((a, b) => b.at - a.at).slice(0, MAX_ITEMS);
 }
