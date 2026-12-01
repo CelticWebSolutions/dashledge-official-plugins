@@ -155,8 +155,8 @@ button{font:inherit;color:inherit;touch-action:manipulation}
   .rows .dl-row{padding-left:calc(12px*var(--s))}
   .req{width:calc(92px*var(--s))}
   .req strong{font-size:calc(30px*var(--s))}
-  /* The status line already says why a zone has no traffic: the name gets the room. */
-  .zone:not([data-traffic=ready]) .missing{display:none}
+  /* A zone that isn't serving traffic says why in its status line: the name gets the room. */
+  .zone[data-traffic=none] .missing{display:none}
   /* One line of note, so the rows keep the room; the status chip's tooltip has it all. */
   .note{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }

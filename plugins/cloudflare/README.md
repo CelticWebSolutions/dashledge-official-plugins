@@ -18,7 +18,7 @@ Your [Cloudflare](https://www.cloudflare.com) zones with their status and traffi
   - A short placement slims the header and rows.
 - **States:**
   - Connecting, and no connection chosen (with **Choose a connection**).
-  - No zones on the token, or none of the chosen ones (with **Change what's shown**). No tunnels on the account.
+  - No zones on the token (with **Check connection**), or none of the chosen ones (with **Change what's shown**). No tunnels on the account.
   - Cloudflare unavailable, with its reason and **Retry**. A refused token also offers **Check connection**.
   - A token without Cloudflare Tunnel → Read: the Tunnels pane says which permission to add. Zones still work.
   - Stale data after a failed refresh, or after a restart until Cloudflare answers: the last good data stays, and the status chip says how old it is.
