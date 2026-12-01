@@ -64,6 +64,8 @@ The last good data is stored, up to 64 KiB, so a restart shows it at once, marke
 - Icons on the tiles and buttons: [Font Awesome Free](https://fontawesome.com) 6.7.2 by Fonticons, Inc., under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), the same glyphs Pi-hole's dashboard uses.
 - Colours: Pi-hole's `default-dark` and `default-light` themes ([pi-hole/web](https://github.com/pi-hole/web)) and AdminLTE 2, which they build on. Pi-hole is a trademark of Pi-hole LLC; this plugin isn't made by Pi-hole.
 
+Pi-hole is a registered trademark of Pi-hole LLC. This plugin is not made by or affiliated with the Pi-hole project; it borrows only the dashboard's colours and type.
+
 ## Changes
 
 - **1.0.0:** First release. Blocking on, paused or off first, the share blocked, queries and blocks over 24 hours, a 24-hour chart, the top blocked domains and clients, gravity's size and age, and Pause and Resume, drawn as Pi-hole v6's own dark dashboard.
