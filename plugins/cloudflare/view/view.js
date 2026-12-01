@@ -109,6 +109,8 @@
     $('zonesEmpty').hidden = !ready || rows.length > 0;
     const all = (data.zones.items || []).length;
     set($('zonesEmptyText'), all ? 'None of the chosen zones or accounts are on this token.' : 'This API token can’t see any zones. Check its Zone Resources.');
+    // A token without zones needs its connection fixed, not this placement's choices.
+    set($('zonesEmptyAction'), all ? 'Change what’s shown' : 'Check connection');
     // The window shown, and whether Cloudflare kept less than asked for.
     const narrow = prefs.window === '72h' && data.analytics?.at && data.analytics.span < 72;
     set($('zonesCount'), rows.length ? (narrow || prefs.window === '24h' ? 'Last 24 h' : 'Last 3 days') : '');
