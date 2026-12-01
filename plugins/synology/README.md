@@ -2,16 +2,19 @@
 
 Your Synology NAS at a glance: how full each volume is, then CPU, memory and network, the drives' health and temperatures, and whether a DSM update is waiting. It connects to one NAS running DSM 7 with a DSM username and password, which stay in Dashledge. It only reads: it never changes a setting, starts a scrub or drive test, or installs an update.
 
+It is drawn in DSM's look: Synology Blue, Storage Manager's status words and colours (**Healthy**, **Warning**, **Critical**, **Crashed**) on volume cards and drives, and Resource Monitor's filled charts for CPU, memory and network, in a calmer, modern layout of neutral cards with hairlines. It has a light and a dark design, as DSM 7.2 does, matching Dashledge's appearance (or the **Appearance** setting), laid out for a touch display.
+
 ## What it shows
 
-- **Header:** the NAS's name, then its model, DSM version, uptime and system temperature (amber when DSM warns about it). **Update available** shows when DSM has a newer version, with the version on hover. A status chip reads **Live**, **Updated 5 min ago** with **Retry** when the data is stale, or **Signed out** / **Can't sign in** in red.
-- **Storage (noticed first):** a card per volume, with how full it is as the big reading, a bar, what's used of the size and what's free. Its RAID type (SHR, SHR-2, RAID 5, Basic…), file system and description sit beside its name, and its status in a pill: **Healthy**, **Degraded**, **Crashed**, **Repairing** and so on.
-  - A volume 80 % full turns amber and one 90 % full turns red, as DSM warns at 20 % and 10 % left.
-  - Up to three cards share the height. More scroll.
-- **Load:** CPU in percent with a 6-minute trend line, and user and system load. Memory in percent with a bar and what's used of the total. Network down and up speeds with their trend lines.
-- **Drives:** each drive with its model, size, temperature (amber from 50 °C, red from 60 °C), the SSD's remaining life, and its health in DSM's words: **Healthy**, **Warning**, **Bad sectors**, **Wearing out**, **Failing** or **Not in use**.
+- **Header:** the NAS's name, then its model, DSM version, uptime and system temperature (orange when DSM warns about it). **Update available** shows when DSM has a newer version, with the version on hover. A status chip reads **Live**, **Updated 5 min ago** with **Retry** when the data is stale, or **Signed out** / **Can't sign in** in red.
+- **Storage (noticed first):** beside the title, one verdict for the whole NAS in Storage Manager's words: **Healthy**, **Warning** (a degraded volume, a drive with bad sectors or running hot, a volume 80 % full) or **Critical** (a crashed or read-only volume, a failing drive, a volume 90 % full). Then a card per volume, with how full it is as the big reading, a bar, what's used of the size and what's free. Its RAID type (SHR, SHR-2, RAID 5, Basic…), file system and description sit beside its name.
+  - Its status pill uses Storage Manager's headline words, **Healthy**, **Warning**, **Critical** or **Crashed**, and the condition behind it sits under the bar: **Degraded**, **Repairing**, **Scrubbing**, **Expanding** and so on.
+  - The bar turns orange at 80 % full and red at 90 %, as DSM warns at 20 % and 10 % left.
+  - Up to three cards share the height. Cards that don't fit whole are left out, never cut, and the head says how many more there are. Where a full card wouldn't fit, the cards go compact, the reading beside its bar.
+- **Performance:** CPU in percent with a 6-minute filled chart, and user and system load. Memory in percent with its own chart and what's used of the total. Network down and up speeds on the tile's top row, with their chart below.
+- **Drives:** a bay per drive with its status light, then each drive with its model, size, temperature (orange from 50 °C, red from 60 °C), the SSD's remaining life, and its health in DSM's words: **Healthy**, **Warning** (bad sectors, wearing out), **Critical** (failing), **Crashed** or **Not in use**. Rows that don't fit whole are left out, and the head says how many more.
 - **Layout:**
-  - The full Edge, or any placement 1000 pixels wide or more, shows storage, load and drives side by side, storage widest.
+  - The full Edge, or any placement 1000 pixels wide or more, shows storage, performance and drives side by side, storage widest. Below 1600 pixels the bays, the volume's description and the CPU detail are left out.
   - A smaller placement shows the volumes, then CPU and memory in a strip under them. The drives and network drop out, but a drive that needs a look still says so under the volumes ("Drive 3: failing").
   - A short placement slims the header and the volume cards. A short, small one (a strip or small split) leaves out CPU and memory so a whole volume card fits, and while DSM won't let Dashledge read, its message fills the widget.
 - **States:**
@@ -28,6 +31,7 @@ Your Synology NAS at a glance: how full each volume is, then CPU, memory and net
 
 - **Temperatures in:** Celsius (the default) or Fahrenheit.
 - **Network speed in:** bytes per second (MB/s, the default) or bits per second (Mbps).
+- **Appearance:** **Automatic** (the default) follows Dashledge's light or dark appearance; **Light** or **Dark** keeps this placement in DSM's light or dark design.
 
 ## Connecting
 
@@ -56,11 +60,18 @@ Dashledge posts DSM's sign-in form (`SYNO.API.Auth`, `format=cookie`) and keeps 
 | A connection (DSM sign-in, cookie session) | Reads your NAS. Dashledge signs in with the saved username and password and adds DSM's session cookie to requests for that address only, so the plugin never sees either. |
 | Connector, no other hosts | It reads six read-only DSM Web API methods at `webapi/entry.cgi`: `SYNO.API.Info` `query` (where the others live, hourly), `SYNO.Core.System.Utilization` `get` (CPU, memory, network, every 5 seconds), `SYNO.Storage.CGI.Storage` `load_info` (volumes, pools, drives, every minute), `SYNO.DSM.Info` `getinfo` (model, version, temperature, uptime, every minute), `SYNO.Core.System` `info` with `type=network` (the server name only, every 10 minutes) and `SYNO.Core.Upgrade.Server` `check` (a newer DSM, every 6 hours). It reaches nothing but your NAS, never signs out, and never calls a method that changes it. |
 | Command `refresh` | **Retry**: reads everything now, and lets a failed sign-in try again. |
-| `settings` | Each placement keeps its own temperature and network units. |
-| `ui` | Dashledge's look: its tokens, panels, rows, buttons and state styles. |
+| `settings` | Each placement keeps its own temperature and network units and appearance. |
+| `ui` | Dashledge's kit: its buttons and state styles, restyled in DSM's colours. |
 
 The last good storage, system, server name and update are stored, up to 64 KiB, so a restart shows them at once, marked stale until DSM answers. Load isn't stored: an old CPU reading would mislead. Drive serial numbers and network settings other than the server name never leave the connector.
 
+## Credits
+
+- Type: [Inter](https://rsms.me/inter/) by The Inter Project Authors, which Synology names as its own UI typeface ([design.synology.com](https://design.synology.com/elements/typography)). The variable Latin subset (`view/fonts/inter-var-latin.woff2`, 38 KB) is bundled under the SIL Open Font License 1.1 (`view/fonts/OFL-inter.txt`).
+- Colours: Synology Blue, Synology Green, the orange, red, purple and light-blue scales and the Cold-gray neutrals, all from Synology's published palette ([design.synology.com/elements/color](https://design.synology.com/elements/color)). Each value and the step it comes from is listed at the top of `view/style.css`. The status words are Storage Manager's. The radii, spacing and layout are this plugin's own, and the NAS glyph is drawn for it; no Synology logo or artwork is used.
+
+Synology and DSM are trademarks or registered trademarks of Synology Inc. This plugin is not made by or affiliated with Synology Inc.; it borrows only DSM's name, its status words and its published colours.
+
 ## Changes
 
-- **1.0.0:** First release. Volumes first, with how full each is, its RAID type and health; CPU, memory and network with trend lines; each drive's health and temperature; the model, DSM version, uptime and any DSM update.
+- **1.0.0:** First release. Volumes first, with how full each is, its RAID type and health; CPU, memory and network with filled charts; each drive's health and temperature; the model, DSM version, uptime and any DSM update. Drawn in DSM's look, light and dark, with Storage Manager's status words and an **Appearance** setting.

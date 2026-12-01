@@ -77,6 +77,7 @@ test('storage, load, the system and an available update arrive in one object', a
   assert.deepEqual(d.load.memory, {percent: 31, total: 3920972 * 1024, used: Math.round(3920972 * 1024 * 0.31)});
   assert.deepEqual(d.load.network, {rx: 1834522, tx: 412790}, 'the "total" interface, in bytes per second');
   assert.deepEqual(d.load.history.cpu, [18]);
+  assert.deepEqual(d.load.history.memory, [31], 'memory has its own trend, for its chart');
 
   assert.deepEqual(d.system, {at: START, error: null, restored: false, model: 'DS920+', ram: 4096, temperature: 41, temperatureWarn: false, uptime: 1094520, version: 'DSM 7.2.2-72806 Update 2'});
   assert.deepEqual([d.update.available, d.update.version], [true, 'DSM 7.2.2-72806 Update 3']);
@@ -92,6 +93,7 @@ test('each section keeps its own pace: load every 5 s, storage every minute, upd
   assert.equal(count('SYNO.Core.Upgrade.Server'), 1);
   assert.equal(count('SYNO.API.Info'), 1);
   assert.equal(c.last().load.history.cpu.length, 13);
+  assert.equal(c.last().load.history.memory.length, 13);
   await c.advance(10 * 60 * 1000);
   assert.ok(c.last().load.history.cpu.length <= 72, 'the trend keeps 6 minutes');
 });
@@ -272,6 +274,9 @@ test('the model: volumes, drives and readings', async () => {
   assert.equal(disks[3].life, '97 % life');
   assert.equal(m.diskRows(d.storage, 'f')[0].temp, '93 °F');
   assert.equal(m.drivesSummary(disks), '4 drives, all healthy');
+  assert.deepEqual(volumes.map(v => [v.word, v.note]), [['Healthy', ''], ['Healthy', '']]);
+  assert.deepEqual(disks.map(x => x.word), ['Healthy', 'Healthy', 'Healthy', 'Healthy']);
+  assert.deepEqual(m.health(volumes, disks), {word: 'Healthy', tone: 'ok'});
   assert.deepEqual(m.facts(d, 'c').map(f => f.text), ['DS920+', 'DSM 7.2.2-72806 Update 2', 'Up 12 d 16 h', '41 °C']);
   assert.deepEqual(m.update(d), {label: 'Update available', detail: 'DSM 7.2.2-72806 Update 3'});
   const v = m.vitals(d.load, 'bytes');
@@ -295,6 +300,17 @@ test('the model: a degraded, nearly full volume and a failing, hot drive', () =>
     ['Healthy', 'ok', 'warning'], ['Failing', 'danger', 'ok'], ['Bad sectors', 'warning', 'ok'], ['Not in use', 'muted', 'ok'],
   ]);
   assert.equal(m.drivesSummary(disks), '3 drives need a look');
+  // Storage Manager's headline words, with the condition beside them.
+  assert.deepEqual([volume.word, volume.note], ['Warning', 'Degraded']);
+  assert.equal(m.volumeRows({volumes: [{id: 'v', name: 'V', status: 'crashed'}]})[0].word, 'Crashed');
+  assert.equal(m.volumeRows({volumes: [{id: 'v', name: 'V', status: 'read_only'}]})[0].word, 'Critical');
+  assert.deepEqual(m.volumeRows({volumes: [{id: 'v', name: 'V', status: 'data_scrubbing'}]}).map(v => [v.word, v.note]), [['Healthy', 'Scrubbing']]);
+  assert.deepEqual(disks.map(x => x.word), ['Healthy', 'Crashed', 'Warning', 'Not in use']);
+  assert.equal(m.diskRows({disks: [{id: 'e', name: 'Drive 5', status: 'normal', smart: 'failing'}]}, 'c')[0].word, 'Critical');
+  assert.deepEqual(m.health([volume], []), {word: 'Critical', tone: 'danger'}, 'a 93 % full volume is critical');
+  assert.deepEqual(m.health([], disks.slice(0, 1)), {word: 'Warning', tone: 'warning'}, 'a hot drive is a warning');
+  assert.deepEqual(m.health([], disks.slice(2, 3)), {word: 'Warning', tone: 'warning'});
+  assert.equal(m.health([], []), null);
   assert.equal(m.drivesSummary(disks.slice(1, 2)), 'Drive 2: failing');
   assert.equal(m.drivesSummary(disks.slice(0, 1)), 'Drive 1: running hot');
 });
@@ -313,8 +329,19 @@ test('the model: units, uptime and trend lines', () => {
   assert.equal(m.trend([10], 300, 60, 100), '');
   assert.equal(m.trend([0, 50, null, 100], 300, 60, 100), 'M0.0 60.0L100.0 30.0M300.0 0.0');
   assert.ok(m.networkScale({rx: [1e6], tx: [2e6]}) > 2e6);
-  assert.deepEqual(m.settings({temperature: 'f', network: 'bits'}), {temperature: 'f', network: 'bits'});
-  assert.deepEqual(m.settings({}), {temperature: 'c', network: 'bytes'});
+  assert.equal(m.area([0, 50, null, 100], 300, 60, 100), 'M0.0 60L0.0 60.0L100.0 30.0L100.0 60ZM300.0 60L300.0 0.0L300.0 60Z');
+  assert.equal(m.area([10], 300, 60, 100), '');
+  assert.deepEqual(m.settings({temperature: 'f', network: 'bits', appearance: 'light'}), {temperature: 'f', network: 'bits', appearance: 'light'});
+  assert.deepEqual(m.settings({appearance: 'sepia'}), {temperature: 'c', network: 'bytes', appearance: 'auto'});
+});
+
+test('Appearance: Automatic follows Dashledge, Light and Dark keep the placement in one', () => {
+  const m = model();
+  assert.equal(m.mode(m.settings({}), {mode: 'light'}), 'light');
+  assert.equal(m.mode(m.settings({}), {mode: 'dark'}), 'dark');
+  assert.equal(m.mode(m.settings({}), undefined), 'dark');
+  assert.equal(m.mode(m.settings({appearance: 'dark'}), {mode: 'light'}), 'dark');
+  assert.equal(m.mode(m.settings({appearance: 'light'}), {mode: 'dark'}), 'light');
 });
 
 test('DSM codes in the 400s from a read are the API’s own errors, not a failed sign-in', async () => {

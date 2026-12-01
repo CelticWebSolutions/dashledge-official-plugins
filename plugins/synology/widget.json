@@ -105,6 +105,27 @@
       ],
       "default": "bytes",
       "help": "How the network’s download and upload speeds read."
+    },
+    {
+      "id": "appearance",
+      "label": "Appearance",
+      "type": "choice",
+      "options": [
+        {
+          "value": "auto",
+          "label": "Automatic"
+        },
+        {
+          "value": "light",
+          "label": "Light"
+        },
+        {
+          "value": "dark",
+          "label": "Dark"
+        }
+      ],
+      "default": "auto",
+      "help": "The light or dark design. Automatic follows Dashledge’s appearance."
     }
   ],
   "connector": {

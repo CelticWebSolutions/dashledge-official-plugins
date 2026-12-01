@@ -13,7 +13,14 @@
     return {
       temperature: values?.temperature === 'f' ? 'f' : 'c',
       network: values?.network === 'bits' ? 'bits' : 'bytes',
+      appearance: values?.appearance === 'light' || values?.appearance === 'dark' ? values.appearance : 'auto',
     };
+  }
+
+  // Light or dark: this placement's Appearance, or Dashledge's theme when it's Automatic.
+  function mode(prefs, theme) {
+    if (prefs?.appearance === 'light' || prefs?.appearance === 'dark') return prefs.appearance;
+    return theme?.mode === 'light' ? 'light' : 'dark';
   }
 
   const finite = n => typeof n === 'number' && Number.isFinite(n);
@@ -79,8 +86,20 @@
     crashed: ['Crashed', 'danger'], read_only: ['Read-only', 'danger'], readonly: ['Read-only', 'danger'],
   };
   function volumeStatus(status) {
-    const known = VOLUME[String(status || '').toLowerCase()];
-    return known ? {label: known[0], tone: known[1]} : {label: status ? title(status) : 'Unknown', tone: 'warning'};
+    const key = String(status || '').toLowerCase();
+    const known = VOLUME[key];
+    const out = known ? {label: known[0], tone: known[1]} : {label: status ? title(status) : 'Unknown', tone: 'warning'};
+    out.word = headline(out.tone, /crash/.test(key) ? 'Crashed' : '');
+    return out;
+  }
+
+  // Storage Manager's headline word for a tone: Healthy, Warning, Critical or Crashed. A volume
+  // busy scrubbing or expanding is still Healthy; the condition is said beside it.
+  function headline(tone, crashed) {
+    if (tone === 'danger') return crashed || 'Critical';
+    if (tone === 'warning') return 'Warning';
+    if (tone === 'muted') return '';
+    return 'Healthy';
   }
 
   // Volumes, in name order, with how full each is.
@@ -99,6 +118,7 @@
         amount: total !== null && used !== null ? size(used) + ' of ' + size(total) : '',
         free: total !== null && used !== null ? size(Math.max(0, total - used)) + ' free' : '',
         status: status.label, statusTone: status.tone, fill, tone,
+        word: status.word, note: status.word && status.label !== status.word ? status.label : '',
       };
     });
   }
@@ -122,6 +142,7 @@
       return {
         key: d.id || d.name, name: d.name, model: [d.model, size(d.size) !== '–' ? size(d.size) : ''].filter(Boolean).join(' · '),
         temp: temperature(d.temp, unit), tempTone: hot, health: health.label, tone: health.tone,
+        word: headline(health.tone, /crash/.test(String(d.status || '').toLowerCase()) ? 'Crashed' : '') || health.label,
         life: finite(d.life) && d.ssd ? d.life + ' % life' : '',
       };
     });
@@ -134,6 +155,18 @@
     const count = rows.length + (rows.length === 1 ? ' drive' : ' drives');
     if (!bad.length) return count + ', all healthy';
     return bad.length === 1 ? bad[0].name + ': ' + (bad[0].tone === 'ok' ? 'running hot' : bad[0].health.toLowerCase()) : bad.length + ' drives need a look';
+  }
+
+  // The whole NAS's storage in one of Storage Manager's words, from its volumes and drives:
+  // Healthy, Warning or Critical. A crashed volume or a failing drive makes it Critical.
+  function health(volumes, disks) {
+    const rows = [...(volumes || []), ...(disks || [])];
+    if (!rows.length) return null;
+    const tones = rows.map(r => r.statusTone || r.tone);
+    const hot = (disks || []).some(d => d.tempTone && d.tempTone !== 'ok');
+    if (tones.includes('danger') || (volumes || []).some(v => v.fill === 'danger')) return {word: 'Critical', tone: 'danger'};
+    if (tones.includes('warning') || hot || (volumes || []).some(v => v.fill === 'warning')) return {word: 'Warning', tone: 'warning'};
+    return {word: 'Healthy', tone: 'ok'};
   }
 
   // Free space and volume count for the storage pane's head.
@@ -220,6 +253,18 @@
     return d;
   }
 
+  // The same line closed down to the baseline, for Resource Monitor's filled charts: one
+  // closed shape per unbroken run.
+  function area(values, width, height, max) {
+    const line = trend(values, width, height, max);
+    if (!line) return '';
+    return line.split('M').filter(Boolean).map(run => {
+      const points = run.split('L');
+      const first = points[0].split(' ')[0], last = points[points.length - 1].split(' ')[0];
+      return 'M' + first + ' ' + height + 'L' + points.join('L') + 'L' + last + ' ' + height + 'Z';
+    }).join('');
+  }
+
   // The widest network sample in the window, so both lines share one scale.
   function networkScale(history) {
     const all = [...(history?.rx || []), ...(history?.tx || [])].filter(finite);
@@ -236,7 +281,7 @@
   }
 
   root.SynologyModel = {
-    MAX_AGE, FULL, HOT, settings, size, sizeParts, rate, temperature, uptime, ageLabel, volumeStatus, volumeRows,
+    MAX_AGE, FULL, HOT, settings, mode, headline, health, area, size, sizeParts, rate, temperature, uptime, ageLabel, volumeStatus, volumeRows,
     diskHealth, diskRows, drivesSummary, storageSummary, sectionState, freshness, facts, update, vitals, trend,
     networkScale, problemText,
   };

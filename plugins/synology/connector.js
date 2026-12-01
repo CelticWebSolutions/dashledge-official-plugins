@@ -263,7 +263,7 @@ for (const section of SECTIONS) {
   const keep = section !== 'load' && saved[section] && typeof saved[section] === 'object' ? saved[section] : null;
   state[section] = {at: keep ? num(keep.at) : null, error: null, restored: !!keep, data: keep ? keep.data : null, next: 0};
 }
-const history = {cpu: [], rx: [], tx: []};
+const history = {cpu: [], memory: [], rx: [], tx: []};
 let hold = null;          // {kind, message, until} while every read waits
 let busy = false, again = false, savedAt = 0;
 
@@ -328,7 +328,7 @@ async function cycle(force) {
         s.data = data; s.at = Date.now(); s.error = null; s.restored = false;
         everRead = true; lastKind = null;
         s.next = Date.now() + EVERY[name];
-        if (name === 'load') { push(history.cpu, data.cpu.total); push(history.rx, data.network.rx); push(history.tx, data.network.tx); }
+        if (name === 'load') { push(history.cpu, data.cpu.total); push(history.memory, data.memory.percent); push(history.rx, data.network.rx); push(history.tx, data.network.tx); }
       } catch (error) {
         // A session refused before any read worked isn't an expired one: the sign-in only
         // looked like it worked, or DSM wants a CSRF token (SynoToken) that Dashledge's
@@ -343,7 +343,7 @@ async function cycle(force) {
         lastKind = error.kind;
         s.next = Date.now() + (error.kind === 'session' ? SESSION_EVERY : error.kind === 'permission' ? PERMISSION_EVERY
           : error.kind === 'missing' ? MISSING_EVERY : Math.min(EVERY[name], SESSION_EVERY));
-        if (name === 'load') { push(history.cpu, null); push(history.rx, null); push(history.tx, null); }
+        if (name === 'load') { push(history.cpu, null); push(history.memory, null); push(history.rx, null); push(history.tx, null); }
         if (error.kind === 'signin') throw error;
         // DSM ended the session: the other sections would say the same, so wait for all of them.
         if (error.kind === 'session') {
