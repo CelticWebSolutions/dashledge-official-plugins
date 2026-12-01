@@ -77,10 +77,13 @@ function commit(meta) {
   return {branch: str(pick('CommitRef'), 120), message: pick('CommitMessage').split('\n')[0].trim().slice(0, 140),
     sha: /^[0-9a-f]{7,40}$/i.test(sha) ? sha.slice(0, 7).toLowerCase() : ''};
 }
-// A project's production domain: its first alias that is a plain hostname, preferring one of its
-// own domains over a *.vercel.app name. Shown as text only; rows still open the dashboard.
+// A project's production domain, from `targets.production.alias` or else the project's `alias`
+// list (production entries only): its first plain hostname, preferring one of its own domains
+// over a *.vercel.app name. Shown as text only; rows still open the dashboard.
 function domainOf(aliases) {
   const names = (Array.isArray(aliases) ? aliases : []).slice(0, 20)
+    // The project's own `alias` list carries every environment's: keep production's.
+    .filter(a => typeof a === 'string' || !a?.target || String(a.target).toLowerCase() === 'production')
     .map(a => (typeof a === 'string' ? a : a?.domain)).filter(a => typeof a === 'string' && HOSTNAME.test(a)).map(a => a.toLowerCase());
   return names.find(a => !a.endsWith('.vercel.app')) || names[0] || '';
 }

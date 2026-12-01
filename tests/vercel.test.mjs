@@ -397,7 +397,8 @@ test('each deployment carries its short commit SHA, and each project its product
   // The recorded projects had their aliases dropped (SOURCES.md): these are derived, in Vercel's shape.
   const json = copy(projects);
   json.projects[0].targets.production.alias = ['storefront-acme.vercel.app', 'www.example-1.com', 'example-1.com'];
-  json.projects[1].alias = [{domain: 'docs-site.vercel.app'}];
+  // The project's own list, in the documented shape: a preview branch's alias never passes for production.
+  json.projects[1].alias = [{domain: 'docs-git-feature-acme.vercel.app', target: 'PREVIEW'}, {domain: 'docs-site.vercel.app', target: 'PRODUCTION'}];
   json.projects[2].targets.production.alias = ['../etc/passwd', 'not a host', 42];
   const bad = copy(deployments);
   bad.deployments[1].meta.githubCommitSha = 'not-a-sha!';
