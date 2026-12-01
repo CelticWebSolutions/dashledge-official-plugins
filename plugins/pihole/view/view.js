@@ -142,6 +142,8 @@
   // In a narrow tile, a pause button that doesn't fit on the row is left out, never wrapped
   // onto the readings or cut in half. The first button always stays.
   function fitControls(box) {
+    // Hidden (the Top lists pane): nothing to measure, so keep the last fit until it shows.
+    if (!box.clientWidth) return;
     const buttons = [...box.children];
     for (const b of buttons) b.hidden = false;
     const right = box.getBoundingClientRect().right + 0.5;
@@ -237,6 +239,8 @@
   });
 
   window.addEventListener('resize', draw);
+  // Fit the buttons again whenever their row changes size, such as when the Blocking tab shows it.
+  if (window.ResizeObserver) new ResizeObserver(() => fitControls($('controls'))).observe($('controls'));
   for (const tab of [$('tabOverview'), $('tabTop')]) tab.addEventListener('click', () => { chosen = true; select(tab.dataset.pane); });
   document.addEventListener('click', event => {
     const target = event.target.closest('button');
