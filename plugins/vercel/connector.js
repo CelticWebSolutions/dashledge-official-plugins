@@ -73,7 +73,16 @@ const scoped = (path, scope) => (scope.team ? path + (path.includes('?') ? '&' :
 function commit(meta) {
   const m = meta && typeof meta === 'object' ? meta : {};
   const pick = key => str(m['github' + key] || m['gitlab' + key] || m['bitbucket' + key], 400);
-  return {branch: str(pick('CommitRef'), 120), message: pick('CommitMessage').split('\n')[0].trim().slice(0, 140)};
+  const sha = pick('CommitSha');
+  return {branch: str(pick('CommitRef'), 120), message: pick('CommitMessage').split('\n')[0].trim().slice(0, 140),
+    sha: /^[0-9a-f]{7,40}$/i.test(sha) ? sha.slice(0, 7).toLowerCase() : ''};
+}
+// A project's production domain: its first alias that is a plain hostname, preferring one of its
+// own domains over a *.vercel.app name. Shown as text only; rows still open the dashboard.
+function domainOf(aliases) {
+  const names = (Array.isArray(aliases) ? aliases : []).slice(0, 20)
+    .map(a => (typeof a === 'string' ? a : a?.domain)).filter(a => typeof a === 'string' && HOSTNAME.test(a)).map(a => a.toLowerCase());
+  return names.find(a => !a.endsWith('.vercel.app')) || names[0] || '';
 }
 // Who made it: a username or Git login, never an email.
 const who = c => str(c?.username || c?.githubLogin || c?.gitlabLogin || c?.bitbucketLogin, 60);
@@ -83,11 +92,11 @@ const inspector = v => (typeof v === 'string' && v.startsWith('https://vercel.co
 const stateOf = v => { const s = str(v, 20).toUpperCase(); return STATES.includes(s) ? s : s ? 'UNKNOWN' : ''; };
 
 function deployment(d, scope) {
-  const {branch, message} = commit(d.meta);
+  const {branch, message, sha} = commit(d.meta);
   return {
     id: id(d.uid), scope: scope.id, project: str(d.name, 100), projectId: id(d.projectId),
     state: stateOf(d.state || d.readyState), target: d.target === 'production' ? 'production' : 'preview',
-    branch, message, creator: who(d.creator),
+    branch, message, sha, creator: who(d.creator),
     created: num(d.created) || num(d.createdAt), buildingAt: num(d.buildingAt), ready: num(d.ready),
     url: host(d.url), inspector: inspector(d.inspectorUrl),
     error: d.state === 'ERROR' ? str(d.errorMessage || d.errorCode, 160) : '',
@@ -98,13 +107,14 @@ function project(p, scope) {
   const prod = p.targets?.production;
   let production = null;
   if (prod && typeof prod === 'object' && id(prod.id)) {
-    const {branch, message} = commit(prod.meta);
+    const {branch, message, sha} = commit(prod.meta);
     production = {
       id: id(prod.id), state: stateOf(prod.readyState), created: num(prod.createdAt), buildingAt: num(prod.buildingAt),
-      ready: num(prod.readyAt), url: host(prod.url), branch, message, creator: who(prod.creator),
+      ready: num(prod.readyAt), url: host(prod.url), branch, message, sha, creator: who(prod.creator),
     };
   }
-  return {id: id(p.id), name: str(p.name, 100), scope: scope.id, framework: str(p.framework, 40), updated: num(p.updatedAt), production};
+  return {id: id(p.id), name: str(p.name, 100), scope: scope.id, framework: str(p.framework, 40), updated: num(p.updatedAt),
+    domain: domainOf(prod?.alias) || domainOf(p.alias), production};
 }
 
 // After `failures` failures in a row: 10 s, 30 s, 1, 2, then 5 minutes. A rate limit waits longer.

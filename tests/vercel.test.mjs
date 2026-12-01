@@ -392,3 +392,45 @@ test('a brief failure listing teams is retried, not reported as a token without 
   assert.equal(p.last().accountState.error, null);
   assert.deepEqual(p.last().scopes.map(s => s.id), ['personal']);
 });
+
+test('each deployment carries its short commit SHA, and each project its production domain', async () => {
+  // The recorded projects had their aliases dropped (SOURCES.md): these are derived, in Vercel's shape.
+  const json = copy(projects);
+  json.projects[0].targets.production.alias = ['storefront-acme.vercel.app', 'www.example-1.com', 'example-1.com'];
+  json.projects[1].alias = [{domain: 'docs-site.vercel.app'}];
+  json.projects[2].targets.production.alias = ['../etc/passwd', 'not a host', 42];
+  const bad = copy(deployments);
+  bad.deployments[1].meta.githubCommitSha = 'not-a-sha!';
+  const c = start({respond: vercel({projects: (url, team) => (team === TEAM ? {json} : empty.projects),
+    deployments: (url, team) => (team === TEAM ? {json: bad} : empty.deployments)})});
+  await c.settle();
+  const data = c.last();
+  assert.equal(data.deployments.items[0].sha, '9e3779b', 'seven characters of the recorded SHA');
+  assert.equal(data.deployments.items[1].sha, '', 'a SHA that isn’t hex is dropped');
+  assert.equal(data.projects.items[0].production.sha, '9e3779b');
+  assert.deepEqual(data.projects.items.slice(0, 4).map(p => p.domain), ['www.example-1.com', 'docs-site.vercel.app', '', ''],
+    'its own domain before a vercel.app name; anything that isn’t a hostname is dropped');
+  const M = model();
+  const rows = M.projectRows(data.projects.items, data.deployments.items, {now: START, prefs: ALL, scopes: data.scopes});
+  const storefront = rows.find(r => r.name === 'storefront');
+  assert.equal(storefront.domain, 'www.example-1.com');
+  assert.equal(storefront.sha, '9e3779b');
+  assert.equal(rows.find(r => r.name === 'dashboard').domain, '', 'no domain rather than the hashed deployment host');
+  const recent = M.deploymentRows(data.deployments.items, {now: START, prefs: ALL, scopes: data.scopes}).recent;
+  assert.equal(recent[0].sha, '9e3779b');
+});
+
+test('a project shows its build in progress, on any target, with the time so far', async () => {
+  const json = copy(deployments);
+  const preview = derived('BUILDING', {target: null, created: START - 90 * 1000});
+  json.deployments.unshift(preview);
+  const c = start({respond: vercel({deployments: (url, team) => (team === TEAM ? {json} : empty.deployments)})});
+  await c.settle();
+  const data = c.last();
+  const M = model();
+  const rows = M.projectRows(data.projects.items, data.deployments.items, {now: START, prefs: ALL, scopes: data.scopes});
+  const storefront = rows.find(r => r.name === 'storefront');
+  assert.equal(storefront.tone, 'ready', 'a preview build leaves production’s state alone');
+  assert.deepEqual([storefront.building.label, storefront.building.targetLabel, storefront.building.duration], ['Building', 'Preview', '1m 29s']);
+  assert.equal(rows.find(r => r.name === 'docs-site').building, null);
+});

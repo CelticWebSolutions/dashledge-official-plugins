@@ -72,7 +72,7 @@
       key: d.id, id: d.id, state: d.state, label: LABEL[d.state] || 'Unknown', tone: TONE[d.state] || 'canceled', active,
       failed: d.state === 'ERROR', project: d.project || 'Untitled project', projectId: d.projectId, team: scope?.name || '',
       target: d.target, targetLabel: d.target === 'production' ? 'Production' : 'Preview',
-      branch: d.branch || '', message: d.message || (d.error ? '' : 'No commit message'), creator: d.creator || '',
+      branch: d.branch || '', message: d.message || (d.error ? '' : 'No commit message'), sha: d.sha || '', creator: d.creator || '',
       error: d.error || '', age: ago(d.created, now), duration: duration(took), link: link(d, scopes), created: d.created,
     };
   }
@@ -91,8 +91,12 @@
   // and the deployments list, which is read more often. Failing projects come first, then
   // building ones, then the most recently deployed.
   function projectRows(projects, deployments, {now, prefs, scopes}) {
-    const newest = new Map();
+    const newest = new Map(), building = new Map();
     for (const d of deployments || []) {
+      if (ACTIVE.includes(d.state)) {
+        const known = building.get(d.projectId);
+        if (!known || d.created > known.created) building.set(d.projectId, d);
+      }
       if (d.target !== 'production') continue;
       const known = newest.get(d.projectId);
       if (!known || d.created > known.created) newest.set(d.projectId, d);
@@ -108,6 +112,10 @@
         key: p.id, id: p.id, name: p.name || 'Untitled project', team: scope?.name || '', framework: p.framework || '',
         state: row ? row.state : '', label: row ? row.label : 'No production deployment', tone: row ? row.tone : 'none',
         age: row ? row.age : '', detail: row ? [row.branch, row.message].filter(Boolean).join(' · ') : '',
+        branch: row ? row.branch : '', message: row ? (row.failed && row.error ? row.error : row.message) : '', sha: row ? row.sha : '',
+        failed: Boolean(row?.failed), domain: p.domain || '', creator: row ? row.creator : '',
+        // A build in progress for the project, on any target: the newest one.
+        building: building.has(p.id) ? deploymentRow({...building.get(p.id), project: p.name}, {now, scopes}) : null,
         link: row ? row.link : '', created: latest?.created || 0,
       };
     }).sort((a, b) => (rank[a.tone] ?? 2) - (rank[b.tone] ?? 2) || b.created - a.created || a.name.localeCompare(b.name));
