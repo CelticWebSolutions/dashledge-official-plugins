@@ -16,10 +16,10 @@ Your internet speed, from [Speedtest Tracker](https://github.com/alexjustesen/sp
 - **Status chip:**
   - **Tested 20 min ago**.
   - **Testing now** while Speedtest Tracker runs a test.
-  - **Last test failed**, with Speedtest Tracker's reason when you hover.
+  - **Last test failed**, with Speedtest Tracker's reason in the line under the reading.
   - **No test for 5 hours** when the newest result is older than twice the schedule.
-  - **Updated 3 min ago** with **Retry** when Speedtest Tracker stopped answering, so what's shown is old.
-- **Run a test now** (optional, off by default). It asks for a second tap, because a test fills your connection for about half a minute. It's off while a test runs, and for five minutes after one starts.
+  - **Updated 3 min ago** with **Retry** when Speedtest Tracker stopped answering, so what's shown is old. The reason shows under the reading. When the token was refused, the button reads **Check connection** instead.
+- **Run a test now** (optional, off by default). It asks for a second tap, because a test fills your connection for about half a minute. It's off while a test runs, and for five minutes after one starts. If Speedtest Tracker refuses it, the reason shows under the reading.
 - **Layout:**
   - On the full Edge, or any placement 1100 pixels wide or more, the latest test and the chart sit side by side.
   - A narrower placement puts the readings above the chart. One without the height for both shows the readings alone.
@@ -55,7 +55,7 @@ Speedtest Tracker sends times without a time zone, in its `APP_TIMEZONE`. That's
 | Grant | Why |
 |---|---|
 | A connection (`Authorization: Bearer` token) | Reads your Speedtest Tracker. Dashledge adds the token to requests for that address only, so the plugin never sees it. |
-| Connector, no other hosts | It reads one route, `api/v1/results`, newest first. Once a minute it asks for the newest result, every 10 seconds while a test runs. Every 10 minutes, and whenever a new result appears, it reads the last 7 days (up to 500 results a page, and a second page only while still inside the week). It keeps the time, status, download, upload, ping, jitter, packet loss, server name and location, and Speedtest Tracker's threshold results. It drops the rest of each result, including your external and internal IP address and MAC address, before anything reaches the view or storage. |
+| Connector, no other hosts | It reads one route, `api/v1/results`, newest first. Once a minute it asks for the newest result, every 10 seconds while a test runs. Every 10 minutes, and whenever a new result appears, it reads the last 7 days (up to 500 results a page, and a second page only while still inside the week; a server whose `API_MAX_RESULTS` is lower gets its own page size, up to 10 pages). It saves the newest results that fit its storage, so the widget isn't blank after a restart. It keeps the time, status, download, upload, ping, jitter, packet loss, server name and location, and Speedtest Tracker's threshold results. It drops the rest of each result, including your external and internal IP address and MAC address, before anything reaches the view or storage. |
 | Command `refresh` | **Retry** and **Check again**: reads the newest result and the history now. |
 | Command `run` | **Run a test now**: one `POST api/v1/speedtests/run`, only after the second tap. The connector refuses while a test runs and repeats it at most every 5 minutes. A token without Run speedtest gets HTTP 403, and the widget says so. |
 | `settings` | Each placement keeps its own chart window, expected speeds, schedule and Run a test now. |

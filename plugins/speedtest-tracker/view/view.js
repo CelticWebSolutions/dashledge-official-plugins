@@ -7,7 +7,7 @@
   const $ = id => document.getElementById(id);
   const SVG = 'http://www.w3.org/2000/svg';
 
-  let data = null, stopped = '', prefs = M.settings(D.settings.values), armed = 0;
+  let data = null, stopped = '', prefs = M.settings(D.settings.values), armed = 0, runNote = '';
 
   function set(el, text) { if (el.textContent !== text) el.textContent = text; }
   const offset = () => new Date().getTimezoneOffset();
@@ -54,13 +54,17 @@
         return li;
       }));
     }
-    // A failed or running newest test, under the last good reading.
+    // Under the reading, in words the Edge can show (it has no tooltips): why the data is
+    // old, why Run a test now didn't start one, or a failed or running newest test.
     const note = $('note');
     const latest = s.latest;
-    const text = latest && latest !== item && latest.status === 'failed' ? 'Latest test failed ' + M.ageLabel(latest.at, now) + ': ' + (latest.error || '')
-      : latest && M.RUNNING.includes(latest.status) ? 'A test is running now. The reading updates when it finishes.' : '';
+    const runError = runNote || data.run?.error || '';
+    const [text, tone] = s.chip.kind === 'offline' ? [s.chip.note, 'failed']
+      : runError ? [runError, 'failed']
+      : latest && latest !== item && latest.status === 'failed' ? ['Latest test failed ' + M.ageLabel(latest.at, now) + ': ' + (latest.error || ''), 'failed']
+      : latest && M.RUNNING.includes(latest.status) ? ['A test is running now. The reading updates when it finishes.', 'info'] : ['', 'info'];
     note.hidden = !text;
-    note.dataset.tone = latest?.status === 'failed' ? 'failed' : 'info';
+    note.dataset.tone = tone;
     set(note, text);
   }
 
@@ -126,7 +130,10 @@
     set($('statusText'), chip.label);
     set($('statusShort'), chip.short ? chip.short[0].toUpperCase() + chip.short.slice(1) : '');
     status.title = chip.note || '';
+    // A refused token needs the connection fixed, not another try.
+    status.dataset.auth = String(Boolean(chip.auth));
     $('statusRetry').hidden = chip.kind !== 'offline' || s.kind !== 'ready';
+    set($('statusRetry'), chip.auth ? 'Check connection' : 'Retry');
 
     const r = M.runState(data, prefs, now);
     const run = $('run');
@@ -183,13 +190,16 @@
     const now = Date.now();
     if (!armed || now - armed > 5000) { armed = now; draw(); setTimeout(draw, 5100); return; }
     armed = 0;
+    runNote = '';
     $('run').disabled = true;
     try {
       const answer = await D.command('run', {});
-      if (!answer?.ok) $('run').title = answer?.error || '';
+      if (!answer?.ok) runNote = answer?.error || '';
     } catch (error) {
-      $('run').title = String(error?.message || error);
+      runNote = String(error?.message || error);
     }
+    // The refusal is about this tap; let it go after a while.
+    if (runNote) { const shown = runNote; setTimeout(() => { if (runNote === shown) { runNote = ''; draw(); } }, 20 * 1000); }
     draw();
   }
 
@@ -203,12 +213,15 @@
   new ResizeObserver(() => draw()).observe($('plot'));
   $('run').addEventListener('click', runNow);
   // Where the chip has no room for its own Retry, the offline chip itself retries.
+  // A refused token opens the connection instead.
   $('status').addEventListener('click', event => {
-    if ($('status').dataset.kind === 'offline' && !event.target.closest('button')) retry();
+    if ($('status').dataset.kind !== 'offline' || event.target.closest('button')) return;
+    if ($('status').dataset.auth === 'true') D.settings.open(); else retry();
   });
   document.addEventListener('click', event => {
     const target = event.target.closest('button');
     if (!target) return;
+    if (target.id === 'statusRetry' && $('status').dataset.auth === 'true') { D.settings.open(); return; }
     if (target.hasAttribute('data-retry')) retry();
     if (target.hasAttribute('data-settings') || target.hasAttribute('data-fix')) D.settings.open();
   });

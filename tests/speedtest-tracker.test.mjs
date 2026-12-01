@@ -362,6 +362,101 @@ test('Run a test now: one POST, refused while a test runs, held for five minutes
   assert.deepEqual([r.enabled, r.error], [true, 'This API token can’t run tests. Create one with Run speedtest ticked.']);
 });
 
+// A week of results every `every` minutes, newest first, as pages of `size`.
+const week = (every, size = 500) => url => {
+  const number = Number(new URL(url).searchParams.get('page[number]') || 1);
+  const all = Math.floor(7 * DAY / (every * MIN)) + 10;
+  const from = (number - 1) * size;
+  return {json: {data: Array.from({length: Math.max(0, Math.min(size, all - from))}, (_, i) => ({
+    ...latest.data[0], id: 90000 - from - i,
+    created_at: new Date(Date.UTC(2026, 10, 27, 18) - (from + i) * every * MIN).toISOString().slice(0, 19).replace('T', ' '),
+  })), meta: {current_page: number, last_page: Math.ceil(all / size), total: all}}};
+};
+
+test('a week of five-minute tests is saved within the 256 KiB storage grant', async () => {
+  const LIMIT = manifest(NAME).connector.storage;
+  assert.equal(LIMIT, 256 * 1024);
+  // Storage that refuses a value past the grant, as Dashledge does.
+  const storage = new Proxy({}, {set(target, key, value) {
+    if (value.length > LIMIT) throw new Error('Storage is full');
+    target[key] = value;
+    return true;
+  }});
+  const c = start({respond: server({history: week(5)}), storage});
+  await ready(c);
+  const data = c.last();
+  assert.equal(data.history.error, null, 'the read succeeds');
+  assert.equal(data.history.items.length, 1000, 'the view gets every result read');
+  assert.ok(JSON.stringify(data.history.items).length > LIMIT, 'more than the grant holds');
+  const saved = JSON.parse(storage.last);
+  assert.ok(storage.last.length <= 192 * 1024, 'saved with room to spare: ' + storage.last.length);
+  assert.ok(saved.history.items.length > 300 && saved.history.items.length < 1000, saved.history.items.length + ' saved');
+  assert.deepEqual(saved.history.items.map(i => i.id), data.history.items.slice(0, saved.history.items.length).map(i => i.id), 'the newest');
+
+  // After a restart the saved results show until the first read.
+  const again = loadConnector(NAME, {connections, storage, start: START + HOUR, respond: () => { throw new Error('connect ETIMEDOUT'); }});
+  assert.equal(again.emitted[0].history.items.length, saved.history.items.length);
+});
+
+test('storage that fails never fails a read', async () => {
+  const storage = new Proxy({}, {set() { throw new Error('Storage is full'); }});
+  const c = start({respond: server(), storage});
+  await ready(c);
+  assert.equal(c.last().latest.error, null);
+  assert.equal(c.last().history.error, null);
+  assert.equal(c.last().history.items.length, 168);
+  await c.advance(MIN);
+  assert.equal(c.last().latest.error, null, 'and the next read too');
+});
+
+test('two taps on Run a test now at once send one POST, and a failed one can be tried again', async () => {
+  let release, reply = {status: 201, json: runCreated};
+  const held = new Promise(r => { release = r; });
+  let hold = true;
+  const c = start({respond: server({run: async () => { if (hold) await held; return reply; }})});
+  await ready(c);
+  const first = c.command('run', {});
+  await c.settle();
+  assert.deepEqual(await c.command('run', {}), {ok: false, error: 'A test was started a moment ago.'});
+  release();
+  assert.equal((await first).ok, true);
+  assert.equal(c.requests.filter(r => r.method === 'POST').length, 1);
+
+  // A failure clears the hold, so the next tap tries again.
+  hold = false;
+  reply = {status: 500, json: {message: 'Server Error'}};
+  const other = start({respond: server({run: () => reply})});
+  await ready(other);
+  assert.deepEqual(await other.command('run', {}), {ok: false, error: 'Speedtest Tracker answered HTTP 500.'});
+  reply = {status: 201, json: runCreated};
+  assert.equal((await other.command('run', {})).ok, true);
+  assert.equal(other.requests.filter(r => r.method === 'POST').length, 2);
+  const failing = start({respond: server({run: () => { throw new Error('connect ECONNREFUSED'); }})});
+  await ready(failing);
+  assert.equal((await failing.command('run', {})).ok, false);
+  assert.match((await failing.command('run', {})).error, /didn’t answer/, 'tried again, not held');
+});
+
+test('a server with a lower API_MAX_RESULTS: on 422 the history is read at its own page size', async () => {
+  const SMALL = ADDRESS + 'api/v1/results?sort=-created_at';
+  const c = start({respond: server({history: url => (new URL(url).searchParams.has('page[size]')
+    ? {status: 422, json: {message: 'The page.size field must not be greater than 100.'}}
+    : week(60, 25)(url))})});
+  await ready(c);
+  const urls = c.requests.map(r => r.url);
+  assert.equal(urls.filter(u => u === HISTORY_URL).length, 1, 'asked for 500 once');
+  assert.ok(urls.includes(SMALL), 'then the server’s own size');
+  assert.ok(urls.includes(SMALL + '&page%5Bnumber%5D=2'));
+  const data = c.last();
+  assert.equal(data.history.error, null);
+  assert.ok(data.history.items.length >= 167 && data.history.items.length <= 168, data.history.items.length + ' results, a week hourly');
+  assert.ok(urls.filter(u => u.startsWith(SMALL) && !u.includes('size')).length <= 10, 'at most 10 pages');
+  // Ten minutes on, it doesn't ask for 500 again.
+  await c.advance(10 * MIN);
+  assert.equal(c.requests.filter(r => r.url === HISTORY_URL).length, 1);
+  assert.ok(c.requests.filter(r => r.url === SMALL).length >= 2, 'read again at the small size');
+});
+
 test('settings are tidied', () => {
   assert.deepEqual(prefs(), {window: '24h', down: 0, up: 0, schedule: null, run: false});
   assert.deepEqual(prefs({window: '7d', download: '950', upload: -3, schedule: '60', run: true}), {window: '7d', down: 950, up: 0, schedule: 60, run: true});

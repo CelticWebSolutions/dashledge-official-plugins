@@ -11,7 +11,8 @@
 // The list is sorted newest first and windowed here, rather than with filter[start_at],
 // because that filter changed meaning in Speedtest Tracker 1.15 and older 1.x releases
 // read a bare date as "equal to". per_page is sent beside page[size] for the releases
-// before 1.10 that took the page size from it.
+// before 1.10 that took the page size from it. A server whose API_MAX_RESULTS is below 500
+// refuses that size with 422; then the history is read at the server's own page size.
 //
 // A connector serves every placement on the connection, and placement settings reach only
 // the view. So the connector always reads the widest window a placement may ask for (7
@@ -26,6 +27,10 @@ const WINDOW = 7 * 24 * 60 * 60 * 1000;
 const PAGE_SIZE = 500;
 const MAX_PAGES = 2;
 const MAX_ITEMS = 1000;
+// At the server's own page size, after a 422: at most this many pages a read.
+const MAX_SMALL_PAGES = 10;
+// What the saved copy may take of the 256 KiB storage grant, leaving room to spare.
+const STORE_BUDGET = 192 * 1024;
 const RUN_HOLD = 5 * 60 * 1000;
 const TICK = 1000;
 const RUNNING = ['started', 'checking', 'running', 'benchmarking', 'waiting'];
@@ -57,7 +62,11 @@ async function get(path) {
   if (response.status === 403) throw new ReadError('auth', 'This API token can’t read results. Create one with Read results ticked.');
   if (response.status === 404) throw new ReadError('format', 'This address has no Speedtest Tracker API v1. It needs Speedtest Tracker 1.2 or later.');
   if (response.status === 429) throw new ReadError('unreachable', 'Speedtest Tracker asked to slow down (HTTP 429).');
-  if (!response.ok) throw new ReadError('unreachable', 'Speedtest Tracker answered HTTP ' + response.status + '.');
+  if (!response.ok) {
+    const error = new ReadError('unreachable', 'Speedtest Tracker answered HTTP ' + response.status + '.');
+    error.status = response.status;
+    throw error;
+  }
   try {
     return await response.json();
   } catch {
@@ -118,7 +127,9 @@ function parsePage(json) {
   return {items, last: int(json.meta?.last_page) ?? 1, total: num(json.meta?.total) ?? items.length};
 }
 
-const route = (size, page) => 'api/v1/results?sort=-created_at&page%5Bsize%5D=' + size + (page > 1 ? '&page%5Bnumber%5D=' + page : '') + '&per_page=' + size;
+// size 0 leaves the page size to the server.
+const route = (size, page) => 'api/v1/results?sort=-created_at' + (size ? '&page%5Bsize%5D=' + size : '')
+  + (page > 1 ? '&page%5Bnumber%5D=' + page : '') + (size ? '&per_page=' + size : '');
 
 // After `failures` failures in a row: 10 s, 30 s, 1, 2, then 5 minutes.
 const retryDelay = failures => [10, 30, 60, 120, 300][Math.min(Math.max(failures, 1), 5) - 1] * 1000;
@@ -129,6 +140,9 @@ const state = {
   history: Object.assign(section(), {items: []}),
 };
 const run = {at: 0, error: ''};
+let runStarting = false;
+// The history's page size: PAGE_SIZE, or 0 (the server's own) once it refused that with 422.
+let pageSize = PAGE_SIZE;
 
 // Shown after a restart until the first read comes back, so the view isn't blank.
 const saved = dashledge.storage.get('last');
@@ -156,12 +170,25 @@ function snapshot() {
 
 const publish = () => dashledge.emit(snapshot());
 
-function remember() {
+// The saved copy keeps the newest results that fit STORE_BUDGET: a week of five-minute
+// tests is more than the storage grant holds. It's only shown until the first read after a
+// restart, so a shorter chart for those seconds is fine. A storage failure never fails a read.
+function savedCopy(items) {
   const {latest, history} = state;
-  dashledge.storage.set('last', {
-    latest: {item: latest.item, total: latest.total, at: latest.at},
-    history: {items: history.items, at: history.at},
-  });
+  return {latest: {item: latest.item, total: latest.total, at: latest.at}, history: {items, at: history.at}};
+}
+function remember() {
+  try {
+    let items = state.history.items;
+    let text = JSON.stringify(savedCopy(items));
+    while (text.length > STORE_BUDGET && items.length) {
+      items = items.slice(0, Math.floor(items.length * Math.min(0.9, STORE_BUDGET / text.length)));
+      text = JSON.stringify(savedCopy(items));
+    }
+    dashledge.storage.set('last', savedCopy(items));
+  } catch {
+    // Nothing saved this time; the next good read tries again.
+  }
 }
 
 const readers = {
@@ -178,11 +205,21 @@ const readers = {
   async history() {
     const now = Date.now();
     let items = [];
-    for (let page = 1; page <= MAX_PAGES; page++) {
-      const result = parsePage(await get(route(PAGE_SIZE, page)));
+    for (let page = 1; page <= (pageSize ? MAX_PAGES : MAX_SMALL_PAGES); page++) {
+      let result;
+      try {
+        result = parsePage(await get(route(pageSize, page)));
+      } catch (error) {
+        // API_MAX_RESULTS is below our page size: start again at the server's own.
+        if (error.status !== 422 || !pageSize) throw error;
+        pageSize = 0;
+        items = [];
+        page = 0;
+        continue;
+      }
       items = items.concat(result.items);
       const oldest = result.items[result.items.length - 1];
-      if (page >= result.last || !oldest || oldest.at < now - WINDOW) break;
+      if (page >= result.last || !oldest || oldest.at < now - WINDOW || items.length >= MAX_ITEMS) break;
     }
     const seen = new Set();
     state.history.items = items.filter(i => i.at >= now - WINDOW && !seen.has(i.id) && seen.add(i.id))
@@ -228,7 +265,9 @@ dashledge.onCommand('refresh', () => {
 dashledge.onCommand('run', async () => {
   if (!connection) return {ok: false, error: 'Choose a Speedtest Tracker server first.'};
   if (inProgress()) return {ok: false, error: 'A test is already running.'};
-  if (run.at && Date.now() - run.at < RUN_HOLD) return {ok: false, error: 'A test was started a moment ago.'};
+  if (runStarting || (run.at && Date.now() - run.at < RUN_HOLD)) return {ok: false, error: 'A test was started a moment ago.'};
+  // Held from before the request goes out, so a second tap can't send a second one.
+  runStarting = true;
   let response;
   try {
     response = await fetch(base + 'api/v1/speedtests/run', {
@@ -237,10 +276,12 @@ dashledge.onCommand('run', async () => {
       body: '{}',
     });
   } catch (error) {
+    runStarting = false;
     run.error = 'Speedtest Tracker didn’t answer. ' + str(String(error?.message || error), 120);
     publish();
     return {ok: false, error: run.error};
   }
+  runStarting = false;
   if (!response.ok) {
     run.error = response.status === 403 ? 'This API token can’t run tests. Create one with Run speedtest ticked.'
       : response.status === 401 ? 'Speedtest Tracker refused the API token (HTTP 401).'
