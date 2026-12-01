@@ -55,24 +55,20 @@
   function set(el, text) { if (el.textContent !== text) el.textContent = text; }
   const html = markup => { const t = document.createElement('template'); t.innerHTML = markup.trim(); return t.content.firstChild; };
 
-  // ---- Session cards, as Plex's dashboard draws them: the item's art with its poster and
-  // title, then who is watching where, how it streams, and progress in Plex's orange along
-  // the card's foot.
+  // ---- Session cards, as Plex Web's Dashboard draws them (Settings → Status → Now
+  // Playing): the poster on the left; beside it the title, who is watching on which player,
+  // Plex's stream detail lines, and the time over Plex's orange progress bar.
   const makeCard = () => html(`
     <article class="card">
-      <div class="hero">
-        <div class="backdrop"><img alt=""></div>
-        <div class="sleeve"><span class="ph"><span class="ph-title"></span></span><img alt=""><span class="state" aria-hidden="true"></span></div>
-        <div class="head"><h3 class="title"></h3><p class="subtitle"></p></div>
-      </div>
-      <div class="info">
-        <p class="who"><span class="avatar" aria-hidden="true"></span><b class="user"></b><span class="player"></span></p>
-        <p class="stream"><span class="decision"></span><span class="quality"></span><span class="where"></span></p>
-        <p class="note"></p>
-        <p class="time"><span class="amount"></span><span class="left"></span></p>
-      </div>
+      <div class="backdrop"><img alt=""></div>
+      <div class="sleeve"><span class="ph"><span class="ph-title"></span></span><img alt=""><span class="state" aria-hidden="true"></span></div>
+      <div class="head"><h3 class="title"></h3><p class="subtitle"></p></div>
+      <p class="who"><span class="avatar" aria-hidden="true"></span><b class="user"></b><span class="player"></span></p>
+      <dl class="lines"></dl>
+      <p class="time"><span class="amount"></span><span class="left"></span></p>
       <span class="track"><i></i></span>
     </article>`);
+  const makeLine = () => html('<div class="line"><dt></dt><dd></dd></div>');
   function fillCard(card, row) {
     card.dataset.tone = row.tone;
     card.dataset.state = row.state;
@@ -84,48 +80,75 @@
     const user = row.user || row.player;
     set(card.querySelector('.avatar'), (user || '?').trim().charAt(0).toUpperCase());
     set(card.querySelector('.user'), user);
-    set(card.querySelector('.player'), row.user ? row.player : row.product);
-    // Plex writes a hardware transcode as "Transcode (hw)".
-    set(card.querySelector('.decision'), row.decision + (row.hardware ? ' (hw)' : ''));
-    set(card.querySelector('.quality'), row.quality);
-    set(card.querySelector('.where'), [row.where, row.rate].filter(Boolean).join(' · '));
-    set(card.querySelector('.note'), row.why);
+    set(card.querySelector('.player'), [row.user ? row.player : '', row.platform || row.product].filter(Boolean).join(' · '));
+    const lines = card.querySelector('.lines');
+    reconcile(lines, row.lines.map(l => ({...l, key: l.label})), makeLine, (el, l) => {
+      set(el.firstChild, l.label);
+      set(el.lastChild, l.value);
+      el.dataset.tone = l.tone || '';
+    });
     const track = card.querySelector('.track');
     track.hidden = row.progress === null;
     track.firstChild.style.width = ((row.progress || 0) * 100).toFixed(2) + '%';
     set(card.querySelector('.amount'), row.length ? row.elapsed + ' / ' + row.length : row.elapsed);
-    set(card.querySelector('.left'), row.state === 'playing' ? row.left : row.phase + (row.left ? ' · ' + row.left : ''));
-    card.setAttribute('aria-label', [row.title, row.subtitle, row.phase, row.decision, row.why, row.who, row.left].filter(Boolean).join(', '));
+    set(card.querySelector('.left'), row.state === 'playing' ? row.left : row.phase);
+    card.setAttribute('aria-label', [row.title, row.subtitle, row.phase, row.who, ...row.lines.map(l => l.label + ' ' + l.value), row.left].filter(Boolean).join(', '));
+  }
+  // A card keeps whole detail lines only: from the end (Location, Container, Subtitle…),
+  // a line that doesn't fit is left out, never cut.
+  function fitLines(card) {
+    const lines = card.querySelector('.lines');
+    const key = card.clientWidth + 'x' + card.clientHeight + ':' + [...lines.children].map(l => l.dataset.key).join();
+    if (lines.dataset.fit === key) return;
+    lines.dataset.fit = key;
+    for (const line of lines.children) line.hidden = false;
+    const list = [...lines.children];
+    while (list.length && lines.scrollHeight > lines.clientHeight + 1) list.pop().hidden = true;
   }
 
-  // ---- Recently added: Plex's home hubs, one poster shelf per library.
+  // ---- Plex Web's home hubs: "Continue Watching" first, as 16:9 stills with an orange bar
+  // under each, then a poster row per library, "Recently Added Movies ›" and so on.
   const makeHub = () => html(`
     <section class="hub">
-      <h3 class="hub-head"><span class="hub-pre">Recently Added in </span><b></b></h3>
+      <h3 class="hub-head"><span class="hub-name"></span><span class="chev" aria-hidden="true">›</span></h3>
       <ol class="shelf" tabindex="0"></ol>
     </section>`);
   function fillHub(hub, row) {
-    set(hub.querySelector('.hub-head b'), row.name);
-    hub.querySelector('.shelf').setAttribute('aria-label', 'Recently added in ' + row.name);
-    reconcile(hub.querySelector('.shelf'), row.rows, makeTile, fillTile);
+    hub.dataset.deck = String(Boolean(row.deck));
+    const name = row.deck ? 'Continue Watching' : 'Recently Added ' + row.name;
+    set(hub.querySelector('.hub-name'), name);
+    hub.querySelector('.shelf').setAttribute('aria-label', name);
+    reconcile(hub.querySelector('.shelf'), row.rows, row.deck ? makeStill : makeTile, row.deck ? fillStill : fillTile);
   }
   const makeTile = () => html(`
     <li class="tile">
-      <div class="art"><span class="ph"><span class="ph-title"></span></span><img alt=""><span class="badge"><span class="long"></span><span class="short"></span></span></div>
+      <div class="art"><span class="ph"><span class="ph-title"></span></span><img alt=""></div>
       <p class="name"></p>
       <p class="when"></p>
     </li>`);
+  // Plex captions an episode with its show and "S2 · E5" only.
+  const caption = sub => (/^S\d+ · E\d+/.test(sub) ? sub.split(' — ')[0] : sub);
   function fillTile(tile, row) {
     tile.dataset.square = String(row.square);
-    tile.dataset.fresh = String(row.fresh);
     paint(tile.querySelector('.art'), row.poster, row.title);
     set(tile.querySelector('.name'), row.title);
     // A line kept even when empty, so every caption in a shelf lines up.
-    set(tile.querySelector('.when'), row.subtitle || '\u00a0');
-    set(tile.querySelector('.badge .long'), row.chip);
-    set(tile.querySelector('.badge .short'), row.chipShort);
-    tile.querySelector('.badge').hidden = !row.chip;
+    set(tile.querySelector('.when'), caption(row.subtitle) || ' ');
     tile.setAttribute('aria-label', [row.title, row.subtitle, row.chip && 'added ' + row.chip.toLowerCase()].filter(Boolean).join(', '));
+  }
+  const makeStill = () => html(`
+    <li class="tile still">
+      <div class="art"><span class="ph"><span class="ph-title"></span></span><img alt=""></div>
+      <span class="bar"><i></i></span>
+      <p class="name"></p>
+      <p class="when"></p>
+    </li>`);
+  function fillStill(tile, row) {
+    paint(tile.querySelector('.art'), row.still, row.title);
+    tile.querySelector('.bar i').style.width = (row.progress * 100).toFixed(1) + '%';
+    set(tile.querySelector('.name'), row.title);
+    set(tile.querySelector('.when'), row.subtitle || ' ');
+    tile.setAttribute('aria-label', [row.title, row.subtitle, row.left].filter(Boolean).join(', '));
   }
 
   // ---- Panes and states.
@@ -139,6 +162,61 @@
     $(name + 'Loading').hidden = s.kind !== 'loading';
   }
 
+  // ---- Whole things only: a pane shows as many whole cards, shelves and posters as fit,
+  // never one cut through its text. The rest scroll, snapping a whole one at a time, and
+  // the pane head counts the cards out of sight.
+  function fitCards() {
+    const cards = $('cards');
+    if (cards.hidden || !cards.clientWidth || !cards.clientHeight) return; // Fitted when its pane shows.
+    const probe = $('cardProbe').getBoundingClientRect();
+    const cs = getComputedStyle(cards);
+    const n = cards.children.length;
+    const gx = parseFloat(cs.columnGap) || 0, gy = parseFloat(cs.rowGap) || 0;
+    const across = Math.max(1, Math.floor((cards.clientWidth + gx) / (probe.width + gx)));
+    const down = Math.max(1, Math.floor((cards.clientHeight + gy) / (probe.height + gy)));
+    // As few rows and columns as hold every card, up to what fits; the rest scroll down a
+    // row at a time.
+    const rows = Math.min(down, Math.ceil((n || 1) / across));
+    const cols = Math.min(across, Math.ceil((n || 1) / rows));
+    cards.style.setProperty('--cols', String(cols));
+    cards.style.setProperty('--rows', String(rows));
+    const hidden = Math.max(0, n - cols * rows);
+    const more = $('playingMore');
+    more.hidden = !hidden;
+    set(more, hidden ? '+' + hidden + ' more' : '');
+    for (const card of cards.children) fitLines(card);
+  }
+  function fitShelf(shelf) {
+    shelf.style.width = '';
+    const first = shelf.firstElementChild;
+    if (!first) return;
+    const gap = parseFloat(getComputedStyle(shelf).columnGap) || 0;
+    const tile = first.getBoundingClientRect().width;
+    const room = shelf.parentElement.clientWidth;
+    if (!room || !tile) return;
+    const fit = Math.max(1, Math.floor((room + gap) / (tile + gap)));
+    if (shelf.children.length > fit) shelf.style.width = (fit * tile + (fit - 1) * gap) + 'px';
+  }
+  function fitHubs() {
+    const hubs = $('hubs');
+    if (hubs.hidden || !hubs.clientHeight) return;
+    const cs = getComputedStyle(hubs);
+    const scale = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dl-scale')) || 1;
+    const n = hubs.children.length;
+    // Up to --k whole libraries share the height, but never so many that posters shrink
+    // below a readable size. More libraries than fit: the next one's heading shows below,
+    // never part of its posters.
+    let whole = Math.max(1, Math.min(parseFloat(cs.getPropertyValue('--k')) || 1, n));
+    for (;;) {
+      hubs.style.setProperty('--whole', String(whole));
+      hubs.dataset.many = String(n > whole);
+      const art = hubs.querySelector('.tile:not(.still) .art') || hubs.querySelector('.art');
+      if (whole === 1 || !art || art.getBoundingClientRect().height >= 210 * scale) break;
+      whole -= 1;
+    }
+    for (const shelf of hubs.querySelectorAll('.shelf')) fitShelf(shelf);
+  }
+
   function drawPlaying(rows, recent, now) {
     const s = M.paneState(data.sessions, now, M.MAX_AGE.sessions);
     paneFailure('playing', s);
@@ -150,10 +228,8 @@
     const t = M.totals(data.sessions?.items);
     set($('playingCount'), rows.length ? (t.remote ? t.remote + ' remote · ' : '') + rows.length + (rows.length === 1 ? ' stream' : ' streams') : '');
     if (!ready) return;
-    // Up to three cards share the width; more scroll sideways, with the next one peeking.
-    cards.style.setProperty('--cols', String(rows.length <= 3 ? Math.max(rows.length, 1) : 2.6));
     reconcile(cards, rows, makeCard, fillCard);
-    cards.dataset.more = String(cards.scrollWidth - cards.scrollLeft > cards.clientWidth + 2);
+    fitCards();
     if (!rows.length) {
       // Nobody watching: feature the newest arrival over its artwork.
       const next = recent[0];
@@ -165,7 +241,7 @@
       idle.querySelector('.sleeve').hidden = !next;
       set($('idleKicker'), next ? 'Newest in ' + (next.section || 'Plex') : 'Plex');
       set($('idleTitle'), next ? next.title : 'All quiet');
-      set($('idleMeta'), next ? [next.subtitle, next.chip && 'Added ' + next.chip.toLowerCase()].filter(Boolean).join(' · ') : 'Nothing was added lately.');
+      set($('idleMeta'), next ? [caption(next.subtitle), next.chip && 'Added ' + next.chip.toLowerCase()].filter(Boolean).join(' · ') : 'Nothing was added lately.');
     }
   }
 
@@ -174,15 +250,15 @@
     paneFailure('recent', s);
     const ready = s.kind === 'ready';
     const hubs = $('hubs');
-    hubs.hidden = !ready || !rows.length;
-    $('recentEmpty').hidden = !ready || rows.length > 0;
+    const deck = M.deckRows(data.deck?.items);
+    hubs.hidden = !ready || !(rows.length || deck.length);
+    $('recentEmpty').hidden = !ready || rows.length > 0 || deck.length > 0;
     set($('recentEmptyText'), !prefs.kinds.length ? 'No kinds of media are chosen.'
       : M.recentCount(data.recent?.kinds) ? 'Nothing of the chosen kinds was added lately.' : 'Nothing was added to Plex lately.');
     if (!ready) return;
-    const list = M.recentHubs(rows);
-    // Libraries stack and scroll down, as Plex's home does (style.css sizes them).
-    hubs.style.setProperty('--hubs', String(Math.max(1, list.length)));
+    const list = [...(deck.length ? [{key: 'hdeck', deck: true, name: 'Continue Watching', rows: deck}] : []), ...M.recentHubs(rows)];
     reconcile(hubs, list, makeHub, fillHub);
+    fitHubs();
   }
 
   function drawHeader(now) {
@@ -191,7 +267,8 @@
     const status = $('status');
     status.dataset.kind = data?.connected === false && !stopped ? 'loading' : f.kind;
     set($('statusText'), data?.connected === false && !stopped ? 'Not set up' : f.label);
-    set($('statusShort'), f.short || '');
+    // Where the status is short: "Live", or the age when stale, beside the dot.
+    set($('statusShort'), f.short || (f.kind === 'live' ? 'Live' : ''));
     status.title = f.note;
     // Stopped: the notice or the stopped panel carries Retry, so the chip doesn't repeat it.
     $('statusRetry').hidden = f.kind !== 'stale';
@@ -224,6 +301,8 @@
     $('main').dataset.show = pane;
     $('tabPlaying').setAttribute('aria-pressed', String(pane === 'playing'));
     $('tabRecent').setAttribute('aria-pressed', String(pane === 'recent'));
+    fitCards();
+    fitHubs();
   }
 
   function draw() {
@@ -273,10 +352,6 @@
     draw();
   });
 
-  $('cards').addEventListener('scroll', () => {
-    const cards = $('cards');
-    cards.dataset.more = String(cards.scrollWidth - cards.scrollLeft > cards.clientWidth + 2);
-  }, {passive: true});
   window.addEventListener('resize', draw);
   // Where the chip has no room for its own Retry, the stale chip itself retries.
   $('status').addEventListener('click', event => {

@@ -12,6 +12,7 @@ const sessions = sample('plex', 'sessions.json');
 const sessionsEmpty = sample('plex', 'sessions-empty.json');
 const recent = sample('plex', 'recently-added.json');
 const recentEmpty = sample('plex', 'recently-added-empty.json');
+const deck = sample('plex', 'on-deck.json');
 
 const ADDRESS = 'http://plex.test:32400/';
 const connections = [{address: ADDRESS, name: '', type: ''}];
@@ -22,6 +23,7 @@ const hubUrl = type => ADDRESS + 'hubs/home/recentlyAdded?type=' + type + '&coun
 const READS = {
   server: ADDRESS,
   sessions: ADDRESS + 'status/sessions',
+  deck: ADDRESS + 'library/onDeck?X-Plex-Container-Start=0&X-Plex-Container-Size=16',
   ...Object.fromEntries(Object.entries(HUBS).map(([kind, type]) => ['recent-' + kind, hubUrl(type)])),
 };
 const recentReads = c => c.requests.filter(r => r.url.startsWith(ADDRESS + 'hubs/home/recentlyAdded')).length;
@@ -47,6 +49,7 @@ const plex = (overrides = {}) => (url, init) => {
   if (route === '') return pick('server', {json: server});
   if (route === 'status/sessions') return pick('sessions', {json: sessions});
   if (route === 'hubs/home/recentlyAdded') return pick('recent', {json: hub(recent, url)});
+  if (route === 'library/onDeck') return pick('deck', {json: deck});
   return {status: 404};
 };
 
@@ -129,6 +132,57 @@ test('sessions, recently added and the server’s name arrive in one object, ask
   const tidewater = data.recent.kinds.movie.find(i => i.title === 'Tidewater');
   assert.equal(tidewater.poster, '', 'an agent URL is not a path the manifest allows');
   assert.equal(data.recent.kinds.movie.find(i => i.title === 'Midnight Ferry').poster, '', 'no artwork at all');
+});
+
+test('continue watching reads Plex’s On Deck: the show and S2 · E5, a 16:9 still, and how far in', async () => {
+  const c = start({respond: plex()});
+  await c.settle();
+  const data = c.last();
+  assert.equal(data.deck.at, START);
+  assert.deepEqual(data.deck.items.map(i => [i.title, i.subtitle, i.still, i.offset, i.duration]), [
+    ['Harbor Lights', 'S2 · E4', 'library/metadata/5130/thumb/1763251400', 1215000, 2700000],
+    ['Paper Harbor', '2023', 'library/metadata/4120/art/1763000000', 4590000, 6120000],
+    ['North of Quiet', 'S1 · E13', 'library/metadata/5200/art/1763400000', 0, 2460000],
+  ], 'an episode shows its own still; a movie, or a still Plex links elsewhere, the backdrop');
+  const M = model();
+  assert.deepEqual(M.deckRows(data.deck.items).map(r => [r.title, r.subtitle, r.progress, r.left]), [
+    ['Harbor Lights', 'S2 · E4', 0.45, '25 min left'],
+    ['Paper Harbor', '2023', 0.75, '26 min left'],
+    ['North of Quiet', 'S1 · E13', 0, ''],
+  ]);
+  assert.deepEqual(M.deckRows(undefined), []);
+
+  // A server without On Deck has no row; any other failure keeps the last one, marked.
+  const none = start({respond: plex({deck: {status: 404}})});
+  await none.settle();
+  assert.deepEqual([none.last().deck.items, none.last().deck.error], [[], null]);
+  const down = start({respond: plex({deck: {status: 500}})});
+  await down.settle();
+  assert.equal(down.last().deck.error.kind, 'unreachable');
+  assert.equal(down.last().sessions.error, null, 'the other sections carry on');
+});
+
+test('each stream’s own decision, as Plex’s dashboard lists them, becomes the card’s detail lines', async () => {
+  const c = start({respond: plex()});
+  await c.settle();
+  const byId = Object.fromEntries(c.last().sessions.items.map(s => [s.id, s]));
+  assert.deepEqual([byId.a1b2c3d4e5f60002.decisions, byId.a1b2c3d4e5f60002.subtitleCodec], [{video: 'transcode', audio: 'transcode', subtitle: 'burn'}, 'PGS']);
+  assert.deepEqual(byId.a1b2c3d4e5f60003.decisions, {video: 'copy', audio: 'transcode', subtitle: ''});
+  assert.deepEqual(byId.a1b2c3d4e5f60004.decisions, {video: '', audio: 'directplay', subtitle: ''});
+  const M = model();
+  const {items, at} = c.last().sessions;
+  const rows = Object.fromEntries(M.sessionRows(items, {at, now: START}).map(r => [r.title, r.lines.map(l => l.label + ': ' + l.value)]));
+  assert.deepEqual(rows['A Quiet Reckoning on the Far Side of an Unreasonably Long Title'], [
+    'Stream: Transcode (hw) · 4K → 1080p', 'Video: Transcode (HEVC 4K → H.264 1080p)', 'Audio: Transcode (TrueHD → AAC)',
+    'Subtitle: Burn (PGS)', 'Container: Converting (MKV → MP4)', 'Location: WAN · 8.4 Mbps',
+  ]);
+  assert.deepEqual(rows['Harbor Lights'], [
+    'Stream: Direct Play', 'Video: Direct Play (H.264 1080p)', 'Audio: Direct Play (EAC3)', 'Container: MKV', 'Location: LAN · 6.4 Mbps',
+  ]);
+  assert.deepEqual(rows['Paper Harbor'], [
+    'Stream: Direct Stream', 'Video: Direct Stream (H.264 1080p)', 'Audio: Transcode (EAC3 → AAC)', 'Container: Converting (MKV → MP4)', 'Location: LAN · 10.2 Mbps',
+  ]);
+  assert.deepEqual(rows['Ember Season'], ['Stream: Direct Play', 'Audio: Direct Play (FLAC)', 'Container: FLAC', 'Location: LAN · 1.1 Mbps']);
 });
 
 test('nobody watching is ready and idle, not loading, and recently added still fills the space', async () => {

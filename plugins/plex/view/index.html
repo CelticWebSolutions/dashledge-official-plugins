@@ -17,8 +17,8 @@
     </div>
     <p class="server" id="server"></p>
     <div class="tabs" role="group" aria-label="Show">
-      <button class="tab" id="tabPlaying" type="button" aria-pressed="true" data-pane="playing"><span class="full">Now playing</span><span class="brief">Playing</span> <span class="count" id="tabPlayingCount"></span></button>
-      <button class="tab" id="tabRecent" type="button" aria-pressed="false" data-pane="recent"><span class="full">Recently added</span><span class="brief">Added</span></button>
+      <button class="tab" id="tabPlaying" type="button" aria-pressed="true" data-pane="playing"><span class="full">Now Playing</span><span class="brief">Playing</span> <span class="count" id="tabPlayingCount"></span></button>
+      <button class="tab" id="tabRecent" type="button" aria-pressed="false" data-pane="recent"><span class="full">Home</span><span class="brief">Home</span></button>
     </div>
     <p class="stats" id="stats" aria-live="polite"></p>
     <div class="status" id="status" data-kind="loading" role="status">
@@ -34,7 +34,8 @@
 
   <div class="stage" id="stage" hidden>
     <section class="pane playing" id="playingPane" aria-labelledby="playingTitle">
-      <header class="pane-head"><h2 class="hub-title" id="playingTitle">Now Playing</h2><span class="count" id="playingCount"></span></header>
+      <header class="pane-head"><h2 class="hub-title" id="playingTitle">Now Playing</h2><span class="count"><span id="playingCount"></span><span class="more" id="playingMore" hidden></span></span></header>
+      <span class="probe" id="cardProbe" aria-hidden="true"></span>
       <div class="cards" id="cards" tabindex="0" aria-label="Sessions"></div>
       <article class="spot" id="idle" hidden>
         <div class="backdrop"><img alt=""></div>
@@ -56,7 +57,7 @@
     </section>
 
     <section class="pane recent" id="recentPane" aria-labelledby="recentTitle">
-      <h2 class="visually-hidden" id="recentTitle">Recently added</h2>
+      <h2 class="visually-hidden" id="recentTitle">Home</h2>
       <div class="hubs" id="hubs"></div>
       <p class="dl-loading" id="recentLoading" role="status">Loading recently added…</p>
       <div class="dl-empty" id="recentEmpty" hidden>

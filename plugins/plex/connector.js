@@ -20,6 +20,9 @@ const IDLE_EVERY = 20 * 1000;
 const RECENT_EVERY = 10 * 60 * 1000;
 const SERVER_EVERY = 10 * 60 * 1000;
 const RECENT_SIZE = 24;
+// Continue Watching: Plex's On Deck, what each person was part way through or watches next.
+const DECK_EVERY = 5 * 60 * 1000;
+const DECK_SIZE = 16;
 // Plex's own Recently Added hubs, one per kind, as GET /hubs lists them (developer.plex.tv):
 // type 1 movies, 2 TV (seasons and episodes), 8 music (albums), 13 photos.
 const RECENT_KINDS = {movie: 1, show: 2, music: 8, other: 13};
@@ -78,7 +81,7 @@ async function get(path) {
 const list = v => (Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : []);
 
 // Plex codec names as people read them.
-const CODECS = {h264: 'H.264', hevc: 'HEVC', h265: 'HEVC', av1: 'AV1', vp9: 'VP9', mpeg2video: 'MPEG-2', mpeg4: 'MPEG-4', vc1: 'VC-1',
+const CODECS = {srt: 'SRT', ass: 'ASS', ssa: 'SSA', pgs: 'PGS', vobsub: 'VobSub', mov_text: 'MOV text', webvtt: 'WebVTT', h264: 'H.264', hevc: 'HEVC', h265: 'HEVC', av1: 'AV1', vp9: 'VP9', mpeg2video: 'MPEG-2', mpeg4: 'MPEG-4', vc1: 'VC-1',
   aac: 'AAC', ac3: 'AC3', eac3: 'EAC3', dca: 'DTS', 'dca-ma': 'DTS-HD MA', truehd: 'TrueHD', flac: 'FLAC', mp3: 'MP3', opus: 'Opus', alac: 'ALAC', pcm: 'PCM', vorbis: 'Vorbis'};
 const codec = v => { const c = low(v); return CODECS[c] || c.toUpperCase(); };
 const resolution = v => { const r = low(v); return r === '4k' ? '4K' : r === 'sd' ? 'SD' : /^\d+$/.test(r) ? r + 'p' : r.toUpperCase(); };
@@ -100,8 +103,21 @@ function stream(item) {
     container: low(media.container || part.container),
     bitrate: pos(media.bitrate),
   };
-  const out = {decision: 'directplay', source, target: null, reasons: [], hardware: false, throttled: false, speed: null, progress: null};
+  // Each stream's own decision, as Plex's dashboard lists them: directplay, copy (direct
+  // stream), transcode, or burn for subtitles. The selected stream of each type says it;
+  // the transcode session's decision stands in where it doesn't.
+  const pick = type => streams.find(s => num(s.streamType) === type && bool(s.selected)) || streams.find(s => num(s.streamType) === type);
+  const v = pick(1), a = pick(2), sub = pick(3);
+  const decided = (s, fallback) => (s ? low(s.decision) || fallback : '');
+  const subCodec = sub ? codec(sub.codec) : '';
+  const out = {decision: 'directplay', source, target: null, reasons: [], hardware: false, throttled: false, speed: null, progress: null,
+    decisions: {video: decided(v, 'directplay'), audio: decided(a, 'directplay'), subtitle: decided(sub, 'directplay')}, subtitleCodec: subCodec};
   if (!t) return out;
+  out.decisions = {
+    video: decided(v, low(t.videoDecision) || 'directplay'),
+    audio: decided(a, low(t.audioDecision) || 'directplay'),
+    subtitle: decided(sub, low(t.subtitleDecision) || 'directplay'),
+  };
 
   const video = low(t.videoDecision), audio = low(t.audioDecision), subtitle = low(t.subtitleDecision);
   const burning = subtitle === 'burn' || streams.some(s => num(s.streamType) === 3 && low(s.decision) === 'burn');
@@ -205,6 +221,24 @@ function parseRecent(container, kind) {
   return list(container.Metadata).map(recentItem).filter(i => i.id).map(i => ({...i, kind}))
     .sort((a, b) => b.added - a.added).slice(0, RECENT_SIZE);
 }
+// One On Deck item, as Plex's Continue Watching row shows it: the show and "S2 · E5" for an
+// episode, the title and year for a movie, a 16:9 still (the episode's own thumbnail, else
+// the item's backdrop), and how far in.
+function deckItem(item) {
+  const type = low(item.type);
+  const s = num(item.parentIndex), e = num(item.index);
+  const episode = type === 'episode';
+  const duration = pos(item.duration) ?? 0;
+  return {
+    id: str(item.ratingKey, 40), type, kind: kindOf(type),
+    title: episode ? str(item.grandparentTitle) || str(item.title) || 'Episode' : str(item.title) || 'Untitled',
+    subtitle: episode ? (s !== null && e !== null ? 'S' + s + ' · E' + e : str(item.title)) : (pos(item.year) ? String(pos(item.year)) : ''),
+    still: episode ? art(item.thumb, item.grandparentArt, item.art) : art(item.art, item.thumb),
+    duration, offset: Math.max(0, Math.min(duration || Infinity, num(item.viewOffset) ?? 0)),
+  };
+}
+const parseDeck = container => list(container.Metadata).map(deckItem).filter(i => i.id).slice(0, DECK_SIZE);
+
 const noKinds = () => Object.fromEntries(Object.keys(RECENT_KINDS).map(k => [k, []]));
 
 // After `failures` failures in a row: 10 s, 30 s, 1, 2, then 5 minutes.
@@ -215,6 +249,7 @@ const state = {
   server: Object.assign(section(), {name: '', version: '', platform: ''}),
   sessions: Object.assign(section(), {items: [], total: 0}),
   recent: Object.assign(section(), {kinds: noKinds()}),
+  deck: Object.assign(section(), {items: []}),
 };
 
 // Shown after a restart until the first read comes back, so the view isn't blank.
@@ -227,26 +262,29 @@ if (saved && typeof saved === 'object') {
     for (const k of Object.keys(kinds)) if (Array.isArray(saved.recent.kinds[k])) kinds[k] = saved.recent.kinds[k].slice(0, RECENT_SIZE);
     Object.assign(state.recent, {kinds, at: num(saved.recent.at) ?? 0});
   }
+  if (saved.deck && Array.isArray(saved.deck.items)) Object.assign(state.deck, {items: saved.deck.items.slice(0, DECK_SIZE), at: num(saved.deck.at) ?? 0});
 }
 
 function snapshot() {
-  const {server, sessions, recent} = state;
+  const {server, sessions, recent, deck} = state;
   return {
     connected: Boolean(connection),
     server: {name: server.name, version: server.version, platform: server.platform, at: server.at, error: server.error},
     sessions: {items: sessions.items, total: sessions.total, at: sessions.at, error: sessions.error},
     recent: {kinds: recent.kinds, at: recent.at, error: recent.error},
+    deck: {items: deck.items, at: deck.at, error: deck.error},
   };
 }
 
 const publish = () => dashledge.emit(snapshot());
 
 function remember() {
-  const {server, sessions, recent} = state;
+  const {server, sessions, recent, deck} = state;
   dashledge.storage.set('last', {
     server: {name: server.name, version: server.version, platform: server.platform, at: server.at},
     sessions: {items: sessions.items, total: sessions.total, at: sessions.at},
     recent: {kinds: recent.kinds, at: recent.at},
+    deck: {items: deck.items, at: deck.at},
   });
 }
 
@@ -280,6 +318,16 @@ const readers = {
     state.recent.kinds = kinds;
     if (failure) throw failure;
     return RECENT_EVERY;
+  },
+  async deck() {
+    // A server without On Deck (404) simply has no Continue Watching row.
+    try {
+      state.deck.items = parseDeck(await get('library/onDeck?X-Plex-Container-Start=0&X-Plex-Container-Size=' + DECK_SIZE));
+    } catch (error) {
+      if (error?.status !== 404) throw error;
+      state.deck.items = [];
+    }
+    return DECK_EVERY;
   },
 };
 

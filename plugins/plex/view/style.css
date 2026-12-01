@@ -1,13 +1,16 @@
-/* Plex, drawn as Plex's own apps draw it: charcoal, poster-forward, Plex's yellow-orange
-   for progress, focus and what's active. Sizes are reference pixels times --s, so a
-   placement keeps its physical size at the native viewport (2560 × 720 on the Edge).
+/* Plex, laid out as Plex Web (app.plex.tv) lays it out: its dark top bar, its Dashboard's
+   Now Playing cards, and its home hubs. Plex Web is dark-only, so this view stays dark
+   whatever Dashledge's theme is. Sizes are reference pixels times --s, so a placement keeps
+   its physical size at the native viewport (2560 × 720 on the Edge); Plex Web's own sizes
+   are scaled up about a quarter for a touch display at desk distance.
 
    Tokens taken from Plex Web (app.plex.tv/desktop, plex-4.163.0 stylesheet, read 2026-12-01):
    --plex-accent   #e5a00d  --color-brand-accent / --color-background-accent ("Gamboge", plex.tv/blog)
    --plex-accent-2 #f3b125  --color-background-accent-focus
    --plex-on-accent #1c1c1c --color-text-on-accent
    --plex-bg       #1f2326  Plex Web's page background
-   --plex-deep     #191a1c  Plex Web's sidebar and darker surfaces
+   --plex-bar      #000     --color-surface-background-100, Plex Web's top bar (at 60%)
+   --plex-deep     #191a1c  Plex Web's darker surfaces
    --plex-card     #282a2d  --color-static-grey-1 (cards, title cards)
    --plex-raised   #3f4245  --color-static-grey-2 (controls, avatars)
    --plex-mute     #868c96  --color-static-grey-4 (paused progress)
@@ -24,6 +27,7 @@
   --plex-accent-2:#f3b125;
   --plex-on-accent:#1c1c1c;
   --plex-bg:#1f2326;
+  --plex-bar:#00000099;
   --plex-deep:#191a1c;
   --plex-card:#282a2d;
   --plex-raised:#3f4245;
@@ -38,7 +42,7 @@
   --r-s:calc(4px*var(--s));
   --r-m:calc(8px*var(--s));
   --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
-  /* The ui kit, in Plex's colours. */
+  /* The ui kit, in Plex's colours, whatever Dashledge's theme. */
   --dl-bg:var(--plex-bg);
   --dl-panel:var(--plex-card);
   --dl-border:var(--plex-raised);
@@ -48,17 +52,20 @@
   --dl-danger:#ff8a65;
   --dl-font:var(--font);
   --gap:calc(20px*var(--s));
-  /* A shelf tile's caption under its poster: title and one line of detail. */
-  --cap:calc(58px*var(--s));
+  /* A hub heading's line, and a tile's caption under its poster (title and one line). */
+  --head-h:calc(30px*var(--s));
+  --cap:calc(56px*var(--s));
+  color-scheme:dark;
 }
 html,body{height:100%}
 /* Flat page: progress moves every second and the shelves scroll, and inside Dashledge a
    gradient repainted under moving content drops a view to about a frame a second. The only
-   gradients sit over still artwork with nothing animated on top. */
+   gradient sits over the still spotlight artwork, with nothing animated on it. */
 body{overflow:hidden;background:var(--plex-bg);color:var(--plex-text);font-family:var(--font)}
 .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.plex{box-sizing:border-box;height:100%;padding:0 var(--gap) var(--gap);display:grid;grid-template-rows:auto auto minmax(0,1fr)}
+.plex{box-sizing:border-box;height:100%;padding:0 0 var(--gap);display:grid;grid-template-rows:auto auto minmax(0,1fr)}
 .top{grid-row:1}
+.plex>.notice,.plex>.stage,.plex>.whole{margin-inline:var(--gap)}
 .plex>.stage,.plex>.whole{grid-row:3}
 .plex>.whole{align-self:center;justify-self:center}
 button{font:inherit;color:inherit;touch-action:manipulation}
@@ -71,9 +78,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .actions>.dl-button:first-child:active,.dl-empty>.dl-button:active,.notice .dl-button:active{background:var(--plex-accent-2)}
 .actions{display:flex;gap:calc(12px*var(--s));justify-content:center;flex-wrap:wrap}
 .dl-loading,.dl-empty,.dl-error{font-size:calc(20px*var(--s))}
-.dl-empty p,.dl-error p{margin:0;max-width:30em;line-height:1.35}
-.dl-empty p{color:var(--plex-default)}
-.dl-error p{color:var(--plex-default)}
+.dl-empty p,.dl-error p{margin:0;max-width:30em;line-height:1.35;color:var(--plex-default)}
 .dl-error::before,.dl-empty::before{content:"";width:calc(40px*var(--s));height:calc(40px*var(--s));border-radius:50%;box-sizing:border-box}
 .dl-error::before{border:calc(3px*var(--s)) solid var(--plex-alert);background:radial-gradient(circle,var(--plex-alert) 0 calc(4px*var(--s)),transparent 0)}
 .dl-empty::before{border:calc(3px*var(--s)) solid var(--plex-raised)}
@@ -85,29 +90,30 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .notice p{flex:1 1 auto;min-width:0;margin:0;font-size:calc(17px*var(--s));font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .notice .dl-button{flex:none}
 
-/* ---- Header: Plex's bar. The mark and name, the server, the streams' figures, the chip. */
-.top{display:flex;align-items:center;gap:calc(16px*var(--s));min-width:0;height:calc(68px*var(--s))}
+/* ---- Plex Web's top bar: dark, the mark, then the server where Plex names the library or
+   server, and a quiet status at the right. */
+.top{display:flex;align-items:center;gap:calc(16px*var(--s));min-width:0;height:calc(64px*var(--s));margin-bottom:calc(16px*var(--s));padding:0 var(--gap);background:var(--plex-bar);box-shadow:inset 0 -1px 0 var(--plex-line)}
 .brand{display:flex;align-items:center;gap:calc(10px*var(--s));flex:none}
-.mark{display:block;flex:none;width:calc(36px*var(--s));height:calc(36px*var(--s))}
-.brand b{font-size:calc(26px*var(--s));font-weight:800;letter-spacing:-.03em}
-.server{margin:0;min-width:0;flex:0 1 auto;padding-left:calc(16px*var(--s));border-left:1px solid var(--plex-line);color:var(--plex-default);font-size:calc(20px*var(--s));font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mark{display:block;flex:none;width:calc(34px*var(--s));height:calc(34px*var(--s))}
+.brand b{font-size:calc(24px*var(--s));font-weight:800;letter-spacing:-.03em}
+.server{margin:0;min-width:0;flex:0 1 auto;padding-left:calc(16px*var(--s));border-left:1px solid var(--plex-line);color:var(--plex-text);font-size:calc(21px*var(--s));font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .server:empty{display:none}
 /* One line of figures: one that doesn't fit wraps out of sight whole, never cut in half. */
-.stats{display:flex;flex-wrap:wrap;justify-content:flex-end;column-gap:calc(22px*var(--s));flex:1 1 auto;min-width:0;height:1.3em;line-height:1.3;margin:0;color:var(--plex-muted);font-size:calc(19px*var(--s));font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
-.stats span{display:inline-flex;align-items:center;gap:calc(22px*var(--s))}
-.stats span+span::before{content:"";width:1px;height:.9em;background:var(--plex-line)}
-.stats span:first-child{color:var(--plex-text);font-weight:650}
+.stats{display:flex;flex-wrap:wrap;justify-content:flex-end;column-gap:calc(10px*var(--s));flex:1 1 auto;min-width:0;height:1.3em;line-height:1.3;margin:0;color:var(--plex-muted);font-size:calc(17px*var(--s));font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+.stats span{display:inline-flex;align-items:center;gap:calc(10px*var(--s))}
+.stats span+span::before{content:"·"}
 .stats [data-tone=warning]{color:var(--plex-accent)}
-.status{display:flex;align-items:center;justify-content:center;gap:calc(9px*var(--s));flex:none;min-height:var(--dl-tap);min-width:var(--dl-tap);padding:0 calc(16px*var(--s));box-sizing:border-box;border-radius:999px;background:var(--plex-line);color:var(--plex-default);font-size:calc(18px*var(--s));font-weight:650;white-space:nowrap}
-.status:has(.retry:not([hidden])){padding-right:calc(5px*var(--s))}
+/* The status: a dot and a word, quiet; 44 px tall only as a tap area. */
+.status{display:flex;align-items:center;justify-content:center;gap:calc(8px*var(--s));flex:none;min-height:var(--dl-tap);min-width:var(--dl-tap);padding:0 calc(4px*var(--s));box-sizing:border-box;color:var(--plex-muted);font-size:calc(17px*var(--s));font-weight:600;white-space:nowrap}
 .status-short{display:none}
-.status .dot{width:calc(10px*var(--s));height:calc(10px*var(--s));border-radius:50%;background:currentColor;flex:none}
-.status[data-kind=live]{color:var(--plex-on-accent);background:var(--plex-accent)}
+.status .dot{width:calc(9px*var(--s));height:calc(9px*var(--s));border-radius:50%;background:currentColor;flex:none}
+.status[data-kind=live]{color:var(--plex-default)}
+.status[data-kind=live] .dot{background:var(--plex-accent)}
 .status[data-kind=idle] .dot{background:none;box-shadow:inset 0 0 0 calc(2px*var(--s)) var(--plex-muted)}
 .status[data-kind=stale]{color:var(--plex-warn)}
 .status[data-kind=stopped]{color:#ff8a65}
-.status .retry{min-height:var(--dl-tap);min-width:0;padding:0 calc(14px*var(--s));border-radius:999px;font-size:calc(16px*var(--s))}
-/* Tabs, where one pane fits at a time: Plex's underlined section tabs. */
+.status .retry{min-height:var(--dl-tap);min-width:0;margin-left:calc(6px*var(--s));padding:0 calc(14px*var(--s));font-size:calc(16px*var(--s))}
+/* Tabs, where one pane fits at a time: Plex Web's underlined section tabs. */
 .tabs{display:none;gap:calc(4px*var(--s))}
 .tab{position:relative;display:inline-flex;align-items:center;gap:.45em;min-height:var(--dl-tap);padding:0 calc(12px*var(--s));border:0;background:none;color:var(--plex-muted);font-size:calc(19px*var(--s));font-weight:700;white-space:nowrap;cursor:pointer}
 .tab::after{content:"";position:absolute;left:calc(12px*var(--s));right:calc(12px*var(--s));bottom:calc(4px*var(--s));height:calc(3px*var(--s));border-radius:2px;background:transparent}
@@ -118,20 +124,19 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .tab .count:empty{display:none}
 .tab .brief{display:none}
 
-/* ---- The stage: Now Playing is the hero beside Recently Added; with nobody watching the
-   newest arrival takes the spotlight and the shelves get the room. */
+/* ---- The stage: Now Playing beside the home hubs; with nobody watching the newest
+   arrival takes the spotlight and the hubs get the room. */
 .stage{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:calc(28px*var(--s));min-height:0}
 .plex[data-playing=idle] .stage{grid-template-columns:minmax(0,.9fr) minmax(0,1.6fr)}
-/* Nobody watching: Recently Added is the hero, its first library at nearly full height. */
-.plex[data-playing=idle] .hubs{--rows:min(var(--hubs,1),1.3)}
 .pane{display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(12px*var(--s));min-height:0;min-width:0}
 /* A size container, so its hubs can share its height. */
 .pane.recent{grid-template-rows:minmax(0,1fr);container-type:size}
-.pane-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--dl-gap);height:calc(30px*var(--s))}
+.pane-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--dl-gap);height:var(--head-h)}
 .plex[data-playing=idle] .playing{grid-template-rows:minmax(0,1fr)}
 .plex[data-playing=idle] .playing .pane-head{display:none}
-.hub-title,.hub-head{margin:0;font-size:calc(22px*var(--s));font-weight:750;letter-spacing:-.01em;line-height:calc(30px*var(--s));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hub-title,.hub-head{margin:0;font-size:calc(22px*var(--s));font-weight:700;line-height:var(--head-h);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pane-head .count{color:var(--plex-muted);font-size:calc(17px*var(--s));font-variant-numeric:tabular-nums;white-space:nowrap}
+.pane-head .more{margin-left:.7em;padding:calc(2px*var(--s)) calc(10px*var(--s));border-radius:999px;background:var(--plex-line);color:var(--plex-accent);font-weight:700}
 .pane>.dl-loading,.pane>.dl-empty,.pane>.dl-error{grid-row:-2;align-self:center}
 .pane>.cards,.pane>.spot{grid-row:-2}
 .cards,.shelf,.hubs{scrollbar-width:none;overscroll-behavior:contain}
@@ -144,73 +149,72 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .ph-title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;text-overflow:ellipsis;max-width:100%;text-align:center;color:var(--plex-default);font-weight:700;line-height:1.2;hyphens:auto;overflow-wrap:anywhere}
 /* The title card's type follows the poster's width. */
 .art,.sleeve{container-type:inline-size}
-.art .ph-title,.sleeve .ph-title,.spot .sleeve .ph-title{font-size:clamp(calc(13px*var(--s)),12cqw,calc(26px*var(--s)))}
+.art .ph-title,.sleeve .ph-title{font-size:clamp(calc(13px*var(--s)),12cqw,calc(26px*var(--s)))}
+/* Too narrow for a readable title card: plain grey, and the caption names it. */
+@container (max-width:90px){.ph-title{display:none}}
 
-/* ---- Session cards: Plex's dashboard card. Art on top with the poster and title, then
-   who, where and how it streams on flat grey, and progress in Plex's orange along the foot. */
-.cards{--min-card:calc(440px*var(--s));display:grid;grid-auto-flow:column;grid-auto-columns:max(min(100%,var(--min-card)),calc((100% - (var(--cols,1) - 1)*var(--dl-gap))/var(--cols,1)));gap:var(--dl-gap);overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;touch-action:pan-x;min-height:0}
-.card{position:relative;isolation:isolate;container-type:size;display:grid;grid-template-rows:minmax(0,1fr) auto calc(6px*var(--s));min-width:0;min-height:0;margin:0;overflow:hidden;border-radius:var(--r-m);background:var(--plex-card);scroll-snap-align:start}
-.hero{position:relative;isolation:isolate;container-type:size;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:end;gap:calc(20px*var(--s));min-height:0;padding:calc(20px*var(--s)) calc(20px*var(--s)) calc(16px*var(--s))}
+/* ---- Now Playing, as Plex Web's Dashboard: horizontal cards in a grid. view.js fits as
+   many whole cards as the pane holds (--cols × --rows); the rest scroll down a row at a
+   time, and the pane head counts them. */
+.playing{--min-card:calc(500px*var(--s));--min-row:calc(180px*var(--s))}
+.probe{position:absolute;visibility:hidden;pointer-events:none;width:var(--min-card);height:var(--min-row)}
+.cards{display:grid;grid-template-columns:repeat(var(--cols,1),minmax(0,1fr));grid-auto-rows:calc((100% - (var(--rows,1) - 1)*var(--dl-gap))/var(--rows,1));gap:var(--dl-gap);overflow-x:hidden;overflow-y:auto;scroll-snap-type:y mandatory;touch-action:pan-y;min-height:0}
+.card{--pad:calc(16px*var(--s));--bar:calc(5px*var(--s));position:relative;isolation:isolate;container-type:size;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto var(--bar);column-gap:calc(18px*var(--s));min-width:0;min-height:0;margin:0;overflow:hidden;border-radius:var(--r-m);background:var(--plex-card);scroll-snap-align:start}
+/* The item's art, dim behind a solid plate: progress moves on top, so no gradient. */
 .backdrop{position:absolute;inset:0;z-index:-2;overflow:hidden;background:var(--plex-deep)}
 .backdrop img{width:100%;height:100%;object-fit:cover;object-position:center 25%;opacity:0;transition:opacity .6s ease}
-.backdrop.loaded img{opacity:.55}
-/* Still artwork with still type on top: a static fade into the card's grey is allowed here.
-   Progress and the clock sit below it, on flat colour. */
-.hero::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,#28292d33 0%,#282a2d99 45%,var(--plex-card) 100%)}
-.sleeve{position:relative;display:block;align-self:end;min-width:0;--ph:min(calc(100cqh - 36px*var(--s)),calc(300px*var(--s)));height:var(--ph);width:calc(var(--ph)*2/3)}
-.card[data-square=true] .sleeve{width:var(--ph)}
+.backdrop.loaded img{opacity:1}
+.card::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:#282a2de6}
+.card>*:not(.backdrop,.sleeve,.track){padding-right:var(--pad)}
+.sleeve{grid-column:1;grid-row:1/5;align-self:start;position:relative;margin:var(--pad) 0 0 var(--pad);width:min(calc((100cqh - var(--bar) - 2*var(--pad))*2/3),34cqw);aspect-ratio:2/3}
+.card[data-square=true] .sleeve{width:min(calc(100cqh - var(--bar) - 2*var(--pad)),40cqw);aspect-ratio:1}
 .sleeve>img,.sleeve>.ph{position:absolute;inset:0;width:100%;height:100%;border-radius:var(--r-s)}
-.sleeve>img{object-fit:cover;opacity:0;transition:opacity .4s ease;box-shadow:0 calc(6px*var(--s)) calc(18px*var(--s)) #0009}
+.sleeve>img{object-fit:cover;opacity:0;transition:opacity .4s ease;box-shadow:0 calc(4px*var(--s)) calc(14px*var(--s)) #0008}
 .sleeve.loaded>img{opacity:1}
 /* Plex's play state on the poster's corner: a play triangle, or pause bars. */
-.state{position:absolute;right:calc(8px*var(--s));bottom:calc(8px*var(--s));width:calc(30px*var(--s));height:calc(30px*var(--s));border-radius:50%;background:#000000b3;box-shadow:0 0 0 1px var(--plex-line)}
+.state{position:absolute;right:calc(6px*var(--s));bottom:calc(6px*var(--s));width:calc(28px*var(--s));height:calc(28px*var(--s));border-radius:50%;background:#000000b3;box-shadow:0 0 0 1px var(--plex-line)}
 .state::before,.state::after{content:"";position:absolute;top:50%;left:50%}
-.card[data-state=playing] .state::before{width:0;height:0;margin:calc(-7px*var(--s)) 0 0 calc(-4px*var(--s));border-style:solid;border-width:calc(7px*var(--s)) 0 calc(7px*var(--s)) calc(11px*var(--s));border-color:transparent transparent transparent var(--plex-accent)}
-.card[data-state=paused] .state::before,.card[data-state=paused] .state::after{width:calc(4px*var(--s));height:calc(13px*var(--s));margin-top:calc(-6.5px*var(--s));background:var(--plex-text);border-radius:1px}
+.card[data-state=playing] .state::before{width:0;height:0;margin:calc(-6px*var(--s)) 0 0 calc(-3px*var(--s));border-style:solid;border-width:calc(6px*var(--s)) 0 calc(6px*var(--s)) calc(10px*var(--s));border-color:transparent transparent transparent var(--plex-accent)}
+.card[data-state=paused] .state::before,.card[data-state=paused] .state::after{width:calc(4px*var(--s));height:calc(12px*var(--s));margin-top:calc(-6px*var(--s));background:var(--plex-text);border-radius:1px}
 .card[data-state=paused] .state::before{margin-left:calc(-6px*var(--s))}
 .card[data-state=paused] .state::after{margin-left:calc(2px*var(--s))}
 .card[data-state=buffering] .state::before{width:calc(12px*var(--s));height:calc(12px*var(--s));margin:calc(-6px*var(--s)) 0 0 calc(-6px*var(--s));border-radius:50%;border:calc(2px*var(--s)) solid var(--plex-muted)}
-.head{min-width:0;padding-bottom:calc(4px*var(--s))}
+.head{grid-column:2;grid-row:1;min-width:0;padding-top:calc(12px*var(--s))}
 .head>*{margin:0}
-.title{font-size:calc(30px*var(--s));font-weight:800;letter-spacing:-.02em;line-height:1.12;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;text-wrap:balance;overflow-wrap:break-word;text-shadow:0 1px calc(10px*var(--s)) #0008}
-.subtitle{margin-top:calc(6px*var(--s));color:var(--plex-default);font-size:calc(20px*var(--s));font-weight:600;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.title{font-size:calc(21px*var(--s));font-weight:700;line-height:1.2;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.subtitle{margin-top:calc(2px*var(--s))!important;color:var(--plex-muted);font-size:calc(16px*var(--s));line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .subtitle:empty{display:none}
-.info{display:grid;gap:calc(7px*var(--s));min-width:0;padding:calc(4px*var(--s)) calc(20px*var(--s)) calc(14px*var(--s))}
-.info p{margin:0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.who{display:flex;align-items:center;gap:calc(10px*var(--s));font-size:calc(19px*var(--s))}
-.avatar{flex:none;display:grid;place-items:center;width:calc(30px*var(--s));height:calc(30px*var(--s));border-radius:50%;background:var(--plex-raised);color:var(--plex-text);font-size:calc(15px*var(--s));font-weight:750}
+.who{grid-column:2;grid-row:2;display:flex;align-items:center;gap:calc(9px*var(--s));min-width:0;margin:calc(8px*var(--s)) 0 0;font-size:calc(16px*var(--s));white-space:nowrap}
+.avatar{flex:none;display:grid;place-items:center;width:calc(26px*var(--s));height:calc(26px*var(--s));border-radius:50%;background:var(--plex-raised);color:var(--plex-text);font-size:calc(14px*var(--s));font-weight:750}
 .user{flex:0 1 auto;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis}
 .player{flex:0 1 auto;min-width:0;color:var(--plex-muted);overflow:hidden;text-overflow:ellipsis}
 .player:empty{display:none}
-.stream{display:flex;align-items:baseline;gap:calc(12px*var(--s));font-size:calc(17px*var(--s));font-variant-numeric:tabular-nums}
-.stream>*{flex:none}
-.stream>.where{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--plex-muted)}
-.stream>:empty{display:none}
-/* How Plex streams it, in Plex's words: Direct Play green, Direct Stream plain, Transcode orange. */
-.decision{font-weight:750}
-.card[data-tone=direct] .decision{color:var(--plex-confirm)}
-.card[data-tone=stream] .decision{color:var(--plex-text)}
-.card[data-tone=transcode] .decision{color:var(--plex-accent)}
-.quality{color:var(--plex-default);font-weight:600}
-.note{color:var(--plex-muted);font-size:calc(16px*var(--s))}
-.note:empty{display:none}
-.time{display:flex;justify-content:space-between;gap:var(--dl-gap);margin-top:calc(2px*var(--s))!important;color:var(--plex-muted);font-size:calc(17px*var(--s));font-variant-numeric:tabular-nums}
-.time .left{color:var(--plex-text);font-weight:650;overflow:hidden;text-overflow:ellipsis}
-/* Progress along the card's foot, on flat grey; it steps once a second, never animated. */
-.track{grid-column:1/-1;display:block;background:#ffffff1f}
+/* Plex's stream detail lines: a small grey label, then the value. A short card leaves out
+   whole lines from the end (view.js), never cuts one. */
+.lines{grid-column:2;grid-row:3;display:grid;grid-template-columns:max-content minmax(0,1fr);align-content:start;column-gap:calc(14px*var(--s));row-gap:calc(4px*var(--s));min-height:0;margin:calc(8px*var(--s)) 0 0;overflow:hidden}
+.line{display:contents}
+.line[hidden]{display:none}
+.line dt{color:var(--plex-muted);font-size:calc(13px*var(--s));font-weight:700;letter-spacing:.06em;text-transform:uppercase;line-height:calc(22px*var(--s))}
+.line dd{margin:0;min-width:0;font-size:calc(16px*var(--s));line-height:calc(22px*var(--s));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.line[data-tone=direct] dd{color:var(--plex-confirm);font-weight:700}
+.line[data-tone=stream] dd{font-weight:700}
+.line[data-tone=transcode] dd{color:var(--plex-accent);font-weight:700}
+.time{grid-column:2;grid-row:4;display:flex;justify-content:space-between;gap:var(--dl-gap);margin:calc(4px*var(--s)) 0 calc(8px*var(--s));color:var(--plex-default);font-size:calc(16px*var(--s));font-variant-numeric:tabular-nums;white-space:nowrap}
+.time .left{color:var(--plex-muted);overflow:hidden;text-overflow:ellipsis}
+/* Plex's orange progress along the card's foot, on flat grey. It steps once a second. */
+.track{grid-column:1/-1;grid-row:5;display:block;background:#ffffff1f}
 .track i{display:block;height:100%;width:0;background:var(--plex-accent)}
 .card[data-state=paused] .track i{background:var(--plex-mute)}
 
-/* ---- Nobody watching: the newest arrival in the spotlight, as Plex's home opens. Nothing
-   on it moves, so its artwork may fade under a static gradient. */
+/* ---- Nobody watching: the newest arrival in the spotlight. Nothing on it moves, so its
+   artwork may fade under a static gradient. */
 .spot{position:relative;isolation:isolate;container-type:size;display:grid;min-height:0;overflow:hidden;border-radius:var(--r-m);background:var(--plex-deep)}
 .spot .backdrop img{object-position:center 20%}
 .spot .backdrop.loaded img{opacity:.6}
 .spot::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,#191a1cf2 0%,#191a1cb3 45%,#191a1c4d 100%),linear-gradient(0deg,#191a1c 0%,#191a1c00 45%)}
 .spot-body{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:end;gap:calc(28px*var(--s));min-height:0;padding:calc(28px*var(--s))}
-/* The poster takes at most two fifths of the spotlight's width, so the title keeps its room. */
-.spot .sleeve{--ph:min(calc(100cqh - 56px*var(--s)),calc(420px*var(--s)),60cqw)}
-.spot[data-square=true] .sleeve{width:var(--ph)}
+.spot .sleeve{grid-row:auto;grid-column:auto;align-self:end;margin:0;aspect-ratio:2/3;width:min(calc((100cqh - 56px*var(--s))*2/3),calc(280px*var(--s)),40cqw)}
+.spot[data-square=true] .sleeve{aspect-ratio:1;width:min(calc(100cqh - 56px*var(--s)),calc(420px*var(--s)),40cqw)}
 .spot-copy{min-width:0;padding-bottom:calc(4px*var(--s))}
 .spot-copy>*{margin:0}
 .kicker{color:var(--plex-accent);font-size:calc(17px*var(--s));font-weight:750;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -220,30 +224,31 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .quiet-dot{flex:none;width:calc(10px*var(--s));height:calc(10px*var(--s));border-radius:50%;box-shadow:inset 0 0 0 calc(2px*var(--s)) var(--plex-muted)}
 .spot[data-empty=true] .spot-body{grid-template-columns:minmax(0,1fr)}
 
-/* ---- Recently Added: Plex's home hubs. One shelf per library, its name as the heading;
-   two share the height and more scroll down. */
-/* One library fills the pane; with more, the next one shows its heading and the tops of
-   its posters below, so it's plain there's more to scroll to. */
-.hubs{--rows:min(var(--hubs,1),1.62);display:grid;grid-auto-rows:calc((100cqh - (var(--rows) - 1)*var(--hub-gap))/var(--rows));gap:var(--hub-gap);--hub-gap:calc(18px*var(--s));overflow-x:hidden;overflow-y:auto;scroll-snap-type:y mandatory;touch-action:pan-y;min-height:0}
+/* ---- Plex Web's home hubs: a row per hub, its title with a chevron, then posters. Whole
+   hubs only: one fills the pane (two on the full Edge while someone watches); with more,
+   the next one's heading shows below, so it's plain there's more to scroll to, and none of
+   its posters is cut. */
+.hubs{--k:1;--peek:0px;--hub-gap:calc(18px*var(--s));display:grid;grid-auto-rows:calc((100cqh - var(--peek) - (var(--whole,1) - 1)*var(--hub-gap))/var(--whole,1));gap:var(--hub-gap);box-sizing:border-box;padding-bottom:var(--peek);overflow-x:hidden;overflow-y:auto;scroll-snap-type:y mandatory;touch-action:pan-y;min-height:0}
+.hubs[data-many=true]{--peek:calc(var(--head-h) + var(--hub-gap))}
+@media (min-width:1000px) and (min-height:640px){.plex:not([data-playing=idle]) .hubs{--k:2}}
 .hub{display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(10px*var(--s));min-height:0;min-width:0;scroll-snap-align:start}
-.hub-pre{color:var(--plex-text)}
-.shelf{container-type:size;display:flex;gap:calc(16px*var(--s));margin:0;padding:0;list-style:none;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;touch-action:pan-x;min-height:0}
-.tile{--art:calc(100cqh - var(--cap));flex:none;width:calc(var(--art)*2/3);display:grid;grid-template-rows:var(--art) auto auto;align-content:start;row-gap:calc(5px*var(--s));min-width:0;scroll-snap-align:start}
+.hub-head{display:flex;align-items:baseline;gap:calc(10px*var(--s))}
+.hub-name{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.chev{flex:none;color:var(--plex-muted);font-weight:400}
+.shelf{container-type:size;display:flex;gap:calc(16px*var(--s));margin:0;padding:0;list-style:none;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;touch-action:pan-x;min-height:0}
+.tile{--art:calc(100cqh - var(--cap));flex:none;width:calc(var(--art)*2/3);display:grid;grid-template-rows:var(--art) auto auto;align-content:start;row-gap:calc(4px*var(--s));min-width:0;scroll-snap-align:start}
 .tile[data-square=true]{width:var(--art)}
 .tile p{margin:0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .art{position:relative;overflow:hidden;border-radius:var(--r-s);background:var(--plex-card)}
 .art>.ph{position:absolute;inset:0}
 .art>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .4s ease}
 .art.loaded>img{opacity:1}
-.name{margin-top:calc(3px*var(--s))!important;font-size:calc(18px*var(--s));font-weight:650;line-height:1.25}
-.when{color:var(--plex-muted);font-size:calc(16px*var(--s));line-height:1.25}
-/* When it arrived, on the poster's corner: a dark plate, Plex's orange for today's. */
-.badge{position:absolute;top:calc(8px*var(--s));left:calc(8px*var(--s));max-width:calc(100% - 16px*var(--s));box-sizing:border-box;padding:calc(3px*var(--s)) calc(8px*var(--s));border-radius:var(--r-s);background:#000000c7;color:var(--plex-text);font-size:calc(15px*var(--s));font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
-.badge .short{display:none}
-@container (max-width:120px){.badge .long{display:none}.badge .short{display:inline}}
-/* Too narrow for a readable title card: plain grey, and the caption below names it. */
-@container (max-width:90px){.ph-title{display:none}}
-.tile[data-fresh=true] .badge{background:var(--plex-accent);color:var(--plex-on-accent)}
+.name{margin-top:calc(4px*var(--s))!important;font-size:calc(17px*var(--s));font-weight:600;line-height:1.3}
+.when{color:var(--plex-muted);font-size:calc(16px*var(--s));line-height:1.3}
+/* Continue Watching: 16:9 stills, an orange bar under each for how far in. */
+.tile.still{--art:min(calc(100cqh - var(--cap) - 10px*var(--s)),calc(190px*var(--s)));width:calc(var(--art)*16/9);grid-template-rows:var(--art) auto auto auto}
+.bar{display:block;height:calc(4px*var(--s));margin-top:calc(2px*var(--s));border-radius:2px;background:#ffffff26;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--plex-accent)}
 
 @media (prefers-reduced-motion:no-preference){
   .status[data-kind=live] .dot{animation:breathe 2.8s ease-in-out infinite}
@@ -253,103 +258,66 @@ button{font:inherit;color:inherit;touch-action:manipulation}
   .backdrop img,.sleeve>img,.art>img{transition:none}
 }
 
-/* ---- One pane at a time where both don't fit, with tabs in the header. */
+/* ---- One pane at a time where both don't fit, with tabs in the top bar. */
 @media (max-width:999px){
   .tabs{display:flex}
   .server,.stats{display:none}
-  .top{justify-content:space-between;height:calc(60px*var(--s))}
+  .top{justify-content:space-between;height:calc(58px*var(--s));margin-bottom:calc(12px*var(--s))}
   .brand b{display:none}
   .stage,.plex[data-playing=idle] .stage{grid-template-columns:minmax(0,1fr)}
   .plex[data-show=playing] #recentPane,.plex[data-show=recent] #playingPane{display:none}
   .pane,.plex[data-playing=idle] .playing{grid-template-rows:minmax(0,1fr)}
   .pane-head{display:none}
+  /* The status keeps to its dot and a word: "Live", or the age when stale. */
   .status .status-text{display:none}
-  /* Stale data keeps its age on screen, even here, in short. */
-  .status[data-kind=stale] .status-short,.status[data-kind=stopped] .status-short{display:inline}
-  .status{padding:0 calc(14px*var(--s))}
+  .status-short{display:inline}
+  .status-short:empty{display:none}
   .tabs{flex:0 1 auto;min-width:0}
   .tab{min-width:0;overflow:hidden}
-  .hub-pre{display:none}
   .spot-title{font-size:calc(34px*var(--s))}
+  .spot-body{grid-template-columns:minmax(0,1fr);align-content:end}
+  .spot .sleeve{display:none}
 }
-/* No room for the Retry pill beside the tabs: the stale chip itself retries. */
+/* No room for the Retry button beside the tabs: the stale status itself retries. */
 @media (max-width:760px){
   .status .retry{display:none}
-  .status:has(.retry:not([hidden])){padding:0 calc(12px*var(--s));cursor:pointer}
+  .status:has(.retry:not([hidden])){cursor:pointer}
 }
-
-/* ---- Compact cards, wherever a card is short or narrow: the poster down the left, the
-   title and stream beside it, progress along the foot. The art sits behind a solid plate. */
-@media (max-width:999px),(max-height:420px){
-  .card{grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) calc(5px*var(--s));column-gap:calc(16px*var(--s))}
-  .hero{display:contents}
-  .hero::after{display:none}
-  .card::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:#282a2de0}
-  .card .sleeve{grid-column:1;grid-row:1/3;align-self:center;margin-left:calc(14px*var(--s));--ph:calc(100cqh - 5px*var(--s) - 28px*var(--s))}
-  .head{grid-column:2;grid-row:1;padding:calc(14px*var(--s)) calc(16px*var(--s)) 0 0}
-  .info{grid-column:2;grid-row:2;align-content:end;gap:calc(4px*var(--s));padding:calc(4px*var(--s)) calc(16px*var(--s)) calc(10px*var(--s)) 0}
-  .title{font-size:calc(23px*var(--s));-webkit-line-clamp:1;text-shadow:none}
-  .subtitle{margin-top:calc(2px*var(--s));font-size:calc(18px*var(--s));-webkit-line-clamp:1}
-  .who{font-size:calc(17px*var(--s));gap:calc(8px*var(--s))}
-  .avatar{width:calc(26px*var(--s));height:calc(26px*var(--s));font-size:calc(13px*var(--s))}
-  .stream{font-size:calc(16px*var(--s))}
-  .time{font-size:calc(16px*var(--s))}
-  .state{width:calc(26px*var(--s));height:calc(26px*var(--s));right:calc(5px*var(--s));bottom:calc(5px*var(--s))}
-  .note{display:none}
-}
-/* A short card leaves out whole lines, least important first, rather than cutting one. */
-@container (max-height:200px){
-  .info .stream .quality,.info .stream .where{display:none}
-}
-@container (max-height:170px){
-  .info .who{display:none}
-}
-@container (max-height:140px){
-  .head .subtitle,.info .stream{display:none}
-}
-/* Narrow and tall: cards stack and scroll down. */
-@media (max-width:999px) and (min-height:421px){
-  .cards{grid-auto-flow:row;grid-auto-columns:auto;grid-auto-rows:calc(196px*var(--s));overflow-x:hidden;overflow-y:auto;scroll-snap-type:y proximity;touch-action:pan-y}
-  .spot-body{grid-template-columns:minmax(0,1fr);align-content:end}
-  .spot .sleeve{--ph:min(calc(100cqh - 260px*var(--s)),calc(300px*var(--s)))}
-}
-/* Short: a slimmer header and one card height. */
+/* Short: a slimmer bar and captions. */
 @media (max-height:420px){
-  :root{--cap:calc(50px*var(--s))}
-  .top{height:calc(52px*var(--s))}
+  :root{--cap:calc(48px*var(--s));--head-h:calc(24px*var(--s))}
+  .top{height:calc(52px*var(--s));margin-bottom:calc(10px*var(--s))}
   .mark{width:calc(30px*var(--s));height:calc(30px*var(--s))}
   .brand b{font-size:calc(22px*var(--s))}
   .pane-head{display:none}
   .pane,.plex[data-playing=idle] .playing{grid-template-rows:minmax(0,1fr)}
-  .cards{--min-card:calc(400px*var(--s))}
-  .stream .where{display:none}
-  .hub-head{font-size:calc(19px*var(--s));line-height:calc(24px*var(--s))}
+  .hub-head{font-size:calc(19px*var(--s))}
   .hub{gap:calc(6px*var(--s))}
   .name{font-size:calc(16px*var(--s))}
   .when{font-size:calc(14px*var(--s))}
-  .badge{top:calc(5px*var(--s));left:calc(5px*var(--s));padding:calc(2px*var(--s)) calc(6px*var(--s));font-size:calc(13px*var(--s))}
-  .hubs,.plex[data-playing=idle] .hubs{--rows:1}
+  .card{--pad:calc(12px*var(--s))}
+  .head{padding-top:calc(10px*var(--s))}
+  .title{font-size:calc(20px*var(--s))}
+  .subtitle{font-size:calc(16px*var(--s))}
+  .who{margin-top:calc(6px*var(--s));font-size:calc(16px*var(--s))}
+  .lines{margin-top:calc(6px*var(--s))}
+  .time{margin:calc(4px*var(--s)) 0 calc(8px*var(--s));font-size:calc(15px*var(--s))}
   .spot-body{padding:calc(16px*var(--s));gap:calc(18px*var(--s))}
-  .spot .sleeve{--ph:calc(100cqh - 32px*var(--s))}
   .spot-title{font-size:calc(28px*var(--s));-webkit-line-clamp:2}
   .spot-quiet{margin-top:calc(10px*var(--s))!important}
   .kicker{font-size:calc(14px*var(--s))}
   .spot-sub{font-size:calc(17px*var(--s))}
 }
-/* Very narrow: short tab names and the smallest card. */
+/* Very narrow: short tab names, and the card keeps its essentials. */
 @media (max-width:480px){
   .top{gap:calc(8px*var(--s))}
   .tabs{flex:1 1 auto;min-width:0}
   .tabs .tab{flex:1 1 auto;justify-content:center;padding:0 calc(6px*var(--s));font-size:calc(17px*var(--s))}
-  .status,.status:has(.retry:not([hidden])){gap:calc(6px*var(--s));padding:0 calc(8px*var(--s));font-size:calc(15px*var(--s))}
+  .status{gap:calc(6px*var(--s));font-size:calc(15px*var(--s))}
   .tab .count{display:none}
   .tab .full{display:none}
   .tab .brief{display:inline}
   .mark{display:none}
-  .cards{--min-card:100%}
-  .time .amount{display:none}
+  .time .left{display:none}
   .player{display:none}
-  .stream .quality{display:none}
-  .spot .sleeve{display:none}
-  .spot-body{grid-template-columns:minmax(0,1fr)}
 }

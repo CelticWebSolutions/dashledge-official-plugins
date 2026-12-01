@@ -1,0 +1,8 @@
+{
+  "MediaContainer": {
+    "size": 0,
+    "allowSync": false,
+    "identifier": "com.plexapp.plugins.library",
+    "mixedParents": false
+  }
+}

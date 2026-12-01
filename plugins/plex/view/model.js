@@ -93,6 +93,34 @@
     return duration ? Math.min(duration, offset + moved) : offset + moved;
   }
 
+  // Plex's words for one stream's decision.
+  const WORD = {directplay: 'Direct Play', copy: 'Direct Stream', transcode: 'Transcode', burn: 'Burn'};
+  const word = d => WORD[d] || 'Direct Play';
+  const join = (...parts) => parts.filter(Boolean).join(' ');
+
+  // The card's detail lines, in the order Plex's dashboard lists them and the order a short
+  // card leaves them out from the end: Stream, Video, Audio, Subtitle, Container, Location.
+  function detailLines(item) {
+    const src = item.source || {}, dst = item.target || {}, dec = item.decisions || {};
+    const d = DECISION[item.decision] || DECISION.directplay;
+    const lines = [];
+    const change = item.decision === 'transcode' && src.resolution && dst.resolution && src.resolution !== dst.resolution ? src.resolution + ' → ' + dst.resolution : '';
+    lines.push({label: 'Stream', value: [d.label + (item.hardware ? ' (hw)' : ''), change].filter(Boolean).join(' · '), tone: d.tone});
+    if (dec.video) {
+      const from = join(src.video, src.resolution), to = join(dst.video, dst.resolution);
+      lines.push({label: 'Video', value: dec.video === 'transcode' && to ? 'Transcode (' + from + ' → ' + to + ')' : word(dec.video) + (from ? ' (' + from + ')' : ''), tone: dec.video === 'transcode' ? 'transcode' : ''});
+    }
+    if (dec.audio) {
+      lines.push({label: 'Audio', value: dec.audio === 'transcode' && dst.audio ? 'Transcode (' + (src.audio ? src.audio + ' → ' : '') + dst.audio + ')' : word(dec.audio) + (src.audio ? ' (' + src.audio + ')' : ''), tone: dec.audio === 'transcode' ? 'transcode' : ''});
+    }
+    if (dec.subtitle) lines.push({label: 'Subtitle', value: word(dec.subtitle) + (item.subtitleCodec ? ' (' + item.subtitleCodec + ')' : ''), tone: dec.subtitle === 'burn' ? 'transcode' : ''});
+    const box = (src.container || '').toUpperCase(), out = (dst.container || '').toUpperCase();
+    if (box) lines.push({label: 'Container', value: out && out !== box ? 'Converting (' + box + ' → ' + out + ')' : box, tone: ''});
+    const where = item.remote ? (item.relayed ? 'WAN, relayed' : 'WAN') : 'LAN';
+    lines.push({label: 'Location', value: [where, mbps(item.bandwidth)].filter(Boolean).join(' · '), tone: ''});
+    return lines;
+  }
+
   // One card per session: playing first, then buffering and paused, each by title.
   function sessionRows(items, {at = 0, now = 0, users = true} = {}) {
     return (items || []).map(item => {
@@ -108,6 +136,7 @@
         poster: isArt(item.poster) ? item.poster : '', backdrop: isArt(item.backdrop) ? item.backdrop : '', square: Boolean(item.square),
         state: item.state, phase: STATE[item.state] || 'Playing', decision: d.label, tone: d.tone,
         why: (item.reasons || []).join(' · '), hardware: Boolean(item.hardware), throttled: Boolean(item.throttled),
+        lines: detailLines(item), platform: item.platform || '',
         who, user: users && item.user ? item.user : '', player: item.player || '', product: item.product || '', where, rate: mbps(item.bandwidth),
         meta: [item.product, where, mbps(item.bandwidth)].filter(Boolean).join(' · '), quality,
         remote: Boolean(item.remote), progress, percent: progress === null ? '' : Math.floor(progress * 100) + '%',
@@ -167,6 +196,15 @@
         chip: addedLabel(i.added, now), chipShort: addedShort(i.added, now), fresh: Boolean(i.added) && now - i.added < 24 * 3600000,
         section: i.section || '', kind: i.kind,
       }));
+  }
+
+  // Continue Watching, as Plex's row of 16:9 stills with an orange bar under each.
+  function deckRows(items) {
+    return (items || []).filter(i => i && i.id).map(i => {
+      const progress = i.duration ? Math.min(1, Math.max(0, (i.offset || 0) / i.duration)) : 0;
+      return {key: 'd' + i.id, title: i.title || '', subtitle: i.subtitle || '', still: isArt(i.still) ? i.still : '',
+        progress: Math.round(progress * 100) / 100, left: progress > 0 && i.duration ? left(i.duration - i.offset) : ''};
+    });
   }
 
   // Recently added as Plex's home hubs: one shelf per library, the library with the newest
@@ -253,5 +291,5 @@
   }
 
   root.PlexModel = {KINDS, MAX_AGE, SHELF, settings, isArt, clock, left, mbps, ageLabel, addedLabel, addedShort, position,
-    sessionRows, totals, headerStats, headerSummary, recentCount, recentRows, recentHubs, paneState, freshness, firstPane, artCache};
+    sessionRows, totals, headerStats, headerSummary, recentCount, recentRows, recentHubs, deckRows, detailLines, paneState, freshness, firstPane, artCache};
 })(globalThis);
