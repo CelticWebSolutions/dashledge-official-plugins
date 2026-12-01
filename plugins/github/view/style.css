@@ -24,6 +24,7 @@ body{overflow:hidden;background:var(--dl-bg)}
 .whole p{margin:0;max-width:34em}
 .actions-row{display:flex;gap:var(--dl-gap);justify-content:center;flex-wrap:wrap}
 button{font:inherit;color:inherit;touch-action:manipulation}
+[hidden]{display:none!important}
 
 /* ---- Header: the mark, the account, what needs you, and a status chip. */
 .top{display:flex;align-items:center;gap:calc(14px*var(--s));min-width:0;min-height:calc(52px*var(--s))}
@@ -39,7 +40,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .stats [data-tone=accent]{color:var(--dl-text);font-weight:600}
 .stats [data-tone=fail]{color:var(--fail);font-weight:600}
 .stats [data-tone=warn]{color:var(--warn)}
-.status{display:flex;align-items:center;gap:calc(9px*var(--s));flex:none;min-height:var(--dl-tap);padding:0 calc(16px*var(--s));box-sizing:border-box;border:1px solid var(--line);border-radius:999px;color:var(--dl-sub);font-size:calc(18px*var(--s));font-weight:620;white-space:nowrap}
+.status{display:flex;align-items:center;justify-content:center;gap:calc(9px*var(--s));flex:none;margin-left:auto;min-width:var(--dl-tap);min-height:var(--dl-tap);padding:0 calc(16px*var(--s));box-sizing:border-box;border:1px solid var(--line);border-radius:999px;color:var(--dl-sub);font-size:calc(18px*var(--s));font-weight:620;white-space:nowrap}
 .status:has(.retry:not([hidden])){padding-right:calc(5px*var(--s))}
 .status-short{display:none}
 .status .dot{width:calc(10px*var(--s));height:calc(10px*var(--s));border-radius:50%;background:currentColor;flex:none}
@@ -48,7 +49,8 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .status[data-kind=idle] .dot{background:none;box-shadow:inset 0 0 0 calc(2px*var(--s)) var(--dl-accent)}
 .status[data-kind=stale]{color:var(--warn)}
 .status .retry{min-height:var(--dl-tap);min-width:0;padding:0 calc(12px*var(--s));border-radius:999px;font-size:calc(16px*var(--s))}
-/* The tabs show only where one pane fits at a time. */
+/* The tabs show only where one pane fits at a time, and only with panes to switch. */
+.github:not([data-state=ready]) .tabs{display:none!important}
 .tabs{display:none;gap:calc(3px*var(--s));padding:calc(3px*var(--s));border:1px solid var(--line);border-radius:calc(12px*var(--s));background:var(--glass)}
 .tab{display:inline-flex;align-items:center;gap:.45em;min-height:var(--dl-tap);padding:0 calc(16px*var(--s));border:0;border-radius:calc(9px*var(--s));background:none;color:var(--dl-sub);font-size:calc(18px*var(--s));font-weight:650;white-space:nowrap;cursor:pointer}
 .tab[aria-pressed=true]{color:var(--dl-text);background:color-mix(in srgb,var(--dl-accent) 22%,var(--dl-panel))}
@@ -60,7 +62,10 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .stage{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1.2fr) minmax(0,1.1fr);gap:calc(18px*var(--s));min-height:0}
 .pane{display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(8px*var(--s));min-height:0;min-width:0;padding:calc(12px*var(--s)) calc(14px*var(--s));border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--dl-panel)}
 .pane.review{grid-template-rows:auto auto minmax(0,1fr) auto}
-.pane.actions{grid-template-rows:auto minmax(0,1fr) auto}
+.pane.actions{grid-template-rows:auto minmax(0,1fr) auto auto}
+/* Why some runs are missing stays in view under the list, not at the end of its scroll. */
+.pane.actions>.pane-note{grid-row:3}
+.pane.actions>.counts{grid-row:4}
 .pane-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--dl-gap);min-height:calc(28px*var(--s))}
 .pane-head .count{color:var(--dl-sub);font-size:var(--dl-small);font-variant-numeric:tabular-nums}
 /* The first thing seen: how many pull requests wait on your review. */
@@ -69,14 +74,21 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .pane.review[data-none=true] .lead strong{color:var(--dl-sub)}
 .pane-note{margin:0;color:var(--warn);font-size:var(--dl-small)}
 .quiet{align-self:start;justify-self:start;padding:calc(12px*var(--s)) 0;place-items:start;text-align:left}
-.runs{display:grid;align-content:start;gap:calc(4px*var(--s));min-height:0;overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain;touch-action:pan-y}
+/* A column that scrolls: its groups keep their full height (a grid here let them shrink and
+   overlap when the runs outgrew the pane). */
+.runs{display:flex;flex-direction:column;gap:calc(4px*var(--s));min-height:0;overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain;touch-action:pan-y}
 .runs::-webkit-scrollbar,.rows::-webkit-scrollbar{display:none}
 .runs:focus-visible{outline:2px solid var(--dl-accent);outline-offset:2px;border-radius:var(--radius-md)}
 .group{margin:calc(6px*var(--s)) 0 0;color:var(--dl-sub);font-size:var(--dl-small);font-weight:700;letter-spacing:.1em;text-transform:uppercase}
 
 /* ---- Rows: each one opens its page on GitHub, so it's a full-width button with a chevron. */
 .rows{align-content:start;gap:calc(4px*var(--s));min-height:0;scrollbar-width:none;overscroll-behavior:contain;touch-action:pan-y}
+.runs>*{flex:none}
 .runs .rows{overflow:visible}
+/* An empty list gives its row to the empty message, right under the pane's heading. */
+.pane>.rows:empty{display:none}
+/* A list scrolls inside its row, so a note under it never lands on a row. */
+.pane>.rows{overflow-y:auto}
 .rows li{display:block}
 .open{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-areas:"icon title aside chev" "icon meta aside chev";align-items:center;column-gap:calc(12px*var(--s));row-gap:calc(2px*var(--s));width:100%;min-height:calc(var(--dl-tap)*1.4);padding:calc(8px*var(--s)) calc(8px*var(--s)) calc(8px*var(--s)) calc(10px*var(--s));box-sizing:border-box;border:0;border-bottom:1px solid var(--line);border-radius:var(--radius-md);background:none;text-align:left;cursor:pointer}
 .open.dl-row>:last-child{color:var(--dl-sub)}
@@ -121,6 +133,11 @@ button{font:inherit;color:inherit;touch-action:manipulation}
   [data-state=running] .icon svg{animation:spin 2.4s linear infinite}
   @keyframes breathe{50%{opacity:.45}}
   @keyframes spin{to{transform:rotate(1turn)}}
+}
+
+/* Tall enough: a long title gets a second line before it's cut. */
+@media (min-height:500px){
+  .open .title{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
 }
 
 /* ---- Not wide enough for three: review requests stay, tabs switch yours and Actions. */
@@ -168,6 +185,8 @@ button{font:inherit;color:inherit;touch-action:manipulation}
   .mark{display:none}
   .open .meta .badge:nth-of-type(n+2){display:none}
   .open .detail{display:none}
+  /* A pull request's age goes before its title is cut short; a run keeps its time. */
+  .open[data-checks] .aside{display:none}
   .counts{grid-template-columns:1fr}
 }
 /* Short: a slimmer header and single-line rows. */
@@ -178,6 +197,8 @@ button{font:inherit;color:inherit;touch-action:manipulation}
   .open{min-height:var(--dl-tap);padding:calc(4px*var(--s)) calc(6px*var(--s))}
   .open .detail{display:none}
   .lead{font-size:calc(52px*var(--s))}
+  /* Short: what failed comes before what's running, so it isn't below the fold. */
+  #failedHead,#failedList{order:-1}
   .pane{padding:calc(8px*var(--s)) calc(10px*var(--s))}
 }
 @media (max-height:300px){

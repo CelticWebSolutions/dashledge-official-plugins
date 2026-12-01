@@ -184,6 +184,7 @@
     $('unset').hidden = which !== 'unset';
     $('failed').hidden = which !== 'failed';
     $('stage').hidden = which !== '';
+    $('main').dataset.state = which || 'ready';
     if (which === 'failed') set($('failedText'), text);
   }
 
@@ -212,7 +213,7 @@
     if (!data.connected) { showWhole('unset'); return; }
     const pr = M.paneState(data.prs, now, M.MAX_AGE.prs);
     if (pr.kind === 'loading') { showWhole('loading'); return; }
-    if (pr.kind === 'failed') { showWhole('failed', pr.error); return; }
+    if (pr.kind === 'failed') { $('failedFix').hidden = pr.fix !== 'connection'; showWhole('failed', pr.error); return; }
     showWhole('');
     offerOwners();
     set($('server'), D.displayName(data.account?.login || ''));

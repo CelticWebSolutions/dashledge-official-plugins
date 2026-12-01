@@ -13,7 +13,7 @@ The pull requests waiting on your review, your own open pull requests with their
 - **Layout:**
   - The full Edge, or any placement 1600 pixels wide or more, shows the three panes side by side.
   - From 1000 to 1600 pixels, review requests stay, and tabs switch between your pull requests and Actions.
-  - A smaller placement shows one pane, with the others on tabs at the top. Badges, the run time and the actor drop before titles shrink; a very short one keeps single-line rows.
+  - A smaller placement shows one pane, with the others on tabs at the top. Badges, the run time, a pull request's age and the actor drop before titles shrink. A placement 500 pixels tall or more gives a long title two lines; a short one keeps single-line rows and lists failed runs before running ones.
 - **States:**
   - Connecting, and no connection (with **Choose a connection**).
   - Nobody waiting on you, no open pull requests, and nothing running or failed.

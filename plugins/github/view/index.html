@@ -54,8 +54,8 @@
         <ul class="dl-list rows" id="failedList" aria-label="Workflow runs that failed lately"></ul>
         <div class="dl-loading quiet" id="runsLoading" hidden>Reading your repositories’ runs…</div>
         <p class="dl-empty quiet" id="runsEmpty" hidden></p>
-        <p class="pane-note" id="runsNote" hidden></p>
       </div>
+      <p class="pane-note" id="runsNote" hidden></p>
       <ul class="counts" id="counts" aria-label="Counts"></ul>
     </section>
   </div>
@@ -67,7 +67,7 @@
   </div>
   <div class="dl-error whole" id="failed" role="alert" hidden>
     <p id="failedText"></p>
-    <div class="actions-row"><button class="dl-button" type="button" data-retry>Retry</button><button class="dl-button" type="button" data-settings>Check connection</button></div>
+    <div class="actions-row"><button class="dl-button" type="button" data-retry>Retry</button><button class="dl-button" type="button" data-settings id="failedFix">Check connection</button></div>
   </div>
   <p class="notice" id="notice" role="alert" hidden></p>
 </main>

@@ -149,8 +149,9 @@
     const note = s.error ? (old ? 'Last updated ' + ago(now - s.at) + ' · ' : '') + s.error.message : old ? 'Last updated ' + ago(now - s.at) : '';
     return {kind: 'ready', stale: Boolean(s.error) || old, note, auth: s.error?.kind === 'auth'};
   }
-  // What a failure offers: check the connection for a refused token, else Retry.
-  const fix = error => (error?.kind === 'auth' || error?.kind === 'sso' || error?.kind === 'format' ? 'connection' : 'retry');
+  // What a failure offers: check the connection when the token or address is the problem (a
+  // refused token, one without a permission or SSO, a page that isn't GitHub), else Retry.
+  const fix = error => (['auth', 'sso', 'forbidden', 'format'].includes(error?.kind) ? 'connection' : 'retry');
 
   // The header's status chip.
   function freshness(data, now) {
@@ -220,7 +221,7 @@
     const first = list[0];
     const name = String(first.repo || '');
     const what = first.kind === 'sso' ? 'needs the token authorized for single sign-on' : first.message || 'couldn’t be read';
-    return (list.length === 1 ? name + ': ' + what : list.length + ' couldn’t be read, such as ' + name + ': ' + what);
+    return name + (list.length > 1 ? ' and ' + (list.length - 1) + ' more' : '') + ': ' + what;
   }
 
   // Options for the owners setting, as the connector found them.
