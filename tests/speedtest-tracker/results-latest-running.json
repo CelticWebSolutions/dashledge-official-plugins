@@ -1,0 +1,38 @@
+{
+ "data": [
+  {
+   "id": 1001,
+   "service": "ookla",
+   "ping": null,
+   "download": null,
+   "upload": null,
+   "download_bytes": null,
+   "upload_bytes": null,
+   "benchmarks": null,
+   "healthy": null,
+   "status": "running",
+   "scheduled": true,
+   "dispatched_by": null,
+   "comments": null,
+   "data": null,
+   "created_at": "2026-11-27 19:00:02",
+   "updated_at": "2026-11-27 19:00:04"
+  }
+ ],
+ "links": {
+  "first": "http://speedtest.test:8080/api/v1/results?page%5Bnumber%5D=1",
+  "last": "http://speedtest.test:8080/api/v1/results?page%5Bnumber%5D=169",
+  "prev": null,
+  "next": "http://speedtest.test:8080/api/v1/results?page%5Bnumber%5D=2"
+ },
+ "meta": {
+  "current_page": 1,
+  "from": 1,
+  "last_page": 169,
+  "links": [],
+  "path": "http://speedtest.test:8080/api/v1/results",
+  "per_page": 1,
+  "to": 1,
+  "total": 169
+ }
+}

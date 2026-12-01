@@ -1,0 +1,166 @@
+{
+  "apiVersion": 2,
+  "id": "plugin.dashledge.speedtest-tracker",
+  "title": "Speedtest Tracker",
+  "description": "Your internet speed from Speedtest Tracker: the latest download, upload and ping, and a chart of the last day or week.",
+  "version": "1.0.0",
+  "category": "Servers & storage",
+  "icon": "icon.svg",
+  "license": "MIT",
+  "homepage": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/speedtest-tracker",
+  "minAppVersion": "0.10.0",
+  "view": {
+    "entry": "view/index.html",
+    "viewport": "native",
+    "theme": true
+  },
+  "sources": {
+    "min": 1,
+    "max": 1,
+    "auth": "bearer",
+    "test": [
+      "api/v1/stats"
+    ],
+    "setup": {
+      "intro": "Shows your latest internet speed test from Speedtest Tracker, with a chart of the last day or week. Needs Speedtest Tracker 1.2 or later and an API token.",
+      "steps": [
+        "Copy the address you open Speedtest Tracker at, such as http://tower.local:8765/. On Unraid it's the WebUI address of the speedtest-tracker container.",
+        "In Speedtest Tracker, sign in as an admin and open Settings → API Tokens, then choose Create API token.",
+        "Give it a name, tick Read results under Abilities, and leave Expires at empty or pick a date. Tick Run speedtest too if you want the Run a test now button.",
+        "Create it and copy Your token. Speedtest Tracker shows it only once."
+      ],
+      "link": {
+        "label": "Speedtest Tracker’s API guide",
+        "url": "https://docs.speedtest-tracker.dev/api/authorization"
+      },
+      "address": {
+        "label": "Speedtest Tracker URL",
+        "placeholder": "http://tower.local:8765/"
+      },
+      "credential": {
+        "label": "API token",
+        "hint": "From Settings → API Tokens, with Read results ticked."
+      }
+    }
+  },
+  "permissions": [
+    "settings",
+    "ui"
+  ],
+  "settings": [
+    {
+      "id": "window",
+      "label": "Chart",
+      "type": "choice",
+      "options": [
+        {
+          "value": "24h",
+          "label": "Last 24 hours"
+        },
+        {
+          "value": "7d",
+          "label": "Last 7 days"
+        }
+      ],
+      "default": "24h",
+      "help": "How far back the chart and its averages look."
+    },
+    {
+      "id": "download",
+      "label": "Expected download (Mbps)",
+      "type": "number",
+      "min": 0,
+      "max": 100000,
+      "step": 1,
+      "default": 0,
+      "help": "Results below it are marked. 0 uses Speedtest Tracker’s own download threshold, if you set one there."
+    },
+    {
+      "id": "upload",
+      "label": "Expected upload (Mbps)",
+      "type": "number",
+      "min": 0,
+      "max": 100000,
+      "step": 1,
+      "default": 0,
+      "help": "Results below it are marked. 0 uses Speedtest Tracker’s own upload threshold, if you set one there."
+    },
+    {
+      "id": "schedule",
+      "label": "Tests run",
+      "type": "choice",
+      "options": [
+        {
+          "value": "auto",
+          "label": "Work it out from the results"
+        },
+        {
+          "value": "15",
+          "label": "Every 15 minutes"
+        },
+        {
+          "value": "30",
+          "label": "Every 30 minutes"
+        },
+        {
+          "value": "60",
+          "label": "Every hour"
+        },
+        {
+          "value": "120",
+          "label": "Every 2 hours"
+        },
+        {
+          "value": "360",
+          "label": "Every 6 hours"
+        },
+        {
+          "value": "720",
+          "label": "Every 12 hours"
+        },
+        {
+          "value": "1440",
+          "label": "Once a day"
+        }
+      ],
+      "default": "auto",
+      "help": "A result older than twice this is marked overdue."
+    },
+    {
+      "id": "run",
+      "label": "Show Run a test now",
+      "type": "toggle",
+      "default": false,
+      "help": "Needs a token with Run speedtest ticked. A test fills your connection for about half a minute."
+    },
+    {
+      "id": "appearance",
+      "label": "Appearance",
+      "type": "choice",
+      "options": [
+        {
+          "value": "auto",
+          "label": "Automatic (follow Dashledge)"
+        },
+        {
+          "value": "light",
+          "label": "Light"
+        },
+        {
+          "value": "dark",
+          "label": "Dark"
+        }
+      ],
+      "default": "auto",
+      "help": "Light or dark, or the same as Dashledge’s theme."
+    }
+  ],
+  "connector": {
+    "entry": "connector.js",
+    "commands": [
+      "refresh",
+      "run"
+    ],
+    "storage": 262144
+  }
+}

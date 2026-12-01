@@ -1,0 +1,21 @@
+{
+ "data": {
+  "id": 1001,
+  "service": "ookla",
+  "ping": null,
+  "download": null,
+  "upload": null,
+  "download_bytes": null,
+  "upload_bytes": null,
+  "benchmarks": null,
+  "healthy": null,
+  "status": "waiting",
+  "scheduled": true,
+  "dispatched_by": null,
+  "comments": null,
+  "data": null,
+  "created_at": "2026-11-27 19:00:02",
+  "updated_at": "2026-11-27 19:00:04"
+ },
+ "message": "Speedtest added to the queue."
+}

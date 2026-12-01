@@ -1,0 +1,19 @@
+{
+ "data": [],
+ "links": {
+  "first": "http://speedtest.test:8080/api/v1/results?page%5Bnumber%5D=1",
+  "last": "http://speedtest.test:8080/api/v1/results?page%5Bnumber%5D=1",
+  "prev": null,
+  "next": null
+ },
+ "meta": {
+  "current_page": 1,
+  "from": null,
+  "last_page": 1,
+  "links": [],
+  "path": "http://speedtest.test:8080/api/v1/results",
+  "per_page": 500,
+  "to": null,
+  "total": 0
+ }
+}
