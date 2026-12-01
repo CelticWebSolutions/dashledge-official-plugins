@@ -17,7 +17,8 @@
 // One connector serves every placement on the connection, and the site a placement shows
 // is its own setting, which only reaches the view. So views say which site they show with
 // the `watch` command, and repeat it while on screen. Sites nobody has asked about for 10
-// minutes are forgotten. Before any view asks, the first site is watched.
+// minutes are forgotten. Before any view asks, the first site is watched, and that default
+// is forgotten like any other once 10 minutes pass with no view asking for it.
 
 const API = 'proxy/network/integration/v1/';
 const INFO_EVERY = 10 * 60 * 1000;
@@ -35,6 +36,10 @@ const MAX_SITES = 32;
 const MAX_WATCHED = 4;
 const MAX_STATS = 64;          // devices per site whose statistics are read
 const IN_FLIGHT = 4;
+// What a restart can show is stored under the manifest's `connector.storage` (256 KiB),
+// which Dashledge measures in UTF-8 bytes. Keep well under it.
+const STORE_BUDGET = 200 * 1024;
+const STORE_DEVICES = 300;     // devices per site kept for a restart
 
 const connection = dashledge.connection;
 const base = connection ? connection.address.replace(/\/?$/, '/') : '';
@@ -139,8 +144,9 @@ function stats(json) {
     uptime: num(json.uptimeSec),
     cpu: pct(json.cpuUtilizationPct),
     memory: pct(json.memoryUtilizationPct),
-    // Named in bits per second (`…RateBps`, like ports' `speedMbps`). From the gateway's
-    // side its uplink is the internet: rx is download, tx is upload.
+    // Read as bits per second (`…RateBps`, like ports' `speedMbps`). UniFi's documents don't
+    // say bits or bytes, and no real console has confirmed it: unverified. From the
+    // gateway's side its uplink is the internet: rx is download, tx is upload.
     rx: num(json.uplink?.rxRateBps),
     tx: num(json.uplink?.txRateBps),
   };
@@ -232,11 +238,60 @@ function snapshot() {
 
 const publish = () => dashledge.emit(snapshot());
 
+// UTF-8 bytes of a string, as Dashledge counts storage. (TextEncoder may not exist here.)
+function bytes(text) {
+  let n = 0;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    if (c < 0x80) n += 1;
+    else if (c < 0x800) n += 2;
+    else if (c >= 0xd800 && c < 0xdc00) { n += 4; i += 1; }
+    else n += 3;
+  }
+  return n;
+}
+
+// The sites last stored, so a site nobody watches right now keeps what it last showed.
+let stored = saved && typeof saved === 'object' && saved.detail && typeof saved.detail === 'object' ? saved.detail : {};
+
+// Store what a restart shows, bounded to fit the storage limit. Storing is a convenience:
+// if it still fails, the live data carries on without it.
 function remember() {
-  const snap = snapshot();
-  for (const site of Object.values(snap.detail)) for (const s of Object.values(site.stats)) delete s.error;
-  delete snap.info.error; delete snap.sites.error;
-  dashledge.storage.set('last', snap);
+  try {
+    // A deep copy, so trimming never touches live state.
+    const snap = JSON.parse(JSON.stringify(snapshot()));
+    for (const site of Object.values(snap.detail)) for (const s of Object.values(site.stats)) delete s.error;
+    delete snap.info.error; delete snap.sites.error;
+    // Keep earlier sites that still exist but aren't watched now, after the watched ones.
+    for (const [siteId, s] of Object.entries(stored)) {
+      if (!(siteId in snap.detail) && state.sites.items.some(x => x.id === siteId)) snap.detail[siteId] = JSON.parse(JSON.stringify(s));
+    }
+    for (const site of Object.values(snap.detail)) {
+      if (!site || !site.devices || !site.clients) continue;
+      delete site.devices.error; delete site.clients.error;
+      if (Array.isArray(site.devices.items) && site.devices.items.length > STORE_DEVICES) {
+        site.devices.items = site.devices.items.slice(0, STORE_DEVICES);
+        site.devices.partial = true;
+      }
+      const keep = new Set((site.devices.items || []).map(d => d.id));
+      for (const deviceId of Object.keys(site.stats || {})) if (!keep.has(deviceId)) delete site.stats[deviceId];
+      const per = site.clients.perDevice || {};
+      for (const deviceId of Object.keys(per)) if (!keep.has(deviceId)) delete per[deviceId];
+    }
+    // Still too big: drop sites from the end, then trim the first site's devices.
+    const ids = Object.keys(snap.detail);
+    while (ids.length > 1 && bytes(JSON.stringify({last: snap})) > STORE_BUDGET) delete snap.detail[ids.pop()];
+    const only = snap.detail[ids[0]];
+    while (Array.isArray(only?.devices?.items) && only.devices.items.length && bytes(JSON.stringify({last: snap})) > STORE_BUDGET) {
+      only.devices.items = only.devices.items.slice(0, Math.floor(only.devices.items.length / 2));
+      only.devices.partial = true;
+    }
+    if (bytes(JSON.stringify({last: snap})) > STORE_BUDGET) snap.detail = {};
+    dashledge.storage.set('last', snap);
+    stored = snap.detail;
+  } catch {
+    // Storage full or unavailable: keep polling and publishing without it.
+  }
 }
 
 // Run one read for a section: on success merge what it returns and schedule the next,
@@ -347,7 +402,8 @@ async function poll() {
   if (polling) return polling;
   polling = (async () => {
     const now = Date.now();
-    for (const [key, at] of watched) if (key && now - at > FORGET_AFTER) watched.delete(key);
+    // '' (the first site, before any view chose) expires like any other key.
+    for (const [key, at] of watched) if (now - at > FORGET_AFTER) watched.delete(key);
     const work = [];
     if (isDue(state.info)) work.push(readInfo());
     // The sites come first: the watched site's reads need its ID.
@@ -373,8 +429,8 @@ dashledge.onCommand('watch', async ({site, refresh} = {}) => {
   const key = id(site);
   watched.set(key, Date.now());
   if (watched.size > MAX_WATCHED) {
-    const oldest = [...watched].filter(([k]) => k).sort((a, b) => a[1] - b[1])[0];
-    if (oldest && oldest[0] !== key) watched.delete(oldest[0]);
+    const oldest = [...watched].filter(([k]) => k !== key).sort((a, b) => a[1] - b[1])[0];
+    if (oldest) watched.delete(oldest[0]);
   }
   if (refresh) {
     for (const s of [state.info, state.sites]) if (!s.busy) Object.assign(s, {next: 0, failures: 0});

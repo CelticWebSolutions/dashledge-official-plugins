@@ -60,6 +60,7 @@ test('the manifest asks for an X-API-KEY connection, a site setting and one comm
   assert.equal(m.connector.hosts, undefined, 'no host besides the connection');
   assert.equal(m.actions, undefined, 'no actions: it changes nothing on the console');
   assert.ok(m.description.length <= 140);
+  assert.equal(m.minAppVersion, '0.11.0', 'the CA certificate field on plugin connections shipped in 0.11.0');
 });
 
 test('the first site’s devices, clients and statistics arrive in one object, read with GETs only', async () => {
@@ -261,7 +262,7 @@ test('a view’s chosen site is read too, and forgotten when nobody asks for it'
   assert.deepEqual(c.last().detail[SITE2].devices.items, []);
   assert.ok(routes(c).includes('sites/' + SITE2 + '/clients'));
   await c.advance(11 * 60 * 1000);
-  assert.deepEqual(Object.keys(c.last().detail), [SITE], 'only the first site, which is always read');
+  assert.deepEqual(Object.keys(c.last().detail), [], 'with no view asking, the first site is forgotten too');
   const M = model();
   assert.deepEqual(M.chooseSite(c.last().sites, '00000000-0000-4000-8000-000000000000'), {site: null, missing: true});
   // A site ID that isn't a UUID never reaches a path.
@@ -292,4 +293,76 @@ test('without a connection it says so and reads nothing', async () => {
   await c.settle();
   assert.equal(c.last().connected, false);
   assert.equal(c.requests.length, 0);
+});
+
+test('a placement that watches another site lets the first site go after 10 minutes', async () => {
+  const c = start({respond: unifi()});
+  await c.settle();
+  const reads = id => routes(c).filter(r => r.startsWith('sites/' + id + '/')).length;
+  // The view on screen repeats its watch for site B every 2 minutes.
+  for (let t = 0; t < 12; t += 2) {
+    await c.command('watch', {site: SITE2});
+    await c.advance(2 * 60 * 1000);
+  }
+  await c.command('watch', {site: SITE2});
+  await c.settle();
+  assert.deepEqual(Object.keys(c.last().detail), [SITE2], 'only the site a view asks for');
+  const a = reads(SITE), b = reads(SITE2);
+  for (let t = 0; t < 4; t += 2) {
+    await c.command('watch', {site: SITE2});
+    await c.advance(2 * 60 * 1000);
+  }
+  assert.equal(reads(SITE), a, 'site A is no longer read');
+  assert.ok(reads(SITE2) > b, 'site B still is');
+  // A view with no site chosen asks for '' and brings the first site back.
+  await c.command('watch', {site: ''});
+  await c.settle();
+  assert.ok(Object.keys(c.last().detail).includes(SITE));
+});
+
+test('what a restart shows is bounded to the storage limit, and storage failing never stops the widget', async () => {
+  const limit = manifest('unifi').connector.storage;
+  // Worst case, built in code: four watched sites, 2,000 devices each, long non-ASCII names.
+  const siteIds = Array.from({length: 4}, (_, i) => `5${i}000000-1111-4222-8333-444455556666`);
+  const big = siteId => Array.from({length: 2000}, (_, i) => ({...devices.data[1],
+    id: `${siteId.slice(0, 2)}${String(i).padStart(6, '0')}-aaaa-4bbb-8ccc-dddddddddddd`, name: '漢'.repeat(80), state: 'OFFLINE'}));
+  const lists = Object.fromEntries(siteIds.map(s => [s, big(s)]));
+  const page = (items, url) => {
+    const q = new URL(url).searchParams, offset = Number(q.get('offset')), limit = Number(q.get('limit'));
+    const data = items.slice(offset, offset + limit);
+    return {json: {offset, limit, count: data.length, totalCount: items.length, data}};
+  };
+  const respond = unifi({
+    sites: {json: {offset: 0, limit: 200, count: 4, totalCount: 4, data: siteIds.map((id, i) => ({id, internalReference: 'site' + i, name: '現場'.repeat(30)}))}},
+    devices: url => page(lists[url.slice(API.length).split('/')[1]], url),
+  });
+  const storage = {};
+  const c = start({respond, storage});
+  await c.settle();
+  for (const s of siteIds.slice(1)) await c.command('watch', {site: s});
+  await c.settle();
+  await c.advance(31 * 1000);
+  assert.equal(Object.keys(c.last().detail).length, 4, 'all four sites are live');
+  assert.ok(storage.last, 'something is stored');
+  const size = Buffer.byteLength(JSON.stringify({last: JSON.parse(storage.last)}));
+  assert.ok(size <= limit, `stored ${size} bytes, limit ${limit}`);
+  assert.ok(Object.keys(JSON.parse(storage.last).detail).length >= 1, 'at least one site survives a restart');
+
+  // Storage that refuses every write, as Dashledge does past the limit.
+  const unhandled = [];
+  const onUnhandled = e => unhandled.push(e);
+  process.on('unhandledRejection', onUnhandled);
+  try {
+    const refusing = new Proxy({}, {set() { throw new Error('Storage is limited to 262144 bytes.'); }});
+    const d = start({respond: unifi(), storage: refusing});
+    await d.settle();
+    const before = d.emitted.length;
+    await d.advance(31 * 1000);
+    await new Promise(r => setImmediate(r));
+    assert.ok(d.emitted.length > before, 'it keeps publishing');
+    assert.equal(d.last().detail[SITE].devices.items.length, 7);
+    assert.deepEqual(unhandled, [], 'no unhandled rejection');
+  } finally {
+    process.off('unhandledRejection', onUnhandled);
+  }
 });

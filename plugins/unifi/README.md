@@ -8,6 +8,7 @@ Your UniFi network at a glance: the internet link and its throughput, every gate
 - **Internet**, noticed first: the gateway's health (**Online**, **Offline**, or what it's doing, such as Updating) and its live **download** and **upload** rates as the large readings. Under them: the gateway's name, uptime, CPU and memory.
   - The integration API has no separate WAN health, so the gateway being online and reporting is the health. With the gateway offline it reads **Offline** and says the internet is likely down.
   - Rates come from the gateway's uplink, read every 10 seconds. If they stop arriving, the last ones stay, dimmed, with how old they are and why.
+  - **Unverified:** UniFi's API documents don't say whether the uplink's `rxRateBps` and `txRateBps` are bits or bytes per second. The plugin reads them as bits per second; that hasn't been checked against a real console yet. If your readings look 8 times too low, that's why.
   - A site without a UniFi gateway says so instead.
 - **Clients:** how many are connected, a wired / wireless bar, and the wired, wireless and (when there are any) VPN and Teleport counts. Over 2,000 clients it says it counted the first 2,000.
 - **Devices:** a row per adopted device with its kind, name, model, uptime, CPU and memory, and for each access point how many wireless clients it has.
@@ -24,7 +25,7 @@ Your UniFi network at a glance: the internet link and its throughput, every gate
 
 ## Connecting
 
-The connection form in Widget Studio walks you through it, with a link to UniFi's guide. Dashledge 0.10.0 or later.
+The connection form in Widget Studio walks you through it, with a link to UniFi's guide. Dashledge 0.11.0 or later, the first release with the **CA certificate** field on plugin connections, which consoles need.
 
 - **Console address:** the console's own address, such as `https://192.168.1.1/`. Not `unifi.ui.com`. The plugin adds `proxy/network/integration/v1/` itself.
 - **API key:** in UniFi Network, **Settings → Control Plane → Integrations**, create an API key and copy it. UniFi shows it once.
@@ -42,7 +43,7 @@ The connection form in Widget Studio walks you through it, with a link to UniFi'
 | `settings` and `settings.choices` | Each placement keeps its own site, chosen from the console's list of sites. |
 | `ui` | Dashledge's look: its tokens, panels, rows, buttons and state styles. |
 
-One connector serves every placement on a connection. The last good data is stored, up to 256 KiB, so a restart shows it at once, marked stale until the console answers.
+One connector serves every placement on a connection. The last good data is stored so a restart shows it at once, marked stale until the console answers: the sites, and for each site recently shown its devices (up to 300), clients and statistics. It stays under the 256 KiB limit by dropping sites and then devices; if storing still fails, the widget carries on without it.
 
 ## Icon
 

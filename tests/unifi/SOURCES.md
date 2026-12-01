@@ -16,6 +16,6 @@ None of these files was recorded from a real console: no UniFi console was at ha
 | `stats-gateway.json`, `stats-switch.json`, `stats-ap.json` | `sites/{site}/devices/{device}/statistics/latest` | 10.0.162 / 10.1.68 |
 | `clients.json` | `sites/{site}/clients` | 10.0.162: WIRED and WIRELESS with `uplinkDeviceId`, one VPN |
 
-The test builds larger client lists (over the 200-per-page limit) in code from the same shape.
+The tests build larger lists in code from the same shapes, not from any reply: clients over the 200-per-page limit, and, for the storage-limit test, four sites with 2,000 devices each and long non-ASCII names.
 
-The documents don't say whether `uplink.txRateBps` and `rxRateBps` are bits or bytes per second. The plugin reads them as bits (like the ports' `speedMbps`), in `view/model.js` → `rate`. Re-record against a real console and replace these files before release.
+**Unverified: the rate units.** The documents don't say whether `uplink.txRateBps` and `rxRateBps` are bits or bytes per second. The plugin reads them as bits (like the ports' `speedMbps`), in `view/model.js` → `rate`, and the README says so. Nobody has checked this against a real console. Re-record against a real console and replace these files before release.
