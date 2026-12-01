@@ -154,7 +154,7 @@
         }
       ],
       "default": "auto",
-      "help": "Pi-hole's light or dark theme. Automatic follows Dashledge's appearance."
+      "help": "The light or dark design. Automatic follows Dashledge's appearance."
     }
   ],
   "connector": {

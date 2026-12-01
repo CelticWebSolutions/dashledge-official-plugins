@@ -6,7 +6,6 @@
   const M = window.PiholeModel;
   const D = window.Dashledge;
   const $ = id => document.getElementById(id);
-  const SVG = 'http://www.w3.org/2000/svg';
 
   let data = null, stopped = '', prefs = M.settings(D.settings.values), chosen = false, note = '', countdown = 0;
 
@@ -26,7 +25,9 @@
 
   function makeRow() {
     const li = document.createElement('li');
-    li.className = 'dl-row top-row';
+    li.className = 'top-row';
+    const rank = document.createElement('span');
+    rank.className = 'rank';
     const name = document.createElement('span');
     name.className = 'name';
     const label = document.createElement('b');
@@ -37,10 +38,11 @@
     bar.append(document.createElement('i'));
     const n = document.createElement('span');
     n.className = 'n';
-    li.append(name, bar, n);
+    li.append(rank, name, n, bar);
     return li;
   }
   function fillRow(li, row) {
+    set(li.querySelector('.rank'), String(row.rank));
     set(li.querySelector('b'), row.label);
     const sub = li.querySelector('small');
     set(sub, row.sub);
@@ -59,7 +61,7 @@
     empty.hidden = !(l.state === 'empty' || l.state === 'failed');
     empty.classList.toggle('failed', l.state === 'failed');
     set(empty, l.note);
-    reconcile(list, l.rows, makeRow, fillRow);
+    reconcile(list, l.rows.map((row, i) => ({...row, rank: i + 1})), makeRow, fillRow);
     fitList(list);
   }
 
@@ -78,7 +80,8 @@
     }
   }
 
-  // ---- The chart: plain SVG rectangles, rebuilt only when the history changes.
+  // ---- The chart: one column per 10 minutes, blocked under permitted, rebuilt only when
+  // the history changes. Plain boxes sized in percent, so it is crisp at every size.
   function drawChart() {
     const h = data.history;
     const box = $('bars');
@@ -91,44 +94,25 @@
     if (!ready || box.dataset.at === String(h.at)) return;
     box.dataset.at = String(h.at);
     const n = Math.max(chart.bars.length, 1);
-    const w = 144 / n;
-    box.setAttribute('viewBox', '0 0 144 100');
-    const nodes = [25, 50, 75].map(y => {
-      const l = document.createElementNS(SVG, 'line');
-      l.setAttribute('x1', '0'); l.setAttribute('x2', '144');
-      l.setAttribute('y1', String(y)); l.setAttribute('y2', String(y));
-      return l;
-    });
-    chart.bars.forEach((b, i) => {
-      const x = i * w;
-      const allowed = (b.total - b.blocked) * 100;
-      const blocked = b.blocked * 100;
-      if (allowed > 0) nodes.push(rect('allowed', x, 100 - blocked - allowed, w, allowed));
-      if (blocked > 0) nodes.push(rect('blocked', x, 100 - blocked, w, blocked));
-    });
-    box.replaceChildren(...nodes);
-    set($('chartMax'), chart.max ? chart.maxLabel + ' per 10 min' : '');
+    box.replaceChildren(...chart.bars.map((b, i) => {
+      const bar = document.createElement('span');
+      bar.className = 'bar';
+      // Placed by percent, so the last column ends exactly at the plot's edge at any size.
+      bar.style.left = (i * 100 / n).toFixed(4) + '%';
+      bar.style.width = 'calc(' + (100 / n).toFixed(4) + '% - var(--gap))';
+      bar.style.height = (b.total * 100).toFixed(2) + '%';
+      const allowed = document.createElement('i');
+      allowed.className = 'allowed';
+      const blocked = document.createElement('i');
+      blocked.className = 'blocked';
+      const share = b.total ? b.blocked / b.total : 0;
+      blocked.style.height = (share * 100).toFixed(2) + '%';
+      allowed.style.height = ((1 - share) * 100).toFixed(2) + '%';
+      bar.append(allowed, blocked);
+      return bar;
+    }));
+    set($('chartMax'), chart.max ? chart.maxLabel + ' queries per 10 min' : '');
     set($('chartFrom'), chart.from ? (Math.round((chart.to - chart.from) / 3600000) || 0) + ' h ago' : '');
-  }
-  function rect(kind, x, y, w, h) {
-    const r = document.createElementNS(SVG, 'rect');
-    r.setAttribute('class', kind);
-    r.setAttribute('x', x.toFixed(3));
-    r.setAttribute('y', y.toFixed(3));
-    // A hair narrower than the slot, so neighbouring bars read as bars.
-    r.setAttribute('width', Math.max(w * 0.78, 0.2).toFixed(3));
-    r.setAttribute('height', h.toFixed(3));
-    return r;
-  }
-
-  function icon(id, cls) {
-    const svg = document.createElementNS(SVG, 'svg');
-    svg.setAttribute('class', cls);
-    svg.setAttribute('aria-hidden', 'true');
-    const use = document.createElementNS(SVG, 'use');
-    use.setAttribute('href', '#' + id);
-    svg.append(use);
-    return svg;
   }
 
   // Pi-hole's own words for its state, as its sidebar shows them.
@@ -153,6 +137,8 @@
       set($(k), t ? t[k] : '–');
       set($(k + 'Foot'), t ? t[k + 'Foot'] : '');
     }
+    const share = data.summary?.value?.percent;
+    $('percentBar').style.width = (typeof share === 'number' && Number.isFinite(share) ? Math.min(100, Math.max(0, share)) : 0).toFixed(1) + '%';
     $('tiles').dataset.wide = String(Boolean(t && Math.max(t.total.length, t.domains.length) > 9));
 
     const controls = M.controls(data.blocking, prefs, data.pending);
@@ -166,7 +152,7 @@
         button.className = 'dl-button control' + (c.primary ? ' primary' : '');
         const label = document.createElement('span');
         label.textContent = c.busy ? (c.action === 'pause' ? 'Disabling…' : 'Enabling…') : c.action === 'pause' ? short(c.minutes) : 'Enable blocking';
-        button.append(icon(c.action === 'pause' ? 'i-clock' : 'i-play', 'control-icon'), label);
+        button.append(label);
         button.disabled = c.disabled;
         button.dataset.action = c.action;
         if (c.minutes) button.dataset.minutes = String(c.minutes);

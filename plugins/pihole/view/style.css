@@ -1,434 +1,394 @@
-/* Pi-hole, drawn as Pi-hole v6's own web dashboard in its default dark theme: the navbar,
-   the four coloured summary tiles with their faint icons, the stacked query chart and the
-   boxes, then made for a touch display with the blocking switch as the hero.
+/* Pi-hole, redesigned. It keeps what makes Pi-hole recognisable (its name and the plugin's
+   mark, the raspberry red, green for permitted and red for blocked queries, its words for the
+   blocking state, the stacked 24-hour query chart and its top lists) and leaves the AdminLTE
+   look behind: calm neutral surfaces, hairline borders, one strong reading, colour only where
+   it means something.
 
    Tokens (sources):
-   - Theme: v6's default is "default-auto" (FTL src/config/config.c, webserver.interface.theme),
-     which in dark mode loads pi-hole/web style/themes/default-dark.css. From that file:
-       --page #353c42 (.content-wrapper)   --box #272c30 (.box, .main-header .navbar)
-       --text #bec5cb (body)               --ticks #b8c7ce (.graphs-ticks)
-       --grid rgba(255,255,255,.2) (.graphs-grid)        --btn #3e464c (.btn-default)
-       tiles: aqua #007997, red #913225, yellow #b1720c, green #005c32 (.bg-*)
-       chart: permitted #12b660 (--allowed-color), blocked #822d21 (--blocked-color)
-       status: green-light #5ca314, red #bd2c19 (.text-*)
-   - Light (the same "default-auto" in light mode, or the Appearance setting): pi-hole/web
-     style/themes/default-light.css sets the navbar #3c8dbc (its edge and chips #367fa9, from
-     pi-hole.css), grid rgba(0,0,0,.1) and the live green-light #7fff00 on that blue; the rest
-     comes from AdminLTE 2's vendor/adminLTE/AdminLTE.min.css, which the light theme leaves as
-     is: page #ecf0f5 (.content-wrapper), boxes #fff with a 1px rgba(0,0,0,.1) shadow, text
-     #333, titles #444, .btn-default #f4f4f4 / #444 / #ddd, the switch's off track #d2d6de (a
-     box's top edge). Tiles start from AdminLTE's -active shades (aqua #00a7d0, red #d33724, yellow
-     #db8b0b, green #008d4c) and darken aqua to #007f9e, yellow to #a46808 and green to
-     #008749, so their small white labels reach 4.5:1. Chart: pi-hole.css :root --allowed-color #00a65a and
-     --blocked-color #b00000. The paused word is darkened to #c27c0e to read on white.
-   - AdminLTE 2 (Pi-hole's base): box accents success #00a65a, warning #ff851b, danger
-     #dd4b39 (.box-success/-warning/-danger), the tile icon's colour rgba(0,0,0,.15) and its
-     footer band rgba(0,0,0,.1) with rgba(255,255,255,.75) text (.small-box).
-   - pi-hole.css: .small-box radius 8px, its icon 76px beside a 38px reading.
-   - Type: Source Sans Pro, which v6 bundles (vendor/fonts/source-sans-pro), here 400 and 700
-     from the same latin woff2 files. SIL Open Font License, view/fonts/OFL-source-sans-pro.txt.
-   - Mark: the plugin's own icon.svg, in Pi-hole's raspberry red.
-   Deviations, for desk distance: blocked bars are lifted from #822d21 to #c0392b (about 1.3:1
-   on the box, now 3:1), and the large on/off words use the brighter permitted green and
-   danger red.
+   - Brand: raspberry #c8102e, the shield of the plugin's own icon.svg; its green leaf #6fd06b.
+     On dark surfaces the raspberry is lifted to #ff6680 for text and focus rings.
+   - Permitted and blocked: pi-hole/web style/pi-hole.css :root --allowed-color #00a65a and
+     --blocked-color #b00000 (light), default-dark.css --allowed-color #12b660 (dark). Blocked
+     is drawn as a clear red, light #d92d20 and dark #f2555a, so it reads at desk distance and
+     stays apart from the raspberry.
+   - Paused: AdminLTE 2's warning amber #f39c12, which Pi-hole shows for a timed disable; as
+     text, light #a15c00 and dark #f5b544 for 4.5:1.
+   - State words: Pi-hole's own (Active, Paused, Disabled, Blocking ads and trackers).
+   - Type: Inter (rsms.me/inter), the variable Latin subset, SIL Open Font License 1.1
+     (fonts/OFL-inter.txt). Tabular digits for every live number.
+   - Surfaces, borders, radii, spacing and the neutral greys are Dashledge's own design for
+     this plugin, not taken from Pi-hole: dark #0f1012 page, #17181b cards, hairlines at 7%
+     white; light #f4f5f7 page, white cards, hairlines at 8% ink and a 1px soft shadow;
+     16px card radius.
 
-   Sizes are reference pixels times --dl-scale. The page and boxes are flat colour: nothing
-   moving (the live dot, the switch's knob, the countdown) sits on a gradient. */
-@font-face{font-family:"Source Sans Pro";font-style:normal;font-weight:400;font-display:block;src:url(fonts/source-sans-pro-regular.woff2) format("woff2")}
-@font-face{font-family:"Source Sans Pro";font-style:normal;font-weight:700;font-display:block;src:url(fonts/source-sans-pro-700.woff2) format("woff2")}
+   Every view token is prefixed --ph-, so nothing collides with what Dashledge sets on the
+   root; the --dl-* overrides only point the kit's classes at these surfaces. Sizes are
+   reference pixels times --dl-scale. Nothing that moves (the live dot, the switch's knob, the
+   countdown) sits on a gradient; there are no gradients at all. */
+@font-face{font-family:"Inter";font-style:normal;font-weight:100 900;font-display:block;src:url("fonts/inter-var-latin.woff2") format("woff2-variations"),url("fonts/inter-var-latin.woff2") format("woff2")}
 :root{
   --s:var(--dl-scale);
-  --dl-font:"Source Sans Pro",-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;
-  --page:#353c42;
-  --box:#272c30;
-  --nav:#272c30;
-  --ph-text:#bec5cb;
-  --bright:#f6f6f6;
-  --sub:#8e989d;
-  --ticks:#b8c7ce;
-  --grid:rgba(255,255,255,.2);
-  --rule:#353c42;
-  --btn:#3e464c;
-  --btn-hi:#54606b;
-  --aqua:#007997;
-  --red:#913225;
-  --yellow:#b1720c;
-  --green:#005c32;
-  --permitted:#12b660;
-  --blocked:#c0392b;
-  --success:#00a65a;
-  --warning:#ff851b;
-  --danger:#dd4b39;
-  --green-light:#5ca314;
-  --raspberry:#c8102e;
-  --radius:calc(8px*var(--s));
-  --pad:calc(16px*var(--s));
-  --dl-panel:var(--box);
-  --dl-bg:var(--page);
+  --ph-font:"Inter",-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;
+  --ph-bg:#0f1012;
+  --ph-card:#17181b;
+  --ph-raised:#202125;
+  --ph-pressed:#2a2b30;
+  --ph-line:rgba(255,255,255,.07);
+  --ph-line-strong:rgba(255,255,255,.12);
+  --ph-shadow:none;
+  --ph-text:#eeeef0;
+  --ph-muted:#a1a2ab;
+  --ph-faint:#84858e;
+  --ph-brand:#c8102e;
+  --ph-brand-text:#ff6680;
+  --ph-brand-pressed:#a50d26;
+  --ph-permitted:#12b660;
+  --ph-blocked:#f2555a;
+  --ph-amber:#f39c12;
+  --ph-amber-text:#f5b544;
+  --ph-off-text:#ff7b7f;
+  --ph-on-text:#3fd68a;
+  --ph-track:#3a3b41;
+  --ph-knob:#ffffff;
+  --ph-well:rgba(255,255,255,.07);
+  --ph-client-bar:#8b8c95;
+  --ph-tint:6%;
+  --ph-radius:calc(16px*var(--s));
+  --dl-panel:var(--ph-card);
+  --dl-bg:var(--ph-bg);
   --dl-text:var(--ph-text);
-  --dl-sub:var(--sub);
-  --dl-accent:var(--success);
-  --dl-danger:#ff7a68;
-  --dl-border:var(--btn);
-  --success-active:#008d4c;
-  --nav-edge:#1e2226;
-  --nav-text:#f6f6f6;
-  --nav-rule:#3e464c;
-  --chip:#1e2226;
-  --chip-text:var(--sub);
-  --chip-strong:#bec5cb;
-  --chip-warn:#ff851b;
-  --live:#5ca314;
-  --tab-on:#3e464c;
-  --box-edge:#42494f;
-  --box-shadow:none;
-  --word-on:#12b660;
-  --word-paused:#ff851b;
-  --word-off:#ff6a55;
-  --knob:#e9edf0;
-  --track:#3e464c;
-  --track-paused:#b1720c;
-  --track-off:#a8402f;
-  --well:#353c42;
-  --clients:#1fa3c7;
-  --err-text:#ffb4a8;
-  --spinner:#ffffff20;
-  --stale-filter:saturate(.35) brightness(.8);
+  --dl-sub:var(--ph-muted);
+  --dl-accent:var(--ph-brand);
+  --dl-danger:var(--ph-off-text);
+  --dl-border:var(--ph-line-strong);
+  color-scheme:dark;
 }
-/* Light: Pi-hole's default-light theme over AdminLTE 2's own colours (sources at the top). */
 :root[data-mode=light]{
-  --page:#ecf0f5;
-  --box:#fff;
-  --nav:#3c8dbc;
-  --nav-edge:#367fa9;
-  --nav-text:#fff;
-  --nav-rule:rgba(255,255,255,.35);
-  --ph-text:#333;
-  --bright:#444;
-  --sub:#6b737a;
-  --ticks:#444;
-  --grid:rgba(0,0,0,.1);
-  --rule:#eceef1;
-  --btn:#f4f4f4;
-  --btn-hi:#e7e7e7;
-  --aqua:#007f9e;
-  --red:#d33724;
-  --yellow:#a46808;
-  --green:#008749;
-  --permitted:#00a65a;
-  --blocked:#b00000;
-  --success:#00a65a;
-  --warning:#f39c12;
-  --danger:#dd4b39;
-  --chip:#367fa9;
-  --chip-text:rgba(255,255,255,.85);
-  --chip-strong:#fff;
-  --chip-warn:#ffd08a;
-  --live:#7fff00;
-  --tab-on:rgba(255,255,255,.22);
-  --box-edge:#dde1e6;
-  --box-shadow:0 1px 1px rgba(0,0,0,.1);
-  --word-on:#008d4c;
-  --word-paused:#c27c0e;
-  --word-off:#d33724;
-  --knob:#fff;
-  --track:#d2d6de;
-  --track-paused:#f39c12;
-  --track-off:#dd4b39;
-  --well:#eceef1;
-  --clients:#00a7d0;
-  --err-text:#c23321;
-  --spinner:rgba(0,0,0,.12);
-  --stale-filter:saturate(.3) opacity(.7);
-  --dl-danger:#c23321;
+  --ph-bg:#f4f5f7;
+  --ph-card:#ffffff;
+  --ph-raised:#f1f2f4;
+  --ph-pressed:#e4e6ea;
+  --ph-line:rgba(16,20,28,.08);
+  --ph-line-strong:rgba(16,20,28,.12);
+  --ph-shadow:0 1px 2px rgba(16,20,28,.05);
+  --ph-text:#121418;
+  --ph-muted:#5b6069;
+  --ph-faint:#6b707a;
+  --ph-brand-text:#c8102e;
+  --ph-brand-pressed:#a50d26;
+  --ph-permitted:#00a65a;
+  --ph-blocked:#d92d20;
+  --ph-amber:#f39c12;
+  --ph-amber-text:#a15c00;
+  --ph-off-text:#c4261b;
+  --ph-on-text:#00804a;
+  --ph-track:#d5d8dd;
+  --ph-well:rgba(16,20,28,.07);
+  --ph-client-bar:#9a9fa8;
+  --ph-tint:7%;
   color-scheme:light;
 }
-:root[data-mode=light] .dl-button{border-color:#ddd;color:#444}
-:root[data-mode=light] .dl-button.primary{border-color:transparent;color:#fff}
-:root[data-mode=light] .box,:root[data-mode=light] .hero{box-shadow:var(--box-shadow)}
-:root[data-mode=light] .switch .knob{box-shadow:0 calc(1px*var(--s)) calc(4px*var(--s)) rgba(0,0,0,.3)}
-.dl-loading::before{border-color:var(--spinner);border-top-color:var(--raspberry)}
-html,body{height:100%}
-body{overflow:hidden;background:var(--page);color:var(--ph-text);font-family:var(--dl-font)}
-.pihole{box-sizing:border-box;height:100%;display:grid;grid-template-rows:auto minmax(0,1fr);font-family:var(--dl-font)}
-button{font:inherit;color:inherit;touch-action:manipulation}
-p,h2{margin:0}
-.dl-caption{color:var(--sub);font-weight:700;letter-spacing:.06em;font-size:calc(15px*var(--s))}
-.dl-button{background:var(--btn);border:1px solid transparent;color:var(--ph-text);border-radius:calc(6px*var(--s));font-weight:700;padding:0 calc(18px*var(--s))}
-.dl-button.edge-pressed,.dl-button:active{background:var(--btn-hi)}
-.dl-button:focus-visible{outline:2px solid var(--bright);outline-offset:2px}
-.dl-button.primary{background:var(--success);color:#fff}
-.dl-button.primary:active{background:var(--success-active)}
-.dl-button:disabled{opacity:.55}
 
-/* ---- The navbar: the mark and wordmark, the server, and a live status chip. */
-.top{display:flex;align-items:center;gap:calc(16px*var(--s));min-width:0;min-height:calc(64px*var(--s));padding:0 calc(22px*var(--s));background:var(--nav);border-bottom:1px solid var(--nav-edge)}
-.brand{display:flex;align-items:center;gap:calc(10px*var(--s));flex:none}
-.mark{display:block;flex:none;width:calc(38px*var(--s));height:calc(38px*var(--s))}
-.wordmark{font-size:calc(28px*var(--s));font-weight:400;color:var(--nav-text);letter-spacing:-.01em;line-height:1}
-.wordmark strong{font-weight:700}
-.server{flex:1 1 auto;min-width:0;padding-left:calc(16px*var(--s));border-left:1px solid var(--nav-rule);color:var(--nav-text);font-size:calc(21px*var(--s));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:var(--ph-bg);color:var(--ph-text);font-family:var(--ph-font);font-feature-settings:"cv11","ss01";-webkit-font-smoothing:antialiased}
+.pihole{box-sizing:border-box;height:100%;display:grid;grid-template-rows:auto minmax(0,1fr);font-family:var(--ph-font)}
+button{font:inherit;color:inherit;touch-action:manipulation}
+p,h2,ol{margin:0}
+.card{box-sizing:border-box;min-width:0;min-height:0;background:var(--ph-card);border:1px solid var(--ph-line);border-radius:var(--ph-radius);box-shadow:var(--ph-shadow)}
+.caption{color:var(--ph-muted);font-size:calc(16px*var(--s));font-weight:500;letter-spacing:.005em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.key{display:inline-block;flex:none;width:calc(10px*var(--s));height:calc(10px*var(--s));border-radius:calc(3px*var(--s));background:var(--c)}
+.key.permitted{--c:var(--ph-permitted)}
+.key.blocked{--c:var(--ph-blocked)}
+
+/* Buttons: quiet raised surfaces; the primary one in Pi-hole's raspberry. */
+.dl-button{min-height:var(--dl-tap);min-width:var(--dl-tap);padding:0 calc(20px*var(--s));border:1px solid var(--ph-line-strong);border-radius:calc(12px*var(--s));background:var(--ph-raised);color:var(--ph-text);font-weight:600;font-size:calc(18px*var(--s));letter-spacing:-.005em;cursor:pointer}
+.dl-button.edge-pressed,.dl-button:active:not(:disabled){background:var(--ph-pressed)}
+.dl-button:focus-visible,.tab:focus-visible,.switch:focus-visible{outline:calc(2px*var(--s)) solid var(--ph-brand-text);outline-offset:calc(2px*var(--s))}
+.dl-button.primary{background:var(--ph-brand);border-color:transparent;color:#fff}
+.dl-button.primary:active:not(:disabled),.dl-button.primary.edge-pressed{background:var(--ph-brand-pressed)}
+.dl-button:disabled{opacity:.5;cursor:default}
+.dl-loading,.dl-empty{color:var(--ph-muted);font-size:calc(18px*var(--s))}
+.dl-loading::before{border-color:var(--ph-well);border-top-color:var(--ph-brand)}
+
+/* ---- Header: the mark and name, the server, the tabs and a live status pill. No bar. */
+.top{display:flex;align-items:center;gap:calc(16px*var(--s));min-width:0;min-height:calc(76px*var(--s));padding:0 calc(28px*var(--s))}
+.brand{display:flex;align-items:center;gap:calc(12px*var(--s));flex:none}
+.mark{display:block;flex:none;width:calc(36px*var(--s));height:calc(36px*var(--s))}
+.wordmark{font-size:calc(24px*var(--s));font-weight:650;letter-spacing:-.02em;line-height:1;color:var(--ph-text)}
+.server{flex:1 1 auto;min-width:0;padding-left:calc(16px*var(--s));border-left:1px solid var(--ph-line-strong);color:var(--ph-muted);font-size:calc(19px*var(--s));font-weight:450;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .server:empty{visibility:hidden}
-.status{display:flex;align-items:center;gap:calc(9px*var(--s));flex:0 1 auto;min-width:0;margin-left:auto;min-height:var(--dl-tap);padding:0 calc(16px*var(--s));box-sizing:border-box;border-radius:calc(6px*var(--s));background:var(--chip);color:var(--chip-text);font-size:calc(19px*var(--s));font-weight:700;white-space:nowrap}
-.status:has(.retry:not([hidden])){padding-right:calc(4px*var(--s))}
+.status{position:relative;display:flex;align-items:center;gap:calc(9px*var(--s));flex:0 1 auto;min-width:0;margin-left:auto;min-height:var(--dl-tap);padding:0 calc(16px*var(--s));box-sizing:border-box;border:1px solid var(--ph-line);border-radius:999px;background:var(--ph-card);color:var(--ph-muted);font-size:calc(16px*var(--s));font-weight:500;white-space:nowrap;box-shadow:var(--ph-shadow)}
+.status:has(.retry:not([hidden])){padding-right:0;border:0;background:none;box-shadow:none}
 .status-short{display:none;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .status-text{min-width:0;overflow:hidden;text-overflow:ellipsis}
-.status .dot{width:calc(11px*var(--s));height:calc(11px*var(--s));border-radius:50%;background:currentColor;flex:none}
-.status[data-kind=live]{color:var(--live)}
-.status[data-kind=live] .status-text{color:var(--chip-strong)}
-.status[data-kind=stale]{color:var(--chip-warn)}
-.status .retry{min-height:calc(36px*var(--s));min-width:var(--dl-tap);padding:0 calc(12px*var(--s));font-size:calc(16px*var(--s))}
-.status .retry::after{content:"";position:absolute;inset:calc(-4px*var(--s)) 0}
-.status .retry{position:relative}
-.tabs{display:none;gap:calc(3px*var(--s));padding:calc(3px*var(--s));border-radius:calc(8px*var(--s));background:var(--chip)}
-.tab{display:inline-flex;align-items:center;min-height:var(--dl-tap);padding:0 calc(16px*var(--s));border:0;border-radius:calc(6px*var(--s));background:none;color:var(--chip-text);font-size:calc(18px*var(--s));font-weight:700;white-space:nowrap;cursor:pointer}
-.tab[aria-pressed=true]{color:#fff;background:var(--tab-on)}
-.tab:focus-visible{outline:2px solid var(--bright);outline-offset:-2px}
+.status .dot{width:calc(8px*var(--s));height:calc(8px*var(--s));border-radius:50%;background:var(--ph-faint);flex:none}
+.status[data-kind=live] .dot{background:var(--ph-permitted)}
+.status[data-kind=stale]{color:var(--ph-amber-text)}
+.status[data-kind=stale] .dot{background:var(--ph-amber)}
+.status .retry{margin-left:calc(4px*var(--s));font-size:calc(16px*var(--s));padding:0 calc(16px*var(--s))}
+.tabs{display:none;gap:calc(2px*var(--s));padding:calc(3px*var(--s));border-radius:calc(13px*var(--s));background:var(--ph-well)}
+.tab{display:inline-flex;align-items:center;min-height:var(--dl-tap);padding:0 calc(18px*var(--s));border:0;border-radius:calc(10px*var(--s));background:none;color:var(--ph-muted);font-size:calc(16px*var(--s));font-weight:550;white-space:nowrap;cursor:pointer}
+.tab[aria-pressed=true]{color:var(--ph-text);background:var(--ph-card);box-shadow:0 1px 2px rgba(0,0,0,.12)}
 .pihole:not([data-state=ready]) .tabs{display:none!important}
 
-/* ---- The stage: the hero beside the tiles, then the chart and the top lists. */
-.stage{display:grid;grid-template-columns:calc(560px*var(--s)) minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"hero tiles tiles tiles" "hero chart lists lists";gap:calc(18px*var(--s));min-height:0;padding:calc(18px*var(--s)) calc(22px*var(--s)) calc(20px*var(--s))}
-.box{box-sizing:border-box;min-width:0;min-height:0;background:var(--box);border:1px solid var(--box-edge);border-radius:var(--radius)}
+/* ---- The stage: the blocking card beside the readings, then the chart and the top lists. */
+.stage{display:grid;grid-template-columns:calc(540px*var(--s)) minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"hero stats stats stats" "hero chart lists lists";gap:calc(20px*var(--s));min-height:0;padding:calc(4px*var(--s)) calc(28px*var(--s)) calc(28px*var(--s))}
 
-/* The hero: an AdminLTE box whose top edge takes the state's colour, the switch, the state in
-   Pi-hole's words, then Pi-hole's "Disable blocking" choices or its Enable button. */
-.hero{--tone:var(--sub);grid-area:hero;box-sizing:border-box;min-width:0;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:calc(14px*var(--s));padding:calc(22px*var(--s)) calc(26px*var(--s));background:var(--box);border:1px solid var(--box-edge);border-top:calc(5px*var(--s)) solid var(--tone);border-radius:var(--radius);overflow:hidden}
-.hero[data-kind=on]{--tone:var(--success);--word:var(--word-on)}
-.hero[data-kind=paused]{--tone:var(--warning);--word:var(--word-paused)}
-.hero:is([data-kind=off],[data-kind=failed]){--tone:var(--danger);--word:var(--word-off)}
-.state{display:flex;align-items:center;gap:calc(24px*var(--s));min-width:0;align-self:center}
-.state-copy{display:grid;gap:calc(4px*var(--s));min-width:0}
-.word{font-size:calc(72px*var(--s));font-weight:700;letter-spacing:-.02em;line-height:1.22;color:var(--word,var(--ph-text));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.detail{color:var(--ph-text);font-size:calc(23px*var(--s));font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* The blocking card: the state in Pi-hole's words and its switch, noticed first. The card
+   takes a faint wash of the state's colour; the switch carries it in full. */
+.hero{--tone:var(--ph-faint);--word:var(--ph-text);grid-area:hero;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:calc(16px*var(--s));padding:calc(28px*var(--s)) calc(30px*var(--s));overflow:hidden;background:color-mix(in srgb,var(--tone) var(--ph-tint),var(--ph-card));border-color:color-mix(in srgb,var(--tone) 22%,var(--ph-line))}
+.hero[data-kind=on]{--tone:var(--ph-permitted);--word:var(--ph-on-text)}
+.hero[data-kind=paused]{--tone:var(--ph-amber);--word:var(--ph-amber-text)}
+.hero:is([data-kind=off],[data-kind=failed]){--tone:var(--ph-blocked);--word:var(--ph-off-text)}
+.hero-cap{display:flex;align-items:center;gap:calc(10px*var(--s))}
+.state{display:flex;align-items:center;justify-content:space-between;gap:calc(24px*var(--s));min-width:0;align-self:center}
+.state-copy{display:grid;gap:calc(8px*var(--s));min-width:0}
+.word{font-size:calc(68px*var(--s));font-weight:650;letter-spacing:-.035em;line-height:1.1;color:var(--word);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.detail{color:var(--ph-muted);font-size:calc(21px*var(--s));font-weight:450;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-/* The switch: a big track in the state's colour, the knob at the right while blocking is on. */
-.switch{--w:calc(132px*var(--s));--h:calc(76px*var(--s));--k:calc(var(--h) - 12px*var(--s));position:relative;flex:none;width:var(--w);height:var(--h);padding:0;border:0;border-radius:999px;background:var(--track);cursor:pointer}
-.switch .knob{position:absolute;top:calc(6px*var(--s));left:calc(6px*var(--s));width:var(--k);height:var(--k);border-radius:50%;background:var(--knob);box-shadow:0 calc(2px*var(--s)) calc(6px*var(--s)) rgba(0,0,0,.35)}
-.switch[aria-checked=true]{background:var(--success)}
+/* The switch: Apple-like, the state's colour in its track, the knob right while blocking. */
+.switch{--w:calc(116px*var(--s));--h:calc(68px*var(--s));--k:calc(var(--h) - 10px*var(--s));position:relative;flex:none;width:var(--w);height:var(--h);padding:0;border:0;border-radius:999px;background:var(--ph-track);cursor:pointer}
+.switch .knob{position:absolute;top:calc(5px*var(--s));left:calc(5px*var(--s));width:var(--k);height:var(--k);border-radius:999px;background:var(--ph-knob);box-shadow:0 calc(2px*var(--s)) calc(5px*var(--s)) rgba(0,0,0,.25)}
+.switch[aria-checked=true]{background:var(--ph-permitted)}
 .switch[aria-checked=true] .knob{transform:translateX(calc(var(--w) - var(--h)))}
-.hero[data-kind=paused] .switch{background:var(--track-paused)}
-.hero:is([data-kind=off],[data-kind=failed]) .switch{background:var(--track-off)}
+.hero[data-kind=paused] .switch{background:var(--ph-amber)}
 .switch:disabled{cursor:default}
 .hero:is([data-kind=loading],[data-kind=unknown]) .switch{opacity:.5}
-.switch:focus-visible{outline:2px solid var(--bright);outline-offset:3px}
 .switch:active:not(:disabled) .knob{width:calc(var(--k) + 10px*var(--s))}
 .switch[aria-checked=true]:active:not(:disabled) .knob{transform:translateX(calc(var(--w) - var(--h) - 10px*var(--s)))}
 
-.disable{display:grid;gap:calc(10px*var(--s));min-width:0}
-.disable .dl-caption:empty{display:none}
-.controls{display:flex;flex-wrap:nowrap;gap:calc(10px*var(--s));min-width:0;overflow:hidden}
-.control{display:inline-flex;align-items:center;gap:calc(10px*var(--s));flex:1 0 auto;justify-content:center;min-height:calc(62px*var(--s));font-size:calc(22px*var(--s));white-space:nowrap}
+.disable{display:grid;gap:calc(12px*var(--s));min-width:0}
+.disable .caption:empty{display:none}
+.controls{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(max-content,1fr);gap:calc(10px*var(--s));min-width:0;overflow:hidden}
+.control{display:inline-flex;align-items:center;justify-content:center;min-height:calc(60px*var(--s));font-size:calc(20px*var(--s));white-space:nowrap;font-variant-numeric:tabular-nums}
+.hero .control:not(.primary){background:color-mix(in srgb,var(--ph-text) 6%,transparent);border-color:var(--ph-line-strong)}
+.hero .control:not(.primary):active:not(:disabled){background:color-mix(in srgb,var(--ph-text) 12%,transparent)}
 .control span{overflow:hidden;text-overflow:ellipsis}
-.control-icon{flex:none;width:calc(20px*var(--s));height:calc(20px*var(--s));fill:currentColor;opacity:.8}
-.control.primary .control-icon{opacity:1;width:calc(16px*var(--s))}
-.control-note{color:var(--dl-danger);font-size:calc(16px*var(--s));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.control-note{color:var(--ph-off-text);font-size:calc(16px*var(--s));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .control-note:empty{display:none}
 
-/* The summary tiles: Pi-hole's .small-box, a solid colour, a large faint icon behind, and the
-   footer band. */
-.tiles{grid-area:tiles;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:calc(18px*var(--s));min-width:0}
-.tile{position:relative;isolation:isolate;display:grid;grid-template-rows:auto auto 1fr;min-width:0;overflow:hidden;border-radius:var(--radius);color:#fff;background:var(--c)}
-.tile.aqua{--c:var(--aqua)}
-.tile.red{--c:var(--red)}
-.tile.yellow{--c:var(--yellow)}
-.tile.green{--c:var(--green)}
-.tile-label{padding:calc(12px*var(--s)) calc(20px*var(--s)) 0;font-size:calc(20px*var(--s));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tile-value{display:flex;align-items:baseline;gap:calc(2px*var(--s));padding:0 calc(20px*var(--s)) calc(8px*var(--s));font-size:calc(54px*var(--s));line-height:1.05;white-space:nowrap;font-variant-numeric:tabular-nums}
-.tile-value strong{font-weight:700;letter-spacing:-.01em}
-.tile-unit{font-size:.55em;font-weight:700}
-.tiles[data-wide=true] .tile-value{font-size:calc(44px*var(--s))}
-.tile-foot{align-self:end;padding:calc(5px*var(--s)) calc(20px*var(--s));background:rgba(0,0,0,.1);color:rgba(255,255,255,.75);font-size:calc(16px*var(--s));text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tile-foot:empty{visibility:hidden}
-.tile-icon{position:absolute;z-index:-1;top:calc(12px*var(--s));right:calc(16px*var(--s));width:calc(92px*var(--s));height:calc(92px*var(--s));fill:rgba(0,0,0,.15);pointer-events:none}
-.tile-icon.wide{width:calc(102px*var(--s))}
-.pihole[data-stale=true] .tile{filter:var(--stale-filter)}
-.pihole[data-stale=true] .hero{--tone:var(--sub)}
-.pihole[data-stale=true] .state{opacity:.7}
+/* The readings: quiet numbers in one card, divided by hairlines. */
+.stats{grid-area:stats;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));min-width:0;background:var(--ph-card);border:1px solid var(--ph-line);border-radius:var(--ph-radius);box-shadow:var(--ph-shadow);overflow:hidden}
+.stat{position:relative;display:grid;grid-template-rows:auto auto auto;align-content:start;gap:calc(6px*var(--s));min-width:0;padding:calc(22px*var(--s)) calc(28px*var(--s))}
+.stat+.stat{border-left:1px solid var(--ph-line)}
+.stat-label{display:flex;align-items:center;gap:calc(9px*var(--s));min-width:0;color:var(--ph-muted);font-size:calc(16px*var(--s));font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat-value{display:flex;align-items:baseline;gap:calc(3px*var(--s));min-width:0;font-size:calc(48px*var(--s));font-weight:620;letter-spacing:-.03em;line-height:1.1;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--ph-text)}
+.stat-value strong{font-weight:inherit}
+.unit{font-size:.55em;font-weight:550;color:var(--ph-muted);letter-spacing:0}
+.stats[data-wide=true] .stat-value{font-size:calc(40px*var(--s))}
+.stat-foot{color:var(--ph-faint);font-size:calc(15px*var(--s));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat-foot:empty{visibility:hidden}
+.stat.quiet .stat-value{font-size:calc(36px*var(--s));font-weight:550;color:var(--ph-muted)}
+.meter{position:absolute;left:calc(28px*var(--s));right:calc(28px*var(--s));bottom:calc(14px*var(--s));height:calc(4px*var(--s));border-radius:999px;background:var(--ph-well);overflow:hidden}
+.meter i{display:block;height:100%;border-radius:inherit;background:var(--ph-blocked)}
+#tilePercent{padding-bottom:calc(30px*var(--s))}
+.pihole[data-stale=true] :is(.stats,.chart-pane,.lists){opacity:.55}
+.pihole[data-stale=true] .hero{--tone:var(--ph-faint)}
+.pihole[data-stale=true] .state{opacity:.6}
 
-/* The chart: Pi-hole's "Total queries" box, permitted stacked on blocked, 10 minutes a bar. */
-.box-title{font-size:calc(21px*var(--s));font-weight:400;color:var(--bright);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pane-head{display:flex;align-items:center;justify-content:space-between;gap:var(--dl-gap);min-width:0;min-height:calc(52px*var(--s));padding:0 calc(18px*var(--s));border-bottom:1px solid var(--rule)}
+/* The chart: queries every 10 minutes, permitted stacked on blocked, Pi-hole's own chart. */
+.pane-head{display:flex;align-items:center;justify-content:space-between;gap:calc(14px*var(--s));min-width:0;min-height:calc(60px*var(--s));padding:calc(4px*var(--s)) calc(24px*var(--s)) 0}
+.pane-title{display:block;min-width:0;font-size:calc(18px*var(--s));font-weight:600;letter-spacing:-.01em;color:var(--ph-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chart-pane{grid-area:chart;display:grid;grid-template-rows:auto minmax(0,1fr)}
 .chart-pane>.dl-loading,.chart-pane>.dl-empty{grid-row:2;align-self:center}
-.legend{display:inline-flex;align-items:center;gap:calc(8px*var(--s));color:var(--ticks);font-size:calc(16px*var(--s));white-space:nowrap}
-.key{display:inline-block;width:calc(26px*var(--s));height:calc(12px*var(--s));border-radius:calc(2px*var(--s))}
-.key.permitted{background:var(--permitted)}
-.key.blocked{background:var(--blocked);margin-left:calc(10px*var(--s))}
-.chart{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:calc(6px*var(--s));min-height:0;padding:calc(14px*var(--s)) calc(18px*var(--s)) calc(12px*var(--s))}
-.plot{position:relative;min-height:0;border-bottom:1px solid var(--grid)}
-.plot svg{display:block;width:100%;height:100%}
-.chart line{stroke:rgba(255,255,255,.08);stroke-width:1;vector-effect:non-scaling-stroke}
-.chart rect.allowed{fill:var(--permitted)}
-.chart rect.blocked{fill:var(--blocked)}
-.chart .max{position:absolute;top:0;left:0;z-index:1;padding:0 calc(6px*var(--s)) calc(2px*var(--s)) 0;color:var(--ticks);font-size:calc(15px*var(--s));font-variant-numeric:tabular-nums;background:var(--box)}
-.chart .max:empty{display:none}
-.axis{display:flex;justify-content:space-between;color:var(--ticks);font-size:calc(15px*var(--s));font-variant-numeric:tabular-nums}
+.legend{display:inline-flex;align-items:center;gap:calc(18px*var(--s));color:var(--ph-muted);font-size:calc(15px*var(--s));font-weight:500;white-space:nowrap}
+.legend-item{display:inline-flex;align-items:center;gap:calc(8px*var(--s))}
+.chart{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:calc(10px*var(--s));min-height:0;padding:calc(8px*var(--s)) calc(24px*var(--s)) calc(18px*var(--s))}
+.plot{--top:calc(26px*var(--s));position:relative;min-height:0;border-bottom:1px solid var(--ph-line-strong)}
+.grid{position:absolute;left:0;right:0;height:0;border-top:1px dashed var(--ph-line-strong)}
+.grid.top-line{top:var(--top)}
+.grid.mid-line{top:calc(var(--top) + (100% - var(--top))/2)}
+.bars{--gap:calc(2px*var(--s));position:absolute;inset:var(--top) 0 0 0}
+.bar{position:absolute;bottom:0;display:flex;flex-direction:column}
+.bar i:first-child{border-radius:calc(2px*var(--s)) calc(2px*var(--s)) 0 0}
+.bar i{display:block;flex:none}
+.bar .allowed{background:var(--ph-permitted)}
+.bar .blocked{background:var(--ph-blocked)}
+.max{position:absolute;top:0;left:0;color:var(--ph-faint);font-size:calc(14px*var(--s));line-height:calc(20px*var(--s));font-variant-numeric:tabular-nums;white-space:nowrap}
+.max:empty{display:none}
+.axis{display:flex;justify-content:space-between;color:var(--ph-faint);font-size:calc(14px*var(--s));font-variant-numeric:tabular-nums}
 
-/* The top lists: Pi-hole's tables, a name, its count and a frequency bar. */
-.lists{grid-area:lists;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:calc(18px*var(--s));min-height:0;min-width:0}
+/* The top lists: ranked, with a fine bar under each name. */
+.lists{grid-area:lists;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:calc(20px*var(--s));min-height:0;min-width:0}
 .list-pane{display:grid;grid-template-rows:auto minmax(0,1fr)}
 .list-pane>.dl-loading,.list-pane>.dl-empty{grid-row:2;align-self:center}
-.col-head{color:var(--sub);font-size:calc(15px*var(--s));font-weight:700;text-transform:uppercase;letter-spacing:.06em}
-.dl-empty.failed{color:var(--dl-danger)}
-.top-list{align-content:start;padding:calc(4px*var(--s)) calc(18px*var(--s));overflow-x:hidden;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:none}
+.col-head{color:var(--ph-faint);font-size:calc(14px*var(--s));font-weight:500;white-space:nowrap}
+.dl-empty.failed{color:var(--ph-off-text)}
+.top-list{display:block;min-height:0;padding:calc(6px*var(--s)) calc(24px*var(--s)) calc(10px*var(--s));list-style:none;overflow-x:hidden;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:none}
 .top-list::-webkit-scrollbar{display:none}
-.top-row{display:grid;grid-template-columns:minmax(0,1fr) calc(72px*var(--s)) minmax(4.2ch,auto);column-gap:calc(14px*var(--s));padding:calc(4px*var(--s)) 0;border-bottom-color:var(--rule)}
-.top-row:last-child{border-bottom:0}
-.top-row .name{display:flex;align-items:baseline;gap:calc(8px*var(--s));min-width:0;line-height:1.15}
-.top-row b{font-weight:400;font-size:calc(20px*var(--s));color:var(--bright);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.top-row b{flex:0 1 auto}
-.top-row small{flex:0 100 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--sub);font-size:calc(15px*var(--s));white-space:nowrap}
-.share{display:block;height:calc(8px*var(--s));border-radius:999px;background:var(--well);overflow:hidden}
+.top-row{display:grid;grid-template-columns:calc(26px*var(--s)) minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:calc(12px*var(--s));row-gap:calc(7px*var(--s));align-items:center;min-height:var(--dl-tap);padding:calc(7px*var(--s)) 0;box-sizing:border-box;font-variant-numeric:tabular-nums}
+.top-row[hidden]{display:none}
+.rank{color:var(--ph-faint);font-size:calc(15px*var(--s));font-weight:500}
+.top-row .name{display:flex;align-items:baseline;gap:calc(8px*var(--s));min-width:0;line-height:1.25}
+.top-row b{flex:0 1 auto;min-width:0;font-weight:500;font-size:calc(18px*var(--s));color:var(--ph-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top-row small{flex:0 100 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--ph-faint);font-size:calc(15px*var(--s));white-space:nowrap}
+.top-row .n{font-size:calc(18px*var(--s));font-weight:600;color:var(--ph-text);text-align:right}
+.share{grid-column:2/4;align-self:start;display:block;height:calc(3px*var(--s));border-radius:999px;background:var(--ph-well);overflow:hidden}
 .share i{display:block;height:100%;border-radius:inherit}
-#blockedList .share i{background:var(--blocked)}
-#clientsList .share i{background:var(--clients)}
-.top-row .n{font-size:calc(20px*var(--s));font-weight:700;font-variant-numeric:tabular-nums;color:var(--ph-text)!important}
+#blockedList .share i{background:var(--ph-blocked)}
+#clientsList .share i{background:var(--ph-client-bar)}
 
-/* ---- The whole-view states: one box in the middle of the page. */
-.pihole>.whole{grid-row:2;align-self:center;justify-self:center;box-sizing:border-box;width:min(calc(720px*var(--s)),calc(100% - 44px*var(--s)));max-height:calc(100% - 28px*var(--s));overflow:hidden;display:grid;place-items:center;gap:calc(14px*var(--s));padding:calc(26px*var(--s));text-align:center}
-.pihole>.whole p{max-width:32em;color:var(--ph-text);font-size:calc(22px*var(--s))}
-.pihole>.dl-error{border-top:calc(5px*var(--s)) solid var(--danger)}
-.pihole>.dl-error p{color:var(--err-text)}
-.whole-icon{width:calc(40px*var(--s));height:calc(40px*var(--s));fill:var(--danger)}
+/* ---- The whole-view states: one card in the middle of the page. */
+.pihole>.whole{grid-row:2;align-self:center;justify-self:center;width:min(calc(640px*var(--s)),calc(100% - 56px*var(--s)));max-height:calc(100% - 28px*var(--s));overflow:hidden;display:grid;place-items:center;gap:calc(16px*var(--s));padding:calc(36px*var(--s));text-align:center}
+.pihole>.whole p{max-width:32em;color:var(--ph-text);font-size:calc(20px*var(--s));line-height:1.4}
+.whole-icon{width:calc(40px*var(--s));height:calc(40px*var(--s));fill:none;stroke:var(--ph-blocked);stroke-width:1.75;stroke-linecap:round}
 .whole-mark{width:calc(56px*var(--s));height:calc(56px*var(--s))}
-.actions{display:flex;gap:var(--dl-gap);justify-content:center;flex-wrap:wrap}
+.actions{display:flex;gap:calc(10px*var(--s));justify-content:center;flex-wrap:wrap}
 #loading .dl-loading{padding:0}
-#loading .dl-loading::before{border-top-color:var(--raspberry)}
 
 @media (prefers-reduced-motion:no-preference){
-  .switch .knob{transition:transform .25s ease,width .15s ease}
+  .switch,.hero{transition:background-color .25s ease,border-color .25s ease}
+  .switch .knob{transition:transform .25s cubic-bezier(.3,.7,.4,1),width .15s ease}
   .status[data-kind=live] .dot{animation:breathe 2.8s ease-in-out infinite}
-  @keyframes breathe{50%{opacity:.5}}
+  @keyframes breathe{50%{opacity:.35}}
 }
 
 /* ---- Featured (below the full Edge): the lists move to their own tab. */
 @media (max-width:1799px){
   .tabs{display:flex}
-  .stage{grid-template-columns:calc(380px*var(--s)) minmax(0,1fr);grid-template-areas:"hero tiles" "hero chart";gap:calc(14px*var(--s));padding:calc(14px*var(--s)) calc(16px*var(--s)) calc(16px*var(--s))}
+  .top{min-height:calc(68px*var(--s));padding:0 calc(20px*var(--s))}
+  .server{font-size:calc(18px*var(--s))}
+  .stage{grid-template-columns:calc(380px*var(--s)) minmax(0,1fr);grid-template-areas:"hero stats" "hero chart";gap:calc(16px*var(--s));padding:calc(2px*var(--s)) calc(20px*var(--s)) calc(20px*var(--s))}
   .pihole[data-show=overview] #lists{display:none}
   .pihole[data-show=top] :is(#hero,#tiles,#chartPane){display:none}
   .pihole[data-show=top] .stage{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);grid-template-areas:"lists lists"}
-  .top{min-height:calc(56px*var(--s));padding:0 calc(16px*var(--s))}
-  .server{font-size:calc(19px*var(--s))}
-  .hero{padding:calc(18px*var(--s)) calc(20px*var(--s))}
-  .state{flex-direction:column;align-items:flex-start;gap:calc(14px*var(--s))}
-  .switch{--w:calc(104px*var(--s));--h:calc(60px*var(--s))}
-  .word{font-size:calc(56px*var(--s))}
-  .detail{font-size:calc(19px*var(--s))}
-  .control{min-height:calc(52px*var(--s));font-size:calc(19px*var(--s));padding:0 calc(10px*var(--s))}
-  .tiles{gap:calc(12px*var(--s))}
-  .tile-label{padding:calc(12px*var(--s)) calc(14px*var(--s)) 0;font-size:calc(17px*var(--s))}
-  .tile-value{padding:0 calc(14px*var(--s)) calc(10px*var(--s));font-size:calc(40px*var(--s))}
-  .tiles[data-wide=true] .tile-value{font-size:calc(32px*var(--s))}
-  .tile-foot{padding:calc(5px*var(--s)) calc(14px*var(--s));font-size:calc(14px*var(--s))}
-  .tile-icon{top:calc(12px*var(--s));right:calc(10px*var(--s));width:calc(68px*var(--s));height:calc(68px*var(--s))}
-  .tile-icon.wide{width:calc(76px*var(--s))}
-  .box-title{font-size:calc(19px*var(--s))}
-  .pane-head{min-height:calc(46px*var(--s));padding:0 calc(14px*var(--s))}
-  .chart{padding:calc(10px*var(--s)) calc(14px*var(--s))}
-  .lists{gap:calc(14px*var(--s))}
+  .hero{padding:calc(22px*var(--s)) calc(24px*var(--s))}
+  .state{flex-direction:column-reverse;align-items:flex-start;gap:calc(18px*var(--s))}
+  .switch{--w:calc(96px*var(--s));--h:calc(56px*var(--s));--k:calc(var(--h) - 8px*var(--s))}
+  .switch .knob{top:calc(4px*var(--s));left:calc(4px*var(--s))}
+  .word{font-size:calc(58px*var(--s))}
+  .detail{font-size:calc(18px*var(--s))}
+  .control{min-height:calc(52px*var(--s));font-size:calc(18px*var(--s));padding:0 calc(12px*var(--s))}
+  .stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #tileDomains{display:none}
+  .stat{padding:calc(18px*var(--s)) calc(22px*var(--s))}
+  .stat-value{font-size:calc(40px*var(--s))}
+  .stats[data-wide=true] .stat-value{font-size:calc(32px*var(--s))}
+  .meter{left:calc(22px*var(--s));right:calc(22px*var(--s));bottom:calc(12px*var(--s))}
+  #tilePercent{padding-bottom:calc(26px*var(--s))}
+  .pane-head{min-height:calc(54px*var(--s));padding:calc(2px*var(--s)) calc(20px*var(--s)) 0}
+  .chart{padding:calc(6px*var(--s)) calc(20px*var(--s)) calc(14px*var(--s))}
+  .lists{gap:calc(16px*var(--s))}
+  .top-list{padding:calc(4px*var(--s)) calc(20px*var(--s)) calc(8px*var(--s))}
 }
 @media (max-width:1099px){
-  .tile-foot{display:none}
-  .tile{grid-template-rows:auto auto}
-  .tile-label{font-size:calc(16px*var(--s))}
+  .stat-foot#percentFoot,.stat-foot#blockedFoot{display:none}
 }
-/* One of three: the hero across the top, the four tiles two by two; the chart goes. */
+/* One of three: the blocking card across the top, three readings, then the chart. */
 @media (max-width:999px){
-  .server,.wordmark{display:none}
+  .server{display:none}
+  .top{gap:calc(12px*var(--s));padding:0 calc(16px*var(--s))}
   .status .status-text{display:none}
   .status[data-kind=stale] .status-short{display:inline}
-  .top{gap:calc(10px*var(--s))}
   .tabs{margin-left:auto}
   .status{margin-left:0;padding:0 calc(14px*var(--s))}
-  .stage{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"hero" "tiles"}
-  .pihole[data-show=overview] #chartPane{display:none}
-  .hero{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto auto;align-items:center;column-gap:calc(18px*var(--s))}
+  .stage{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"hero" "stats" "chart";gap:calc(12px*var(--s));padding:0 calc(16px*var(--s)) calc(16px*var(--s))}
+  .hero{grid-template-rows:auto auto auto;padding:calc(18px*var(--s)) calc(20px*var(--s));gap:calc(14px*var(--s))}
   .hero-cap{display:none}
-  .state{flex-direction:row;align-items:center;grid-column:1/-1}
-  .disable{grid-column:1/-1}
-  .control-note{grid-column:1/-1}
-  .tiles{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
-  .tile{align-content:center}
-  .tile-value{font-size:calc(42px*var(--s));line-height:1}
-  .tile-label{padding-top:0;margin-bottom:calc(4px*var(--s))}
-  .tile-icon{top:50%;transform:translateY(-50%)}
-  .pihole[data-show=top] .stage{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
-  .lists{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
+  .state{flex-direction:row;align-items:center;justify-content:space-between}
+  .word{font-size:calc(48px*var(--s))}
+  .disable .caption{display:none}
+  .stat{padding:calc(14px*var(--s)) calc(16px*var(--s));gap:calc(4px*var(--s))}
+  .stat-label{font-size:calc(14px*var(--s));gap:calc(7px*var(--s))}
+  .stat-label .key{width:calc(8px*var(--s));height:calc(8px*var(--s))}
+  .stat-value,.stats[data-wide=true] .stat-value{font-size:calc(28px*var(--s))}
+  .stat-foot{display:none}
+  .meter{left:calc(16px*var(--s));right:calc(16px*var(--s));bottom:calc(10px*var(--s));height:calc(3px*var(--s))}
+  #tilePercent{padding-bottom:calc(20px*var(--s))}
+  .legend{display:none}
+  .pane-head{min-height:calc(44px*var(--s));padding:calc(2px*var(--s)) calc(16px*var(--s)) 0}
+  .pane-title{font-size:calc(16px*var(--s))}
+  .chart{padding:calc(2px*var(--s)) calc(16px*var(--s)) calc(12px*var(--s));gap:calc(6px*var(--s))}
+  .plot{--top:calc(22px*var(--s))}
+  .bars{--gap:1px}
+  .axis{font-size:calc(13px*var(--s))}
+  .chart-pane>.pane-head{display:none}
+  .chart-pane{grid-template-rows:minmax(0,1fr)}
+  .chart-pane>.dl-loading,.chart-pane>.dl-empty{grid-row:1}
+  .chart{padding-top:calc(12px*var(--s))}
+  .pihole[data-show=top] .stage{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"lists" "lists"}
+  .pihole[data-show=top] .lists{grid-row:1/-1}
+  .lists{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:calc(12px*var(--s))}
+  .col-head{display:none}
+  .pane-head .pane-title{font-size:calc(16px*var(--s))}
+  .top-list{padding:0 calc(16px*var(--s)) calc(6px*var(--s))}
+  .top-row{grid-template-columns:calc(22px*var(--s)) minmax(0,1fr) auto;row-gap:calc(5px*var(--s));padding:calc(5px*var(--s)) 0}
+  .top-row b,.top-row .n{font-size:calc(16px*var(--s))}
+  .top-row small,.rank{font-size:calc(14px*var(--s))}
+}
+@media (max-width:999px) and (max-height:480px){
+  .pihole[data-show=overview] #chartPane{display:none}
 }
 @media (max-width:480px){
+  .wordmark{display:none}
   .status .retry{display:none}
-  .status:has(.retry:not([hidden])){padding:0 calc(12px*var(--s))}
+  .status:has(.retry:not([hidden])){padding:0 calc(12px*var(--s));border:1px solid var(--ph-line);background:var(--ph-card)}
 }
 
-/* ---- Short (a strip or a small split): the hero beside one or two tiles. */
+/* ---- Short (a strip or a small split): the blocking card beside the share blocked. */
 @media (max-height:420px){
-  .top{min-height:calc(50px*var(--s));padding:0 calc(12px*var(--s))}
+  .top{min-height:calc(58px*var(--s));padding:0 calc(14px*var(--s));gap:calc(10px*var(--s))}
   .mark{width:calc(30px*var(--s));height:calc(30px*var(--s))}
-  .tab{min-height:calc(40px*var(--s));font-size:calc(16px*var(--s));padding:0 calc(12px*var(--s))}
-  .tab::after{content:"";position:absolute;inset:calc(-2px*var(--s)) 0}
-  .tab{position:relative}
-  .status{min-height:calc(40px*var(--s))}
-  .status::after{content:"";position:absolute;inset:calc(-2px*var(--s)) 0}
-  .status{position:relative}
-  .stage{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);grid-template-areas:"hero tiles";gap:calc(10px*var(--s));padding:calc(10px*var(--s)) calc(12px*var(--s)) calc(12px*var(--s))}
-  .hero{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;row-gap:calc(10px*var(--s));padding:calc(12px*var(--s)) calc(14px*var(--s));border-top-width:calc(4px*var(--s))}
-  .hero-cap,.disable .dl-caption{display:none}
-  .state{gap:calc(14px*var(--s))}
-  .switch{--w:calc(80px*var(--s));--h:calc(46px*var(--s))}
-  .word{font-size:calc(40px*var(--s))}
-  .detail{font-size:calc(16px*var(--s))}
-  .control{min-height:var(--dl-tap);font-size:calc(17px*var(--s));gap:calc(6px*var(--s));flex:0 0 auto;padding:0 calc(12px*var(--s))}
-  .control.primary{flex:1 1 auto}
-  .control-icon{width:calc(15px*var(--s));height:calc(15px*var(--s))}
-  .tiles{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(2,minmax(0,1fr));gap:calc(10px*var(--s))}
+  .wordmark{font-size:calc(20px*var(--s))}
+  .tab{padding:0 calc(14px*var(--s));font-size:calc(15px*var(--s))}
+  .status{padding:0 calc(12px*var(--s));font-size:calc(15px*var(--s))}
+  .stage{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);grid-template-areas:"hero stats";gap:calc(10px*var(--s));padding:0 calc(14px*var(--s)) calc(14px*var(--s))}
+  .pihole[data-show=overview] #chartPane{display:none}
+  .card,.stats{border-radius:calc(14px*var(--s))}
+  .hero{grid-template-rows:minmax(0,1fr) auto auto;row-gap:calc(10px*var(--s));padding:calc(12px*var(--s)) calc(14px*var(--s))}
+  .hero-cap,.disable .caption{display:none}
+  .state{flex-direction:row;align-items:center;justify-content:space-between;gap:calc(12px*var(--s))}
+  .state-copy{gap:calc(2px*var(--s))}
+  .switch{--w:calc(76px*var(--s));--h:calc(46px*var(--s));--k:calc(var(--h) - 8px*var(--s))}
+  .switch .knob{top:calc(4px*var(--s));left:calc(4px*var(--s))}
+  .word{font-size:calc(38px*var(--s))}
+  .detail{font-size:calc(15px*var(--s))}
+  .control{min-height:var(--dl-tap);font-size:calc(16px*var(--s));min-width:var(--dl-tap);padding:0 calc(10px*var(--s));border-radius:calc(10px*var(--s))}
+  .stats{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(2,minmax(0,1fr))}
   #tileTotal,#tileDomains{display:none}
-  .tile{align-content:center}
-  .tile-label{padding:calc(8px*var(--s)) calc(12px*var(--s)) 0;font-size:calc(15px*var(--s))}
-  .tile-value{padding:0 calc(12px*var(--s)) calc(6px*var(--s));font-size:calc(32px*var(--s))}
-  .tile-icon{right:calc(8px*var(--s));width:calc(48px*var(--s));height:calc(48px*var(--s))}
-  .tile-icon.wide{width:calc(54px*var(--s))}
+  .stat+.stat{border-left:0;border-top:1px solid var(--ph-line)}
+  .stat{align-content:center;padding:calc(8px*var(--s)) calc(14px*var(--s));gap:calc(2px*var(--s))}
+  .stat-value,.stats[data-wide=true] .stat-value{font-size:calc(30px*var(--s))}
+  .meter{left:calc(14px*var(--s));right:calc(14px*var(--s));bottom:calc(10px*var(--s))}
+  #tilePercent{padding-bottom:calc(18px*var(--s))}
   .pihole[data-show=top] .stage{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);grid-template-areas:"lists lists"}
+  .pihole[data-show=top] .lists{grid-row:auto}
   .lists{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:calc(10px*var(--s))}
-  .pane-head{min-height:calc(36px*var(--s));padding:0 calc(12px*var(--s))}
-  .box-title{font-size:calc(16px*var(--s))}
+  .pane-head{min-height:calc(40px*var(--s));padding:calc(2px*var(--s)) calc(14px*var(--s)) 0}
+  .pane-title,.pane-head .pane-title{font-size:calc(15px*var(--s))}
   .col-head{display:none}
-  .top-list{padding:calc(2px*var(--s)) calc(12px*var(--s))}
-  .top-row{grid-template-columns:minmax(0,1fr) minmax(4.2ch,auto);padding:calc(2px*var(--s)) 0;min-height:calc(38px*var(--s))}
-  .share{display:none}
-  .top-row b,.top-row .n{font-size:calc(16px*var(--s))}
-  .top-row small{display:none}
+  .top-list{padding:0 calc(14px*var(--s)) calc(4px*var(--s))}
+  .top-row{grid-template-columns:calc(18px*var(--s)) minmax(0,1fr) auto;grid-template-rows:auto;column-gap:calc(8px*var(--s));padding:calc(2px*var(--s)) 0;min-height:calc(36px*var(--s));align-items:center}
+  .share,.top-row small{display:none}
+  .top-row b,.top-row .n{font-size:calc(15px*var(--s))}
+  .rank{font-size:calc(13px*var(--s))}
   .list-pane>.dl-empty,.list-pane>.dl-loading{padding:calc(8px*var(--s));font-size:calc(15px*var(--s))}
-  .pihole>.whole{padding:calc(14px*var(--s));gap:calc(8px*var(--s))}
-  .pihole>.whole p{font-size:calc(17px*var(--s))}
+  .pihole>.whole{padding:calc(14px*var(--s));gap:calc(10px*var(--s));width:calc(100% - 28px*var(--s))}
+  .pihole>.whole p{font-size:calc(16px*var(--s))}
   .whole-icon,.whole-mark{width:calc(28px*var(--s));height:calc(28px*var(--s))}
   .actions{flex-wrap:nowrap;gap:calc(8px*var(--s))}
-  .actions .dl-button{font-size:calc(16px*var(--s));padding:0 calc(12px*var(--s))}
+  .actions .dl-button{font-size:calc(16px*var(--s));padding:0 calc(14px*var(--s))}
 }
+/* Small split: the switch and its word over the buttons, and the share blocked. */
 @media (max-height:420px) and (max-width:480px){
   .whole-icon,.whole-mark{display:none}
-  .pihole>.whole{width:calc(100% - 24px*var(--s));padding:calc(10px*var(--s))}
+  .pihole>.whole{padding:calc(10px*var(--s))}
   .pihole>.whole p{font-size:calc(15px*var(--s))}
-}
-/* Small split: the switch and its word over the buttons, and one tile, the share blocked. */
-@media (max-height:420px) and (max-width:480px){
-  .stage{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+  .stage{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
   #tileBlocked{display:none}
-  .tiles{grid-template-rows:minmax(0,1fr)}
-  .tile{align-content:center}
-  .tile-label{white-space:normal;line-height:1.1}
-  .tile-value{font-size:calc(34px*var(--s))}
-  .tile-icon{top:auto;bottom:calc(8px*var(--s));transform:none}
+  .stats{grid-template-rows:minmax(0,1fr)}
+  .stat-label{white-space:normal;line-height:1.2;font-size:calc(14px*var(--s))}
+  .stat-value,.stats[data-wide=true] .stat-value{font-size:calc(28px*var(--s))}
   .hero{padding:calc(10px*var(--s)) calc(12px*var(--s))}
-  .state{gap:calc(10px*var(--s))}
-  .switch{--w:calc(64px*var(--s));--h:calc(38px*var(--s))}
-  .switch::after{content:"";position:absolute;inset:calc(-4px*var(--s)) calc(-2px*var(--s))}
-  .word{font-size:calc(32px*var(--s))}
+  .state{flex-direction:column-reverse;align-items:flex-start;gap:calc(6px*var(--s))}
+  .switch{--w:calc(76px*var(--s));--h:calc(44px*var(--s));--k:calc(var(--h) - 8px*var(--s))}
+  .word{font-size:calc(30px*var(--s))}
   .detail{display:none}
-  .control-icon{display:none}
-  .control{padding:0 calc(10px*var(--s));font-size:calc(16px*var(--s))}
-  .top-row b,.top-row .n{font-size:calc(15px*var(--s))}
-  .top-row{grid-template-columns:minmax(0,1fr)}
-  .top-row .n{grid-column:1;grid-row:2;font-weight:400;color:var(--sub)!important;font-size:calc(14px*var(--s));text-align:left}
-  .share{display:none}
+  .control{font-size:calc(15px*var(--s));padding:0 calc(8px*var(--s))}
+  .top-row{grid-template-columns:minmax(0,1fr) auto}
+  .rank{display:none}
+  .top-row b,.top-row .n{font-size:calc(14px*var(--s))}
+}
+@media (max-width:480px){
+  .wide-only{display:none}
 }

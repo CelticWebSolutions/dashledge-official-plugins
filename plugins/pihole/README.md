@@ -4,35 +4,35 @@ Whether your [Pi-hole](https://pi-hole.net) is blocking, at a glance, with its l
 
 ## What it shows
 
-It looks like Pi-hole v6's own dashboard, in its dark or light theme to match Dashledge's appearance (or the **Appearance** setting): the same colours, type and coloured summary tiles, laid out for a touch display.
+It keeps Pi-hole's identity (its name and mark, its raspberry red, green for permitted and red for blocked queries, and its own words for the blocking state) in a modern design of its own rather than Pi-hole's AdminLTE dashboard: calm neutral cards with hairline borders, one strong reading, and colour only where it means something. It has a light and a dark design, matching Dashledge's appearance (or the **Appearance** setting), laid out for a touch display.
 
-- **Header:** Pi-hole's mark and name, the server's name, and a status chip: **Live**, **Updated 3 min ago** when the data is stale, or the problem in short (**Password refused**, **Unreachable**, **No free session**) with **Retry** or **Fix**.
-- **Blocking**, noticed first: a large switch and Pi-hole's word for the state, in its colour.
+- **Header:** Pi-hole's mark and name, the server's name, and a status pill: **Live**, **Updated 3 min ago** when the data is stale, or the problem in short (**Password refused**, **Unreachable**, **No free session**) with **Retry** or **Fix**.
+- **Blocking**, noticed first: a card with Pi-hole's word for the state, in its colour, beside a large switch. The card takes a faint wash of the same colour.
   - **Active** in green, the switch on.
-  - **Paused** in orange, with **Resumes in 4:32** counting down to when Pi-hole turns blocking back on by itself.
+  - **Paused** in amber, with **Resumes in 4:32** counting down to when Pi-hole turns blocking back on by itself.
   - **Disabled** in red when it was turned off with no timer, and **Failed** (a DNS server failure) or **Unknown** as Pi-hole reports them.
   - While blocking is on, **Disable blocking for** offers **5 min** and **30 min** (the durations are a setting). Tapping the switch does the same for the shortest one. While it's off, **Enable blocking** turns it back on, and so does the switch.
-- **The summary tiles**, Pi-hole's four: **Total queries** (aqua, with the active clients), **Queries blocked** (red), **Percentage blocked** (yellow) and **Domains on lists** (green, with when the lists were last updated), each with its faint icon, in tabular digits. They fade while the data is stale.
-- **Total queries:** a stacked bar every 10 minutes over 24 hours, permitted in green on blocked in red, scaled to the busiest bar.
-- **Top blocked domains** and **Top clients:** each with its count and a bar against the first. A client shows its address beside its name when there's room. Rows that don't fit whole are left out.
+- **The readings**, in one quiet card divided by hairlines: **Total queries** (with the active clients), **Queries blocked**, **Percentage blocked** with a fine bar for the share, and, quieter, **Domains on lists** (with when the lists were last updated), all in tabular digits. They fade while the data is stale.
+- **Queries:** a slim stacked bar every 10 minutes over 24 hours, permitted in green over blocked in red, scaled to the busiest bar, which the chart labels.
+- **Top blocked domains** and **Top clients:** ranked, each with its count and a fine bar against the first. A client shows its address beside its name when there's room. Rows that don't fit whole are left out.
 - **Layout:**
-  - The full Edge (1800 pixels wide or more) shows blocking beside the tiles, then the chart and both lists.
-  - Narrower, the lists move to a **Top lists** tab in the header, and **Blocking** shows the switch beside the tiles over the chart. Below 1000 pixels the chart goes and the tiles sit two by two under the switch.
-  - A short strip puts the switch and its buttons beside two tiles, the blocked queries and the share blocked. A small split keeps the share blocked alone, and leaves out the state's detail and any button that doesn't fit rather than squeeze them.
+  - The full Edge (1800 pixels wide or more) shows blocking beside the readings, then the chart and both lists.
+  - Narrower, the lists move to a **Top lists** tab in the header, and **Blocking** shows the blocking card beside three readings over the chart; domains on lists are left out. Below 1000 pixels the blocking card goes across the top, over the three readings and the chart.
+  - A short strip puts the switch and its buttons beside two readings, the blocked queries and the share blocked. A small split keeps the share blocked alone, and leaves out the state's detail and any button that doesn't fit rather than squeeze them.
 - **States:**
   - Connecting, and no Pi-hole chosen (with **Choose a Pi-hole**).
   - A wrong password, a Pi-hole asking for a two-factor code, a Pi-hole with no password, and one that needs a password: each says so, with **Check connection**.
   - No free sessions on Pi-hole, and Pi-hole unreachable, each with **Retry**.
   - An address that isn't Pi-hole 6 (such as Pi-hole 5, which has no `/api`), with **Check connection**.
   - Empty lists: nothing blocked, no queries, or names hidden by Pi-hole's privacy level.
-  - Stale data after a failed refresh or a restart: the last good data stays, faded, and the chip says how old it is.
+  - Stale data after a failed refresh or a restart: the last good data stays, faded, and the status pill says how old it is.
 
 ## Settings (per placement)
 
 - **Pause buttons:** 5 minutes, 30 minutes, 1 hour, or any of them. The default is 5 and 30.
 - **Top list length:** 3 to 10 rows per list, room permitting. The default is 6.
 - **In a small placement, show:** **Blocking and the chart** (the default) or **Top blocked and clients**.
-- **Appearance:** **Automatic** (the default) follows Dashledge's light or dark appearance; **Light** or **Dark** keeps this placement in Pi-hole's light or dark theme.
+- **Appearance:** **Automatic** (the default) follows Dashledge's light or dark appearance; **Light** or **Dark** keeps this placement in the light or dark design.
 
 ## Connecting
 
@@ -60,12 +60,11 @@ The last good data is stored, up to 64 KiB, so a restart shows it at once, marke
 
 ## Credits
 
-- Type: [Source Sans Pro](https://github.com/adobe-fonts/source-sans), the font Pi-hole's web interface uses, by Adobe, under the SIL Open Font License 1.1 (`view/fonts/OFL-source-sans-pro.txt`). The regular and bold Latin files are the ones Pi-hole ships.
-- Icons on the tiles and buttons: [Font Awesome Free](https://fontawesome.com) 6.7.2 by Fonticons, Inc., under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), the same glyphs Pi-hole's dashboard uses.
-- Colours: Pi-hole's `default-dark` and `default-light` themes ([pi-hole/web](https://github.com/pi-hole/web)) and AdminLTE 2, which they build on. Pi-hole is a trademark of Pi-hole LLC; this plugin isn't made by Pi-hole.
+- Type: [Inter](https://rsms.me/inter/) by The Inter Project Authors, its variable Latin subset (`view/fonts/inter-var-latin.woff2`, 38 KB), under the SIL Open Font License 1.1 (`view/fonts/OFL-inter.txt`).
+- Colours: the raspberry red of the plugin's own icon; permitted green and blocked red from Pi-hole's web interface ([pi-hole/web](https://github.com/pi-hole/web), `pi-hole.css` and `default-dark.css`); the paused amber from AdminLTE 2, which Pi-hole builds on. The surfaces, greys and layout are this plugin's own.
 
-Pi-hole is a registered trademark of Pi-hole LLC. This plugin is not made by or affiliated with the Pi-hole project; it borrows only the dashboard's colours and type.
+Pi-hole is a registered trademark of Pi-hole LLC. This plugin is not made by or affiliated with the Pi-hole project; it borrows only Pi-hole's name, its state words and the colours that carry meaning.
 
 ## Changes
 
-- **1.0.0:** First release. Blocking on, paused or off first, the share blocked, queries and blocks over 24 hours, a 24-hour chart, the top blocked domains and clients, gravity's size and age, and Pause and Resume, drawn as Pi-hole v6's own dark dashboard.
+- **1.0.0:** First release. Blocking on, paused or off first, the share blocked, queries and blocks over 24 hours, a 24-hour chart, the top blocked domains and clients, gravity's size and age, and Pause and Resume, in a modern light and dark design that keeps Pi-hole's identity.
