@@ -229,7 +229,6 @@
     // Up to three cards share the width; more scroll sideways, with the next one peeking.
     cards.style.setProperty('--cols', String(pending.length <= 3 ? Math.max(pending.length, 1) : 2.6));
     reconcile(cards, pending, makeCard, fillCard);
-    cards.dataset.more = String(cards.scrollWidth - cards.scrollLeft > cards.clientWidth + 2);
     for (const id of errors.keys()) if (!pending.some(r => r.id === id)) errors.delete(id);
 
     $('recentRows').hidden = !recent.length;
@@ -260,10 +259,6 @@
     draw();
   });
 
-  $('pendingCards').addEventListener('scroll', () => {
-    const cards = $('pendingCards');
-    cards.dataset.more = String(cards.scrollWidth - cards.scrollLeft > cards.clientWidth + 2);
-  }, {passive: true});
   window.addEventListener('resize', draw);
   // Where the chip has no room for its own Retry, the stale chip itself retries.
   $('status').addEventListener('click', event => {

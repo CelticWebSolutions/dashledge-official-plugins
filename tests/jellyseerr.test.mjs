@@ -40,6 +40,8 @@ const seerr = (overrides = {}) => (url, init) => {
   if (route === 'api/v1/request/count') return pick('count', {json: counts});
   if (route === 'api/v1/request' && /filter=pending/.test(query)) return pick('pending', {json: pending});
   if (route === 'api/v1/request') return pick('recent', {json: recent});
+  const one = route.match(/^api\/v1\/request\/(\d+)$/);
+  if (one) return pick('one', {json: {id: Number(one[1]), status: 1}});
   const action = route.match(/^api\/v1\/request\/(\d+)\/(approve|decline)$/);
   if (action) return pick('answer', {json: {id: Number(action[1]), status: action[2] === 'approve' ? 2 : 3}});
   const detail = route.match(/^api\/v1\/(movie|tv)\/(\d+)$/);
@@ -262,6 +264,67 @@ test('Approve and Decline reach only a request listed as pending, once at a time
   reply = {status: 403, json: {message: 'You do not have permission'}};
   await c.settle();
   assert.deepEqual(await c.command('decline', {id: 42}), {ok: false, error: 'Jellyseerr refused the API key (HTTP 403).'});
+});
+
+test('a list read while an answer lands doesn’t bring the answered card back', async () => {
+  let release, held = null;
+  let list = pending;
+  const c = start({respond: seerr({pending: async () => { if (held) await held; return {json: list}; }})});
+  await c.settle();
+  // The minute's read goes out and waits, still listing 41 as pending.
+  held = new Promise(r => { release = r; });
+  await c.advance(60 * 1000);
+  assert.deepEqual(await c.command('approve', {id: 41}), {ok: true});
+  release();
+  held = null;
+  await c.settle();
+  const shown = c.emitted.filter(e => e.requests.at === START + 60 * 1000);
+  assert.ok(shown.length, 'the held read landed');
+  for (const e of shown.concat(c.last())) {
+    assert.ok(!e.requests.pending.some(i => i.id === 41), 'the answered card stays off');
+  }
+  assert.equal(c.last().requests.pendingTotal, 2);
+  assert.equal(c.last().requests.counts.pending, 2);
+  // A read that started after the answer is the server’s word: if it still lists 41, it shows.
+  await c.advance(60 * 1000);
+  assert.ok(c.last().requests.pending.some(i => i.id === 41), 'a later read is trusted');
+  list = {...pending, results: pending.results.filter(r => r.id !== 41)};
+  await c.advance(60 * 1000);
+  assert.deepEqual(c.last().requests.pending.map(i => i.id), [43, 42]);
+});
+
+test('Overseerr: the request is read before the change, and one answered elsewhere is left alone', async () => {
+  let current = {id: 41, status: 1};
+  const c = loadConnector('jellyseerr', {connections: [{address: ADDRESS, name: '', type: 'overseerr'}], start: START,
+    respond: seerr({one: () => ({json: current})})});
+  await c.settle();
+  // Someone approved it a moment ago; this list is older than that.
+  current = {id: 41, status: 2};
+  assert.deepEqual(await c.command('decline', {id: 41}), {ok: false, error: 'That request isn’t waiting any more.'});
+  assert.deepEqual(gets(c).filter(u => u === ADDRESS + 'api/v1/request/41'), [ADDRESS + 'api/v1/request/41']);
+  assert.equal(posts(c).length, 0, 'no change sent');
+  assert.deepEqual(c.last().acting, {});
+
+  // Still pending: the change goes out after the check.
+  current = {id: 43, status: 1};
+  assert.deepEqual(await c.command('approve', {id: 43}), {ok: true});
+  assert.deepEqual(posts(c).map(p => p.url), [ADDRESS + 'api/v1/request/43/approve']);
+  const order = c.requests.map(r => r.url);
+  assert.ok(order.lastIndexOf(ADDRESS + 'api/v1/request/43') < order.indexOf(ADDRESS + 'api/v1/request/43/approve'), 'read before the POST');
+
+  // The check itself fails: nothing is sent, and the reason is the key's.
+  const refusedOne = loadConnector('jellyseerr', {connections: [{address: ADDRESS, name: '', type: 'overseerr'}], start: START,
+    respond: seerr({one: {status: 403, json: {message: 'Forbidden'}}})});
+  await refusedOne.settle();
+  assert.deepEqual(await refusedOne.command('approve', {id: 42}), {ok: false, error: 'Overseerr refused the API key (HTTP 403).'});
+  assert.equal(posts(refusedOne).length, 0);
+});
+
+test('Jellyseerr sends the change without reading the request first', async () => {
+  const c = start({respond: seerr()});
+  await c.settle();
+  assert.deepEqual(await c.command('approve', {id: 41}), {ok: true});
+  assert.ok(!gets(c).includes(ADDRESS + 'api/v1/request/41'));
 });
 
 test('two taps on Approve send one change', async () => {

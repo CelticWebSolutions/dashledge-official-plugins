@@ -11,7 +11,9 @@
 //   api/v1/movie/{tmdbId}, api/v1/tv/{tmdbId}   a request's title, year and poster path,
 //                              once per title, kept in storage and forgotten after 30 days
 // It may send two changes, only for a request it lists as pending, and only when the view
-// asks: POST api/v1/request/{id}/approve and POST api/v1/request/{id}/decline.
+// asks: POST api/v1/request/{id}/approve and POST api/v1/request/{id}/decline. For
+// Overseerr it first reads GET api/v1/request/{id}, because Overseerr overwrites a request's
+// status where Seerr and Jellyseerr refuse to change one that isn't pending.
 // It never reads settings/main (which holds the API key) or auth/me (an email address).
 //
 // Posters come from TMDB (https://image.tmdb.org), which the view loads with
@@ -208,6 +210,11 @@ const state = {
 };
 const acting = new Map();
 let joining = false;
+// Requests answered from here, by id, with the number of request reads started by then. A
+// read that started no later than the answer may still list one as pending (it was asked
+// before the change landed), so its card stays off until a read that started afterwards.
+const answered = new Map();
+let readsStarted = 0;
 
 // Shown after a restart until the first read comes back, so the view isn't blank.
 const saved = dashledge.storage.get('last');
@@ -256,15 +263,23 @@ const readers = {
     return SERVER_EVERY;
   },
   async requests() {
+    const started = ++readsStarted;
     const [counts, pending, recent] = await Promise.all([
       get('api/v1/request/count').then(parseCounts),
       get('api/v1/request?take=' + PENDING_TAKE + '&skip=0&filter=pending&sort=added').then(parseRequests),
       get('api/v1/request?take=' + RECENT_TAKE + '&skip=0&filter=all&sort=modified').then(parseRequests),
     ]);
+    // A read that started after an answer is the server's word on it; an older one isn't.
+    for (const [id, at] of answered) if (started > at) answered.delete(id);
+    const waiting = pending.items.filter(i => i.status === 'pending');
+    const fresh = waiting.filter(i => !answered.has(i.id));
+    const hidden = waiting.length - fresh.length;
+    const total = Math.max(pending.total, counts.pending);
+    counts.pending = Math.max(0, counts.pending - hidden);
     Object.assign(state.requests, {
       counts,
-      pending: pending.items.filter(i => i.status === 'pending'),
-      pendingTotal: Math.max(pending.total, counts.pending),
+      pending: fresh,
+      pendingTotal: Math.max(0, total - hidden),
       // Recent is what changed lately; pending requests already have their own list.
       recent: recent.items.filter(i => i.status !== 'pending').slice(0, RECENT_SHOWN),
     });
@@ -323,7 +338,17 @@ async function answer(action, args) {
   acting.set(id, action);
   publish();
   let response = null, failure = '';
-  try {
+  if (product === 'overseerr') {
+    // Overseerr would overwrite an answer someone already gave, and this list can be a
+    // minute old: send the change only while the server still has it pending.
+    try {
+      const current = await get('api/v1/request/' + id);
+      if (!current || current.status !== 1) failure = 'That request isn’t waiting any more.';
+    } catch (error) {
+      failure = problem(error).message;
+    }
+  }
+  if (!failure) try {
     response = await fetch(base + 'api/v1/request/' + id + '/' + action, {method: 'POST', headers: {accept: 'application/json'}});
   } catch (error) {
     failure = NAME + ' didn’t answer. ' + str(String(error?.message || error), 120);
@@ -331,16 +356,19 @@ async function answer(action, args) {
   acting.delete(id);
   if (response && !response.ok) {
     failure = response.status === 401 || response.status === 403 ? NAME + ' refused the API key (HTTP ' + response.status + ').'
+      // Seerr and Jellyseerr refuse a request that isn't pending with 409. Overseerr doesn't
+      // check, which is why it was read first above.
       : response.status === 409 ? 'That request isn’t waiting any more.'
       : NAME + ' answered HTTP ' + response.status + '.';
   }
   if (!failure) {
-    // Take it off the list now; the read that follows confirms it.
+    // Take it off the list now, and keep it off until a read that started after this.
+    answered.set(id, readsStarted);
     state.requests.pending = state.requests.pending.filter(i => i.id !== id);
     if (state.requests.counts) state.requests.counts = {...state.requests.counts, pending: Math.max(0, state.requests.counts.pending - 1)};
     state.requests.pendingTotal = Math.max(0, state.requests.pendingTotal - 1);
   }
-  // Read again now either way: a 409 means someone else answered it.
+  // Read again now either way: a failure may mean someone else answered it.
   if (state.requests.busy) state.requests.again = true; else state.requests.next = 0;
   publish();
   due();

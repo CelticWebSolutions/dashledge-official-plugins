@@ -64,8 +64,8 @@
             "Sign in as an admin, open Settings → General, and copy the API Key at the top of the page."
           ],
           "link": {
-            "label": "Overseerr’s API documentation",
-            "url": "https://api-docs.overseerr.dev/"
+            "label": "Overseerr’s settings",
+            "url": "https://docs.overseerr.dev/using-overseerr/settings"
           },
           "address": {
             "label": "Overseerr URL",
