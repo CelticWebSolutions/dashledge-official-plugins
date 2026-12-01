@@ -66,6 +66,16 @@
     return Math.floor(days / 7) + ' weeks ago';
   }
 
+  // The same, for a narrow tile's chip: "Now", "3 h", "1 d", "4 d", "3 wk".
+  function addedShort(added, now) {
+    if (!added) return '';
+    const hours = Math.max(0, (now - added) / 3600000);
+    if (hours < 1) return 'Now';
+    if (hours < 24) return Math.floor(hours) + ' h';
+    const days = Math.floor(hours / 24);
+    return days < 14 ? days + ' d' : Math.floor(days / 7) + ' wk';
+  }
+
   const DECISION = {
     directplay: {label: 'Direct Play', tone: 'direct'},
     directstream: {label: 'Direct Stream', tone: 'stream'},
@@ -153,7 +163,7 @@
       .map(i => ({
         key: 'r' + i.id, title: i.title, subtitle: i.subtitle || (i.year ? String(i.year) : ''),
         poster: isArt(i.poster) ? i.poster : '', backdrop: isArt(i.backdrop) ? i.backdrop : '', square: Boolean(i.square),
-        chip: addedLabel(i.added, now), fresh: Boolean(i.added) && now - i.added < 24 * 3600000,
+        chip: addedLabel(i.added, now), chipShort: addedShort(i.added, now), fresh: Boolean(i.added) && now - i.added < 24 * 3600000,
         section: i.section || '', kind: i.kind,
       }));
   }
@@ -228,6 +238,6 @@
     return {get, size: () => live.size};
   }
 
-  root.PlexModel = {KINDS, MAX_AGE, SHELF, settings, isArt, clock, left, mbps, ageLabel, addedLabel, position,
+  root.PlexModel = {KINDS, MAX_AGE, SHELF, settings, isArt, clock, left, mbps, ageLabel, addedLabel, addedShort, position,
     sessionRows, totals, headerStats, headerSummary, recentCount, recentRows, paneState, freshness, firstPane, artCache};
 })(globalThis);

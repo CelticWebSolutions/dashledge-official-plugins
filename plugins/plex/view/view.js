@@ -95,7 +95,7 @@
   // ---- Recently added shelf.
   const makeTile = () => html(`
     <li class="tile">
-      <div class="art"><span class="ph"></span><img alt=""><span class="chip"></span></div>
+      <div class="art"><span class="ph"></span><img alt=""><span class="chip"><span class="long"></span><span class="short"></span></span></div>
       <p class="name"><b></b></p>
       <p class="when"></p>
     </li>`);
@@ -103,7 +103,9 @@
     tile.dataset.square = String(row.square);
     tile.dataset.fresh = String(row.fresh);
     paint(tile.querySelector('.art'), row.poster, row.title);
-    set(tile.querySelector('.chip'), row.chip);
+    set(tile.querySelector('.chip .long'), row.chip);
+    set(tile.querySelector('.chip .short'), row.chipShort);
+    tile.querySelector('.chip').hidden = !row.chip;
     set(tile.querySelector('.name b'), row.title);
     set(tile.querySelector('.when'), [row.subtitle, row.section].filter(Boolean).join(' · '));
     tile.setAttribute('aria-label', [row.title, row.subtitle, 'added ' + row.chip.toLowerCase()].filter(Boolean).join(', '));
@@ -168,7 +170,8 @@
     set($('statusText'), data?.connected === false && !stopped ? 'Not set up' : f.label);
     set($('statusShort'), f.short || '');
     status.title = f.note;
-    $('statusRetry').hidden = f.kind !== 'stale' && f.kind !== 'stopped';
+    // Stopped: the notice or the stopped panel carries Retry, so the chip doesn't repeat it.
+    $('statusRetry').hidden = f.kind !== 'stale';
     // A stopped connector says why where it's always seen, over the last data it sent.
     const notice = f.kind === 'stopped' && Boolean(data);
     $('notice').hidden = !notice;
