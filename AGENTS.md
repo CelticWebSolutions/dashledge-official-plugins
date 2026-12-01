@@ -42,7 +42,7 @@ The Dashledge repository's `AGENTS.md` (section *First-party and third-party plu
 
 - **(CI)** `permissions` includes `"ui"`, and `view` sets `"theme": true` and `"viewport": "native"`.
 - A plugin takes one of two looks:
-  - **Brand-led**, for a plugin about a service people know by its own interface, such as Plex, UniFi, Pi-hole, Tailscale or Vercel. It looks like that product, so it reads as that service at a glance on the Edge.
+  - **Brand-led**, for a plugin about a service people know by its own interface, such as Plex, UniFi, Pi-hole, Tailscale or Vercel. It reads as that service at a glance on the Edge.
   - **The Dashledge kit**, for everything else, such as a plugin with no product interface of its own or a reading that spans several services.
 - Whichever look it takes, a plugin keeps Dashledge's sizing and behaviour:
   - Size with `--dl-*` tokens and `calc(… * var(--dl-scale))`, so a placement keeps its physical size at the native viewport.
@@ -59,7 +59,8 @@ The Dashledge repository's `AGENTS.md` (section *First-party and third-party plu
 #### Brand-led
 
 - **Take the product's real tokens.** Read colours, radii and type from the product's own source, CSS or published design system, never by eye. List each value and where it came from in a comment at the top of `view/style.css`.
-- **Follow its interface.** Use its layout patterns, status words and signature components, such as UniFi's device table or Plex's Now Playing card. Show only what the plugin's data supplies. Leave a panel out rather than fill it with made-up numbers.
+- **Keep its identity, not its age.** Use what makes the product recognisable: its palette, status words and signature components, such as UniFi's device table or Plex's Now Playing card. Where the product's own interface is modern, follow it closely. Where it is dated, as Pi-hole's AdminLTE pages are, keep the identity and redesign the rest in a current design language: clear hierarchy, generous spacing, restrained surfaces and one strong reading.
+- **Show only real data.** Show only what the plugin's data supplies. Leave a panel out rather than fill it with made-up numbers.
 - **Never copy marks or artwork.** No logos, wordmarks, icons or illustrations taken from the product. Draw your own, or use the plugin's own `icon.svg`. An openly licensed icon set the product also uses, such as Font Awesome Free, is fine with its credit in the README.
 - **Fonts:**
   - Bundle the product's typeface in `view/fonts/` only under the OFL or Apache 2.0, with its licence file beside it. Views have no network.
