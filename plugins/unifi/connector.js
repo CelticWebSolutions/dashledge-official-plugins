@@ -36,6 +36,10 @@ const MAX_SITES = 32;
 const MAX_WATCHED = 4;
 const MAX_STATS = 64;          // devices per site whose statistics are read
 const IN_FLIGHT = 4;
+// The gateway's recent rates, for the view's throughput line: one sample per read, at most
+// 15 minutes of them (90 at one read every 10 s).
+const HISTORY = 90;
+const HISTORY_SPAN = 15 * 60 * 1000;
 // What a restart can show is stored under the manifest's `connector.storage` (256 KiB),
 // which Dashledge measures in UTF-8 bytes. Keep well under it.
 const STORE_BUDGET = 200 * 1024;
@@ -197,7 +201,13 @@ if (saved && typeof saved === 'object') {
     const site = siteState(siteId);
     if (s.devices && Array.isArray(s.devices.items)) Object.assign(site.devices, {items: s.devices.items, total: num(s.devices.total) ?? 0, partial: s.devices.partial === true, at: num(s.devices.at) ?? 0});
     if (s.clients) Object.assign(site.clients, {wired: num(s.clients.wired) ?? 0, wireless: num(s.clients.wireless) ?? 0, vpn: num(s.clients.vpn) ?? 0, total: num(s.clients.total) ?? 0, partial: s.clients.partial === true, perDevice: s.clients.perDevice || {}, at: num(s.clients.at) ?? 0});
-    for (const [deviceId, st] of Object.entries(s.stats || {})) if (id(deviceId) && st) site.stats.set(deviceId, Object.assign(section(), st, {error: null, next: 0}));
+    for (const [deviceId, st] of Object.entries(s.stats || {})) {
+      if (!id(deviceId) || !st) continue;
+      const restored = Object.assign(section(), st, {error: null, next: 0});
+      // A throughput line from before the restart only while it's recent.
+      if ('history' in st) restored.history = trimHistory(st.history, Date.now());
+      site.stats.set(deviceId, restored);
+    }
   }
 }
 
@@ -214,10 +224,21 @@ function watchedSites() {
 
 const pick = (s, ...keys) => Object.fromEntries(keys.map(k => [k, s[k]]));
 
+// Samples within HISTORY_SPAN of `now`, oldest first, at most HISTORY of them. Restored
+// samples from before a restart that are older than that are dropped.
+function trimHistory(samples, now) {
+  if (!Array.isArray(samples)) return [];
+  return samples.filter(x => Array.isArray(x) && x.length === 3 && x.every(v => v === null || Number.isFinite(v)) && now - x[0] <= HISTORY_SPAN && x[0] <= now)
+    .slice(-HISTORY);
+}
+
 function siteSnapshot(siteId) {
   const site = siteState(siteId);
   const statsOut = {};
-  for (const [deviceId, s] of site.stats) statsOut[deviceId] = pick(s, 'at', 'error', 'uptime', 'cpu', 'memory', 'rx', 'tx');
+  for (const [deviceId, s] of site.stats) {
+    statsOut[deviceId] = pick(s, 'at', 'error', 'uptime', 'cpu', 'memory', 'rx', 'tx');
+    if (s.history) statsOut[deviceId].history = s.history;
+  }
   return {
     devices: pick(site.devices, 'items', 'total', 'partial', 'at', 'error'),
     clients: pick(site.clients, 'wired', 'wireless', 'vpn', 'total', 'partial', 'perDevice', 'at', 'error'),
@@ -360,8 +381,12 @@ async function readStats(siteId, d) {
   if (!site.stats.has(d.id)) site.stats.set(d.id, section({uptime: null, cpu: null, memory: null, rx: null, tx: null}));
   const s = site.stats.get(d.id);
   const ok = await run(s, d.kind === 'gateway' ? GATEWAY_EVERY : DEVICE_STATS_EVERY, async () => stats(await get('sites/' + siteId + '/devices/' + d.id + '/statistics/latest')));
-  // The gateway's rates are the main reading, so a restart keeps the latest.
-  if (ok && d.kind === 'gateway') remember();
+  // The gateway's rates are the main reading, so a restart keeps the latest, and the
+  // recent ones draw its throughput line. A failed read adds nothing.
+  if (ok && d.kind === 'gateway') {
+    s.history = trimHistory([...(s.history || []), [s.at, s.rx, s.tx]], s.at);
+    remember();
+  }
 }
 
 async function readDetails(siteId, d) {

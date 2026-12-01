@@ -184,6 +184,38 @@
     return {kind: 'live', label: 'Live', note: ''};
   }
 
-  root.UnifiModel = {MAX_AGE, settings, rate, rateText, duration, percent, ageLabel, chooseSite, siteLabel, offer, paneState,
+  // The gateway's recent rates as SVG paths in a width × height box: the last 15 minutes,
+  // `now` at the right edge, both lines on one scale with headroom over the peak. A gap
+  // of more than 35 s between samples breaks the line. `downArea` closes the download line
+  // to the baseline for a flat fill. `peak` is the highest rate drawn, in bits per second.
+  const SPAN = 15 * 60 * 1000;
+  function sparkline(history, now, width, height) {
+    const samples = (Array.isArray(history) ? history : [])
+      .filter(x => Array.isArray(x) && Number.isFinite(x[0]) && now - x[0] <= SPAN && x[0] <= now);
+    const empty = {down: '', up: '', downArea: '', peak: 0, count: samples.length};
+    if (samples.length < 2) return empty;
+    const val = v => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null);
+    const peak = Math.max(0, ...samples.flatMap(x => [val(x[1]) ?? 0, val(x[2]) ?? 0]));
+    const top = peak > 0 ? peak * 1.15 : 1;
+    const X = t => +(width - ((now - t) / SPAN) * width).toFixed(1);
+    const Y = v => +(height - (v / top) * height).toFixed(1);
+    const path = i => {
+      let d = '', prev = null;
+      for (const x of samples) {
+        const v = val(x[i]);
+        if (v === null) { prev = null; continue; }
+        d += (prev === null || x[0] - prev > 35 * 1000 ? 'M' : 'L') + X(x[0]) + ',' + Y(v) + ' ';
+        prev = x[0];
+      }
+      return d.trim();
+    };
+    const down = path(1), up = path(2);
+    // The fill follows the download line from its first point to its last.
+    const pts = samples.filter(x => val(x[1]) !== null);
+    const downArea = pts.length > 1 ? 'M' + X(pts[0][0]) + ',' + height + ' ' + pts.map(x => 'L' + X(x[0]) + ',' + Y(x[1])).join(' ') + ' L' + X(pts.at(-1)[0]) + ',' + height + ' Z' : '';
+    return {down, up, downArea, peak, count: samples.length};
+  }
+
+  root.UnifiModel = {sparkline, SPAN, MAX_AGE, settings, rate, rateText, duration, percent, ageLabel, chooseSite, siteLabel, offer, paneState,
     deviceRows, problems, wan, counts, summary, allClear, freshness};
 })(globalThis);

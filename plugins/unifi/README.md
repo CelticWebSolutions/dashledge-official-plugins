@@ -44,7 +44,7 @@ The connection form in Widget Studio walks you through it, with a link to UniFi'
 | `settings` and `settings.choices` | Each placement keeps its own site, chosen from the console's list of sites. |
 | `ui` | Dashledge's look: its tokens, panels, rows, buttons and state styles. |
 
-One connector serves every placement on a connection. The last good data is stored so a restart shows it at once, marked stale until the console answers: the sites, and for each site recently shown its devices (up to 300), clients and statistics. It stays under the 256 KiB limit by dropping sites and then devices; if storing still fails, the widget carries on without it.
+One connector serves every placement on a connection. The last good data is stored so a restart shows it at once, marked stale until the console answers: the sites, and for each site recently shown its devices (up to 300), clients and statistics, with the gateway's rates from the last 15 minutes (at most 90 samples) for the throughput line. Samples older than 15 minutes are dropped when it restarts. It stays under the 256 KiB limit by dropping sites and then devices; if storing still fails, the widget carries on without it.
 
 ## Icon
 

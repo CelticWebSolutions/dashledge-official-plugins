@@ -78,7 +78,9 @@ test('the first site’s devices, clients and statistics arrive in one object, r
   assert.deepEqual(gw, {id: GW, name: 'Cloud Gateway', model: 'UCG-Ultra', kind: 'gateway', state: 'ONLINE', firmware: '4.1.13', updatable: false});
   for (const d of site.devices.items) assert.ok(!('macAddress' in d) && !('ipAddress' in d), 'no MAC or IP addresses reach the view');
   assert.deepEqual(site.clients, {wired: 4, wireless: 5, vpn: 1, total: 10, partial: false, perDevice: {[AP1]: 3, [devices.data[4].id]: 2}, at: START, error: null});
-  assert.deepEqual(site.stats[GW], {at: START, error: null, uptime: 1123200 + 4 * 3600, cpu: 12.4, memory: 58.1, rx: 412700000, tx: 18400000});
+  assert.deepEqual(site.stats[GW], {at: START, error: null, uptime: 1123200 + 4 * 3600, cpu: 12.4, memory: 58.1, rx: 412700000, tx: 18400000,
+    history: [[START, 412700000, 18400000]]});
+  assert.equal(site.stats[AP1].history, undefined, 'only the gateway keeps a throughput history');
   assert.equal(site.stats[AP3], undefined, 'an offline device’s statistics aren’t asked for');
   assert.equal(site.stats[AP4], undefined, 'nor an updating one’s');
   assert.equal(count(c, /\/statistics\/latest$/), 5, 'the five online devices');
@@ -286,6 +288,40 @@ test('after a restart the last data shows at once, marked stale until the consol
   assert.equal(M.freshness(site, later).kind, 'stale');
   assert.equal(M.freshness(site, later).label, 'Updated 20 min ago');
   assert.equal(M.wan(site, later).kind, 'stale', 'old rates are marked stale');
+});
+
+test('the gateway keeps 15 minutes of rates for the throughput line, bounded, and failed reads add nothing', async () => {
+  let fails = false, n = 0;
+  const c = start({respond: unifi({gateway: () => (fails ? {status: 500} : {json: {...statsGateway, uplink: {rxRateBps: 1e8 + 1e6 * (n++ % 7), txRateBps: 2e7}}})})});
+  await c.settle();
+  for (let t = 0; t < 20; t += 2) {
+    await c.command('watch', {site: ''});
+    await c.advance(2 * 60 * 1000);
+  }
+  let h = c.last().detail[SITE].stats[GW].history;
+  assert.ok(h.length >= 80 && h.length <= 90, 'at most 90 samples: ' + h.length);
+  assert.ok(c.clock.now - h[0][0] <= 15 * 60 * 1000, 'none older than 15 minutes');
+  assert.ok(h.every((x, i) => i === 0 || x[0] > h[i - 1][0]), 'oldest first');
+  const before = h.length, last = h.at(-1)[0];
+  fails = true;
+  await c.advance(60 * 1000);
+  h = c.last().detail[SITE].stats[GW].history;
+  assert.equal(h.at(-1)[0], last, 'a failed read adds no sample');
+  assert.ok(h.length <= before);
+  const M = model();
+  const line = M.sparkline(h, c.clock.now, 300, 100);
+  assert.match(line.down, /^M[\d. ,ML-]+$/, 'a path for download');
+  assert.match(line.up, /^M/, 'and for upload');
+  assert.equal(M.sparkline([], c.clock.now, 300, 100).down, '', 'no samples, no line');
+});
+
+test('a restart days later doesn’t draw an old throughput line as if it were live', async () => {
+  const storage = {};
+  const first = start({respond: unifi(), storage});
+  await first.settle();
+  const later = START + 3 * 24 * 3600 * 1000;
+  const c = loadConnector('unifi', {connections, storage, start: later, respond: () => new Promise(() => {})});
+  assert.deepEqual(c.emitted[0].detail[SITE].stats[GW].history, []);
 });
 
 test('without a connection it says so and reads nothing', async () => {
