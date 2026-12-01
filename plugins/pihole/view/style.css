@@ -1,219 +1,347 @@
-/* Pi-hole. Type, panels, buttons and states come from Dashledge's ui kit (--dl-* tokens and
-   dl-* classes), in the same design as Radarr and Downloads. Colours of its own are Pi-hole's
-   raspberry red (its mark and blocked queries, as Pi-hole draws them) and a status green and
-   amber for blocking on and paused. Sizes are reference pixels times --dl-scale, so a
-   placement keeps its physical size at the native viewport (2560 × 720 on the Edge). The
-   background is flat and the chart is flat SVG rectangles: no gradient behind anything live,
-   such as the breathing status dot or the paused shield. */
+/* Pi-hole, drawn as Pi-hole v6's own web dashboard in its default dark theme: the navbar,
+   the four coloured summary tiles with their faint icons, the stacked query chart and the
+   boxes, then made for a touch display with the blocking switch as the hero.
+
+   Tokens (sources):
+   - Theme: v6's default is "default-auto" (FTL src/config/config.c, webserver.interface.theme),
+     which in dark mode loads pi-hole/web style/themes/default-dark.css. From that file:
+       --page #353c42 (.content-wrapper)   --box #272c30 (.box, .main-header .navbar)
+       --text #bec5cb (body)               --ticks #b8c7ce (.graphs-ticks)
+       --grid rgba(255,255,255,.2) (.graphs-grid)        --btn #3e464c (.btn-default)
+       tiles: aqua #007997, red #913225, yellow #b1720c, green #005c32 (.bg-*)
+       chart: permitted #12b660 (--allowed-color), blocked #822d21 (--blocked-color)
+       status: green-light #5ca314, red #bd2c19 (.text-*)
+   - AdminLTE 2 (Pi-hole's base): box accents success #00a65a, warning #ff851b, danger
+     #dd4b39 (.box-success/-warning/-danger), the tile icon's colour rgba(0,0,0,.15) and its
+     footer band rgba(0,0,0,.1) with rgba(255,255,255,.75) text (.small-box).
+   - pi-hole.css: .small-box radius 8px, its icon 76px beside a 38px reading.
+   - Type: Source Sans Pro, which v6 bundles (vendor/fonts/source-sans-pro), here 400 and 700
+     from the same latin woff2 files. SIL Open Font License, view/fonts/OFL-source-sans-pro.txt.
+   - Mark: the plugin's own icon.svg, in Pi-hole's raspberry red.
+   Deviations, for desk distance: blocked bars are lifted from #822d21 to #c0392b (about 1.3:1
+   on the box, now 3:1), and the large on/off words use the brighter permitted green and
+   danger red.
+
+   Sizes are reference pixels times --dl-scale. The page and boxes are flat colour: nothing
+   moving (the live dot, the switch's knob, the countdown) sits on a gradient. */
+@font-face{font-family:"Source Sans Pro";font-style:normal;font-weight:400;font-display:block;src:url(fonts/source-sans-pro-regular.woff2) format("woff2")}
+@font-face{font-family:"Source Sans Pro";font-style:normal;font-weight:700;font-display:block;src:url(fonts/source-sans-pro-700.woff2) format("woff2")}
 :root{
   --s:var(--dl-scale);
-  --brand:#c8102e;
-  --blocked:#ef4f5f;
-  --allowed:color-mix(in srgb,var(--dl-text) 30%,transparent);
-  --on:#4fd18b;
-  --warn:#f5c86a;
-  --glass:color-mix(in srgb,var(--dl-bg) 72%,transparent);
-  --line:color-mix(in srgb,var(--dl-text) 12%,transparent);
-  --well:color-mix(in srgb,var(--dl-text) 10%,transparent);
-  --on-fill:var(--dl-bg);
-  --wash:color-mix(in srgb,var(--dl-accent) 16%,transparent);
-  --radius-lg:calc(16px*var(--s));
+  --dl-font:"Source Sans Pro",-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;
+  --page:#353c42;
+  --box:#272c30;
+  --nav:#272c30;
+  --text:#bec5cb;
+  --bright:#f6f6f6;
+  --sub:#8e989d;
+  --ticks:#b8c7ce;
+  --grid:rgba(255,255,255,.2);
+  --rule:#353c42;
+  --btn:#3e464c;
+  --btn-hi:#54606b;
+  --aqua:#007997;
+  --red:#913225;
+  --yellow:#b1720c;
+  --green:#005c32;
+  --permitted:#12b660;
+  --blocked:#c0392b;
+  --success:#00a65a;
+  --warning:#ff851b;
+  --danger:#dd4b39;
+  --green-light:#5ca314;
+  --raspberry:#c8102e;
+  --radius:calc(8px*var(--s));
+  --pad:calc(16px*var(--s));
+  --dl-panel:var(--box);
+  --dl-bg:var(--page);
+  --dl-text:var(--text);
+  --dl-sub:var(--sub);
+  --dl-accent:var(--success);
+  --dl-danger:#ff7a68;
+  --dl-border:var(--btn);
 }
 html,body{height:100%}
-body{overflow:hidden;background:var(--dl-bg)}
-.pihole{box-sizing:border-box;height:100%;padding:calc(8px*var(--s)) var(--dl-gap) var(--dl-gap);display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(10px*var(--s))}
-.pihole>.whole{grid-row:2;align-self:center}
-.dl-empty p,.dl-error p{margin:0;max-width:32em}
-.actions{display:flex;gap:var(--dl-gap);justify-content:center;flex-wrap:wrap}
+body{overflow:hidden;background:var(--page);color:var(--text);font-family:var(--dl-font)}
+.pihole{box-sizing:border-box;height:100%;display:grid;grid-template-rows:auto minmax(0,1fr);font-family:var(--dl-font)}
 button{font:inherit;color:inherit;touch-action:manipulation}
-p{margin:0}
+p,h2{margin:0}
+.dl-caption{color:var(--sub);font-weight:700;letter-spacing:.06em;font-size:calc(15px*var(--s))}
+.dl-button{background:var(--btn);border:1px solid transparent;color:var(--text);border-radius:calc(6px*var(--s));font-weight:700;padding:0 calc(18px*var(--s))}
+.dl-button.edge-pressed,.dl-button:active{background:var(--btn-hi)}
+.dl-button:focus-visible{outline:2px solid var(--bright);outline-offset:2px}
+.dl-button.primary{background:var(--success);color:#fff}
+.dl-button.primary:active{background:#008d4c}
+.dl-button:disabled{opacity:.55}
 
-/* ---- Header: Pi-hole's mark, the server, gravity and a live status chip. */
-.top{display:flex;align-items:center;gap:calc(14px*var(--s));min-width:0;min-height:calc(52px*var(--s))}
+/* ---- The navbar: the mark and wordmark, the server, and a live status chip. */
+.top{display:flex;align-items:center;gap:calc(16px*var(--s));min-width:0;min-height:calc(64px*var(--s));padding:0 calc(22px*var(--s));background:var(--nav);border-bottom:1px solid #1e2226}
 .brand{display:flex;align-items:center;gap:calc(10px*var(--s));flex:none}
-.mark{display:block;flex:none;width:calc(36px*var(--s));height:calc(36px*var(--s))}
-.brand b{font-size:calc(26px*var(--s));font-weight:740;letter-spacing:-.05em}
-.server{min-width:0;flex:0 1 auto;padding-left:calc(14px*var(--s));border-left:1px solid var(--line);color:var(--dl-sub);font-size:calc(19px*var(--s));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.server:empty{display:none}
-.gravity{flex:1 1 auto;min-width:0;text-align:right;color:var(--dl-sub);font-size:calc(18px*var(--s));font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.status{display:flex;align-items:center;gap:calc(9px*var(--s));flex:0 1 auto;min-width:0;min-height:var(--dl-tap);padding:0 calc(16px*var(--s));box-sizing:border-box;border:1px solid var(--line);border-radius:999px;color:var(--dl-sub);font-size:calc(18px*var(--s));font-weight:620;white-space:nowrap}
-.status:has(.retry:not([hidden])){padding-right:calc(5px*var(--s))}
+.mark{display:block;flex:none;width:calc(38px*var(--s));height:calc(38px*var(--s))}
+.wordmark{font-size:calc(28px*var(--s));font-weight:400;color:var(--bright);letter-spacing:-.01em;line-height:1}
+.wordmark strong{font-weight:700}
+.server{flex:1 1 auto;min-width:0;padding-left:calc(16px*var(--s));border-left:1px solid var(--btn);color:var(--text);font-size:calc(21px*var(--s));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.server:empty{visibility:hidden}
+.status{display:flex;align-items:center;gap:calc(9px*var(--s));flex:0 1 auto;min-width:0;margin-left:auto;min-height:var(--dl-tap);padding:0 calc(16px*var(--s));box-sizing:border-box;border-radius:calc(6px*var(--s));background:#1e2226;color:var(--sub);font-size:calc(19px*var(--s));font-weight:700;white-space:nowrap}
+.status:has(.retry:not([hidden])){padding-right:calc(4px*var(--s))}
 .status-short{display:none;min-width:0;overflow:hidden;text-overflow:ellipsis}
-.status .dot{width:calc(10px*var(--s));height:calc(10px*var(--s));border-radius:50%;background:currentColor;flex:none}
-.status[data-kind=live]{color:var(--dl-accent);background:var(--wash);border-color:transparent}
-.status[data-kind=live] .dot{box-shadow:0 0 0 calc(4px*var(--s)) var(--wash)}
-.status[data-kind=stale]{color:var(--warn)}
-.status .retry{min-height:var(--dl-tap);min-width:0;padding:0 calc(12px*var(--s));border-radius:999px;font-size:calc(16px*var(--s))}
-.tabs{display:none;gap:calc(3px*var(--s));padding:calc(3px*var(--s));border:1px solid var(--line);border-radius:calc(12px*var(--s));background:var(--glass)}
-.tab{display:inline-flex;align-items:center;min-height:var(--dl-tap);padding:0 calc(16px*var(--s));border:0;border-radius:calc(9px*var(--s));background:none;color:var(--dl-sub);font-size:calc(18px*var(--s));font-weight:650;white-space:nowrap;cursor:pointer}
-.tab[aria-pressed=true]{color:var(--dl-text);background:color-mix(in srgb,var(--dl-accent) 22%,var(--dl-panel))}
-.tab:focus-visible{outline:2px solid var(--dl-accent);outline-offset:-2px}
+.status-text{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.status .dot{width:calc(11px*var(--s));height:calc(11px*var(--s));border-radius:50%;background:currentColor;flex:none}
+.status[data-kind=live]{color:var(--green-light)}
+.status[data-kind=live] .status-text{color:var(--text)}
+.status[data-kind=stale]{color:var(--warning)}
+.status .retry{min-height:calc(36px*var(--s));min-width:var(--dl-tap);padding:0 calc(12px*var(--s));font-size:calc(16px*var(--s))}
+.status .retry::after{content:"";position:absolute;inset:calc(-4px*var(--s)) 0}
+.status .retry{position:relative}
+.tabs{display:none;gap:calc(3px*var(--s));padding:calc(3px*var(--s));border-radius:calc(8px*var(--s));background:#1e2226}
+.tab{display:inline-flex;align-items:center;min-height:var(--dl-tap);padding:0 calc(16px*var(--s));border:0;border-radius:calc(6px*var(--s));background:none;color:var(--sub);font-size:calc(18px*var(--s));font-weight:700;white-space:nowrap;cursor:pointer}
+.tab[aria-pressed=true]{color:#fff;background:var(--btn)}
+.tab:focus-visible{outline:2px solid var(--bright);outline-offset:-2px}
+.pihole:not([data-state=ready]) .tabs{display:none!important}
 
-/* ---- The stage: blocking and the readings, the chart, then the top lists. */
-.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) minmax(0,1.45fr);gap:calc(18px*var(--s));min-height:0}
-.hero,.chart-pane,.list-pane{min-width:0;min-height:0;box-sizing:border-box;border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--dl-panel);padding:calc(18px*var(--s)) calc(20px*var(--s))}
-.pane-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--dl-gap);min-height:calc(28px*var(--s))}
+/* ---- The stage: the hero beside the tiles, then the chart and the top lists. */
+.stage{display:grid;grid-template-columns:calc(560px*var(--s)) minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"hero tiles tiles tiles" "hero chart lists lists";gap:calc(18px*var(--s));min-height:0;padding:calc(18px*var(--s)) calc(22px*var(--s)) calc(20px*var(--s))}
+.box{box-sizing:border-box;min-width:0;min-height:0;background:var(--box);border:1px solid #42494f;border-radius:var(--radius)}
 
-/* The hero: the state is what's noticed first, in its colour, then the share blocked. */
-.hero{--tone:var(--dl-sub);display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:calc(16px*var(--s));overflow:hidden}
-.hero[data-kind=on]{--tone:var(--on)}
-.hero[data-kind=paused]{--tone:var(--warn)}
-.hero:is([data-kind=off],[data-kind=failed]){--tone:var(--dl-danger)}
-.state{display:flex;align-items:center;gap:calc(18px*var(--s));min-width:0}
-.shield{flex:none;display:grid;place-items:center;width:calc(84px*var(--s));height:calc(84px*var(--s));border-radius:50%;background:color-mix(in srgb,var(--tone) 16%,transparent);color:var(--tone)}
-.shield svg{width:62%;height:62%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.shield .body{fill:color-mix(in srgb,currentColor 18%,transparent)}
-.shield .tick,.shield .pause,.shield .cross{display:none}
-.hero[data-kind=on] .tick,.hero[data-kind=paused] .pause,.hero:is([data-kind=off],[data-kind=failed]) .cross{display:inline}
-.state-copy{display:grid;gap:calc(2px*var(--s));min-width:0}
-.word{font-size:calc(56px*var(--s));font-weight:720;letter-spacing:-.045em;line-height:1;color:var(--tone);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.detail{color:var(--dl-sub);font-size:calc(20px*var(--s));font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.readings{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr);gap:calc(14px*var(--s));align-items:end;align-self:center}
-.reading{display:grid;gap:calc(4px*var(--s));min-width:0}
-.reading .dl-caption{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.reading .dl-reading{font-size:calc(46px*var(--s));overflow:hidden}
-.reading.main .dl-reading{font-size:calc(84px*var(--s))}
-.reading.main strong{color:var(--blocked)}
-.readings[data-wide=true] .reading:not(.main) .dl-reading{font-size:calc(34px*var(--s))}
-@media (max-width:2299px){.reading .dl-reading{font-size:calc(38px*var(--s))}.reading.main .dl-reading{font-size:calc(68px*var(--s))}}
-.controls{display:flex;flex-wrap:wrap;gap:calc(10px*var(--s));align-self:end}
-.control{min-height:calc(52px*var(--s));padding:0 calc(20px*var(--s));font-size:calc(19px*var(--s));font-weight:650}
-.control.primary{background:var(--on);border-color:transparent;color:var(--on-fill)}
-.control:disabled{opacity:.6}
-.control-note{color:var(--dl-danger);font-size:var(--dl-small)}
+/* The hero: an AdminLTE box whose top edge takes the state's colour, the switch, the state in
+   Pi-hole's words, then Pi-hole's "Disable blocking" choices or its Enable button. */
+.hero{--tone:var(--sub);grid-area:hero;box-sizing:border-box;min-width:0;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:calc(14px*var(--s));padding:calc(22px*var(--s)) calc(26px*var(--s));background:var(--box);border:1px solid #42494f;border-top:calc(5px*var(--s)) solid var(--tone);border-radius:var(--radius);overflow:hidden}
+.hero[data-kind=on]{--tone:var(--success);--word:var(--permitted)}
+.hero[data-kind=paused]{--tone:var(--warning);--word:var(--warning)}
+.hero:is([data-kind=off],[data-kind=failed]){--tone:var(--danger);--word:#ff6a55}
+.state{display:flex;align-items:center;gap:calc(24px*var(--s));min-width:0;align-self:center}
+.state-copy{display:grid;gap:calc(4px*var(--s));min-width:0}
+.word{font-size:calc(72px*var(--s));font-weight:700;letter-spacing:-.02em;line-height:1.22;color:var(--word,var(--text));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.detail{color:var(--text);font-size:calc(23px*var(--s));font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* The switch: a big track in the state's colour, the knob at the right while blocking is on. */
+.switch{--w:calc(132px*var(--s));--h:calc(76px*var(--s));--k:calc(var(--h) - 12px*var(--s));position:relative;flex:none;width:var(--w);height:var(--h);padding:0;border:0;border-radius:999px;background:var(--btn);cursor:pointer}
+.switch .knob{position:absolute;top:calc(6px*var(--s));left:calc(6px*var(--s));width:var(--k);height:var(--k);border-radius:50%;background:#e9edf0;box-shadow:0 calc(2px*var(--s)) calc(6px*var(--s)) rgba(0,0,0,.35)}
+.switch[aria-checked=true]{background:var(--success)}
+.switch[aria-checked=true] .knob{transform:translateX(calc(var(--w) - var(--h)))}
+.hero[data-kind=paused] .switch{background:var(--yellow)}
+.hero:is([data-kind=off],[data-kind=failed]) .switch{background:color-mix(in srgb,var(--danger) 60%,var(--btn))}
+.switch:disabled{cursor:default}
+.hero:is([data-kind=loading],[data-kind=unknown]) .switch{opacity:.5}
+.switch:focus-visible{outline:2px solid var(--bright);outline-offset:3px}
+.switch:active:not(:disabled) .knob{width:calc(var(--k) + 10px*var(--s))}
+.switch[aria-checked=true]:active:not(:disabled) .knob{transform:translateX(calc(var(--w) - var(--h) - 10px*var(--s)))}
+
+.disable{display:grid;gap:calc(10px*var(--s));min-width:0}
+.disable .dl-caption:empty{display:none}
+.controls{display:flex;flex-wrap:nowrap;gap:calc(10px*var(--s));min-width:0}
+.control{display:inline-flex;align-items:center;gap:calc(10px*var(--s));flex:1 1 0;min-width:0;justify-content:center;min-height:calc(62px*var(--s));font-size:calc(22px*var(--s));white-space:nowrap}
+.control span{overflow:hidden;text-overflow:ellipsis}
+.control-icon{flex:none;width:calc(20px*var(--s));height:calc(20px*var(--s));fill:currentColor;opacity:.8}
+.control.primary .control-icon{opacity:1;width:calc(16px*var(--s))}
+.control-note{color:var(--dl-danger);font-size:calc(16px*var(--s));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .control-note:empty{display:none}
 
-/* The chart: allowed above blocked, 10 minutes a bar, scaled to the busiest bar. */
-.chart-pane{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:calc(10px*var(--s))}
-.chart-pane>.dl-loading,.chart-pane>.dl-empty{grid-row:2;align-self:center}
-.legend{display:inline-flex;align-items:center;gap:calc(8px*var(--s));color:var(--dl-sub);font-size:var(--dl-small);white-space:nowrap}
-.key{display:inline-block;width:calc(12px*var(--s));height:calc(12px*var(--s));border-radius:calc(3px*var(--s))}
-.key.allowed{background:var(--allowed)}
-.key.blocked{background:var(--blocked);margin-left:calc(8px*var(--s))}
-.chart{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:calc(6px*var(--s));min-height:0}
-.chart svg{display:block;width:100%;height:100%;min-height:0;border-bottom:1px solid var(--line)}
-.chart rect.allowed{fill:var(--allowed)}
-.chart rect.blocked{fill:var(--blocked)}
-.chart .max{position:absolute;top:0;left:0;color:var(--dl-sub);font-size:var(--dl-small);font-variant-numeric:tabular-nums;background:var(--dl-panel);padding-right:calc(6px*var(--s))}
-.chart .max:empty{display:none}
-.axis{display:flex;justify-content:space-between;color:var(--dl-sub);font-size:var(--dl-small);font-variant-numeric:tabular-nums}
-.clients-line{color:var(--dl-sub);font-size:var(--dl-small);font-variant-numeric:tabular-nums}
-.clients-line:empty{display:none}
+/* The summary tiles: Pi-hole's .small-box, a solid colour, a large faint icon behind, and the
+   footer band. */
+.tiles{grid-area:tiles;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:calc(18px*var(--s));min-width:0}
+.tile{position:relative;isolation:isolate;display:grid;grid-template-rows:auto auto 1fr;min-width:0;overflow:hidden;border-radius:var(--radius);color:#fff;background:var(--c)}
+.tile.aqua{--c:var(--aqua)}
+.tile.red{--c:var(--red)}
+.tile.yellow{--c:var(--yellow)}
+.tile.green{--c:var(--green)}
+.tile-label{padding:calc(12px*var(--s)) calc(20px*var(--s)) 0;font-size:calc(20px*var(--s));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile-value{display:flex;align-items:baseline;gap:calc(2px*var(--s));padding:0 calc(20px*var(--s)) calc(8px*var(--s));font-size:calc(54px*var(--s));line-height:1.05;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tile-value strong{font-weight:700;letter-spacing:-.01em}
+.tile-unit{font-size:.55em;font-weight:700}
+.tiles[data-wide=true] .tile-value{font-size:calc(44px*var(--s))}
+.tile-foot{align-self:end;padding:calc(5px*var(--s)) calc(20px*var(--s));background:rgba(0,0,0,.1);color:rgba(255,255,255,.75);font-size:calc(16px*var(--s));text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile-foot:empty{visibility:hidden}
+.tile-icon{position:absolute;z-index:-1;top:calc(12px*var(--s));right:calc(16px*var(--s));width:calc(92px*var(--s));height:calc(92px*var(--s));fill:rgba(0,0,0,.15);pointer-events:none}
+.tile-icon.wide{width:calc(102px*var(--s))}
+.pihole[data-stale=true] .tile{filter:saturate(.35) brightness(.8)}
+.pihole[data-stale=true] .hero{--tone:var(--sub)}
+.pihole[data-stale=true] .state{opacity:.7}
 
-/* The top lists: a name, a share bar against the top one, and its count. */
-.lists{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:calc(18px*var(--s));min-height:0}
-.list-pane{display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(4px*var(--s))}
+/* The chart: Pi-hole's "Total queries" box, permitted stacked on blocked, 10 minutes a bar. */
+.box-title{font-size:calc(21px*var(--s));font-weight:400;color:var(--bright);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pane-head{display:flex;align-items:center;justify-content:space-between;gap:var(--dl-gap);min-width:0;min-height:calc(52px*var(--s));padding:0 calc(18px*var(--s));border-bottom:1px solid var(--rule)}
+.chart-pane{grid-area:chart;display:grid;grid-template-rows:auto minmax(0,1fr)}
+.chart-pane>.dl-loading,.chart-pane>.dl-empty{grid-row:2;align-self:center}
+.legend{display:inline-flex;align-items:center;gap:calc(8px*var(--s));color:var(--ticks);font-size:calc(16px*var(--s));white-space:nowrap}
+.key{display:inline-block;width:calc(26px*var(--s));height:calc(12px*var(--s));border-radius:calc(2px*var(--s))}
+.key.permitted{background:var(--permitted)}
+.key.blocked{background:var(--blocked);margin-left:calc(10px*var(--s))}
+.chart{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:calc(6px*var(--s));min-height:0;padding:calc(14px*var(--s)) calc(18px*var(--s)) calc(12px*var(--s))}
+.plot{position:relative;min-height:0;border-bottom:1px solid var(--grid)}
+.plot svg{display:block;width:100%;height:100%}
+.chart line{stroke:rgba(255,255,255,.08);stroke-width:1;vector-effect:non-scaling-stroke}
+.chart rect.allowed{fill:var(--permitted)}
+.chart rect.blocked{fill:var(--blocked)}
+.chart .max{position:absolute;top:0;left:0;z-index:1;padding:0 calc(6px*var(--s)) calc(2px*var(--s)) 0;color:var(--ticks);font-size:calc(15px*var(--s));font-variant-numeric:tabular-nums;background:var(--box)}
+.chart .max:empty{display:none}
+.axis{display:flex;justify-content:space-between;color:var(--ticks);font-size:calc(15px*var(--s));font-variant-numeric:tabular-nums}
+
+/* The top lists: Pi-hole's tables, a name, its count and a frequency bar. */
+.lists{grid-area:lists;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:calc(18px*var(--s));min-height:0;min-width:0}
+.list-pane{display:grid;grid-template-rows:auto minmax(0,1fr)}
 .list-pane>.dl-loading,.list-pane>.dl-empty{grid-row:2;align-self:center}
+.col-head{color:var(--sub);font-size:calc(15px*var(--s));font-weight:700;text-transform:uppercase;letter-spacing:.06em}
 .dl-empty.failed{color:var(--dl-danger)}
-.top-list{align-content:start;overflow-x:hidden;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:none}
+.top-list{align-content:start;padding:calc(4px*var(--s)) calc(18px*var(--s));overflow-x:hidden;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:none}
 .top-list::-webkit-scrollbar{display:none}
-.pihole:not([data-state=ready]) .tabs{display:none}
-.top-row{display:grid;grid-template-columns:minmax(0,1fr) calc(64px*var(--s)) minmax(4.2ch,auto);gap:calc(12px*var(--s));border-bottom-color:var(--line)}
+.top-row{display:grid;grid-template-columns:minmax(0,1fr) calc(72px*var(--s)) minmax(4.2ch,auto);column-gap:calc(14px*var(--s));padding:calc(4px*var(--s)) 0;border-bottom-color:var(--rule)}
 .top-row:last-child{border-bottom:0}
-.top-row .name{display:grid;min-width:0;line-height:1.15}
-.top-row b{font-weight:560;font-size:calc(19px*var(--s));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.top-row small{color:var(--dl-sub);font-size:calc(14px*var(--s));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.share{display:block;height:calc(6px*var(--s));border-radius:999px;background:var(--well);overflow:hidden}
+.top-row .name{display:flex;align-items:baseline;gap:calc(8px*var(--s));min-width:0;line-height:1.15}
+.top-row b{font-weight:400;font-size:calc(20px*var(--s));color:var(--bright);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.top-row b{flex:0 1 auto}
+.top-row small{flex:0 100 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--sub);font-size:calc(15px*var(--s));white-space:nowrap}
+.share{display:block;height:calc(8px*var(--s));border-radius:999px;background:#353c42;overflow:hidden}
 .share i{display:block;height:100%;border-radius:inherit}
 #blockedList .share i{background:var(--blocked)}
-#clientsList .share i{background:var(--dl-accent)}
-.top-row .n{font-size:calc(19px*var(--s));font-variant-numeric:tabular-nums;color:var(--dl-text)!important}
+#clientsList .share i{background:#1fa3c7}
+.top-row .n{font-size:calc(20px*var(--s));font-weight:700;font-variant-numeric:tabular-nums;color:var(--text)!important}
+
+/* ---- The whole-view states: one box in the middle of the page. */
+.pihole>.whole{grid-row:2;align-self:center;justify-self:center;box-sizing:border-box;width:min(calc(720px*var(--s)),calc(100% - 44px*var(--s)));max-height:calc(100% - 28px*var(--s));overflow:hidden;display:grid;place-items:center;gap:calc(14px*var(--s));padding:calc(26px*var(--s));text-align:center}
+.pihole>.whole p{max-width:32em;color:var(--text);font-size:calc(22px*var(--s))}
+.pihole>.dl-error{border-top:calc(5px*var(--s)) solid var(--danger)}
+.pihole>.dl-error p{color:#ffb4a8}
+.whole-icon{width:calc(40px*var(--s));height:calc(40px*var(--s));fill:var(--danger)}
+.whole-mark{width:calc(56px*var(--s));height:calc(56px*var(--s))}
+.actions{display:flex;gap:var(--dl-gap);justify-content:center;flex-wrap:wrap}
+#loading .dl-loading{padding:0}
+#loading .dl-loading::before{border-top-color:var(--raspberry)}
 
 @media (prefers-reduced-motion:no-preference){
+  .switch .knob{transition:transform .25s ease,width .15s ease}
   .status[data-kind=live] .dot{animation:breathe 2.8s ease-in-out infinite}
-  .hero[data-kind=paused] .shield{animation:breathe 2s ease-in-out infinite}
-  @keyframes breathe{50%{opacity:.45}}
+  @keyframes breathe{50%{opacity:.5}}
 }
 
-/* ---- Below the full Edge: the lists stack in their column. */
+/* ---- Featured (below the full Edge): the lists move to their own tab. */
 @media (max-width:1799px){
-  .readings{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-  .reading.main{grid-column:1/-1}
-  .lists{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:calc(12px*var(--s))}
-  .list-pane{padding:calc(12px*var(--s)) calc(16px*var(--s))}
-  .gravity{font-size:calc(16px*var(--s))}
-}
-@media (max-width:1399px){
-  .stage{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr)}
-  .word{font-size:calc(46px*var(--s))}
-  .shield{width:calc(66px*var(--s));height:calc(66px*var(--s))}
-  .reading.main .dl-reading{font-size:calc(52px*var(--s))}
-  .reading .dl-reading{font-size:calc(32px*var(--s))}
-  .gravity{display:none}
-  .top-row{grid-template-columns:minmax(0,1fr) minmax(4.2ch,auto)}
-  .share{display:none}
-}
-
-/* ---- A small placement: one pane at a time, with tabs in the header. */
-@media (max-width:999px){
   .tabs{display:flex}
-  .server{display:none}
-  .top{justify-content:space-between}
-  .brand b{display:none}
+  .stage{grid-template-columns:calc(380px*var(--s)) minmax(0,1fr);grid-template-areas:"hero tiles" "hero chart";gap:calc(14px*var(--s));padding:calc(14px*var(--s)) calc(16px*var(--s)) calc(16px*var(--s))}
+  .pihole[data-show=overview] #lists{display:none}
+  .pihole[data-show=top] :is(#hero,#tiles,#chartPane){display:none}
+  .pihole[data-show=top] .stage{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);grid-template-areas:"lists lists"}
+  .top{min-height:calc(56px*var(--s));padding:0 calc(16px*var(--s))}
+  .server{font-size:calc(19px*var(--s))}
+  .hero{padding:calc(18px*var(--s)) calc(20px*var(--s))}
+  .state{flex-direction:column;align-items:flex-start;gap:calc(14px*var(--s))}
+  .switch{--w:calc(104px*var(--s));--h:calc(60px*var(--s))}
+  .word{font-size:calc(56px*var(--s))}
+  .detail{font-size:calc(19px*var(--s))}
+  .control{min-height:calc(52px*var(--s));font-size:calc(19px*var(--s));padding:0 calc(10px*var(--s))}
+  .tiles{gap:calc(12px*var(--s))}
+  .tile-label{padding:calc(12px*var(--s)) calc(14px*var(--s)) 0;font-size:calc(17px*var(--s))}
+  .tile-value{padding:0 calc(14px*var(--s)) calc(10px*var(--s));font-size:calc(40px*var(--s))}
+  .tiles[data-wide=true] .tile-value{font-size:calc(32px*var(--s))}
+  .tile-foot{padding:calc(5px*var(--s)) calc(14px*var(--s));font-size:calc(14px*var(--s))}
+  .tile-icon{top:calc(12px*var(--s));right:calc(10px*var(--s));width:calc(68px*var(--s));height:calc(68px*var(--s))}
+  .tile-icon.wide{width:calc(76px*var(--s))}
+  .box-title{font-size:calc(19px*var(--s))}
+  .pane-head{min-height:calc(46px*var(--s));padding:0 calc(14px*var(--s))}
+  .chart{padding:calc(10px*var(--s)) calc(14px*var(--s))}
+  .lists{gap:calc(14px*var(--s))}
+}
+@media (max-width:1099px){
+  .tile-foot{display:none}
+  .tile{grid-template-rows:auto auto}
+  .tile-label{font-size:calc(16px*var(--s))}
+}
+/* One of three: the hero across the top, the four tiles two by two; the chart goes. */
+@media (max-width:999px){
+  .server,.wordmark{display:none}
   .status .status-text{display:none}
   .status[data-kind=stale] .status-short{display:inline}
-  .status{padding:0 calc(14px*var(--s))}
-  .stage{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:calc(14px*var(--s))}
-  .pihole[data-show=overview] #lists,.pihole[data-show=top] #hero,.pihole[data-show=top] #chartPane{display:none}
-  .pihole[data-show=top] .stage{grid-template-columns:minmax(0,1fr)}
-  .lists{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
-}
-/* Narrower still: the chart goes, and blocking with its readings fills the tile. */
-@media (max-width:720px){
-  .stage{grid-template-columns:minmax(0,1fr)}
+  .top{gap:calc(10px*var(--s))}
+  .tabs{margin-left:auto}
+  .status{margin-left:0;padding:0 calc(14px*var(--s))}
+  .stage{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"hero" "tiles"}
   .pihole[data-show=overview] #chartPane{display:none}
+  .hero{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto auto;align-items:center;column-gap:calc(18px*var(--s))}
+  .hero-cap{display:none}
+  .state{flex-direction:row;align-items:center;grid-column:1/-1}
+  .disable{grid-column:1/-1}
+  .control-note{grid-column:1/-1}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
+  .tile{align-content:center}
+  .tile-value{font-size:calc(42px*var(--s));line-height:1}
+  .tile-label{padding-top:0;margin-bottom:calc(4px*var(--s))}
+  .tile-icon{top:50%;transform:translateY(-50%)}
+  .pihole[data-show=top] .stage{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
   .lists{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
-  .tab{padding:0 calc(10px*var(--s))}
 }
 @media (max-width:480px){
   .status .retry{display:none}
   .status:has(.retry:not([hidden])){padding:0 calc(12px*var(--s))}
 }
-@media (max-width:420px){
-  .mark{display:none}
-}
-/* Short (a strip or a small split): one row with the state beside the share blocked, then the
-   buttons. The query and blocked counts join that row only where it is wide enough; in a
-   narrow tile they are left out, never squeezed in. */
+
+/* ---- Short (a strip or a small split): the hero beside one or two tiles. */
 @media (max-height:420px){
-  .top{min-height:calc(44px*var(--s))}
+  .top{min-height:calc(50px*var(--s));padding:0 calc(12px*var(--s))}
   .mark{width:calc(30px*var(--s));height:calc(30px*var(--s))}
-  .hero{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) auto auto;column-gap:calc(18px*var(--s));row-gap:calc(10px*var(--s));align-items:center;padding:calc(12px*var(--s)) calc(16px*var(--s))}
-  .state{grid-column:1;grid-row:1}
-  .readings{grid-column:2;grid-row:1;display:flex;align-items:flex-end;gap:calc(18px*var(--s));align-self:center}
-  .reading.main .dl-reading{font-size:calc(52px*var(--s));line-height:1}
-  .reading:not(.main){display:none}
-  .controls{grid-column:1/-1;grid-row:2;flex-wrap:nowrap;min-width:0}
-  .control-note{grid-column:1/-1;grid-row:3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .shield{width:calc(52px*var(--s));height:calc(52px*var(--s))}
-  .word{font-size:calc(38px*var(--s))}
-  .detail{font-size:calc(17px*var(--s))}
-  .state .dl-caption,.clients-line,.legend{display:none}
-  .control{min-height:var(--dl-tap);font-size:calc(17px*var(--s));flex:none}
-}
-@media (max-height:420px) and (max-width:720px){
-  /* Top lists: side by side, so each keeps the tile's height for its rows. */
+  .tab{min-height:calc(40px*var(--s));font-size:calc(16px*var(--s));padding:0 calc(12px*var(--s))}
+  .tab::after{content:"";position:absolute;inset:calc(-2px*var(--s)) 0}
+  .tab{position:relative}
+  .status{min-height:calc(40px*var(--s))}
+  .status::after{content:"";position:absolute;inset:calc(-2px*var(--s)) 0}
+  .status{position:relative}
+  .stage{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);grid-template-areas:"hero tiles";gap:calc(10px*var(--s));padding:calc(10px*var(--s)) calc(12px*var(--s)) calc(12px*var(--s))}
+  .hero{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;row-gap:calc(10px*var(--s));padding:calc(12px*var(--s)) calc(14px*var(--s));border-top-width:calc(4px*var(--s))}
+  .hero-cap,.disable .dl-caption{display:none}
+  .state{gap:calc(14px*var(--s))}
+  .switch{--w:calc(80px*var(--s));--h:calc(46px*var(--s))}
+  .word{font-size:calc(40px*var(--s))}
+  .detail{font-size:calc(16px*var(--s))}
+  .control{min-height:var(--dl-tap);font-size:calc(17px*var(--s));gap:calc(6px*var(--s));flex:0 1 auto;padding:0 calc(12px*var(--s))}
+  .control.primary{flex:1 1 auto}
+  .control-icon{width:calc(15px*var(--s));height:calc(15px*var(--s))}
+  .tiles{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(2,minmax(0,1fr));gap:calc(10px*var(--s))}
+  #tileTotal,#tileDomains{display:none}
+  .tile{align-content:center}
+  .tile-label{padding:calc(8px*var(--s)) calc(12px*var(--s)) 0;font-size:calc(15px*var(--s))}
+  .tile-value{padding:0 calc(12px*var(--s)) calc(6px*var(--s));font-size:calc(32px*var(--s))}
+  .tile-icon{right:calc(8px*var(--s));width:calc(48px*var(--s));height:calc(48px*var(--s))}
+  .tile-icon.wide{width:calc(54px*var(--s))}
+  .pihole[data-show=top] .stage{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);grid-template-areas:"lists lists"}
   .lists{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:calc(10px*var(--s))}
-  .list-pane{padding:calc(10px*var(--s)) calc(12px*var(--s))}
-  .list-pane>.dl-empty,.list-pane>.dl-loading{padding:0;font-size:var(--dl-small);text-align:left;align-self:start}
+  .pane-head{min-height:calc(36px*var(--s));padding:0 calc(12px*var(--s))}
+  .box-title{font-size:calc(16px*var(--s))}
+  .col-head{display:none}
+  .top-list{padding:calc(2px*var(--s)) calc(12px*var(--s))}
+  .top-row{grid-template-columns:minmax(0,1fr) minmax(4.2ch,auto);padding:calc(2px*var(--s)) 0;min-height:calc(38px*var(--s))}
+  .share{display:none}
+  .top-row b,.top-row .n{font-size:calc(16px*var(--s))}
+  .top-row small{display:none}
+  .list-pane>.dl-empty,.list-pane>.dl-loading{padding:calc(8px*var(--s));font-size:calc(15px*var(--s))}
+  .pihole>.whole{padding:calc(14px*var(--s));gap:calc(8px*var(--s))}
+  .pihole>.whole p{font-size:calc(17px*var(--s))}
+  .whole-icon,.whole-mark{width:calc(28px*var(--s));height:calc(28px*var(--s))}
+  .actions{flex-wrap:nowrap;gap:calc(8px*var(--s))}
+  .actions .dl-button{font-size:calc(16px*var(--s));padding:0 calc(12px*var(--s))}
 }
-@media (max-height:420px) and (min-width:560px){
-  .reading:not(.main){display:grid}
-  .reading:not(.main) .dl-reading{font-size:calc(26px*var(--s));line-height:1.1}
-  .readings[data-wide=true] .reading:not(.main) .dl-reading{font-size:calc(21px*var(--s))}
+@media (max-height:420px) and (max-width:480px){
+  .whole-icon,.whole-mark{display:none}
+  .pihole>.whole{width:calc(100% - 24px*var(--s));padding:calc(10px*var(--s))}
+  .pihole>.whole p{font-size:calc(15px*var(--s))}
 }
-/* Short and narrow: the shield goes, the word in its colour says the state, and the header's
-   tabs and chip tighten so a problem's name still fits. */
-@media (max-height:420px) and (max-width:420px){
-  .shield{display:none}
-  .hero{column-gap:calc(12px*var(--s))}
-  .reading.main .dl-reading{font-size:calc(46px*var(--s))}
-  .top{gap:calc(8px*var(--s))}
-  .tab{padding:0 calc(9px*var(--s));font-size:calc(16px*var(--s))}
-  .status{padding:0 calc(10px*var(--s));gap:calc(6px*var(--s));font-size:calc(16px*var(--s))}
-  /* Top lists side by side in a narrow column: the count goes under the name, so the name
-     keeps the column's width. */
-  .top-row{grid-template-columns:minmax(0,1fr);row-gap:0;padding-block:calc(6px*var(--s))}
-  .top-row .name small{display:none}
-  .top-row .n{font-size:calc(16px*var(--s));color:var(--dl-sub)!important;text-align:left}
+/* Small split: the switch and its word over the buttons, and one tile, the share blocked. */
+@media (max-height:420px) and (max-width:480px){
+  .stage{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+  #tileBlocked{display:none}
+  .tiles{grid-template-rows:minmax(0,1fr)}
+  .tile{align-content:center}
+  .tile-label{white-space:normal;line-height:1.1}
+  .tile-value{font-size:calc(34px*var(--s))}
+  .tile-icon{top:auto;bottom:calc(8px*var(--s));transform:none}
+  .hero{padding:calc(10px*var(--s)) calc(12px*var(--s))}
+  .state{gap:calc(10px*var(--s))}
+  .switch{--w:calc(64px*var(--s));--h:calc(38px*var(--s))}
+  .switch::after{content:"";position:absolute;inset:calc(-4px*var(--s)) calc(-2px*var(--s))}
+  .word{font-size:calc(32px*var(--s))}
+  .detail{display:none}
+  .control-icon{display:none}
+  .control{padding:0 calc(10px*var(--s));font-size:calc(16px*var(--s))}
+  .top-row b,.top-row .n{font-size:calc(15px*var(--s))}
+  .top-row{grid-template-columns:minmax(0,1fr)}
+  .top-row .n{grid-column:1;grid-row:2;font-weight:400;color:var(--sub)!important;font-size:calc(14px*var(--s));text-align:left}
+  .share{display:none}
 }

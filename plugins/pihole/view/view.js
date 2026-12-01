@@ -60,6 +60,22 @@
     empty.classList.toggle('failed', l.state === 'failed');
     set(empty, l.note);
     reconcile(list, l.rows, makeRow, fillRow);
+    fitList(list);
+  }
+
+  // Rows that don't fit the pane whole are left out, never cut through the middle.
+  function fitList(list) {
+    if (!list.clientHeight) return;
+    const rows = [...list.children];
+    for (const r of rows) r.hidden = false;
+    const bottom = list.getBoundingClientRect().bottom + 0.5;
+    for (const r of rows.slice(1)) if (r.getBoundingClientRect().bottom > bottom) r.hidden = true;
+    // A client's address gives way to its name: shown whole or not at all.
+    for (const sub of list.querySelectorAll('small')) {
+      if (!sub.textContent) continue;
+      sub.hidden = false;
+      if (sub.scrollWidth > sub.clientWidth + 1) sub.hidden = true;
+    }
   }
 
   // ---- The chart: plain SVG rectangles, rebuilt only when the history changes.
@@ -77,7 +93,12 @@
     const n = Math.max(chart.bars.length, 1);
     const w = 144 / n;
     box.setAttribute('viewBox', '0 0 144 100');
-    const nodes = [];
+    const nodes = [25, 50, 75].map(y => {
+      const l = document.createElementNS(SVG, 'line');
+      l.setAttribute('x1', '0'); l.setAttribute('x2', '144');
+      l.setAttribute('y1', String(y)); l.setAttribute('y2', String(y));
+      return l;
+    });
     chart.bars.forEach((b, i) => {
       const x = i * w;
       const allowed = (b.total - b.blocked) * 100;
@@ -100,23 +121,39 @@
     return r;
   }
 
-  // ---- The hero: blocking state first, then the readings and the pause buttons.
+  function icon(id, cls) {
+    const svg = document.createElementNS(SVG, 'svg');
+    svg.setAttribute('class', cls);
+    svg.setAttribute('aria-hidden', 'true');
+    const use = document.createElementNS(SVG, 'use');
+    use.setAttribute('href', '#' + id);
+    svg.append(use);
+    return svg;
+  }
+
+  // Pi-hole's own words for its state, as its sidebar shows them.
+  const WORDS = {on: 'Active', paused: 'Paused', off: 'Disabled', failed: 'Failed', unknown: 'Unknown', loading: '…'};
+  const DETAILS = {failed: 'DNS server failure'};
+  const short = m => (m === 60 ? '1 hour' : m + ' min');
+
+  // ---- The hero: the blocking switch and state first, then the pause buttons.
   function drawHero(now) {
     const b = M.blocking(data.blocking, now);
     const hero = $('hero');
     hero.dataset.kind = b.kind;
-    set($('heroWord'), b.word);
-    set($('heroDetail'), b.detail);
+    set($('heroWord'), WORDS[b.kind] || b.word);
+    set($('heroDetail'), DETAILS[b.kind] || b.detail);
+    drawSwitch(b.kind);
     // The countdown ticks every second only while there is one.
     if (b.left && !countdown) countdown = setInterval(tick, 1000);
     if (!b.left && countdown) { clearInterval(countdown); countdown = 0; }
 
-    const r = M.readings(data.summary);
-    set($('percent'), r ? r.percent : '–');
-    set($('total'), r ? r.total : '–');
-    set($('blocked'), r ? r.blocked : '–');
-    $('readings').dataset.wide = String(Boolean(r && r.total.length > 9));
-    set($('clientsLine'), r?.clients ? r.clients + ' in the last 24 hours' : '');
+    const t = M.tiles(data.summary, now);
+    for (const k of ['total', 'blocked', 'percent', 'domains']) {
+      set($(k), t ? t[k] : '–');
+      set($(k + 'Foot'), t ? t[k + 'Foot'] : '');
+    }
+    $('tiles').dataset.wide = String(Boolean(t && Math.max(t.total.length, t.domains.length) > 9));
 
     const controls = M.controls(data.blocking, prefs, data.pending);
     const box = $('controls');
@@ -127,7 +164,9 @@
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'dl-button control' + (c.primary ? ' primary' : '');
-        button.textContent = c.busy ? (c.action === 'pause' ? 'Pausing…' : 'Resuming…') : c.label;
+        const label = document.createElement('span');
+        label.textContent = c.busy ? (c.action === 'pause' ? 'Disabling…' : 'Enabling…') : c.action === 'pause' ? short(c.minutes) : 'Enable blocking';
+        button.append(icon(c.action === 'pause' ? 'i-clock' : 'i-play', 'control-icon'), label);
         button.disabled = c.disabled;
         button.dataset.action = c.action;
         if (c.minutes) button.dataset.minutes = String(c.minutes);
@@ -135,8 +174,26 @@
         return button;
       }));
     }
+    $('disable').dataset.kind = controls[0]?.action || 'none';
+    set($('controlsLabel'), controls[0]?.action === 'pause' ? 'Disable blocking for' : '');
     set($('controlNote'), note);
     fitControls(box);
+  }
+
+  // The switch: on while Pi-hole blocks. Tapping it while on disables blocking for the
+  // shortest pause this placement offers (Pi-hole turns it back on by itself); tapping it
+  // while off or paused enables blocking again. It never makes a change the buttons don't.
+  function drawSwitch(kind) {
+    const sw = $('switch');
+    const on = kind === 'on';
+    const first = prefs.pauses[0];
+    const can = on ? Boolean(first) : kind === 'paused' || kind === 'off';
+    sw.setAttribute('aria-checked', String(on));
+    sw.disabled = !can || Boolean(data.pending);
+    sw.dataset.action = on ? 'pause' : 'resume';
+    if (on && first) sw.dataset.minutes = String(first); else delete sw.dataset.minutes;
+    sw.setAttribute('aria-label', on ? (first ? 'Blocking is on. Disable blocking for ' + (first === 60 ? 'one hour' : first + ' minutes') : 'Blocking is on')
+      : can ? 'Blocking is off. Enable blocking' : 'Blocking');
   }
 
   // In a narrow tile, a pause button that doesn't fit on the row is left out, never wrapped
@@ -182,7 +239,7 @@
     $('statusRetry').textContent = f.fix ? 'Fix' : 'Retry';
     $('statusRetry').toggleAttribute('data-fix', Boolean(f.fix));
     $('statusRetry').toggleAttribute('data-retry', !f.fix);
-    set($('gravity'), data?.summary ? M.gravity(data.summary, now) : '');
+    $('main').dataset.stale = String(f.kind === 'stale');
   }
 
   function show(id) {
@@ -241,6 +298,7 @@
   window.addEventListener('resize', draw);
   // Fit the buttons again whenever their row changes size, such as when the Blocking tab shows it.
   if (window.ResizeObserver) new ResizeObserver(() => fitControls($('controls'))).observe($('controls'));
+  if (window.ResizeObserver) for (const id of ['blockedList', 'clientsList']) new ResizeObserver(() => fitList($(id))).observe($(id));
   for (const tab of [$('tabOverview'), $('tabTop')]) tab.addEventListener('click', () => { chosen = true; select(tab.dataset.pane); });
   document.addEventListener('click', event => {
     const target = event.target.closest('button');

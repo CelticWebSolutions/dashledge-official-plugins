@@ -9,18 +9,28 @@
 <script defer src="view.js"></script>
 </head>
 <body class="dl-surface">
+<!-- Icons: Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0) Copyright 2024 Fonticons, Inc.
+     The glyphs Pi-hole's own dashboard uses on its summary tiles and blocking menu. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-globe" viewBox="0 0 512 512"><path d="M57.7 193l9.4 16.4c8.3 14.5 21.9 25.2 38 29.8L163 255.7c17.2 4.9 29 20.6 29 38.5l0 39.9c0 11 6.2 21 16 25.9s16 14.9 16 25.9l0 39c0 15.6 14.9 26.9 29.9 22.6c16.1-4.6 28.6-17.5 32.7-33.8l2.8-11.2c4.2-16.9 15.2-31.4 30.3-40l8.1-4.6c15-8.5 24.2-24.5 24.2-41.7l0-8.3c0-12.7-5.1-24.9-14.1-33.9l-3.9-3.9c-9-9-21.2-14.1-33.9-14.1L257 256c-11.1 0-22.1-2.9-31.8-8.4l-34.5-19.7c-4.3-2.5-7.6-6.5-9.2-11.2c-3.2-9.6 1.1-20 10.2-24.5l5.9-3c6.6-3.3 14.3-3.9 21.3-1.5l23.2 7.7c8.2 2.7 17.2-.4 21.9-7.5c4.7-7 4.2-16.3-1.2-22.8l-13.6-16.3c-10-12-9.9-29.5 .3-41.3l15.7-18.3c8.8-10.3 10.2-25 3.5-36.7l-2.4-4.2c-3.5-.2-6.9-.3-10.4-.3C163.1 48 84.4 108.9 57.7 193zM464 256c0-36.8-9.6-71.4-26.4-101.5L412 164.8c-15.7 6.3-23.8 23.8-18.5 39.8l16.9 50.7c3.5 10.4 12 18.3 22.6 20.9l29.1 7.3c1.2-9 1.8-18.2 1.8-27.5zM0 256a256 256 0 1 1 512 0A256 256 0 1 1 0 256z"/></symbol>
+  <symbol id="i-hand" viewBox="0 0 512 512"><path d="M288 32c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 208c0 8.8-7.2 16-16 16s-16-7.2-16-16l0-176c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 272c0 1.5 0 3.1 .1 4.6L67.6 283c-16-15.2-41.3-14.6-56.6 1.4s-14.6 41.3 1.4 56.6L124.8 448c43.1 41.1 100.4 64 160 64l19.2 0c97.2 0 176-78.8 176-176l0-208c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 112c0 8.8-7.2 16-16 16s-16-7.2-16-16l0-176c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 176c0 8.8-7.2 16-16 16s-16-7.2-16-16l0-208z"/></symbol>
+  <symbol id="i-pie" viewBox="0 0 576 512"><path d="M304 240l0-223.4c0-9 7-16.6 16-16.6C443.7 0 544 100.3 544 224c0 9-7.6 16-16.6 16L304 240zM32 272C32 150.7 122.1 50.3 239 34.3c9.2-1.3 17 6.1 17 15.4L256 288 412.5 444.5c6.7 6.7 6.2 17.7-1.5 23.1C371.8 495.6 323.8 512 272 512C139.5 512 32 404.6 32 272zm526.4 16c9.3 0 16.6 7.8 15.4 17c-7.7 55.9-34.6 105.6-73.9 142.3c-6 5.6-15.4 5.2-21.2-.7L320 288l238.4 0z"/></symbol>
+  <symbol id="i-list" viewBox="0 0 576 512"><path d="M0 96C0 60.7 28.7 32 64 32l448 0c35.3 0 64 28.7 64 64l0 320c0 35.3-28.7 64-64 64L64 480c-35.3 0-64-28.7-64-64L0 96zM128 288a32 32 0 1 0 0-64 32 32 0 1 0 0 64zm32-128a32 32 0 1 0 -64 0 32 32 0 1 0 64 0zM128 384a32 32 0 1 0 0-64 32 32 0 1 0 0 64zm96-248c-13.3 0-24 10.7-24 24s10.7 24 24 24l224 0c13.3 0 24-10.7 24-24s-10.7-24-24-24l-224 0zm0 96c-13.3 0-24 10.7-24 24s10.7 24 24 24l224 0c13.3 0 24-10.7 24-24s-10.7-24-24-24l-224 0zm0 96c-13.3 0-24 10.7-24 24s10.7 24 24 24l224 0c13.3 0 24-10.7 24-24s-10.7-24-24-24l-224 0z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 512 512"><path d="M256 0a256 256 0 1 1 0 512A256 256 0 1 1 256 0zM232 120l0 136c0 8 4 15.5 10.7 20l96 64c11 7.4 25.9 4.4 33.3-6.7s4.4-25.9-6.7-33.3L280 243.2 280 120c0-13.3-10.7-24-24-24s-24 10.7-24 24z"/></symbol>
+  <symbol id="i-play" viewBox="0 0 384 512"><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80L0 432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 512 512"><path d="M256 32c14.2 0 27.3 7.5 34.5 19.8l216 368c7.3 12.4 7.3 27.7 .2 40.1S486.3 480 472 480L40 480c-14.3 0-27.6-7.7-34.7-20.1s-7-27.8 .2-40.1l216-368C228.7 39.5 241.8 32 256 32zm0 128c-13.3 0-24 10.7-24 24l0 112c0 13.3 10.7 24 24 24s24-10.7 24-24l0-112c0-13.3-10.7-24-24-24zm32 224a32 32 0 1 0 -64 0 32 32 0 1 0 64 0z"/></symbol>
+</svg>
 <main class="pihole" id="main" data-show="overview">
   <header class="top">
     <div class="brand">
-      <svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 10 49 17v13c0 11-7.4 19.6-17 24-9.6-4.4-17-13-17-24V17z" fill="#c8102e"/><circle cx="32" cy="31" r="8.5" fill="var(--dl-bg)"/><path d="M32 22.5c2.6-4.8 7.2-6.6 11-6-1.2 4.4-5.6 7.4-11 6z" fill="#6fd06b"/></svg>
-      <b>Pi-hole</b>
+      <svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 10 49 17v13c0 11-7.4 19.6-17 24-9.6-4.4-17-13-17-24V17z" fill="#c8102e"/><circle cx="32" cy="31" r="8.5" fill="var(--nav)"/><path d="M32 22.5c2.6-4.8 7.2-6.6 11-6-1.2 4.4-5.6 7.4-11 6z" fill="#6fd06b"/></svg>
+      <b class="wordmark">Pi-<strong>hole</strong></b>
     </div>
     <p class="server" id="server"></p>
     <div class="tabs" role="group" aria-label="Show">
       <button class="tab" id="tabOverview" type="button" aria-pressed="true" data-pane="overview">Blocking</button>
       <button class="tab" id="tabTop" type="button" aria-pressed="false" data-pane="top">Top lists</button>
     </div>
-    <p class="gravity" id="gravity"></p>
     <div class="status" id="status" data-kind="loading" role="status">
       <span class="dot" aria-hidden="true"></span><span class="status-text" id="statusText">Connecting</span><span class="status-short" id="statusShort"></span>
       <button class="dl-button retry" id="statusRetry" type="button" data-retry hidden>Retry</button>
@@ -29,47 +39,71 @@
 
   <div class="stage" id="stage" hidden>
     <section class="hero" id="hero" data-kind="loading" aria-labelledby="heroWord">
+      <p class="dl-caption hero-cap">Blocking</p>
       <div class="state">
-        <span class="shield" aria-hidden="true">
-          <svg viewBox="0 0 24 24"><path class="body" d="M12 2.5 20 6v5.5c0 5-3.4 8.9-8 10.9-4.6-2-8-5.9-8-10.9V6z"/><path class="tick" d="m8.2 12.2 2.6 2.6 5-5.2"/><path class="pause" d="M10 9v6M14 9v6"/><path class="cross" d="m9 9 6 6M15 9l-6 6"/></svg>
-        </span>
+        <button class="switch" id="switch" type="button" role="switch" aria-checked="false" aria-label="Blocking"><span class="knob"></span></button>
         <div class="state-copy">
-          <p class="dl-caption">DNS blocking</p>
           <p class="word" id="heroWord">…</p>
           <p class="detail" id="heroDetail"></p>
         </div>
       </div>
-      <div class="readings" id="readings">
-        <div class="reading main"><p class="dl-caption">Blocked · 24 h</p><p class="dl-reading"><strong id="percent">–</strong><span class="dl-unit">%</span></p></div>
-        <div class="reading"><p class="dl-caption">Queries</p><p class="dl-reading"><strong id="total">–</strong></p></div>
-        <div class="reading"><p class="dl-caption">Blocked</p><p class="dl-reading"><strong id="blocked">–</strong></p></div>
+      <div class="disable" id="disable">
+        <p class="dl-caption" id="controlsLabel">Disable blocking for</p>
+        <div class="controls" id="controls"></div>
       </div>
-      <div class="controls" id="controls"></div>
       <p class="control-note" id="controlNote" role="status"></p>
     </section>
 
-    <section class="chart-pane" id="chartPane" aria-labelledby="chartTitle">
-      <header class="pane-head"><h2 class="dl-caption" id="chartTitle">Queries over 24 hours</h2>
-        <span class="legend"><i class="key allowed"></i>Allowed <i class="key blocked"></i>Blocked</span></header>
+    <section class="tiles" id="tiles" aria-label="Last 24 hours">
+      <div class="tile aqua" id="tileTotal">
+        <p class="tile-label">Total queries</p>
+        <p class="tile-value"><strong id="total">–</strong></p>
+        <p class="tile-foot" id="totalFoot"></p>
+        <svg class="tile-icon" aria-hidden="true"><use href="#i-globe"/></svg>
+      </div>
+      <div class="tile red" id="tileBlocked">
+        <p class="tile-label">Queries blocked</p>
+        <p class="tile-value"><strong id="blocked">–</strong></p>
+        <p class="tile-foot" id="blockedFoot"></p>
+        <svg class="tile-icon" aria-hidden="true"><use href="#i-hand"/></svg>
+      </div>
+      <div class="tile yellow" id="tilePercent">
+        <p class="tile-label">Percentage blocked</p>
+        <p class="tile-value"><strong id="percent">–</strong><span class="tile-unit">%</span></p>
+        <p class="tile-foot" id="percentFoot"></p>
+        <svg class="tile-icon wide" aria-hidden="true"><use href="#i-pie"/></svg>
+      </div>
+      <div class="tile green" id="tileDomains">
+        <p class="tile-label">Domains on lists</p>
+        <p class="tile-value"><strong id="domains">–</strong></p>
+        <p class="tile-foot" id="domainsFoot"></p>
+        <svg class="tile-icon wide" aria-hidden="true"><use href="#i-list"/></svg>
+      </div>
+    </section>
+
+    <section class="chart-pane box" id="chartPane" aria-labelledby="chartTitle">
+      <header class="pane-head"><h2 class="box-title" id="chartTitle">Total queries</h2>
+        <span class="legend"><i class="key permitted"></i>Permitted <i class="key blocked"></i>Blocked</span></header>
       <div class="chart" id="chart">
-        <span class="max" id="chartMax"></span>
-        <svg id="bars" viewBox="0 0 144 100" preserveAspectRatio="none" role="img" aria-label="Queries per 10 minutes"></svg>
-        <div class="axis"><span id="chartFrom"></span><span>12 h</span><span>Now</span></div>
+        <div class="plot">
+          <span class="max" id="chartMax"></span>
+          <svg id="bars" viewBox="0 0 144 100" preserveAspectRatio="none" role="img" aria-label="Queries per 10 minutes"></svg>
+        </div>
+        <div class="axis"><span id="chartFrom"></span><span>12 h ago</span><span>Now</span></div>
       </div>
       <p class="dl-loading" id="chartLoading" role="status">Loading the chart…</p>
       <p class="dl-empty" id="chartEmpty" hidden>No queries in the last 24 hours.</p>
-      <p class="clients-line" id="clientsLine"></p>
     </section>
 
     <section class="lists" id="lists">
-      <div class="list-pane" id="blockedPane">
-        <header class="pane-head"><h2 class="dl-caption">Top blocked</h2></header>
+      <div class="list-pane box" id="blockedPane">
+        <header class="pane-head"><h2 class="box-title">Top blocked domains</h2><span class="col-head">Hits</span></header>
         <ol class="dl-list top-list" id="blockedList"></ol>
         <p class="dl-loading" id="blockedLoading" role="status">Loading…</p>
         <p class="dl-empty" id="blockedEmpty" hidden></p>
       </div>
-      <div class="list-pane" id="clientsPane">
-        <header class="pane-head"><h2 class="dl-caption">Top clients</h2></header>
+      <div class="list-pane box" id="clientsPane">
+        <header class="pane-head"><h2 class="box-title">Top clients</h2><span class="col-head">Requests</span></header>
         <ol class="dl-list top-list" id="clientsList"></ol>
         <p class="dl-loading" id="clientsLoading" role="status">Loading…</p>
         <p class="dl-empty" id="clientsEmpty" hidden></p>
@@ -77,16 +111,19 @@
     </section>
   </div>
 
-  <p class="dl-loading whole" id="loading" role="status">Connecting to Pi-hole…</p>
-  <div class="dl-empty whole" id="unconnected" hidden>
+  <div class="whole box" id="loading" role="status"><p class="dl-loading">Connecting to Pi-hole…</p></div>
+  <div class="whole box dl-empty" id="unconnected" hidden>
+    <svg class="whole-mark" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 10 49 17v13c0 11-7.4 19.6-17 24-9.6-4.4-17-13-17-24V17z" fill="#c8102e"/><circle cx="32" cy="31" r="8.5" fill="var(--box)"/><path d="M32 22.5c2.6-4.8 7.2-6.6 11-6-1.2 4.4-5.6 7.4-11 6z" fill="#6fd06b"/></svg>
     <p>Choose a Pi-hole for this widget.</p>
-    <button class="dl-button" type="button" data-settings>Choose a Pi-hole</button>
+    <button class="dl-button primary" type="button" data-settings>Choose a Pi-hole</button>
   </div>
-  <div class="dl-error whole" id="unavailable" role="alert" hidden>
+  <div class="whole box dl-error" id="unavailable" role="alert" hidden>
+    <svg class="whole-icon" aria-hidden="true"><use href="#i-warn"/></svg>
     <p id="unavailableText"></p>
-    <div class="actions"><button class="dl-button" type="button" data-retry>Retry</button><button class="dl-button" type="button" data-fix hidden>Check connection</button></div>
+    <div class="actions"><button class="dl-button" type="button" data-retry>Retry</button><button class="dl-button primary" type="button" data-fix hidden>Check connection</button></div>
   </div>
-  <div class="dl-error whole" id="stopped" role="alert" hidden>
+  <div class="whole box dl-error" id="stopped" role="alert" hidden>
+    <svg class="whole-icon" aria-hidden="true"><use href="#i-warn"/></svg>
     <p id="stoppedText"></p>
     <button class="dl-button" type="button" data-retry>Retry</button>
   </div>
