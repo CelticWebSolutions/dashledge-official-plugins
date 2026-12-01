@@ -279,6 +279,8 @@ p,h2,h3{margin:0}
 @media (max-height:300px){
   .card{--pad:calc(12px*var(--s));--rg:calc(8px*var(--s))}
   .card .year,.card .seasons,.card .stat{display:none}
+  /* Too short for a poster at its real size: leave it out, and the copy takes the width. */
+  .card .sleeve{display:none}
   .title{font-size:calc(21px*var(--s))}
   .field{font-size:calc(15px*var(--s))}
   .avatar{display:none}
