@@ -2,13 +2,15 @@
 
 The [Jira Cloud](https://www.atlassian.com/software/jira) issues assigned to you that aren't done, grouped by status, beside a second list you choose: what you reported, what you watch, a board's current sprint, or your own JQL. Tap an issue to open it in your browser. It connects to one Jira Cloud site with your Atlassian account email and an API token, which stay in Dashledge. It only reads: it never transitions, assigns, comments on or edits anything.
 
+It looks like Jira Cloud's own interface, built from the Atlassian Design System's colour tokens: My work as a board of status columns with cards, the second list as Jira's list rows with status lozenges (To Do grey, In Progress blue, Done green), and Jira's issue-type and priority colours. It has Jira's light and dark themes, matching Dashledge's appearance (or the **Appearance** setting).
+
 ## What it shows
 
-- **Header:** the mark, the site's name, and My work in figures. The first figure is the reading, such as **7 assigned**, then "2 overdue" in red, "3 due this week" in amber and "3 in progress". A status chip reads **Up to date**, or **Updated 12 min ago** with **Retry** when the data is stale.
+- **Top bar:** the mark, the site's name, and My work in figures. The first figure is the reading, such as **7 assigned**, then chips for "2 overdue" in red, "3 due this week" in amber and "3 in progress" in blue. A status pill reads **Up to date**, or **Updated 12 min ago** in amber with **Retry** when the data is stale.
 - **My work:** issues assigned to you whose status isn't in the Done category, one group per status.
   - Groups follow Jira's status categories: in-progress statuses first (such as In Progress and In Review), then to-do ones (such as To Do and Backlog), the fullest first. Jira has only three categories (To Do, In Progress, Done), so a status like In Review is its own group inside In Progress, with the same colour.
-  - Each row shows the issue type as a coloured mark (bug red, story green, task blue, epic purple, sub-task light blue, others grey), the key, the summary, the priority with its arrow, the due date and when it last changed.
-  - Overdue issues come first in each group, marked **Overdue · 2 days** in red. Then come issues due today or tomorrow in amber, then by priority, then the most recently changed.
+  - On the board each issue is a card: the summary on up to two lines, then the issue type as a coloured tile with its first letter (bug red, story green, task blue, epic purple, sub-task teal, others grey), the key, the due date as a chip and the priority as a drawn mark (red chevrons up for high, orange bars for medium, blue chevrons down for low). In a list, each row also shows the status lozenge and when the issue last changed.
+  - Overdue issues come first in each group, marked **Overdue · 2 days** on a red chip. Then come issues due today or tomorrow in amber, then by priority, then the most recently changed.
   - Up to 100 issues are read. With more, the count reads "100+".
 - **The second list** (a setting):
   - **Reported by me** and **Watching**: issues that aren't done, by status category, then urgency.
@@ -16,9 +18,10 @@ The [Jira Cloud](https://www.atlassian.com/software/jira) issues assigned to you
   - **My own JQL**: any search, under the name you give it. A search Jira refuses shows Jira's reason, with **Edit the search**.
   - **Nothing**: My work fills the placement.
 - **Layout:**
-  - The full Edge, or any placement 1000 pixels wide or more, shows My work as columns, one per status, with the second list beside them. Up to three columns share the width. More scroll sideways.
-  - A smaller placement shows one list at a time, with tabs at the top. My work's statuses stack into one list that scrolls down, and its tab keeps the overdue count.
-  - A very narrow placement drops when each issue changed, then the priority's name, before the summary shrinks. A short one keeps one line of summary.
+  - The full Edge, or any placement 1000 pixels wide or more, shows My work as a board, a column per status, with the second list beside it on a panel. Up to three columns share the width (four when My work fills a wide placement alone). More scroll sideways, a whole column at a time, and the heading says how many more there are.
+  - A smaller placement shows one list at a time, with Jira's tabs in the top bar. My work becomes one list in the board's order, each row with its status lozenge, and its tab keeps the overdue count.
+  - Every card and row shown is whole: lists fit a whole number of them and scroll a page at a time.
+  - A very narrow placement drops when each issue changed before the summary shrinks. A short one keeps one line of summary on cards.
 - **States:**
   - Connecting, and no site chosen (with **Choose a site**).
   - Nothing assigned to you. A sprint list waiting for a board, or a JQL list waiting for a search (with a button to the setting).
@@ -33,6 +36,7 @@ The [Jira Cloud](https://www.atlassian.com/software/jira) issues assigned to you
 - **JQL for My own JQL:** up to 500 characters, such as `project = ABC AND statusCategory != Done ORDER BY priority DESC`.
 - **Name for My own JQL:** the list's heading, up to 40 characters. Blank shows "Custom search".
 - **In a small placement, show:** My work (the default) or the second list. The other is a tap away.
+- **Appearance:** **Automatic** (the default) follows Dashledge's light or dark appearance; **Light** or **Dark** keeps this placement in Jira's light or dark theme.
 
 ## Connecting
 
@@ -55,14 +59,18 @@ The connection form in Widget Studio walks you through it, with a link to Atlass
 | Command `refresh` | **Retry**: reads everything now, at most every 15 seconds. |
 | `links` for `connection` | Opens a tapped issue, `https://<your site>/browse/<KEY>`, in your browser. Only your connection's own site, and only a real issue key. |
 | `settings` and `settings.choices` | Each placement keeps its own second list, board, search and first pane. The board setting lists your Scrum boards. |
-| `ui` | Dashledge's look: its tokens, panels, rows, buttons and state styles. |
+| `ui` | Dashledge's kit: its buttons and state styles, restyled in the Atlassian Design System's tokens. |
 
 The last good lists are stored, up to 512 KiB, so a restart shows them at once, marked stale until Jira answers. When Jira asks it to slow down (HTTP 429), it waits as long as Jira's `Retry-After` says.
 
-## Icon
+## Icon, colours and type
 
-The icon and header mark are an original drawing: a checklist on Jira's blue. They aren't Atlassian's logo.
+- The icon and header mark are an original drawing: a checklist on Jira's blue. They aren't Atlassian's or Jira's logo, and no Atlassian icons are used: the issue-type tiles show a letter and the priority marks are drawn for this plugin.
+- Colours: the Atlassian Design System's light and dark tokens from [`@atlaskit/tokens`](https://www.npmjs.com/package/@atlaskit/tokens) (Apache License 2.0), and the status lozenge fills from [`@atlaskit/lozenge`](https://www.npmjs.com/package/@atlaskit/lozenge). Each value and its source is listed at the top of `view/style.css`.
+- Type: Jira's Atlassian Sans isn't open-licensed, so the view uses [Inter](https://rsms.me/inter/) by The Inter Project Authors, its variable Latin subset (`view/fonts/inter-var-latin.woff2`, 38 KB), under the SIL Open Font License 1.1 (`view/fonts/OFL-inter.txt`).
+
+Jira and Atlassian are trademarks of Atlassian Pty Ltd. This plugin is not made by or affiliated with Atlassian; it borrows only Jira's name and the design system's colours that carry meaning.
 
 ## Changes
 
-- **1.0.0:** First release. My work grouped by status with due dates and overdue flags, beside Reported by me, Watching, a board's current sprint or your own JQL. Tap an issue to open it in the browser.
+- **1.0.0:** First release. My work grouped by status with due dates and overdue flags, beside Reported by me, Watching, a board's current sprint or your own JQL. Tap an issue to open it in the browser. Drawn in Jira's own look, with the Atlassian Design System's light and dark colours.

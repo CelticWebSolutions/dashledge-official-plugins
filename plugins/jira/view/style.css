@@ -1,198 +1,324 @@
-/* Jira. Type, panels, buttons and states come from Dashledge's ui kit (--dl-* tokens and dl-*
-   classes). Jira's own colours appear only where they identify Jira or its data: the mark,
-   issue types and the done status. No gradients: rows and ages change while it's shown.
-   Sizes are reference pixels times --dl-scale, so a placement keeps its physical size at the native viewport. */
+/* Jira, drawn in the look of Jira Cloud's 2024+ interface, which is built on the Atlassian
+   Design System (ADS), in its light and dark themes. Sizes are reference pixels times
+   --dl-scale, so a placement keeps its physical size at the native viewport (2560 × 720 on the
+   Edge). ADS sizes are web density (body 14 px, lozenges 11 px); here they are set larger so
+   the smallest text is 13 px × scale at desk distance, keeping ADS's weights and proportions.
+
+   Tokens (sources). Colours come from @atlaskit/tokens 20.15.0,
+   dist/esm/artifacts/themes/atlassian-light.js and atlassian-dark.js, read 2026-12-01:
+                   light      dark
+     --jr-surface  #ffffff    #1f1f21   --ds-surface: the page and the top bar
+     --jr-sunken   #f8f8f8    #18191a   --ds-surface-sunken: board columns
+     --jr-raised   #ffffff    #242528   --ds-surface-raised: cards and the list panel
+     --jr-pressed  #dddee1    #303134   --ds-surface-raised-pressed: a pressed card or row
+     --jr-shadow   0 1px 1px #1e1f2140, 0 0 1px #1e1f214f  /  0 1px 1px #01040480,
+                   0 0 1px #01040480     --ds-shadow-raised
+     --jr-border   #0b120e24  #e3e4f21f --ds-border: hairlines
+     --jr-text     #292a2e    #cecfd2   --ds-text
+     --jr-subtle   #505258    #a9abaf   --ds-text-subtle: keys, column heads
+     --jr-subtlest #6b6e76    #96999e   --ds-text-subtlest: when it changed
+     --jr-selected #1868db    #669df1   --ds-text-selected / --ds-border-selected: the tab
+     --jr-brand    #1868db    #669df1   --ds-background-brand-bold: primary buttons
+     --jr-brand-pressed #144794 #adcbfb --ds-background-brand-bold-pressed
+     --jr-on-brand #ffffff    #1f1f21   --ds-text-inverse
+     --jr-neutral  #0515240f  #ceced912 --ds-background-neutral: badges, chips, the bar's track
+     --jr-neutral-pressed #080f214a #e5e9f640 --ds-background-neutral-pressed
+     --jr-focus    #4688ec    #8fb8f6   --ds-border-focused
+     --jr-danger-bg #ffeceb   #42221f   --ds-background-danger: an overdue date
+     --jr-danger   #ae2e24    #fd9891   --ds-text-danger
+     --jr-warning-bg #fff5db  #3a2c1f   --ds-background-warning: due today or tomorrow
+     --jr-warning  #9e4c00    #fbc828   --ds-text-warning
+     --jr-info-bg  #e9f2fe    #1c2b42   --ds-background-information: in progress
+     --jr-info     #1558bc    #8fb8f6   --ds-text-information
+     --jr-success  #6a9a23    #82b536   --ds-icon-success: the Up to date dot
+     Issue types, as tiles in ADS's accent icon colours (Jira's own families: bug red, story
+     green, task blue, epic purple, sub-task teal, others grey):
+     --jr-t-bug    #c9372c    #e2483d   --ds-icon-accent-red
+     --jr-t-story  #22a06b    #2abb7f   --ds-icon-accent-green
+     --jr-t-task   #357de8    #4688ec   --ds-icon-accent-blue
+     --jr-t-epic   #af59e1    #bf63f3   --ds-icon-accent-purple
+     --jr-t-sub    #2898bd    #42b2d7   --ds-icon-accent-teal
+     --jr-t-other  #7d818a    #7e8188   --ds-icon-accent-gray
+     Priorities (Jira's: red up for high, orange for medium, blue down for low):
+     --jr-p-high   #c9372c    #f15b50   --ds-icon-danger
+     --jr-p-medium #e06c00    #f68909   --ds-icon-accent-orange
+     --jr-p-low    #357de8    #4688ec   --ds-icon-accent-blue
+   Status lozenges: @atlaskit/lozenge 17.0.11, dist/esm/lozenge.js with lozenge.compiled.css,
+   the bold appearance Jira shows statuses in. Its fills are literal hex, the same in both
+   themes, with text #292a2e (text.bold), weight 653, uppercase:
+     --jr-l-todo #dddee1 (bg.bold.default), --jr-l-doing #8fb8f6 (bg.bold.inprogress),
+     --jr-l-done #b3df72 (bg.bold.success). The sprint bar uses the same three.
+   Radii: @atlaskit/tokens atlassian-shape.js: --ds-radius-small 4 px (lozenges, chips, type
+     tiles), -medium 6 px (buttons, @atlaskit/button new-button), -large 8 px (cards),
+     -xlarge 12 px (board columns, the list panel), -full (pills).
+   Tabs: @atlaskit/tabs 21.3.1 tab-list.compiled.css: text-subtle, text-selected with a 2 px
+     border-selected underline. Buttons: @atlaskit/button 25.8.4: default is
+     background-neutral-subtle with a --ds-border outline, primary is brand-bold with
+     text-inverse, weight 500.
+   Type: ADS uses Atlassian Sans, which isn't open-licensed. Inter (rsms.me/inter), the
+     variable Latin subset, SIL Open Font License 1.1 (fonts/OFL-inter.txt), takes its place,
+     with ADS's weights: 653 headings and lozenges, 600 keys, 500 buttons, 400 body.
+
+   Every view token is prefixed --jr-; the --dl-* overrides only point the kit's classes at these
+   surfaces, so Dashledge's theme colours never leak in. No gradients anywhere: rows, dates and
+   ages change while it's shown. */
+@font-face{font-family:"Inter";font-style:normal;font-weight:100 900;font-display:block;src:url("fonts/inter-var-latin.woff2") format("woff2-variations"),url("fonts/inter-var-latin.woff2") format("woff2")}
 :root{
   --s:var(--dl-scale);
-  --glass:color-mix(in srgb,var(--dl-bg) 72%,transparent);
-  --line:color-mix(in srgb,var(--dl-text) 12%,transparent);
-  --well:color-mix(in srgb,var(--dl-text) 14%,transparent);
-  --wash:color-mix(in srgb,var(--dl-accent) 16%,transparent);
-  --warn:#f5c86a;
-  --done:#4bce97;
-  --t-bug:#e2483d;--t-story:#63ba3c;--t-task:#4bade8;--t-epic:#904ee2;--t-subtask:#6cc3e0;--t-other:#8590a2;
-  --radius-lg:calc(16px*var(--s));
-  --radius-md:calc(10px*var(--s));
+  --jr-font:"Inter",-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;
+  --jr-r-small:calc(4px*var(--s));
+  --jr-r-medium:calc(6px*var(--s));
+  --jr-r-large:calc(8px*var(--s));
+  --jr-r-xlarge:calc(12px*var(--s));
+  --jr-pad:calc(16px*var(--s));
+  --jr-l-todo:#dddee1;--jr-l-doing:#8fb8f6;--jr-l-done:#b3df72;--jr-l-text:#292a2e;
+}
+:root,:root[data-mode=dark]{
+  --jr-surface:#1f1f21;--jr-sunken:#18191a;--jr-raised:#242528;--jr-pressed:#303134;
+  --jr-shadow:0 1px 1px #01040480,0 0 1px #01040480;
+  --jr-border:#e3e4f21f;
+  --jr-text:#cecfd2;--jr-subtle:#a9abaf;--jr-subtlest:#96999e;--jr-selected:#669df1;
+  --jr-brand:#669df1;--jr-brand-pressed:#adcbfb;--jr-on-brand:#1f1f21;
+  --jr-neutral:#ceced912;--jr-neutral-pressed:#e5e9f640;--jr-focus:#8fb8f6;
+  --jr-danger-bg:#42221f;--jr-danger:#fd9891;--jr-warning-bg:#3a2c1f;--jr-warning:#fbc828;
+  --jr-info-bg:#1c2b42;--jr-info:#8fb8f6;--jr-success:#82b536;
+  --jr-t-bug:#e2483d;--jr-t-story:#2abb7f;--jr-t-task:#4688ec;--jr-t-epic:#bf63f3;--jr-t-sub:#42b2d7;--jr-t-other:#7e8188;
+  --jr-p-high:#f15b50;--jr-p-medium:#f68909;--jr-p-low:#4688ec;
+  color-scheme:dark;
+}
+:root[data-mode=light]{
+  --jr-surface:#ffffff;--jr-sunken:#f8f8f8;--jr-raised:#ffffff;--jr-pressed:#dddee1;
+  --jr-shadow:0 1px 1px #1e1f2140,0 0 1px #1e1f214f;
+  --jr-border:#0b120e24;
+  --jr-text:#292a2e;--jr-subtle:#505258;--jr-subtlest:#6b6e76;--jr-selected:#1868db;
+  --jr-brand:#1868db;--jr-brand-pressed:#144794;--jr-on-brand:#ffffff;
+  --jr-neutral:#0515240f;--jr-neutral-pressed:#080f214a;--jr-focus:#4688ec;
+  --jr-danger-bg:#ffeceb;--jr-danger:#ae2e24;--jr-warning-bg:#fff5db;--jr-warning:#9e4c00;
+  --jr-info-bg:#e9f2fe;--jr-info:#1558bc;--jr-success:#6a9a23;
+  --jr-t-bug:#c9372c;--jr-t-story:#22a06b;--jr-t-task:#357de8;--jr-t-epic:#af59e1;--jr-t-sub:#2898bd;--jr-t-other:#7d818a;
+  --jr-p-high:#c9372c;--jr-p-medium:#e06c00;--jr-p-low:#357de8;
+  color-scheme:light;
+}
+:root{
+  --dl-bg:var(--jr-surface);--dl-panel:var(--jr-raised);--dl-border:var(--jr-border);--dl-text:var(--jr-text);
+  --dl-sub:var(--jr-subtle);--dl-accent:var(--jr-brand);--dl-danger:var(--jr-danger);--dl-font:var(--jr-font);
 }
 html,body{height:100%}
-body{overflow:hidden;background:var(--dl-bg)}
-.jira{box-sizing:border-box;height:100%;padding:calc(8px*var(--s)) var(--dl-gap) var(--dl-gap);display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(10px*var(--s))}
-.jira>.whole{grid-row:2;align-self:center}
-.dl-empty p,.dl-error p{margin:0;max-width:34em}
-.actions{display:flex;gap:var(--dl-gap);justify-content:center;flex-wrap:wrap}
+body{overflow:hidden;margin:0;background:var(--jr-surface);color:var(--jr-text);font-family:var(--jr-font);font-feature-settings:"cv11"}
+p,h2,h3,ol{margin:0}
 button{font:inherit;color:inherit;touch-action:manipulation}
 [hidden]{display:none!important}
+.jira{box-sizing:border-box;height:100%;padding:0 var(--jr-pad) var(--jr-pad);display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(14px*var(--s))}
+.jira>.whole{grid-row:2;align-self:center;justify-self:center}
 
-/* ---- Header: the mark, the site, My work in figures, and a status chip. */
-.top{display:flex;align-items:center;gap:calc(14px*var(--s));min-width:0;min-height:calc(52px*var(--s))}
+/* ---- Buttons (ADS Button: default and primary). */
+.dl-button{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:var(--dl-tap);min-width:var(--dl-tap);padding:0 calc(16px*var(--s));border:1px solid var(--jr-border);border-radius:var(--jr-r-medium);background:transparent;color:var(--jr-subtle);font-family:var(--jr-font);font-size:calc(15px*var(--s));font-weight:500;cursor:pointer;box-shadow:none}
+.dl-button.primary{border-color:transparent;background:var(--jr-brand);color:var(--jr-on-brand)}
+.dl-button:active,.dl-button.edge-pressed{background:var(--jr-neutral-pressed)}
+.dl-button.primary:active,.dl-button.primary.edge-pressed{background:var(--jr-brand-pressed)}
+.dl-button:focus-visible,.tab:focus-visible,.open:focus-visible{outline:2px solid var(--jr-focus);outline-offset:-2px}
+.actions{display:flex;gap:calc(10px*var(--s));justify-content:center;flex-wrap:wrap}
+
+/* ---- States: loading, empty and errors, in ADS's empty-state shape. */
+.dl-loading,.dl-empty,.dl-error{display:grid;justify-items:center;gap:calc(10px*var(--s));padding:var(--jr-pad);text-align:center;color:var(--jr-subtle);font-size:calc(16px*var(--s));line-height:1.4;background:none;border:0}
+.dl-empty p,.dl-error p{max-width:34em}
+.dl-loading{display:flex;align-items:center;gap:calc(10px*var(--s))}
+.dl-loading::before{border-color:var(--jr-neutral-pressed);border-top-color:var(--jr-brand)}
+.state-title{color:var(--jr-text);font-size:calc(19px*var(--s));font-weight:653;letter-spacing:-.01em}
+.dl-error .state-title{color:var(--jr-text)}
+
+/* ---- The top bar, as Jira's: the mark, the product and the site, My work in figures, and a
+   status pill. */
+.top{display:flex;align-items:center;gap:calc(14px*var(--s));min-width:0;height:calc(60px*var(--s));margin:0 calc(-1*var(--jr-pad));padding:0 var(--jr-pad);box-sizing:border-box;background:var(--jr-surface);border-bottom:1px solid var(--jr-border)}
 .brand{display:flex;align-items:center;gap:calc(10px*var(--s));flex:none}
-.mark{display:block;flex:none;width:calc(36px*var(--s));height:calc(36px*var(--s))}
-.brand b{font-size:calc(26px*var(--s));font-weight:740;letter-spacing:-.04em}
-.server{margin:0;min-width:0;flex:0 1 auto;max-width:30%;padding-left:calc(14px*var(--s));border-left:1px solid var(--line);color:var(--dl-sub);font-size:calc(19px*var(--s));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mark{display:block;flex:none;width:calc(30px*var(--s));height:calc(30px*var(--s))}
+.brand b{font-size:calc(20px*var(--s));font-weight:653;letter-spacing:-.02em;white-space:nowrap}
+.server{min-width:0;flex:0 1 auto;max-width:32%;color:var(--jr-subtle);font-size:calc(16px*var(--s));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.server::before{content:"/";margin-right:calc(12px*var(--s));color:var(--jr-border)}
 .server:empty{display:none}
-.stats{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:baseline;column-gap:calc(18px*var(--s));row-gap:calc(20px*var(--s));flex:1 1 auto;min-width:0;max-height:calc(36px*var(--s));margin:0;color:var(--dl-sub);font-size:calc(19px*var(--s));font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
-.stats span{display:inline-flex;align-items:center;gap:calc(18px*var(--s));line-height:calc(36px*var(--s))}
-.stats span+span::before{content:"";width:calc(4px*var(--s));height:calc(4px*var(--s));border-radius:50%;background:var(--dl-sub);opacity:.6}
+.stats{display:flex;justify-content:flex-end;align-items:center;gap:calc(8px*var(--s));flex:1 1 auto;min-width:0;height:calc(34px*var(--s));overflow:hidden;flex-wrap:wrap;row-gap:calc(20px*var(--s));white-space:nowrap;font-variant-numeric:tabular-nums}
+.stats span{display:inline-flex;align-items:center;height:calc(30px*var(--s));margin-top:calc(2px*var(--s));padding:0 calc(10px*var(--s));border-radius:var(--jr-r-small);background:var(--jr-neutral);color:var(--jr-subtle);font-size:calc(15px*var(--s));font-weight:500}
 /* The reading: how much is assigned to you. */
-.stats span:first-child{color:var(--dl-text);font-weight:680;font-size:calc(24px*var(--s));letter-spacing:-.02em}
-.stats [data-tone=overdue]{color:var(--dl-danger);font-weight:650}
-.stats [data-tone=soon]{color:var(--warn)}
-.status{display:flex;align-items:center;justify-content:center;gap:calc(9px*var(--s));flex:none;min-height:var(--dl-tap);min-width:var(--dl-tap);padding:0 calc(16px*var(--s));box-sizing:border-box;border:1px solid var(--line);border-radius:999px;color:var(--dl-sub);font-size:calc(18px*var(--s));font-weight:620;white-space:nowrap}
-.status:has(.retry:not([hidden])){padding-right:calc(5px*var(--s))}
+.stats span:first-child{background:none;padding:0 calc(6px*var(--s)) 0 0;color:var(--jr-text);font-size:calc(20px*var(--s));font-weight:653;letter-spacing:-.01em}
+.stats [data-tone=overdue]{background:var(--jr-danger-bg);color:var(--jr-danger);font-weight:600}
+.stats [data-tone=soon]{background:var(--jr-warning-bg);color:var(--jr-warning)}
+.stats span:last-child:not(:first-child):not([data-tone]){background:var(--jr-info-bg);color:var(--jr-info)}
+.status{display:flex;align-items:center;gap:calc(8px*var(--s));flex:none;height:calc(34px*var(--s));padding:0 calc(12px*var(--s));box-sizing:border-box;border:1px solid var(--jr-border);border-radius:999px;color:var(--jr-subtle);font-size:calc(14px*var(--s));font-weight:500;white-space:nowrap}
+.status .dot{width:calc(8px*var(--s));height:calc(8px*var(--s));border-radius:50%;background:var(--jr-info);flex:none}
 .status-short{display:none}
-.status .dot{width:calc(10px*var(--s));height:calc(10px*var(--s));border-radius:50%;background:currentColor;flex:none}
-.status[data-kind=idle]{color:var(--dl-text)}
-.status[data-kind=idle] .dot{background:none;box-shadow:inset 0 0 0 calc(2px*var(--s)) var(--dl-accent)}
-.status[data-kind=stale]{color:var(--warn)}
-.status .retry{min-height:var(--dl-tap);min-width:0;padding:0 calc(12px*var(--s));border-radius:999px;font-size:calc(16px*var(--s))}
-.tabs{display:none;gap:calc(3px*var(--s));padding:calc(3px*var(--s));border:1px solid var(--line);border-radius:calc(12px*var(--s));background:var(--glass)}
-.tab{display:inline-flex;align-items:center;gap:.45em;min-height:var(--dl-tap);padding:0 calc(16px*var(--s));border:0;border-radius:calc(9px*var(--s));background:none;color:var(--dl-sub);font-size:calc(18px*var(--s));font-weight:650;white-space:nowrap;cursor:pointer}
-.tab[aria-pressed=true]{color:var(--dl-text);background:color-mix(in srgb,var(--dl-accent) 22%,var(--dl-panel))}
-.tab:focus-visible{outline:2px solid var(--dl-accent);outline-offset:-2px}
+.status[data-kind=idle] .dot{background:var(--jr-success)}
+.status[data-kind=stale]{height:var(--dl-tap);padding-right:0;border-color:transparent;background:var(--jr-warning-bg);color:var(--jr-warning);cursor:pointer}
+.status[data-kind=stale] .dot{background:var(--jr-warning)}
+.status .retry{min-height:var(--dl-tap);min-width:var(--dl-tap);margin:0;padding:0 calc(14px*var(--s));border:0;border-radius:999px;background:var(--jr-brand);color:var(--jr-on-brand);font-size:calc(14px*var(--s))}
+.status:not([data-kind=stale]) .retry{display:none}
+
+/* ---- Tabs (ADS Tabs), only where one pane shows at a time. */
+.tabs{display:none;align-self:stretch;gap:calc(4px*var(--s));min-width:0}
+.tab{position:relative;display:inline-flex;align-items:center;gap:calc(7px*var(--s));min-height:var(--dl-tap);min-width:var(--dl-tap);padding:0 calc(10px*var(--s));border:0;border-radius:var(--jr-r-medium) var(--jr-r-medium) 0 0;background:none;color:var(--jr-subtle);font-size:calc(16px*var(--s));font-weight:500;white-space:nowrap;cursor:pointer}
+.tab::after{content:"";position:absolute;left:calc(6px*var(--s));right:calc(6px*var(--s));bottom:-1px;height:calc(2px*var(--s));border-radius:1px}
+.tab[aria-selected=true]{color:var(--jr-selected)}
+.tab[aria-selected=true]::after{background:var(--jr-selected)}
+.tab:active{background:var(--jr-neutral)}
 .tab .label{min-width:0;overflow:hidden;text-overflow:ellipsis}
-.tab .count,.tab .late{flex:none}
-.tab .count{color:var(--dl-accent);font-variant-numeric:tabular-nums}
-.tab .count:empty{display:none}
-.tab .late{padding:0 .5em;border-radius:999px;background:color-mix(in srgb,var(--dl-danger) 22%,transparent);color:var(--dl-danger);font-size:calc(15px*var(--s));font-variant-numeric:tabular-nums}
-.tab .late:empty{display:none}
-/* No tabs until there are panes to switch between. */
+.tab .count,.tab .late{flex:none;display:inline-flex;align-items:center;height:calc(22px*var(--s));padding:0 calc(7px*var(--s));border-radius:var(--jr-r-small);font-size:calc(13px*var(--s));font-weight:600;font-variant-numeric:tabular-nums}
+.tab .count{background:var(--jr-neutral);color:var(--jr-subtle)}
+.tab[aria-selected=true] .count{background:var(--jr-info-bg);color:var(--jr-info)}
+.tab .late{background:var(--jr-danger-bg);color:var(--jr-danger)}
+.tab .count:empty,.tab .late:empty{display:none}
 .jira[data-second=off] .tabs,.jira:not([data-state=ready]) .tabs{display:none!important}
 
-/* ---- The stage: My work wide, the second list beside it. */
-.stage{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:calc(18px*var(--s));min-height:0}
+/* ---- The stage: My work as a board, the second list beside it. */
+.stage{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:calc(20px*var(--s));min-height:0}
 .jira[data-second=off] .stage{grid-template-columns:minmax(0,1fr)}
 .jira[data-second=off] #secondPane{display:none}
-.pane{display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:calc(8px*var(--s));min-height:0;min-width:0}
-.pane-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--dl-gap);min-height:calc(30px*var(--s));min-width:0}
-.pane-head h2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pane-head .count{color:var(--dl-sub);font-size:var(--dl-small);font-variant-numeric:tabular-nums}
-.pane-head .more{margin-left:auto;color:var(--dl-sub);font-size:var(--dl-small);white-space:nowrap}
+.pane{display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(10px*var(--s));min-height:0;min-width:0}
+.pane-head{display:flex;align-items:center;gap:calc(10px*var(--s));min-height:calc(30px*var(--s));min-width:0}
+.pane-head h2{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:calc(18px*var(--s));font-weight:653;letter-spacing:-.01em}
+.badge{flex:none;display:inline-flex;align-items:center;height:calc(22px*var(--s));padding:0 calc(7px*var(--s));border-radius:var(--jr-r-small);background:var(--jr-neutral);color:var(--jr-subtle);font-size:calc(14px*var(--s));font-weight:600;font-variant-numeric:tabular-nums}
+.badge:empty{display:none}
+.pane-head .more{margin-left:auto;color:var(--jr-subtlest);font-size:calc(14px*var(--s));white-space:nowrap}
 .pane-head .more:empty{display:none}
-.pane>.dl-loading,.pane>.dl-empty,.pane>.dl-error{grid-row:3;align-self:center}
-.pane>.groups,.pane>.rows{grid-row:3}
-.mine.pane{grid-template-rows:auto minmax(0,1fr)}
-.mine>.groups,.mine>.dl-loading,.mine>.dl-empty,.mine>.dl-error{grid-row:2}
-.groups,.rows{scrollbar-width:none;overscroll-behavior:contain}
-.groups::-webkit-scrollbar,.rows::-webkit-scrollbar{display:none}
-.groups:focus-visible,.rows:focus-visible{outline:2px solid var(--dl-accent);outline-offset:2px;border-radius:var(--radius-lg)}
+.pane>.groups,.pane>.rows,.pane>.dl-loading,.pane>.dl-empty,.pane>.dl-error,.pane>.frame{grid-row:2;min-height:0}
+.pane>.dl-loading,.pane>.dl-empty,.pane>.dl-error{align-self:center}
+.second.pane{grid-template-rows:auto auto minmax(0,1fr)}
+.second>.frame{grid-row:3}
+.rows{scrollbar-width:none;overscroll-behavior:contain;list-style:none;padding:0}
+.rows::-webkit-scrollbar,.groups::-webkit-scrollbar{display:none}
+.groups:focus-visible,.rows:focus-visible{outline:2px solid var(--jr-focus);outline-offset:2px;border-radius:var(--jr-r-xlarge)}
 
-/* My work: a column per status. As many whole columns as fit share the width (up to three);
-   more scroll sideways a column at a time, so none is ever shown cut in half. */
+/* Whole cards and rows only: view.js sizes them so a whole number fills the list, and each is
+   a snap point; room after the last lets the last page land whole. */
+.rows{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;scroll-snap-type:y mandatory}
+.rows>.issue{height:var(--row-h,auto);scroll-snap-align:start;box-sizing:border-box}
+.rows::after{content:"";height:var(--tail,0px)}
+.rows:not([style*="--tail"])::after{display:none}
+
+/* ---- The board: a sunken column per status. As many whole columns as fit share the width;
+   more scroll sideways a column at a time, so none is ever shown cut. */
 .mine.pane{container-type:inline-size}
-.groups{--fit:3;--n:min(var(--cols,1),var(--fit));display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - (var(--n) - 1)*var(--dl-gap))/var(--n));gap:var(--dl-gap);overflow-x:auto;overflow-y:hidden;min-height:0;touch-action:pan-x pan-y;scroll-snap-type:x mandatory}
+.groups{--fit:3;--n:min(var(--cols,1),var(--fit));display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - (var(--n) - 1)*calc(12px*var(--s)))/var(--n));gap:calc(12px*var(--s));overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x pan-y;scroll-snap-type:x mandatory;min-height:0}
+@container (min-width:1800px){.groups{--fit:4}}
 @container (max-width:1079px){.groups{--fit:2}}
-@container (max-width:699px){.groups{--fit:1}}
-.group{scroll-snap-align:start;display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0;min-width:0;border:1px solid var(--line);border-radius:var(--radius-lg);background:color-mix(in srgb,var(--dl-panel) 70%,transparent)}
-.group-head{display:flex;align-items:center;gap:calc(10px*var(--s));margin:0;padding:calc(12px*var(--s)) calc(16px*var(--s)) calc(8px*var(--s));font-size:calc(17px*var(--s));font-weight:720;letter-spacing:.06em;text-transform:uppercase;color:var(--dl-sub)}
-.group-head .dot{width:calc(10px*var(--s));height:calc(10px*var(--s));border-radius:50%;flex:none;background:var(--dl-sub)}
-.group[data-category=indeterminate] .group-head{color:var(--dl-text)}
-.group[data-category=indeterminate] .group-head .dot{background:var(--dl-accent)}
-.group[data-category=done] .group-head .dot{background:var(--done)}
+@container (max-width:599px){.groups{--fit:1}}
+.group{scroll-snap-align:start;display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0;min-width:0;padding:0 calc(8px*var(--s)) calc(8px*var(--s));box-sizing:border-box;border-radius:var(--jr-r-xlarge);background:var(--jr-sunken)}
+.group-head{display:flex;align-items:center;gap:calc(8px*var(--s));min-width:0;padding:calc(12px*var(--s)) calc(6px*var(--s)) calc(10px*var(--s));color:var(--jr-subtle);font-size:calc(14px*var(--s));font-weight:653;letter-spacing:.02em;text-transform:uppercase}
 .group-head .name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.group-head .n{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--dl-sub);letter-spacing:0}
-.group .rows{overflow-y:auto;min-height:0;padding:0 calc(6px*var(--s)) calc(6px*var(--s));touch-action:pan-y}
+.group-head .n{flex:none;font-variant-numeric:tabular-nums;font-weight:500;letter-spacing:0}
+.cards{gap:calc(8px*var(--s));padding:0 1px}
 
-/* ---- An issue row: tappable, opening it in the browser. */
-.rows{display:block;margin:0;padding:0;list-style:none;overflow-y:auto;min-height:0}
-.issue{display:block;padding:0;margin:0;border:0;background:none}
-.issue>.open{color:var(--dl-text);text-align:left}
-.issue+.issue{border-top:1px solid var(--line)}
-.open{display:grid;grid-template-columns:calc(30px*var(--s)) minmax(0,1fr) calc(22px*var(--s));align-items:center;gap:calc(12px*var(--s));width:100%;min-height:calc(var(--dl-tap)*1.6);padding:calc(10px*var(--s)) calc(10px*var(--s));border:0;border-radius:var(--radius-md);background:none;text-align:left;cursor:pointer}
-.open:active{background:var(--wash)}
-.open:focus-visible{outline:2px solid var(--dl-accent);outline-offset:-2px}
+/* ---- An issue: tappable, opening it in the browser. */
+.issue{margin:0;padding:0}
+.open{display:flex;flex-direction:column;justify-content:space-between;box-sizing:border-box;width:100%;height:100%;min-height:var(--dl-tap);border:0;margin:0;text-align:left;cursor:pointer;color:var(--jr-text)}
 .open:disabled{cursor:default}
-.open:disabled .chev{visibility:hidden}
-.type{display:grid;place-items:center;align-self:start;width:calc(30px*var(--s));height:calc(30px*var(--s));margin-top:calc(2px*var(--s));border-radius:calc(7px*var(--s));background:var(--t-other);color:#fff;font-size:calc(15px*var(--s));font-weight:800}
-.issue[data-type=bug] .type{background:var(--t-bug)}
-.issue[data-type=story] .type{background:var(--t-story)}
-.issue[data-type=task] .type{background:var(--t-task)}
-.issue[data-type=epic] .type{background:var(--t-epic)}
-.issue[data-type=subtask] .type{background:var(--t-subtask)}
-.body{display:grid;gap:calc(4px*var(--s));min-width:0}
-.line{display:flex;align-items:baseline;gap:calc(10px*var(--s));min-width:0}
-.key{flex:none;color:var(--dl-sub);font-size:var(--dl-small);font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:.01em}
-.state{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dl-sub);font-size:calc(15px*var(--s));font-weight:650;text-transform:uppercase;letter-spacing:.06em}
-.group .state{display:none}
-.issue[data-category=indeterminate] .state{color:var(--dl-accent)}
-.issue[data-category=done] .state{color:var(--done)}
-.summary{font-size:calc(21px*var(--s));font-weight:600;line-height:1.22;letter-spacing:-.01em;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
-.issue[data-category=done] .summary{color:var(--dl-sub);text-decoration:line-through;text-decoration-color:var(--line)}
-.meta{display:flex;flex-wrap:wrap;align-items:center;gap:calc(2px*var(--s)) calc(14px*var(--s));min-width:0;color:var(--dl-sub);font-size:var(--dl-small);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
-.prio{display:inline-flex;align-items:center;gap:calc(5px*var(--s));flex:none}
-.prio i{font-style:normal;font-weight:800;width:1.1em;text-align:center}
-.prio[data-tone=top]{color:var(--dl-danger)}
-.prio[data-tone=high]{color:var(--warn)}
+.summary{display:block;font-size:calc(17px*var(--s));line-height:1.35;font-weight:400;overflow-wrap:anywhere}
+.foot{display:flex;align-items:center;gap:calc(8px*var(--s));min-width:0;height:calc(24px*var(--s));white-space:nowrap}
+.type{flex:none;display:grid;place-items:center;width:calc(20px*var(--s));height:calc(20px*var(--s));border-radius:var(--jr-r-small);background:var(--jr-t-other);color:#fff;font-size:calc(13px*var(--s));font-weight:700;line-height:1}
+.issue[data-type=bug] .type{background:var(--jr-t-bug)}
+.issue[data-type=story] .type{background:var(--jr-t-story)}
+.issue[data-type=task] .type{background:var(--jr-t-task)}
+.issue[data-type=epic] .type{background:var(--jr-t-epic)}
+.issue[data-type=subtask] .type{background:var(--jr-t-sub)}
+.key{flex:none;color:var(--jr-subtle);font-size:calc(14px*var(--s));font-weight:600;font-variant-numeric:tabular-nums}
+/* The status lozenge (ADS Lozenge, bold). */
+.lozenge{flex:0 1 auto;min-width:0;max-width:45%;box-sizing:border-box;height:calc(22px*var(--s));padding:0 calc(6px*var(--s));border-radius:var(--jr-r-small);background:var(--jr-l-todo);color:var(--jr-l-text);font-size:calc(13px*var(--s));font-weight:653;line-height:calc(22px*var(--s));letter-spacing:.01em;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis}
+.issue[data-category=indeterminate] .lozenge{background:var(--jr-l-doing)}
+.issue[data-category=done] .lozenge{background:var(--jr-l-done)}
+.prio{flex:none;display:grid;place-items:center;width:calc(22px*var(--s));height:calc(22px*var(--s))}
+.prio svg{width:100%;height:100%;fill:none;stroke:var(--jr-subtlest);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.prio[data-tone=top] svg,.prio[data-tone=high] svg{stroke:var(--jr-p-high)}
+.prio[data-tone=medium] svg{stroke:var(--jr-p-medium)}
+.prio[data-tone=low] svg{stroke:var(--jr-p-low)}
+.due{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;box-sizing:border-box;height:calc(22px*var(--s));line-height:calc(22px*var(--s));padding:0 calc(6px*var(--s));border-radius:var(--jr-r-small);background:var(--jr-neutral);color:var(--jr-subtle);font-size:calc(13px*var(--s));font-weight:500;font-variant-numeric:tabular-nums}
+.issue[data-due=overdue] .due{background:var(--jr-danger-bg);color:var(--jr-danger);font-weight:600}
+.issue[data-due=soon] .due{background:var(--jr-warning-bg);color:var(--jr-warning);font-weight:600}
+.ago{flex:0 1 auto;min-width:0;margin-left:auto;overflow:hidden;text-overflow:ellipsis;color:var(--jr-subtlest);font-size:calc(14px*var(--s));font-variant-numeric:tabular-nums}
 .due:empty,.ago:empty{display:none}
-.issue[data-due=overdue] .due{color:var(--dl-danger);font-weight:700}
-.issue[data-due=soon] .due{color:var(--warn);font-weight:650}
-.ago{margin-left:auto}
-.chev{width:calc(22px*var(--s));height:calc(22px*var(--s));fill:none;stroke:var(--dl-sub);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
-/* ---- The second list. */
-.second>.rows{border:1px solid var(--line);border-radius:var(--radius-lg);background:color-mix(in srgb,var(--dl-panel) 70%,transparent);padding:calc(4px*var(--s)) calc(6px*var(--s));align-self:stretch}
-.sprint{grid-row:2;display:grid;gap:calc(6px*var(--s))}
-.sprint p{margin:0}
-.sprint-line{display:flex;justify-content:space-between;gap:var(--dl-gap);color:var(--dl-sub);font-size:var(--dl-small);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
-.sprint-line [data-tone=overdue]{color:var(--dl-danger)}
-.bar{display:flex;height:calc(8px*var(--s));border-radius:999px;overflow:hidden;background:var(--well)}
-.bar i{display:block;flex:0 0 0;min-width:0}
-.b-done{background:var(--done)}
-.b-doing{background:var(--dl-accent)}
-.b-todo{background:var(--well)}
+/* A card on the board: the summary on two lines, then type, key, and due date and priority at
+   the end, on ADS's raised surface. */
+.cards .open{gap:calc(10px*var(--s));padding:calc(12px*var(--s)) calc(14px*var(--s));border-radius:var(--jr-r-large);background:var(--jr-raised);box-shadow:var(--jr-shadow)}
+.cards .open:active{background:var(--jr-pressed)}
+.cards .summary{height:2.7em;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.cards .lozenge,.cards .ago{display:none}
+.cards .due{margin-left:auto}
+.cards .prio{order:9}
+.cards .due:empty+.ago+.prio,.cards .due:empty~.prio{margin-left:auto}
 
-/* ---- One pane at a time where both don't fit, with tabs in the header. */
+/* A row in a list: the summary on one line, then type, key, status, priority, due date and
+   when it changed, with hairlines between rows, as Jira's list view. */
+.list>.issue{border-bottom:1px solid var(--jr-border)}
+.list .open{gap:calc(6px*var(--s));justify-content:center;padding:calc(10px*var(--s)) calc(14px*var(--s));border-radius:0;background:none}
+.list .open:active{background:var(--jr-neutral)}
+.list .summary{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.issue[data-category=done] .summary{color:var(--jr-subtle)}
+.list .key{margin-right:calc(2px*var(--s))}
+/* The second list sits on a raised panel. */
+.frame{display:grid;grid-template-rows:minmax(0,1fr);min-height:0;overflow:hidden;border:1px solid var(--jr-border);border-radius:var(--jr-r-xlarge);background:var(--jr-raised)}
+.frame>*{grid-row:1;min-height:0}
+.frame>.dl-loading,.frame>.dl-empty,.frame>.dl-error{align-self:center}
+#mineList{display:none}
+
+/* ---- The sprint: when it ends, and done, in progress and to do as a bar. */
+.sprint{grid-row:2;display:grid;gap:calc(8px*var(--s))}
+.sprint-line{display:flex;justify-content:space-between;gap:calc(12px*var(--s));color:var(--jr-subtle);font-size:calc(14px*var(--s));font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+.sprint-line span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.sprint-line [data-tone=overdue]{color:var(--jr-danger);font-weight:600}
+.bar{display:flex;height:calc(8px*var(--s));border-radius:999px;overflow:hidden;background:var(--jr-neutral)}
+.bar i{display:block;flex:0 1 0;min-width:0}
+.b-done{background:var(--jr-l-done)}
+.b-doing{background:var(--jr-l-doing)}
+.b-todo{flex:1 1 0!important;background:var(--jr-neutral-pressed)}
+
+/* ---- One pane at a time where both don't fit, with tabs in the top bar. My work becomes one
+   list, each row with its status lozenge. */
 @media (max-width:999px){
-  .tabs{display:flex}
-  .server,.stats{display:none}
-  .top{justify-content:space-between}
-  .brand b{display:none}
+  .top{gap:calc(10px*var(--s))}
+  .tabs{display:flex;flex:1 1 auto}
+  .server,.stats,.brand b{display:none}
   .stage{grid-template-columns:minmax(0,1fr)}
   .jira[data-show=mine] #secondPane,.jira[data-show=second] #minePane{display:none}
   .pane-head{display:none}
-  .pane{grid-template-rows:auto minmax(0,1fr)}
+  .pane{grid-template-rows:minmax(0,1fr)}
+  .mine>*{grid-row:1!important}
+  .second.pane{grid-template-rows:auto minmax(0,1fr)}
   .sprint{grid-row:1}
-  .pane>.groups,.pane>.rows,.pane>.dl-loading,.pane>.dl-empty,.pane>.dl-error{grid-row:2}
-  .jira[data-show=mine] .pane{grid-template-rows:minmax(0,1fr)}
-  .jira[data-show=mine] .pane>*{grid-row:1}
+  .second>.frame{grid-row:2}
+  .jira:not(:has(.sprint:not([hidden]))) .second.pane{grid-template-rows:minmax(0,1fr)}
+  .jira:not(:has(.sprint:not([hidden]))) .second>.frame{grid-row:1}
+  #groups{display:none}
+  #mineList{display:grid}
   .status .status-text{display:none}
   .status[data-kind=stale] .status-short{display:inline}
-  .status{padding:0 calc(14px*var(--s))}
-  .tabs{flex:0 1 auto;min-width:0}
-  .tab{min-width:0;overflow:hidden}
-  /* My work keeps its name and overdue count; a long second list's name ellipsizes. */
   #tabMine{flex:none}
   #tabSecond{flex:0 1 auto}
-  /* My work stacks its statuses into one list that scrolls down. */
-  .groups{grid-auto-flow:row;grid-auto-columns:auto;grid-auto-rows:max-content;overflow-x:hidden;overflow-y:auto;touch-action:pan-y;align-content:start;scroll-snap-type:none}
-  .group{display:block}
-  .group .rows{overflow:visible}
+  .tab{overflow:hidden}
+  .frame{border-radius:var(--jr-r-large)}
 }
 @media (max-width:760px){
-  .status .retry{display:none}
-  .status:has(.retry:not([hidden])){padding:0 calc(12px*var(--s));cursor:pointer}
+  .status .retry{display:none!important}
+  .status[data-kind=stale]{padding:0 calc(12px*var(--s))}
 }
-/* Very narrow: drop when it changed, then the priority's name, before shrinking the summary. */
+/* Very narrow: drop when it changed and the counts before shrinking the summary. */
 @media (max-width:480px){
   .ago{display:none}
-  .prio span{display:none}
-  .open{grid-template-columns:calc(26px*var(--s)) minmax(0,1fr) calc(18px*var(--s));gap:calc(10px*var(--s))}
-  .type{width:calc(26px*var(--s));height:calc(26px*var(--s))}
-  .top{gap:calc(8px*var(--s))}
-  .tabs{flex:1 1 auto;min-width:0}
-  .tabs .tab{justify-content:center;padding:0 calc(8px*var(--s));font-size:calc(16px*var(--s))}
-  .tabs #tabSecond{flex:1 1 auto}
+  .top{gap:calc(6px*var(--s))}
+  .tab{padding:0 calc(8px*var(--s));font-size:calc(15px*var(--s))}
   .tab .count{display:none}
-  .tab .late{font-size:calc(13px*var(--s))}
   .mark{display:none}
-  /* The tabs need the room: a stale chip is its amber dot, and a tap on it retries. */
   .status[data-kind=stale] .status-short{display:none}
+  .lozenge{max-width:38%}
 }
-/* Short: a slimmer header and one line of summary. */
+/* Short: a slimmer bar, and a card's summary on one line. */
 @media (max-height:420px){
-  .top{min-height:calc(44px*var(--s))}
-  .mark{width:calc(30px*var(--s));height:calc(30px*var(--s))}
-  .brand b{font-size:calc(22px*var(--s))}
-  .summary{-webkit-line-clamp:1}
-  .open{min-height:var(--dl-tap);padding:calc(6px*var(--s)) calc(8px*var(--s))}
-  .group-head{padding:calc(8px*var(--s)) calc(14px*var(--s)) calc(4px*var(--s))}
+  .top{height:calc(52px*var(--s))}
+  .mark{width:calc(26px*var(--s));height:calc(26px*var(--s))}
+  .cards .summary{height:1.35em;-webkit-line-clamp:1}
+  .list .open{padding:calc(7px*var(--s)) calc(12px*var(--s))}
+  .group-head{padding:calc(9px*var(--s)) calc(6px*var(--s)) calc(8px*var(--s))}
+  .jira{gap:calc(10px*var(--s));padding-bottom:calc(12px*var(--s))}
+  /* A long reason from Jira keeps three lines; the rest is in its tooltip. */
+  .dl-empty,.dl-error{gap:calc(8px*var(--s));padding:calc(10px*var(--s))}
+  .dl-error p:not(.state-title),.dl-empty p:not(.state-title){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 }
+@media (prefers-reduced-motion:no-preference){.dl-loading::before{animation:jr-spin 1s linear infinite}}
+@keyframes jr-spin{to{transform:rotate(1turn)}}

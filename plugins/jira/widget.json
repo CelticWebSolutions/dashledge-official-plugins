@@ -109,6 +109,18 @@
       ],
       "default": "mine",
       "help": "The other is a tap away."
+    },
+    {
+      "id": "appearance",
+      "label": "Appearance",
+      "type": "choice",
+      "options": [
+        {"value": "auto", "label": "Automatic"},
+        {"value": "light", "label": "Light"},
+        {"value": "dark", "label": "Dark"}
+      ],
+      "default": "auto",
+      "help": "Automatic follows Dashledge's light or dark appearance."
     }
   ],
   "connector": {

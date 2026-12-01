@@ -403,7 +403,13 @@ test('due dates, ages, priorities and settings read as people say them', () => {
   assert.equal(M.typeTone({type: 'Feature', level: 0}), 'other');
   assert.equal(M.typeTone({type: 'Initiative', level: 2}), 'epic');
 
-  assert.deepEqual(M.settings({}), {second: 'reported', board: '', jql: '', jqlTitle: '', first: 'mine'});
+  assert.deepEqual(M.settings({}), {second: 'reported', board: '', jql: '', jqlTitle: '', first: 'mine', appearance: 'auto'});
+  assert.equal(M.settings({appearance: 'sepia'}).appearance, 'auto');
+  assert.equal(M.mode(M.settings({}), {mode: 'light'}), 'light');
+  assert.equal(M.mode(M.settings({}), {mode: 'dark'}), 'dark');
+  assert.equal(M.mode(M.settings({}), undefined), 'dark');
+  assert.equal(M.mode(M.settings({appearance: 'light'}), {mode: 'dark'}), 'light');
+  assert.equal(M.mode(M.settings({appearance: 'dark'}), {mode: 'light'}), 'dark');
   assert.deepEqual(M.query(M.settings({second: 'sprint'})), {query: '', need: 'board'});
   assert.deepEqual(M.query(M.settings({second: 'sprint', board: '84'})), {query: 'sprint:84', need: ''});
   assert.deepEqual(M.query(M.settings({second: 'jql', jql: '  '})), {query: '', need: 'jql'});

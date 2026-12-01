@@ -23,7 +23,14 @@
     const jql = typeof values?.jql === 'string' ? values.jql.trim().slice(0, 500) : '';
     const jqlTitle = typeof values?.jqlTitle === 'string' ? values.jqlTitle.trim().slice(0, 40) : '';
     const first = values?.first === 'second' ? 'second' : 'mine';
-    return {second, board, jql, jqlTitle, first};
+    const appearance = values?.appearance === 'light' || values?.appearance === 'dark' ? values.appearance : 'auto';
+    return {second, board, jql, jqlTitle, first, appearance};
+  }
+
+  // Light or dark: the placement's Appearance, else Dashledge's own (state.theme.mode).
+  function mode(prefs, theme) {
+    if (prefs?.appearance === 'light' || prefs?.appearance === 'dark') return prefs.appearance;
+    return theme?.mode === 'light' ? 'light' : 'dark';
   }
 
   // What the second pane asks the connector for, or what it still needs from the user.
@@ -222,6 +229,6 @@
   // Board choices for the settings editor, from the connector's boards command.
   const boardOptions = boards => (boards || []).slice(0, 64).map(b => ({value: String(b.id), label: b.name, ...(b.project ? {detail: b.project} : {})}));
 
-  root.JiraModel = {MAX_AGE, settings, query, title, localDay, daysBetween, dateLabel, dueLabel, updatedLabel, ageLabel,
+  root.JiraModel = {MAX_AGE, settings, mode, query, title, localDay, daysBetween, dateLabel, dueLabel, updatedLabel, ageLabel,
     typeTone, priority, browseUrl, row, groups, list, count, stats, sprintSummary, paneState, freshness, boardOptions};
 })(globalThis);
