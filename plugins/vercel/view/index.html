@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en" data-mode="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vercel</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="model.js"></script>
+<script defer src="view.js"></script>
+</head>
+<body class="dl-surface">
+<main class="vercel" id="main" data-show="overview">
+  <header class="top">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 24 24" role="img" aria-label="Vercel"><path d="M12 3 23 21H1z"/></svg>
+      <svg class="slash" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 3 7.5 21"/></svg>
+      <p class="server" id="server"></p>
+    </div>
+    <div class="tabs" role="group" aria-label="Show">
+      <button class="tab" id="tabOverview" type="button" aria-pressed="true" data-pane="overview">Overview <span class="count" id="tabOverviewCount"></span></button>
+      <button class="tab" id="tabDeployments" type="button" aria-pressed="false" data-pane="deployments">Deployments <span class="count" id="tabDeploymentsCount"></span></button>
+    </div>
+    <p class="stats" id="stats" aria-live="polite"></p>
+    <div class="status" id="status" data-kind="loading" role="status">
+      <span class="dot" aria-hidden="true"></span><span class="status-text" id="statusText">Connecting</span><span class="status-short" id="statusShort"></span>
+      <button class="dl-button retry" id="statusRetry" type="button" data-retry hidden>Retry</button>
+    </div>
+  </header>
+
+  <div class="stage" id="stage" hidden>
+    <section class="pane projects" id="projectsPane" aria-labelledby="projectsTitle">
+      <header class="pane-head"><h2 id="projectsTitle">Production</h2><span class="count" id="projectsCount"></span></header>
+      <div class="scroll" id="projectsScroll" tabindex="0" aria-label="Projects and their production state">
+        <div class="domains" id="domains" hidden>
+          <h3>Domains need attention</h3>
+          <ul class="domain-list" id="domainList"></ul>
+        </div>
+        <ol class="cards" id="projectList"></ol>
+        <div class="dl-empty" id="projectsEmpty" hidden>
+          <p id="projectsEmptyText"></p>
+          <button class="dl-button" type="button" data-settings>Change what’s shown</button>
+        </div>
+      </div>
+      <p class="dl-loading" id="projectsLoading" role="status">Loading projects…</p>
+      <div class="dl-error" id="projectsFailed" role="alert" hidden>
+        <p id="projectsFailedText"></p>
+        <div class="actions"><button class="dl-button" type="button" data-retry>Retry</button><button class="dl-button" type="button" data-fix hidden>Check connection</button></div>
+      </div>
+    </section>
+
+    <section class="pane deployments" id="deploymentsPane" aria-labelledby="deploymentsTitle">
+      <header class="pane-head"><h2 id="deploymentsTitle">Deployments</h2><span class="count" id="deploymentsCount"></span></header>
+      <div class="scroll" id="deploymentsScroll" tabindex="0" aria-label="Deployments">
+        <div class="table" id="table">
+          <ol class="rows" id="now" aria-label="Building now"></ol>
+          <ol class="rows" id="recent" aria-label="Recent deployments"></ol>
+        </div>
+        <div class="dl-empty" id="deploymentsEmpty" hidden>
+          <p id="deploymentsEmptyText"></p>
+          <button class="dl-button" type="button" data-settings>Change what’s shown</button>
+        </div>
+      </div>
+      <p class="dl-loading" id="deploymentsLoading" role="status">Loading deployments…</p>
+      <div class="dl-error" id="deploymentsFailed" role="alert" hidden>
+        <p id="deploymentsFailedText"></p>
+        <div class="actions"><button class="dl-button" type="button" data-retry>Retry</button><button class="dl-button" type="button" data-fix hidden>Check connection</button></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="whole state-panel" id="loading" role="status">
+    <span class="spinner" aria-hidden="true"></span>
+    <p class="state-title">Connecting to Vercel</p>
+  </div>
+  <div class="whole state-panel" id="unconnected" hidden>
+    <svg class="state-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 23 21H1z"/></svg>
+    <p class="state-title">Connect Vercel</p>
+    <p class="state-text">Add an access token to see your deployments and each project’s production.</p>
+    <button class="dl-button primary" type="button" data-settings>Connect Vercel</button>
+  </div>
+  <div class="whole state-panel" id="unavailable" role="alert" hidden>
+    <span class="state-icon" aria-hidden="true">!</span>
+    <p class="state-title" id="unavailableTitle">Vercel is unavailable</p>
+    <p class="state-text" id="unavailableText"></p>
+    <div class="actions"><button class="dl-button primary" type="button" data-retry>Retry</button><button class="dl-button" type="button" data-fix hidden>Check connection</button></div>
+  </div>
+  <div class="whole state-panel" id="stopped" role="alert" hidden>
+    <span class="state-icon" aria-hidden="true">!</span>
+    <p class="state-title">The connector stopped</p>
+    <p class="state-text" id="stoppedText"></p>
+    <button class="dl-button primary" type="button" data-retry>Retry</button>
+  </div>
+</main>
+</body>
+</html>

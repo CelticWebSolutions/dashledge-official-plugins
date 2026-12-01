@@ -1,0 +1,22 @@
+{
+  "misconfigured": false,
+  "serviceType": "external",
+  "configuredBy": "A",
+  "acceptedChallenges": [
+    "http-01"
+  ],
+  "conflicts": [],
+  "cnames": [],
+  "aValues": [
+    "76.76.21.21"
+  ],
+  "nameservers": [],
+  "recommendedIPv4": [
+    {
+      "rank": 1,
+      "value": [
+        "76.76.21.21"
+      ]
+    }
+  ]
+}
