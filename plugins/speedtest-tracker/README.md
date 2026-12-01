@@ -18,12 +18,12 @@ Your internet speed, from [Speedtest Tracker](https://github.com/alexjustesen/sp
   - **Testing now** while Speedtest Tracker runs a test.
   - **Last test failed**, with Speedtest Tracker's reason in the line under the reading.
   - **No test for 5 hours** when the newest result is older than twice the schedule.
-  - **Updated 3 min ago** with **Retry** when Speedtest Tracker stopped answering, so what's shown is old. The reason shows under the reading. When the token was refused, the button reads **Check connection** instead.
+  - **Updated 3 min ago** with **Retry** when Speedtest Tracker stopped answering, so what's shown is old. The reason shows under the reading. When the token was refused, the button reads **Check connection** instead, and Run a test now steps aside.
 - **Run a test now** (optional, off by default). It asks for a second tap, because a test fills your connection for about half a minute. It's off while a test runs, and for five minutes after one starts. If Speedtest Tracker refuses it, the reason shows under the reading.
 - **Layout:**
   - On the full Edge, or any placement 1100 pixels wide or more, the latest test and the chart sit side by side.
   - A narrower placement puts the readings above the chart. One without the height for both shows the readings alone.
-  - A narrow one puts download across the top, with upload and ping under it.
+  - A narrow one puts download across the top, with upload and ping under it. A small split leaves out the details line; the chip already says when it was tested.
 - **States:**
   - Connecting, and no server chosen (with **Choose a server**).
   - No tests yet (with **Check again**).

@@ -137,7 +137,7 @@
 
     const r = M.runState(data, prefs, now);
     const run = $('run');
-    run.hidden = !r.shown || s.kind !== 'ready';
+    run.hidden = !r.shown || s.kind !== 'ready' || Boolean(chip.auth);
     if (r.shown) {
       const confirm = armed && now - armed < 5000 && r.enabled;
       run.disabled = !r.enabled;

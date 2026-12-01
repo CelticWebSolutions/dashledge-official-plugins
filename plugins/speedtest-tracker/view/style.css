@@ -64,6 +64,8 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .up .arrow{color:var(--up)}
 .metric .dl-reading strong{font-weight:330}
 .metric .dl-reading{min-width:0}
+/* Units never drop below the small size, however small the reading. */
+.metric .dl-unit{font-size:max(.32em,var(--dl-small))}
 .down .dl-reading{font-size:clamp(calc(64px*var(--s)),min(7vw,30vh),calc(190px*var(--s)))}
 .up .dl-reading,.ping .dl-reading{font-size:clamp(calc(40px*var(--s)),min(4.6vw,15vh),calc(92px*var(--s)))}
 .flag{min-height:1.3em;color:var(--warn);font-size:var(--dl-small);font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -150,6 +152,24 @@ button{font:inherit;color:inherit;touch-action:manipulation}
   .note{-webkit-line-clamp:1}
 }
 @media (max-height:300px){
+  .dl-empty .hint{display:none}
   .details [data-id=server],.details [data-id=jitter]{display:none}
   .flag{min-height:0}
+}
+/* A refused token: its fix stays on screen at every size, and Run a test now (which the
+   same token can't do) steps aside for it. */
+.status[data-auth=true] .retry:not([hidden]){display:inline-flex;align-items:center}
+@media (max-width:560px){
+  .status[data-auth=true]:has(.retry:not([hidden])) .status-short{display:none}
+  .status[data-auth=true]:has(.retry:not([hidden])){padding-left:calc(14px*var(--s))}
+}
+/* Narrow and short, as a small split: download over upload and ping, sized to the height.
+   The details line steps aside; the chip already says when it was tested. */
+@media (max-width:560px) and (max-height:300px){
+  .details{display:none}
+  .readings{row-gap:0}
+  .metric{gap:0}
+  .down .dl-reading{font-size:clamp(calc(40px*var(--s)),min(24vw,25vh),calc(130px*var(--s)))}
+  .up .dl-reading,.ping .dl-reading{font-size:clamp(calc(26px*var(--s)),min(11vw,13vh),calc(64px*var(--s)))}
+  .flag:empty{display:none}
 }
