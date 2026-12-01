@@ -1,175 +1,292 @@
-/* Speedtest Tracker. Type, panels, buttons and states come from Dashledge's ui kit (--dl-*
-   tokens and dl-* classes). The teal of the mark appears only where it identifies the
-   widget. Download draws in the accent colour, upload in the text colour; amber marks a
-   result below what's expected and red a failed test. Sizes are reference pixels times
-   --dl-scale, so a placement keeps its physical size at the native viewport. The page has
-   no gradients: the chart redraws on new data, and nothing behind it moves. */
+/* Speedtest Tracker, dressed as Speedtest Tracker's own dashboard: a Filament panel in dark
+   mode, stat cards over a zinc surface, and each metric in the colour its charts use.
+
+   Brand tokens, and where they come from:
+   - Download  #0ea5e9 (sky-500)     app/Filament/Widgets/RecentDownloadChartWidget.php, rgba(14,165,233)
+   - Upload    #8b5cf6 (violet-500)  app/Filament/Widgets/RecentUploadChartWidget.php, rgba(139,92,246)
+   - Ping      #10b981 (emerald-500) app/Filament/Widgets/RecentPingChartWidget.php, rgba(16,185,129)
+   - Chart wash: each series at 10% under its line, the widgets' backgroundColor (… , 0.1)
+   - Text shades of those hues (-400: #38bdf8, #a78bfa, #34d399): Tailwind's palette, the one the
+     colours above come from
+   - Primary amber, oklch(76.9% .188 70.08) / -400 oklch(82.8% .189 84.429): 'primary' => Color::Amber
+     in app/Providers/Filament/AdminPanelProvider.php (Filament 4 = Tailwind 4 amber)
+   - Danger red-400 oklch(70.4% .191 22.216): Filament's default danger colour, Tailwind 4 red
+   - Surface zinc-950 #09090b, panels zinc-900 #18181b with a white/10 ring, radius 12px (rounded-xl):
+     Filament 4's default gray, Tailwind's zinc (filamentphp.com/docs/4.x/styling/colors), and its
+     section and stat-card styling
+   - Type: Inter, Filament's default ("By default, we use the Inter font", filamentphp.com/docs/4.x/
+     styling/overview). Bundled 400 and 600, Latin subset, OFL (fonts/OFL-inter.txt).
+   The feel of a speed-test result: Download and Upload huge and equal, their unit beside the label,
+   ping, jitter and loss as smaller readings. Amber is the brand's call to action (Run a test now);
+   red marks what's unhealthy (below expected, failed). Sizes are reference pixels times
+   --dl-scale. No gradients anywhere: the animated parts (running sweep, equaliser, fuse, live
+   dot) move with transform and opacity on flat colour. */
+@font-face{font-family:"ST Inter";src:url("fonts/inter-400.woff2") format("woff2");font-weight:400;font-display:block}
+@font-face{font-family:"ST Inter";src:url("fonts/inter-600.woff2") format("woff2");font-weight:600;font-display:block}
 :root{
   --s:var(--dl-scale);
-  --line:color-mix(in srgb,var(--dl-text) 12%,transparent);
-  --grid:color-mix(in srgb,var(--dl-text) 9%,transparent);
-  --wash:color-mix(in srgb,var(--dl-accent) 16%,transparent);
-  --up:color-mix(in srgb,var(--dl-text) 72%,var(--dl-bg));
-  --warn:#f5c86a;
-  --warn-wash:color-mix(in srgb,#f5c86a 14%,transparent);
+  --down:#0ea5e9; --down-text:#38bdf8;
+  --up:#8b5cf6; --up-text:#a78bfa;
+  --ping:#10b981; --ping-text:#34d399;
+  --amber:oklch(76.9% .188 70.08); --amber-hi:oklch(82.8% .189 84.429);
+  --red:oklch(70.4% .191 22.216);
+  --zinc-950:#09090b; --zinc-900:#18181b; --zinc-800:#27272a;
+  --zinc-300:#d4d4d8; --zinc-400:#a1a1aa; --zinc-500:#71717a;
+  --ring:rgba(255,255,255,.1);
+  --grid:rgba(255,255,255,.06);
+  --dl-bg:var(--zinc-950); --dl-panel:var(--zinc-900); --dl-border:var(--ring);
+  --dl-sub:var(--zinc-400); --dl-danger:var(--red);
+  --dl-font:"ST Inter",-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;
+  --radius:calc(12px*var(--s));
 }
 html,body{height:100%}
-body{overflow:hidden}
+body{overflow:hidden;background:var(--zinc-950)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.st{box-sizing:border-box;height:100%;padding:calc(8px*var(--s)) var(--dl-gap) var(--dl-gap);display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(10px*var(--s))}
-.st>.whole{grid-row:2;align-self:center}
-.dl-empty p,.dl-error p{margin:0;max-width:34em}
-.dl-empty .hint{font-size:var(--dl-small)}
-#empty[data-tone=failed] #emptyText{color:var(--dl-danger)}
-.actions{display:flex;gap:var(--dl-gap);justify-content:center;flex-wrap:wrap}
+p{margin:0}
 button{font:inherit;color:inherit;touch-action:manipulation}
+.st{box-sizing:border-box;height:100%;padding:calc(12px*var(--s)) calc(20px*var(--s)) calc(18px*var(--s));display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(14px*var(--s))}
 
-/* ---- Header: the mark, the server, a status chip and Run a test now. */
+/* ---- Header: the mark, the server, a Filament badge for status and the amber call to action. */
 .top{display:flex;align-items:center;gap:calc(14px*var(--s));min-width:0;min-height:calc(52px*var(--s))}
-.brand{display:flex;align-items:center;gap:calc(10px*var(--s));flex:none}
-.mark{display:block;flex:none;width:calc(36px*var(--s));height:calc(36px*var(--s))}
-.brand b{font-size:calc(26px*var(--s));font-weight:740;letter-spacing:-.04em;white-space:nowrap}
-.server{margin:0;min-width:0;flex:0 1 auto;padding-left:calc(14px*var(--s));border-left:1px solid var(--line);color:var(--dl-sub);font-size:calc(19px*var(--s));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brand{display:flex;align-items:center;gap:calc(12px*var(--s));flex:none}
+.mark{display:block;flex:none;width:calc(38px*var(--s));height:calc(38px*var(--s))}
+.brand b{font-size:calc(25px*var(--s));font-weight:600;letter-spacing:-.02em;white-space:nowrap}
+.server{min-width:0;flex:0 1 auto;padding-left:calc(14px*var(--s));border-left:1px solid var(--ring);color:var(--zinc-400);font-size:calc(19px*var(--s));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .server:empty{display:none}
 .grow{flex:1 1 0}
-.status{display:flex;align-items:center;gap:calc(9px*var(--s));flex:none;min-height:var(--dl-tap);padding:0 calc(16px*var(--s));box-sizing:border-box;border:1px solid var(--line);border-radius:999px;color:var(--dl-sub);font-size:calc(18px*var(--s));font-weight:620;white-space:nowrap;font-variant-numeric:tabular-nums}
-.status:has(.retry:not([hidden])){padding-right:calc(5px*var(--s))}
+.status{--c:var(--zinc-400);display:flex;align-items:center;gap:calc(10px*var(--s));flex:none;box-sizing:border-box;min-height:var(--dl-tap);padding:0 calc(16px*var(--s));border-radius:calc(10px*var(--s));color:var(--c);background:color-mix(in srgb,var(--c) 10%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 22%,transparent);font-size:calc(18px*var(--s));font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
 .status-short{display:none}
-.status .dot{width:calc(10px*var(--s));height:calc(10px*var(--s));border-radius:50%;background:currentColor;flex:none}
-.status[data-kind=ok]{color:var(--dl-text)}
-.status[data-kind=ok] .dot{background:none;box-shadow:inset 0 0 0 calc(2px*var(--s)) var(--dl-accent)}
-.status[data-kind=running]{color:var(--dl-accent);background:var(--wash);border-color:transparent}
-.status[data-kind=running] .dot{box-shadow:0 0 0 calc(4px*var(--s)) var(--wash)}
-.status[data-kind=overdue]{color:var(--warn);background:var(--warn-wash);border-color:transparent}
-.status[data-kind=offline]{color:var(--warn)}
-.status[data-kind=failed]{color:var(--dl-danger);border-color:color-mix(in srgb,var(--dl-danger) 40%,transparent)}
-.status .retry{min-height:var(--dl-tap);min-width:0;padding:0 calc(12px*var(--s));border-radius:999px;font-size:calc(16px*var(--s))}
-.run{flex:none;border-radius:999px;padding:0 calc(18px*var(--s));font-size:calc(18px*var(--s));font-weight:650;white-space:nowrap}
-.run[data-armed=true]{background:var(--dl-accent);border-color:transparent;color:var(--dl-bg)}
-.run[data-error=true]{border-color:color-mix(in srgb,var(--dl-danger) 50%,transparent)}
-.run:disabled{opacity:.55}
+.status .dot{position:relative;width:calc(10px*var(--s));height:calc(10px*var(--s));border-radius:50%;background:var(--c);flex:none}
+.status[data-kind=ok]{--c:var(--ping-text)}
+.status[data-kind=running]{--c:var(--down-text)}
+.status[data-kind=overdue]{--c:var(--amber-hi)}
+.status[data-kind=offline]{--c:var(--amber-hi)}
+.status[data-kind=failed]{--c:var(--red)}
+.status .retry{min-height:var(--dl-tap);min-width:0;padding:0 calc(14px*var(--s));border:0;border-radius:calc(7px*var(--s));background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c);font-size:calc(16px*var(--s));font-weight:600}
+.status:has(.retry:not([hidden])){min-height:calc(52px*var(--s));padding:calc(4px*var(--s)) calc(4px*var(--s)) calc(4px*var(--s)) calc(16px*var(--s))}
 
-/* ---- The stage: the latest test beside its history. */
-.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.55fr);gap:calc(18px*var(--s));min-height:0}
-.now{display:grid;grid-template-rows:minmax(0,1fr) auto auto;gap:calc(12px*var(--s));min-width:0;min-height:0}
+.run{position:relative;overflow:hidden;flex:none;display:inline-flex;align-items:center;gap:calc(10px*var(--s));min-height:calc(52px*var(--s));padding:0 calc(22px*var(--s)) 0 calc(18px*var(--s));border:0;border-radius:calc(10px*var(--s));background:var(--amber);color:var(--zinc-950);font-size:calc(19px*var(--s));font-weight:600;white-space:nowrap}
+.run.dl-button:active,.run.edge-pressed{background:var(--amber-hi)}
+.run-icon{width:calc(18px*var(--s));height:calc(18px*var(--s));flex:none}
+.run-spin,.run-fuse{display:none}
+.run[data-phase=armed]{background:var(--amber-hi);box-shadow:0 0 0 calc(3px*var(--s)) color-mix(in srgb,var(--amber) 35%,transparent)}
+/* Tap again within five seconds: a fuse burns down along the foot of the button. */
+.run[data-phase=armed] .run-fuse{display:block;position:absolute;left:0;right:0;bottom:0;height:calc(4px*var(--s));background:var(--zinc-950);opacity:.55;transform-origin:left center;transform:scaleX(0)}
+.run[data-phase=busy]{background:color-mix(in srgb,var(--down) 16%,var(--zinc-900));color:var(--down-text);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--down) 30%,transparent)}
+.run[data-phase=busy] .run-icon{display:none}
+.run[data-phase=busy] .run-spin{display:block;width:calc(16px*var(--s));height:calc(16px*var(--s));box-sizing:border-box;border-radius:50%;border:calc(2.5px*var(--s)) solid color-mix(in srgb,var(--down) 30%,transparent);border-top-color:var(--down-text);flex:none}
+.run[data-error=true]:not([data-phase=busy]){box-shadow:0 0 0 calc(2px*var(--s)) color-mix(in srgb,var(--red) 70%,transparent)}
+.run:disabled{cursor:default}
 
-/* Download leads; upload and ping sit beside it, smaller. Each reading reserves the width
-   of four digits, so a new result never moves its neighbours. */
-.readings{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);grid-template-rows:1fr 1fr;column-gap:calc(26px*var(--s));row-gap:calc(10px*var(--s));align-content:center;min-height:0}
-.metric{display:grid;align-content:center;gap:calc(4px*var(--s));min-width:0}
-.metric p{margin:0}
-.metric.down{grid-row:1/3}
-.metric .dl-caption{display:flex;align-items:center;gap:.4em}
-.arrow{font-weight:700;color:var(--dl-accent)}
-.up .arrow{color:var(--up)}
-.metric .dl-reading strong{font-weight:330}
-.metric .dl-reading{min-width:0}
-/* Units never drop below the small size, however small the reading. */
-.metric .dl-unit{font-size:max(.32em,var(--dl-small))}
-.down .dl-reading{font-size:clamp(calc(64px*var(--s)),min(7vw,30vh),calc(190px*var(--s)))}
-.up .dl-reading,.ping .dl-reading{font-size:clamp(calc(40px*var(--s)),min(4.6vw,15vh),calc(92px*var(--s)))}
-.flag{min-height:1.3em;color:var(--warn);font-size:var(--dl-small);font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.metric[data-low=true] .dl-reading strong{color:var(--warn)}
-.details{display:flex;flex-wrap:wrap;gap:calc(6px*var(--s)) calc(22px*var(--s));margin:0;padding:calc(10px*var(--s)) 0 0;border-top:1px solid var(--line);list-style:none;font-size:calc(18px*var(--s));font-variant-numeric:tabular-nums;min-width:0}
-.details li{display:flex;gap:.5em;min-width:0;max-width:100%}
-.details span{color:var(--dl-sub)}
-.details b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.details [data-bad=true] b{color:var(--warn)}
-.note{margin:0;font-size:var(--dl-small);line-height:1.3;color:var(--dl-sub);overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
-.note[data-tone=failed]{color:var(--dl-danger)}
+/* ---- The stage: the latest result beside its history. */
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:calc(18px*var(--s));min-height:0}
+.now{display:flex;flex-direction:column;gap:calc(14px*var(--s));min-width:0;min-height:0}
+.now>*{flex:none}
+.now>.heroes{flex:1 1 0}
 
-/* ---- History: the chart, its legend and the window's figures. */
-.history{display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(8px*var(--s));min-width:0;min-height:0;padding:calc(12px*var(--s)) calc(16px*var(--s)) calc(8px*var(--s))}
-.history-head{display:flex;align-items:baseline;flex-wrap:wrap;column-gap:calc(20px*var(--s));row-gap:calc(4px*var(--s));min-width:0}
-.legend{display:flex;gap:calc(16px*var(--s));margin:0;padding:0;list-style:none;color:var(--dl-sub);font-size:var(--dl-small)}
-.legend li{display:flex;align-items:center;gap:.45em;white-space:nowrap}
-.legend li::before{content:"";width:calc(18px*var(--s));height:calc(3px*var(--s));border-radius:2px;background:var(--dl-accent)}
+/* Download and Upload, the two heroes: Filament stat cards, the label and unit on top (as a
+   speed-test result reads), the number huge under them. The number sizes to its own card
+   (cqi, cqh), so four characters always fit and the cards never move each other. */
+.heroes{display:grid;grid-template-columns:1fr 1fr;gap:calc(14px*var(--s));min-height:0}
+.hero{--c:var(--down);--t:var(--down-text);position:relative;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-width:0;min-height:0;box-sizing:border-box;padding:calc(18px*var(--s)) calc(22px*var(--s)) calc(16px*var(--s));border-radius:var(--radius);background:var(--zinc-900);box-shadow:inset 0 0 0 1px var(--ring)}
+.hero.up{--c:var(--up);--t:var(--up-text)}
+/* The metric's colour runs along the card's top edge. */
+.hero::before{content:"";position:absolute;left:0;right:0;top:0;height:calc(4px*var(--s));background:var(--c)}
+.hero-head{display:flex;align-items:center;gap:calc(10px*var(--s));min-width:0;white-space:nowrap;font-size:calc(18px*var(--s));font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.glyph{width:calc(28px*var(--s));height:calc(28px*var(--s));flex:none;color:var(--t)}
+.hero-head .label{color:var(--zinc-300)}
+.hero-head .unit{color:var(--zinc-500);text-transform:none;letter-spacing:0;font-weight:400}
+.hero-value{container-type:size;display:flex;align-items:center;min-width:0;min-height:0;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hero-value strong{font-weight:400;letter-spacing:-.045em;font-size:clamp(calc(30px*var(--s)),min(44cqw,90cqh),calc(210px*var(--s)));color:#fafafa;transition:opacity .4s}
+.flag{min-height:1.35em;color:var(--zinc-400);font-size:calc(17px*var(--s));font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.flag[data-tone=low]{color:var(--red);font-weight:600}
+.hero[data-low=true] strong{color:var(--red)}
+/* A test running: the shown result is the last one, so it steps back, and a bar of the
+   metric's colour sweeps along the card's foot. */
+.now[data-running=true] .hero strong{opacity:.42}
+.hero::after{content:"";position:absolute;left:0;bottom:0;width:38%;height:calc(4px*var(--s));background:var(--c);opacity:0;transform:translateX(-110%)}
+.now[data-running=true] .hero::after{opacity:1}
+
+/* Ping, jitter and packet loss: one card, three smaller readings. */
+.minis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0;padding:0;list-style:none;border-radius:var(--radius);background:var(--zinc-900);box-shadow:inset 0 0 0 1px var(--ring)}
+.mini{display:grid;gap:calc(2px*var(--s));min-width:0;padding:calc(12px*var(--s)) calc(20px*var(--s))}
+.mini+.mini{border-left:1px solid var(--ring)}
+.mini-label{display:flex;align-items:center;gap:calc(8px*var(--s));color:var(--zinc-400);font-size:calc(16px*var(--s));font-weight:600;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ping .mini-label::before{content:"";width:calc(9px*var(--s));height:calc(9px*var(--s));border-radius:50%;background:var(--ping);flex:none}
+.mini-value{display:flex;align-items:baseline;gap:calc(6px*var(--s));white-space:nowrap;font-variant-numeric:tabular-nums}
+.mini-value b{font-size:calc(40px*var(--s));font-weight:400;letter-spacing:-.03em;line-height:1.1}
+.mini-value i{font-style:normal;color:var(--zinc-500);font-size:calc(18px*var(--s))}
+.ping .mini-value b{color:var(--ping-text)}
+.mini[data-low=true] .mini-value b{color:var(--red)}
+.mini[data-none=true] .mini-value i{visibility:hidden}
+.mini[data-none=true] .mini-value b{color:var(--zinc-500)}
+
+/* The server and when, under the cards. */
+.meta{display:flex;gap:calc(10px*var(--s)) calc(24px*var(--s));min-width:0;color:var(--zinc-400);font-size:calc(18px*var(--s));white-space:nowrap;font-variant-numeric:tabular-nums}
+.meta span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.meta .where{flex:0 1 auto}
+.meta .when{flex:none;margin-left:auto;color:var(--zinc-300)}
+.meta .where:empty{display:none}
+.note{display:flex;align-items:center;gap:calc(12px*var(--s));min-width:0;padding:calc(10px*var(--s)) calc(14px*var(--s));border-radius:calc(10px*var(--s));font-size:calc(17px*var(--s));line-height:1.3;color:var(--zinc-300);background:var(--zinc-900);box-shadow:inset 0 0 0 1px var(--ring)}
+.note-text{min-width:0;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.note[data-tone=failed]{color:var(--red);background:color-mix(in srgb,var(--red) 9%,var(--zinc-950));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--red) 25%,transparent)}
+.note[data-tone=running]{color:var(--down-text);background:color-mix(in srgb,var(--down) 9%,var(--zinc-950));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--down) 25%,transparent)}
+.bars{display:none;align-items:flex-end;gap:calc(3px*var(--s));height:calc(20px*var(--s));flex:none}
+.bars i{display:block;width:calc(4px*var(--s));height:100%;border-radius:calc(2px*var(--s));background:var(--down);transform-origin:bottom;transform:scaleY(.5)}
+.bars i:nth-child(even){background:var(--up)}
+.note[data-tone=running] .bars{display:flex}
+
+/* ---- History: a Filament chart card, download and upload as Speedtest Tracker draws them. */
+.history{display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(10px*var(--s));min-width:0;min-height:0;box-sizing:border-box;padding:calc(16px*var(--s)) calc(20px*var(--s)) calc(10px*var(--s));border-radius:var(--radius);background:var(--zinc-900);box-shadow:inset 0 0 0 1px var(--ring)}
+.history-head{display:flex;align-items:center;flex-wrap:wrap;column-gap:calc(22px*var(--s));row-gap:calc(4px*var(--s));min-width:0}
+.history-title{margin:0;font-size:calc(20px*var(--s));font-weight:600;letter-spacing:-.01em;white-space:nowrap}
+.legend{display:flex;gap:calc(18px*var(--s));margin:0;padding:0;list-style:none;color:var(--zinc-400);font-size:var(--dl-small)}
+.legend li{display:flex;align-items:center;gap:.5em;white-space:nowrap}
+.legend li::before{content:"";width:calc(12px*var(--s));height:calc(12px*var(--s));border-radius:calc(3px*var(--s));background:var(--down)}
 .legend .l-up::before{background:var(--up)}
-.legend .l-limit::before{background:none;border-top:calc(2px*var(--s)) dashed var(--warn);height:0}
-.legend .l-fail::before{width:calc(3px*var(--s));height:calc(12px*var(--s));background:var(--dl-danger)}
-.figures{flex:1 1 auto;margin:0;text-align:right;color:var(--dl-sub);font-size:var(--dl-small);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.figures[data-low=true]{color:var(--warn)}
+.legend .l-limit::before{width:calc(18px*var(--s));height:0;border-radius:0;background:none;border-top:calc(2px*var(--s)) dashed var(--zinc-400)}
+.legend .l-fail::before{width:calc(4px*var(--s));height:calc(14px*var(--s));border-radius:2px;background:var(--red)}
+.figures{flex:1 1 auto;text-align:right;color:var(--zinc-400);font-size:var(--dl-small);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.figures .bad{color:var(--red)}
 .plot{position:relative;min-height:0;min-width:0}
 .chart{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .plot-empty{position:absolute;inset:0}
 .chart .grid{stroke:var(--grid);stroke-width:1}
-.chart .axis{fill:var(--dl-sub);font-size:var(--dl-small);font-variant-numeric:tabular-nums}
-.chart .axis.up{fill:var(--up);opacity:.8}
-.chart .line{fill:none;stroke-width:calc(2.5px*var(--s));stroke-linejoin:round;stroke-linecap:round}
-.chart .line.down{stroke:var(--dl-accent)}
+.chart .axis{fill:var(--zinc-500);font-size:var(--dl-small);font-variant-numeric:tabular-nums}
+.chart .axis.down{fill:var(--down-text)}
+.chart .axis.up{fill:var(--up-text)}
+.chart .area{stroke:none}
+.chart .area.down{fill:rgba(14,165,233,.1)}
+.chart .area.up{display:none}
+.chart .line{fill:none;stroke-width:calc(3px*var(--s));stroke-linejoin:round;stroke-linecap:round}
+.chart .line.down{stroke:var(--down)}
 .chart .line.up{stroke:var(--up)}
-.chart .limit{stroke:var(--warn);stroke-width:calc(1.5px*var(--s));stroke-dasharray:calc(8px*var(--s)) calc(6px*var(--s));opacity:.75}
-.chart .limit.up{opacity:.45}
-.chart .mark{fill:var(--warn);stroke:var(--dl-panel);stroke-width:calc(2px*var(--s))}
-.chart .fail{stroke:var(--dl-danger);stroke-width:calc(3px*var(--s));stroke-linecap:round}
+.chart .limit{stroke-width:calc(1.5px*var(--s));stroke-dasharray:calc(8px*var(--s)) calc(6px*var(--s))}
+.chart .limit.down{stroke:var(--down-text);opacity:.6}
+.chart .limit.up{stroke:var(--up-text);opacity:.5}
+.chart .mark{fill:var(--red);stroke:var(--zinc-900);stroke-width:calc(2.5px*var(--s))}
+.chart .fail{stroke:var(--red);stroke-width:calc(4px*var(--s));stroke-linecap:round}
+
+/* ---- States: a centred card in the panel's style, never bare text. */
+.st>.whole{grid-row:2;align-self:center;justify-self:center}
+.card{box-sizing:border-box;max-width:min(100%,calc(760px*var(--s)));padding:calc(28px*var(--s)) calc(36px*var(--s));border-radius:var(--radius);background:var(--zinc-900);box-shadow:inset 0 0 0 1px var(--ring);color:var(--zinc-400)}
+.state-mark{display:flex;gap:calc(10px*var(--s));justify-content:center}
+.state-mark .glyph{width:calc(34px*var(--s));height:calc(34px*var(--s))}
+.state-mark .d{color:var(--down-text)}
+.state-mark .u{color:var(--up-text)}
+.state-title{color:#fafafa;font-size:calc(24px*var(--s));font-weight:600;letter-spacing:-.01em}
+.dl-error .state-title{color:var(--red)}
+.state-text{max-width:34em}
+.dl-empty .hint{font-size:var(--dl-small);color:var(--zinc-500)}
+#empty[data-running=true] .state-title{color:var(--down-text)}
+.actions{display:flex;gap:calc(12px*var(--s));justify-content:center;flex-wrap:wrap}
+.card .dl-button{min-height:calc(48px*var(--s));padding:0 calc(20px*var(--s));border:0;border-radius:calc(10px*var(--s));background:var(--zinc-800);box-shadow:inset 0 0 0 1px var(--ring);color:#fafafa;font-size:calc(18px*var(--s));font-weight:600}
+.card .dl-button.primary{background:var(--amber);color:var(--zinc-950);box-shadow:none}
+.dl-loading{color:var(--zinc-400)}
+.dl-loading::before{border-color:var(--zinc-800);border-top-color:var(--down)}
 
 @media (prefers-reduced-motion:no-preference){
-  .status[data-kind=running] .dot{animation:breathe 1.6s ease-in-out infinite}
-  @keyframes breathe{50%{opacity:.4}}
+  .status[data-kind=running] .dot::after,.status[data-kind=ok] .dot::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--c);animation:ping 1.6s cubic-bezier(0,0,.2,1) infinite}
+  .status[data-kind=ok] .dot::after{animation-duration:2.8s}
+  @keyframes ping{75%,100%{transform:scale(2.4);opacity:0}}
+  .now[data-running=true] .hero::after{animation:sweep 1.5s cubic-bezier(.45,0,.55,1) infinite}
+  .now[data-running=true] .hero.up::after{animation-delay:.35s}
+  @keyframes sweep{from{transform:translateX(-110%)}to{transform:translateX(280%)}}
+  .note[data-tone=running] .bars i{animation:eq .9s ease-in-out infinite alternate}
+  .note[data-tone=running] .bars i:nth-child(2){animation-delay:-.3s}
+  .note[data-tone=running] .bars i:nth-child(3){animation-delay:-.6s}
+  .note[data-tone=running] .bars i:nth-child(4){animation-delay:-.15s}
+  @keyframes eq{from{transform:scaleY(.25)}to{transform:scaleY(1)}}
+  .run[data-phase=busy] .run-spin{animation:spin .9s linear infinite}
+  @keyframes spin{to{transform:rotate(1turn)}}
+  .run[data-phase=armed] .run-fuse{animation:fuse 5s linear forwards}
+  @keyframes fuse{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+}
+/* Without motion the fuse is simply full, and the sweep sits still under the card. */
+@media (prefers-reduced-motion:reduce){
+  .run[data-phase=armed] .run-fuse{transform:scaleX(1)}
+  .now[data-running=true] .hero::after{width:100%;transform:none;opacity:.6}
+  .bars i{transform:scaleY(.8)}
 }
 
-/* ---- Narrower than the readings and chart side by side: the readings, then the chart
-   under them where there's height for it. */
+/* Side by side but not the whole Edge (a featured placement): the result takes half, so the
+   hero numbers keep their size. */
+@media (max-width:1599px){
+  .stage{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}
+  .hero{padding-left:calc(18px*var(--s));padding-right:calc(18px*var(--s))}
+  .hero-head{letter-spacing:.06em}
+}
+/* ---- Narrower than the result and chart side by side: the result, then the chart under it
+   where there's height for it. */
 @media (max-width:1099px){
-  .stage{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(calc(200px*var(--s)),1fr);gap:calc(12px*var(--s))}
+  .stage{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:calc(12px*var(--s))}
   .server,.brand b{display:none}
   .status .status-text{display:none}
   .status .status-short{display:inline}
-  .now{grid-template-rows:auto auto auto;gap:calc(8px*var(--s))}
-  .readings{grid-template-rows:auto auto;row-gap:calc(4px*var(--s))}
-  .down .dl-reading{font-size:clamp(calc(52px*var(--s)),min(13vw,15vh),calc(150px*var(--s)))}
-  .up .dl-reading,.ping .dl-reading{font-size:clamp(calc(32px*var(--s)),min(6vw,8vh),calc(72px*var(--s)))}
-  .flag{min-height:0}
-  .figures{text-align:left;flex-basis:100%}
+  .now{gap:calc(10px*var(--s))}
+  .now>.heroes{flex:none;height:calc(190px*var(--s))}
+  .note{padding:calc(8px*var(--s)) calc(12px*var(--s))}
+  .note-text{-webkit-line-clamp:1}
+  .figures{display:none}
 }
-/* Not enough height for both: the readings alone, the chart a setting away (the
-   placement's full size shows it). */
+/* A compact column: tighter cards, smaller secondary readings and no server line. */
+@media (max-width:760px){
+  .st{padding:calc(10px*var(--s)) calc(14px*var(--s)) calc(14px*var(--s))}
+  .heroes{gap:calc(10px*var(--s))}
+  .hero{padding:calc(14px*var(--s)) calc(16px*var(--s)) calc(10px*var(--s))}
+  .hero-head{font-size:calc(16px*var(--s));gap:calc(8px*var(--s))}
+  .glyph{width:calc(24px*var(--s));height:calc(24px*var(--s))}
+  .mini{padding:calc(8px*var(--s)) calc(14px*var(--s))}
+  .mini-value b{font-size:calc(28px*var(--s))}
+  .mini-value i{font-size:calc(15px*var(--s))}
+  .meta .where{display:none}
+  .meta .when{margin-left:0}
+  .legend .l-limit,.legend .l-fail{display:none}
+  .status .retry{display:none}
+  .status:has(.retry:not([hidden])){padding:0 calc(14px*var(--s));cursor:pointer;min-height:var(--dl-tap)}
+  .run{padding:0 calc(16px*var(--s)) 0 calc(14px*var(--s));font-size:calc(17px*var(--s))}
+}
+/* Not enough height for the chart: the result alone; the placement's full size shows it. */
 @media (max-width:1099px) and (max-height:560px){
   .stage{grid-template-rows:minmax(0,1fr)}
   .history{display:none}
-  .now{grid-template-rows:minmax(0,1fr) auto auto}
+  .now>.heroes{flex:1 1 0;height:auto}
 }
-@media (max-width:760px){
-  .status .retry{display:none}
-  .status:has(.retry:not([hidden])){padding:0 calc(14px*var(--s));cursor:pointer}
-  .legend .l-limit,.legend .l-fail{display:none}
+/* As one of three (631 × 540): the cards over a short chart beats the cards alone. */
+@media (max-width:760px) and (min-height:480px) and (max-height:560px){
+  .stage{grid-template-rows:auto minmax(0,1fr)}
+  .history{display:grid;padding:calc(10px*var(--s)) calc(14px*var(--s)) calc(6px*var(--s))}
+  .now>.heroes{flex:none;height:calc(170px*var(--s))}
+  .minis,.meta{display:none}
+  .history-title{font-size:calc(17px*var(--s))}
 }
-/* Narrow: download across the top, upload and ping side by side under it. */
-@media (max-width:560px){
-  .readings{grid-template-columns:1fr 1fr;grid-template-rows:auto auto}
-  .metric.down{grid-row:auto;grid-column:1/3}
-  .down .dl-reading{font-size:clamp(calc(56px*var(--s)),24vw,calc(130px*var(--s)))}
-  .up .dl-reading,.ping .dl-reading{font-size:clamp(calc(34px*var(--s)),11vw,calc(64px*var(--s)))}
-  .details [data-id=server]{display:none}
-  .run{padding:0 calc(12px*var(--s));font-size:calc(16px*var(--s))}
-}
-/* Short: a slimmer header, and the details line drops the server. */
-@media (max-height:420px){
-  .top{min-height:calc(44px*var(--s))}
-  .mark{width:calc(30px*var(--s));height:calc(30px*var(--s))}
-  .brand b{font-size:calc(22px*var(--s))}
-  .details{font-size:var(--dl-small);padding-top:calc(6px*var(--s))}
-  .note{-webkit-line-clamp:1}
-}
-@media (max-height:300px){
-  .dl-empty .hint{display:none}
-  .details [data-id=server],.details [data-id=jitter]{display:none}
+/* Short (a strip or a small split): Download and Upload are the whole widget, with the time
+   of the test under them. The secondary readings step aside. */
+@media (max-height:320px){
+  .top{min-height:calc(46px*var(--s))}
+  .mark{width:calc(32px*var(--s));height:calc(32px*var(--s))}
+  .run{min-height:var(--dl-tap)}
+  .minis,.note{display:none}
+  .now{gap:calc(8px*var(--s))}
   .flag{min-height:0}
-}
-/* A refused token: its fix stays on screen at every size, and Run a test now (which the
-   same token can't do) steps aside for it. */
-.status[data-auth=true] .retry:not([hidden]){display:inline-flex;align-items:center}
-@media (max-width:560px){
-  .status[data-auth=true]:has(.retry:not([hidden])) .status-short{display:none}
-  .status[data-auth=true]:has(.retry:not([hidden])){padding-left:calc(14px*var(--s))}
-}
-/* Narrow and short, as a small split: download over upload and ping, sized to the height.
-   The details line steps aside; the chip already says when it was tested. */
-@media (max-width:560px) and (max-height:300px){
-  .details{display:none}
-  .readings{row-gap:0}
-  .metric{gap:0}
-  .down .dl-reading{font-size:clamp(calc(40px*var(--s)),min(24vw,25vh),calc(130px*var(--s)))}
-  .up .dl-reading,.ping .dl-reading{font-size:clamp(calc(26px*var(--s)),min(11vw,13vh),calc(64px*var(--s)))}
   .flag:empty{display:none}
+  .meta{font-size:var(--dl-small)}
+  .dl-empty .hint,.state-mark{display:none}
+  .card{padding:calc(14px*var(--s)) calc(18px*var(--s))}
+  .card,.card .state-text{font-size:var(--dl-small)}
+  .state-title{font-size:calc(19px*var(--s))}
+}
+/* A refused token: its fix stays on screen at every size, and Run a test now (which the same
+   token can't do) steps aside for it. */
+.status[data-auth=true] .retry:not([hidden]){display:inline-flex;align-items:center}
+@media (max-width:760px){
+  .status[data-auth=true]:has(.retry:not([hidden])) .status-short{display:none}
+  .status[data-auth=true]:has(.retry:not([hidden])){padding:0 calc(4px*var(--s)) 0 calc(14px*var(--s))}
+}
+/* The small split: the label gives way to the readings; the unit stays beside the glyph. */
+@media (max-width:420px){
+  .hero-head .label,.mark{display:none}
+  .flag[data-tone=avg]{display:none}
+  .run-label{display:none}
+  .run::after{content:attr(data-short)}
 }

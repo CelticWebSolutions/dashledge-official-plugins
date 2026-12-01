@@ -19,10 +19,12 @@
   }
 
   // ---- Readings: download first and largest, then upload and ping.
-  function metric(name, value, unit, flag) {
+  // A hero's foot: why it's marked, else the window's average for comparison.
+  function metric(name, value, unit, flag, average) {
     set($(name + 'Value'), value);
-    if (unit) set($(name + 'Unit'), unit);
-    set($(name + 'Flag'), flag);
+    if (unit && $(name + 'Unit')) set($(name + 'Unit'), unit);
+    const foot = $(name + 'Flag');
+    if (foot) { set(foot, flag || average || ''); foot.dataset.tone = flag ? 'low' : 'avg'; }
     $(name).dataset.low = String(Boolean(flag));
   }
 
@@ -32,40 +34,39 @@
     const lim = M.limits(data.history?.items, prefs);
     const below = (on, limit) => (on ? (limit ? 'Below ' + M.speedText(limit) : 'Below threshold') : '');
     const d = M.speed(item?.down), u = M.speed(item?.up);
-    metric('down', d.value, d.unit, below(low.down, lim.down));
-    metric('up', u.value, u.unit, below(low.up, lim.up));
+    const sum = M.summary(data.history?.items, prefs, now);
+    const span = prefs.window === '7d' ? '7-day' : '24 h';
+    const avg = v => (v === null || sum.tests < 2 ? '' : span + ' avg ' + M.speedText(v));
+    metric('down', d.value, d.unit, below(low.down, lim.down), avg(sum.down));
+    metric('up', u.value, u.unit, below(low.up, lim.up), avg(sum.up));
     const pingLimit = item?.bench?.ping?.limit;
     metric('ping', M.ms(item?.ping), '', low.ping ? (pingLimit ? 'Over ' + pingLimit + ' ms' : 'Over threshold') : '');
 
-    const rows = M.details(item, now, offset());
-    const list = $('details');
-    const key = JSON.stringify(rows);
-    if (list.dataset.key !== key) {
-      list.dataset.key = key;
-      list.replaceChildren(...rows.map(row => {
-        const li = document.createElement('li');
-        li.dataset.id = row.id;
-        if (row.bad) li.dataset.bad = 'true';
-        const label = document.createElement('span');
-        label.textContent = row.label;
-        const value = document.createElement('b');
-        value.textContent = row.value;
-        li.append(label, value);
-        return li;
-      }));
-    }
+    // Jitter and packet loss beside ping; the server and the time on the line under them.
+    const rows = Object.fromEntries(M.details(item, now, offset()).map(row => [row.id, row]));
+    set($('jitterValue'), rows.jitter ? rows.jitter.value.replace(/ ms$/, '') : '–');
+    set($('lossValue'), rows.loss ? rows.loss.value.replace(/ %$/, '') : '–');
+    $('loss').dataset.none = String(!rows.loss);
+    $('jitter').dataset.none = String(!rows.jitter);
+    $('loss').dataset.low = String(Boolean(rows.loss?.bad));
+    set($('where'), rows.server ? rows.server.value : '');
+    set($('when'), rows.when ? 'Tested ' + rows.when.value : '');
     // Under the reading, in words the Edge can show (it has no tooltips): why the data is
     // old, why Run a test now didn't start one, or a failed or running newest test.
     const note = $('note');
     const latest = s.latest;
     const runError = runNote || data.run?.error || '';
+    const running = Boolean(latest && M.RUNNING.includes(latest.status));
+    const started = M.runState(data, prefs, now).label === 'Started';
     const [text, tone] = s.chip.kind === 'offline' ? [s.chip.note, 'failed']
       : runError ? [runError, 'failed']
       : latest && latest !== item && latest.status === 'failed' ? ['Latest test failed ' + M.ageLabel(latest.at, now) + ': ' + (latest.error || ''), 'failed']
-      : latest && M.RUNNING.includes(latest.status) ? ['A test is running now. The reading updates when it finishes.', 'info'] : ['', 'info'];
+      : running ? ['Testing now. These are the last results until it finishes.', 'running']
+      : started ? ['Test requested. Speedtest Tracker starts it in a moment.', 'running'] : ['', 'info'];
     note.hidden = !text;
     note.dataset.tone = tone;
-    set(note, text);
+    set($('noteText'), text);
+    $('now').dataset.running = String(running || started);
   }
 
   // ---- The chart, drawn at the plot's own pixel size so its text stays crisp.
@@ -81,12 +82,22 @@
     set($('historyTitle'), prefs.window === '7d' ? 'Last 7 days' : 'Last 24 hours');
     const sum = M.summary(items, prefs, now);
     const figures = [];
-    if (sum.down !== null) figures.push('Avg ↓ ' + M.speedText(sum.down), '↑ ' + M.speedText(sum.up), M.ms(sum.ping) + ' ms');
+    if (sum.ping !== null) figures.push('Avg ping ' + M.ms(sum.ping) + ' ms');
     figures.push(sum.tests + (sum.tests === 1 ? ' test' : ' tests'));
     if (sum.failed) figures.push(sum.failed + ' failed');
     if (sum.low) figures.push(sum.low + ' below expected');
-    set($('figures'), figures.join(' · '));
-    $('figures').dataset.low = String(sum.low > 0 || sum.failed > 0);
+    // The window's counts, with what went wrong in red.
+    const box = $('figures');
+    const fkey = figures.join(' · ');
+    if (box.dataset.key !== fkey) {
+      box.dataset.key = fkey;
+      box.replaceChildren(...figures.flatMap((text, i) => {
+        const span = document.createElement('span');
+        span.textContent = text;
+        if (/ failed$| below expected$/.test(text)) span.className = 'bad';
+        return i ? [document.createTextNode(' · '), span] : [span];
+      }));
+    }
 
     const svg = $('chart');
     const width = svg.clientWidth, height = svg.clientHeight;
@@ -107,18 +118,20 @@
     const nodes = [];
     for (const t of c.ticks) {
       nodes.push(el('line', {class: 'grid', x1: 64 * scale, x2: width - 60 * scale, y1: t.y, y2: t.y}));
-      nodes.push(el('text', {class: 'axis', x: 52 * scale, y: t.y, 'text-anchor': 'end', 'dominant-baseline': 'middle'}, t.label));
+      nodes.push(el('text', {class: 'axis down', x: 52 * scale, y: t.y, 'text-anchor': 'end', 'dominant-baseline': 'middle'}, t.label));
       nodes.push(el('text', {class: 'axis up', x: width - 4 * scale, y: t.y, 'text-anchor': 'end', 'dominant-baseline': 'middle'}, t.up));
     }
-    for (const t of c.times) nodes.push(el('text', {class: 'axis', x: t.x, y: height - 8 * scale, 'text-anchor': 'middle'}, t.label));
+    for (const t of c.times) nodes.push(el('text', {class: 'axis time', x: t.x, y: height - 8 * scale, 'text-anchor': 'middle'}, t.label));
     if (c.limitDown !== null) nodes.push(el('line', {class: 'limit down', x1: 64 * scale, x2: width - 60 * scale, y1: c.limitDown, y2: c.limitDown}));
     if (c.limitUp !== null) nodes.push(el('line', {class: 'limit up', x1: 64 * scale, x2: width - 60 * scale, y1: c.limitUp, y2: c.limitUp}));
     for (const f of c.failed) nodes.push(el('line', {class: 'fail', x1: f.x, x2: f.x, y1: height - 34 * scale, y2: height - 24 * scale}));
+    if (c.upArea) nodes.push(el('path', {class: 'area up', d: c.upArea}));
+    if (c.downArea) nodes.push(el('path', {class: 'area down', d: c.downArea}));
     if (c.up) nodes.push(el('path', {class: 'line up', d: c.up}));
     if (c.down) nodes.push(el('path', {class: 'line down', d: c.down}));
     for (const m of c.marks) nodes.push(el('circle', {class: 'mark ' + m.what, cx: m.x, cy: m.y, r: (prefs.window === '7d' ? 3.5 : 5) * scale}));
     svg.replaceChildren(...nodes);
-    svg.setAttribute('aria-label', 'Download and upload, ' + $('historyTitle').textContent.toLowerCase() + '. ' + figures.join(', ') + '.');
+    svg.setAttribute('aria-label', 'Download and upload, ' + $('historyTitle').textContent.toLowerCase() + '. ' + (sum.down !== null ? 'Average ' + M.speedText(sum.down) + ' down, ' + M.speedText(sum.up) + ' up, ' : '') + figures.join(', ') + '.');
   }
 
   // ---- Header.
@@ -128,7 +141,7 @@
     const chip = s.chip || {kind: s.kind === 'unavailable' ? 'offline' : 'loading', label: s.kind === 'unavailable' ? 'Unavailable' : s.kind === 'unconnected' ? 'Not set up' : s.kind === 'empty' ? 'No tests yet' : 'Connecting', short: '', note: ''};
     status.dataset.kind = chip.kind;
     set($('statusText'), chip.label);
-    set($('statusShort'), chip.short ? chip.short[0].toUpperCase() + chip.short.slice(1) : '');
+    set($('statusShort'), chip.short ? chip.short[0].toUpperCase() + chip.short.slice(1) : chip.label);
     status.title = chip.note || '';
     // A refused token needs the connection fixed, not another try.
     status.dataset.auth = String(Boolean(chip.auth));
@@ -142,7 +155,9 @@
       const confirm = armed && now - armed < 5000 && r.enabled;
       run.disabled = !r.enabled;
       run.dataset.armed = String(Boolean(confirm));
-      set(run, confirm ? 'Tap again to run' : r.label);
+      run.dataset.phase = confirm ? 'armed' : r.label === 'Run a test now' ? 'idle' : 'busy';
+      set($('runLabel'), confirm ? 'Tap again to run' : r.label);
+      run.dataset.short = confirm ? 'Tap again' : r.label === 'Run a test now' ? 'Run test' : r.label;
       run.title = r.error || 'Starts a speed test on Speedtest Tracker. It fills your connection for about half a minute.';
       run.dataset.error = String(Boolean(r.error));
     }
@@ -161,14 +176,18 @@
     if (s.kind === 'unconnected') return show('unconnected');
     if (s.kind === 'empty') {
       const first = s.latest;
+      const firstRunning = Boolean(first && M.RUNNING.includes(first.status));
+      set($('emptyTitle'), first?.status === 'failed' ? 'The first test failed' : firstRunning ? 'Running the first test' : 'No speed tests yet');
       set($('emptyText'), first?.status === 'failed' ? 'Speedtest Tracker’s first test failed: ' + (first.error || 'no reason given.')
-        : first && M.RUNNING.includes(first.status) ? 'Speedtest Tracker is running its first test. The result shows here when it finishes.'
-        : 'No speed tests yet. Speedtest Tracker shows results here once its first test finishes.');
+        : firstRunning ? 'Speedtest Tracker is running its first test. The result shows here when it finishes.'
+        : 'Speedtest Tracker shows results here once its first test finishes.');
+      $('empty').dataset.running = String(firstRunning);
       $('emptyHint').hidden = Boolean(first && M.RUNNING.includes(first.status));
       $('empty').dataset.tone = first?.status === 'failed' ? 'failed' : '';
       return show('empty');
     }
     if (s.kind === 'unavailable') {
+      set($('unavailableTitle'), s.auth ? 'Speedtest Tracker refused the token' : 'Can’t reach Speedtest Tracker');
       set($('unavailableText'), s.error);
       $('unavailable').querySelector('[data-fix]').hidden = !s.auth;
       return show('unavailable');

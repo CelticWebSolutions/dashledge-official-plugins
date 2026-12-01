@@ -4,29 +4,31 @@ Your internet speed, from [Speedtest Tracker](https://github.com/alexjustesen/sp
 
 ## What it shows
 
-- **The latest test**, first and largest:
-  - **Download** in Mbps (Gbps from 1000), the reading noticed first. **Upload** and **Ping** sit beside it, smaller.
-  - Under them: jitter, packet loss (when Ookla reports it), the Speedtest server and its location, and when the test ran, in your time zone.
-  - A figure below what you expect turns amber, with "Below 900 Mbps" under it.
+It looks like Speedtest Tracker's own dashboard: a dark Filament panel with stat cards, Inter type, and each metric in the colour Speedtest Tracker's charts give it (download sky blue, upload violet, ping green). Amber, Speedtest Tracker's brand colour, is kept for **Run a test now**; red marks what's unhealthy.
+
+- **The latest test**, first and largest, the way a speed-test result reads:
+  - **Download** and **Upload** as two equal hero cards, the unit beside the label and the number huge under it (Gbps from 1000 Mbps). Under each, the chart window's average for comparison.
+  - **Ping**, **Jitter** and **Packet loss** (when Ookla reports it) as smaller readings in a card beneath, then the Speedtest server, its location and when the test ran, in your time zone.
+  - A figure below what you expect turns red, with "Below 900 Mbps" in place of the average.
   - When the newest test failed or is still running, the reading stays on the last completed test, with a line saying what happened.
 - **History:** a chart of the last 24 hours or 7 days.
-  - Download draws in the accent colour against the left scale, upload against its own scale on the right, so a 40 Mbps upload doesn't lie flat under a 900 Mbps download.
-  - The expected speeds are dashed lines, results below them are amber dots, and failed tests are red ticks along the foot. A gap of more than three scheduled tests breaks the line.
-  - Above it: the window's average download, upload and ping, how many tests ran, how many failed, and how many were below what you expect.
-- **Status chip:**
-  - **Tested 20 min ago**.
-  - **Testing now** while Speedtest Tracker runs a test.
+  - Download in sky blue over a light wash, against the left scale. Upload in violet against its own scale on the right, so a 40 Mbps upload doesn't lie flat under a 900 Mbps download. Each scale's labels take its line's colour.
+  - The expected speeds are dashed lines, results below them are red dots, and failed tests are red ticks along the foot. A gap of more than three scheduled tests breaks the line.
+  - Above it: the window's average ping, how many tests ran, and how many failed or were below what you expect.
+- **Status badge:**
+  - **Tested 20 min ago**, in green.
+  - **Testing now** while Speedtest Tracker runs a test. The result cards dim, a bar sweeps along their foot and a line under them says a test is running.
   - **Last test failed**, with Speedtest Tracker's reason in the line under the reading.
   - **No test for 5 hours** when the newest result is older than twice the schedule.
   - **Updated 3 min ago** with **Retry** when Speedtest Tracker stopped answering, so what's shown is old. The reason shows under the reading. When the token was refused, the button reads **Check connection** instead, and Run a test now steps aside.
-- **Run a test now** (optional, off by default). It asks for a second tap, because a test fills your connection for about half a minute. It's off while a test runs, and for five minutes after one starts. If Speedtest Tracker refuses it, the reason shows under the reading.
+- **Run a test now** (optional, off by default). It asks for a second tap, because a test fills your connection for about half a minute: the button reads **Tap again to run** while a five-second fuse burns down along its foot. It then reads **Started**, then **Testing…** with a spinner while the test runs, and stays off for five minutes after one starts. If Speedtest Tracker refuses it, the reason shows under the reading. Every animation is transform or opacity on flat colour, and stops with Reduce motion.
 - **Layout:**
   - On the full Edge, or any placement 1100 pixels wide or more, the latest test and the chart sit side by side.
-  - A narrower placement puts the readings above the chart. One without the height for both shows the readings alone.
-  - A narrow one puts download across the top, with upload and ping under it. A small split leaves out the details line; the chip already says when it was tested.
+  - A narrower placement puts the result cards above the chart. One of three on a split page shows the two hero cards over a short chart.
+  - A strip or a small split shows just Download and Upload, with the time of the test under them.
 - **States:**
   - Connecting, and no server chosen (with **Choose a server**).
-  - No tests yet (with **Check again**).
+  - No tests yet (with **Check again**), and a first test that's running or failed.
   - Speedtest Tracker unavailable, with the reason and **Retry**. A refused token, or one without Read results, also offers **Check connection**.
   - An older Speedtest Tracker without API v1 is named as that.
 
@@ -62,6 +64,10 @@ Speedtest Tracker sends times without a time zone, in its `APP_TIMEZONE`. That's
 | `ui` | Dashledge's look: its tokens, panels, buttons and state styles. |
 
 One connector serves every placement on a connection. Placement settings reach only the view, so the connector always reads the full week and each view filters it. The last good results are stored, up to 256 KiB, so a restart shows them at once, marked as old until Speedtest Tracker answers.
+
+## Fonts
+
+The view bundles [Inter](https://github.com/rsms/inter) 400 and 600 (Latin subset, WOFF2), Filament's default typeface, under the SIL Open Font License 1.1. The licence is in `view/fonts/OFL-inter.txt`.
 
 ## Changes
 

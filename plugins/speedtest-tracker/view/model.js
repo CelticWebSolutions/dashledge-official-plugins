@@ -189,6 +189,20 @@
       }
       return d;
     };
+    // The same segments closed down to the foot, for the flat wash under each line.
+    const base = f(h - pad.b);
+    const area = key => {
+      let d = '', seg = [], last = 0;
+      const close = () => { if (seg.length > 1) d += 'M' + seg[0][0] + ' ' + base + seg.map(p => 'L' + p[0] + ' ' + p[1]).join('') + 'L' + seg[seg.length - 1][0] + ' ' + base + 'Z'; seg = []; };
+      for (const p of done) {
+        if (typeof p[key] !== 'number') continue;
+        if (seg.length && p.at - last > gap) close();
+        seg.push([f(x(p.at)), f(y(p[key], key))]);
+        last = p.at;
+      }
+      close();
+      return d;
+    };
     const marks = [];
     for (const p of done) {
       const l = low(p, prefs);
@@ -204,7 +218,7 @@
     const o = (box.offset || 0) * MINUTE, times = [];
     for (let t = Math.ceil((from - o) / step) * step + o; t <= now; t += step) times.push(t);
     return {
-      top, down: path('down'), up: path('up'),
+      top, down: path('down'), up: path('up'), downArea: area('down'), upArea: area('up'),
       limitDown: lim.down ? f(y(lim.down)) : null, limitUp: lim.up ? f(y(lim.up, 'up')) : null,
       marks, failed: pts.filter(i => i.status === 'failed').map(p => ({key: 'f' + p.id, x: f(x(p.at))})),
       ticks, times: times.map(t => ({t, x: f(x(t)), label: label(t)})), points: done.length,

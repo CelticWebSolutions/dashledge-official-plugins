@@ -21,38 +21,43 @@
       <span class="dot" aria-hidden="true"></span><span class="status-text" id="statusText">Connecting</span><span class="status-short" id="statusShort"></span>
       <button class="dl-button retry" id="statusRetry" type="button" data-retry hidden>Retry</button>
     </div>
-    <button class="dl-button run" id="run" type="button" hidden>Run a test now</button>
+    <button class="dl-button run" id="run" type="button" hidden>
+      <svg class="run-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 4.2v11.6a.8.8 0 0 0 1.2.7l9.3-5.8a.8.8 0 0 0 0-1.4L7.2 3.5a.8.8 0 0 0-1.2.7Z" fill="currentColor"/></svg>
+      <span class="run-spin" aria-hidden="true"></span>
+      <span class="run-label" id="runLabel">Run a test now</span>
+      <span class="run-fuse" aria-hidden="true"></span>
+    </button>
   </header>
 
   <div class="stage" id="stage" hidden>
-    <section class="now" aria-labelledby="nowTitle">
+    <section class="now" id="now" aria-labelledby="nowTitle">
       <h2 class="sr" id="nowTitle">Latest test</h2>
-      <div class="readings">
-        <div class="metric down" id="down">
-          <p class="dl-caption"><span class="arrow" aria-hidden="true">↓</span> Download</p>
-          <p class="dl-reading"><strong id="downValue">–</strong><span class="dl-unit" id="downUnit">Mbps</span></p>
+      <div class="heroes">
+        <div class="hero down" id="down">
+          <p class="hero-head"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 6.8v10M7.8 12.8l4.2 4.2 4.2-4.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="label">Download</span><span class="unit" id="downUnit">Mbps</span></p>
+          <p class="hero-value"><strong id="downValue">–</strong></p>
           <p class="flag" id="downFlag"></p>
         </div>
-        <div class="metric up" id="up">
-          <p class="dl-caption"><span class="arrow" aria-hidden="true">↑</span> Upload</p>
-          <p class="dl-reading"><strong id="upValue">–</strong><span class="dl-unit" id="upUnit">Mbps</span></p>
+        <div class="hero up" id="up">
+          <p class="hero-head"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 17.2v-10M7.8 11.2 12 7l4.2 4.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="label">Upload</span><span class="unit" id="upUnit">Mbps</span></p>
+          <p class="hero-value"><strong id="upValue">–</strong></p>
           <p class="flag" id="upFlag"></p>
         </div>
-        <div class="metric ping" id="ping">
-          <p class="dl-caption">Ping</p>
-          <p class="dl-reading"><strong id="pingValue">–</strong><span class="dl-unit">ms</span></p>
-          <p class="flag" id="pingFlag"></p>
-        </div>
       </div>
-      <ul class="details" id="details"></ul>
-      <p class="note" id="note" hidden></p>
+      <ul class="minis">
+        <li class="mini ping" id="ping"><span class="mini-label">Ping</span><span class="mini-value"><b id="pingValue">–</b><i>ms</i></span></li>
+        <li class="mini jitter" id="jitter"><span class="mini-label">Jitter</span><span class="mini-value"><b id="jitterValue">–</b><i>ms</i></span></li>
+        <li class="mini loss" id="loss"><span class="mini-label">Packet loss</span><span class="mini-value"><b id="lossValue">–</b><i>%</i></span></li>
+      </ul>
+      <p class="meta"><span class="where" id="where"></span><span class="when" id="when"></span></p>
+      <p class="note" id="note" hidden><span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="note-text" id="noteText"></span></p>
     </section>
 
-    <section class="history dl-panel" id="history" aria-labelledby="historyTitle">
+    <section class="history" id="history" aria-labelledby="historyTitle">
       <header class="history-head">
-        <h2 class="dl-caption" id="historyTitle">Last 24 hours</h2>
+        <h2 class="history-title" id="historyTitle">Last 24 hours</h2>
         <ul class="legend" aria-hidden="true">
-          <li class="l-down">Download</li><li class="l-up">Upload (right scale)</li><li class="l-limit" id="legendLimit">Expected</li><li class="l-fail" id="legendFail">Failed</li>
+          <li class="l-down">Download</li><li class="l-up">Upload</li><li class="l-limit" id="legendLimit">Expected</li><li class="l-fail" id="legendFail">Failed</li>
         </ul>
         <p class="figures" id="figures"></p>
       </header>
@@ -64,21 +69,27 @@
   </div>
 
   <p class="dl-loading whole" id="loading" role="status">Connecting to Speedtest Tracker…</p>
-  <div class="dl-empty whole" id="unconnected" hidden>
-    <p>Choose a Speedtest Tracker server for this widget.</p>
-    <button class="dl-button" type="button" data-settings>Choose a server</button>
+  <div class="dl-empty whole card" id="unconnected" hidden>
+    <p class="state-mark" aria-hidden="true"><svg class="glyph d" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 6.8v10M7.8 12.8l4.2 4.2 4.2-4.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="glyph u" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 17.2v-10M7.8 11.2 12 7l4.2 4.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></p>
+    <p class="state-title">Choose a Speedtest Tracker server</p>
+    <p class="state-text">This widget shows its latest speed test and history.</p>
+    <button class="dl-button primary" type="button" data-settings>Choose a server</button>
   </div>
-  <div class="dl-empty whole" id="empty" hidden>
-    <p id="emptyText">No speed tests yet. Speedtest Tracker shows results here once its first test finishes.</p>
+  <div class="dl-empty whole card" id="empty" hidden>
+    <p class="state-mark" aria-hidden="true"><svg class="glyph d" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 6.8v10M7.8 12.8l4.2 4.2 4.2-4.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="glyph u" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 17.2v-10M7.8 11.2 12 7l4.2 4.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></p>
+    <p class="state-title" id="emptyTitle">No speed tests yet</p>
+    <p class="state-text" id="emptyText">Speedtest Tracker shows results here once its first test finishes.</p>
     <p class="hint" id="emptyHint">Set a schedule in Speedtest Tracker’s Settings, or run a test there.</p>
     <button class="dl-button" type="button" data-retry>Check again</button>
   </div>
-  <div class="dl-error whole" id="unavailable" role="alert" hidden>
-    <p id="unavailableText"></p>
-    <div class="actions"><button class="dl-button" type="button" data-retry>Retry</button><button class="dl-button" type="button" data-fix hidden>Check connection</button></div>
+  <div class="dl-error whole card" id="unavailable" role="alert" hidden>
+    <p class="state-title" id="unavailableTitle">Can’t reach Speedtest Tracker</p>
+    <p class="state-text" id="unavailableText"></p>
+    <div class="actions"><button class="dl-button primary" type="button" data-fix hidden>Check connection</button><button class="dl-button" type="button" data-retry>Retry</button></div>
   </div>
-  <div class="dl-error whole" id="stopped" role="alert" hidden>
-    <p id="stoppedText"></p>
+  <div class="dl-error whole card" id="stopped" role="alert" hidden>
+    <p class="state-title">The widget stopped</p>
+    <p class="state-text" id="stoppedText"></p>
     <button class="dl-button" type="button" data-retry>Retry</button>
   </div>
 </main>
