@@ -4,7 +4,7 @@
 //   metrics  GET metrics, Uptime Kuma's Prometheus endpoint, with HTTP basic auth. Dashledge
 //            adds the API key (any username), so this file never sees it. Every 30 seconds.
 //            The reply is Prometheus text, so it needs code: this file parses it and keeps a
-//            short history of each monitor's response time for the sparkline.
+//            short history of each monitor's checks for the heartbeat bar.
 //   status   GET api/status-page/<slug> (the page, its incidents and monitors, every 5 minutes)
 //            and api/status-page/heartbeat/<slug> (each monitor's last 100 checks, every
 //            minute), without a credential: what the status page shows the public.
@@ -39,6 +39,10 @@ const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 // Uptime Kuma's status codes, and what the view calls them.
 const STATUS = {0: 'down', 1: 'up', 2: 'pending', 3: 'maintenance'};
 const status = code => STATUS[code] || 'unknown';
+// One letter per check for the view's heartbeat bar: up, down, pending, maintenance, or ? when
+// the check said something else.
+const BEAT = {up: 'u', down: 'd', pending: 'p', maintenance: 'm'};
+const beat = name => BEAT[name] || '?';
 
 // Why a read failed, for the view: `auth` (the key or password was refused), `missing` (no
 // such status page, or no metrics endpoint), `format` (an answer that isn't Uptime Kuma's,
@@ -164,7 +168,8 @@ function parseBeats(json) {
     // A run that fills the whole list started before it: say "at least".
     const whole = valid.every(b => b.status === last.status);
     beats[id] = {status: status(last.status), ms: num(last.ping), at: when(last.time), since, sinceAtLeast: whole,
-      history: valid.slice(-HISTORY).map(b => (b.status === 1 ? num(b.ping) : null))};
+      history: valid.slice(-HISTORY).map(b => (b.status === 1 ? num(b.ping) : null)),
+      trail: valid.slice(-HISTORY).map(b => beat(status(b.status))).join('')};
   }
   const uptime = {};
   for (const [key, v] of Object.entries(json.uptimeList || {})) {
@@ -181,8 +186,9 @@ const retryDelay = failures => [10, 30, 60, 120, 300][Math.min(Math.max(failures
 
 const section = () => ({at: 0, error: null, failures: 0, next: 0, busy: false, restored: false});
 const metrics = Object.assign(section(), {monitors: []});
-// Per monitor (metrics): its last response times, and when its status last changed.
-const histories = new Map(), changes = new Map();
+// Per monitor (metrics): its last response times, the status of each of those checks, and
+// when its status last changed.
+const histories = new Map(), trails = new Map(), changes = new Map();
 // Per slug: {asked, page: section + data, beats: section + data}.
 const pages = new Map();
 
@@ -197,6 +203,7 @@ if (saved && typeof saved === 'object') {
   if (type === 'metrics' && saved.metrics && Array.isArray(saved.metrics.monitors)) {
     Object.assign(metrics, {monitors: saved.metrics.monitors.slice(0, MAX_MONITORS), at: num(saved.metrics.at) ?? 0, restored: true});
     for (const [key, list] of Object.entries(saved.histories || {})) if (Array.isArray(list)) histories.set(key, list.slice(-HISTORY));
+    for (const [key, trail] of Object.entries(saved.trails || {})) if (typeof trail === 'string') trails.set(key, trail.slice(-HISTORY));
     for (const [key, v] of Object.entries(saved.changes || {})) if (v && typeof v === 'object') changes.set(key, v);
   }
   if (type === 'status' && saved.pages && typeof saved.pages === 'object') {
@@ -217,6 +224,7 @@ function metricsOut() {
   return Object.assign(sectionOut(metrics), {
     monitors: metrics.monitors.map(m => Object.assign({}, m, {
       history: histories.get(m.key) || [],
+      trail: trails.get(m.key) || '',
       since: changes.get(m.key)?.since ?? null,
     })),
   });
@@ -227,7 +235,7 @@ function pageOut(entry) {
   const monitors = page.monitors.map(m => {
     const b = beats.beats[String(m.id)];
     return Object.assign({}, m, {key: 'id:' + m.id, status: b ? b.status : 'unknown', ms: b ? b.ms : null,
-      since: b ? b.since : null, sinceAtLeast: b ? b.sinceAtLeast : false, history: b ? b.history : [],
+      since: b ? b.since : null, sinceAtLeast: b ? b.sinceAtLeast : false, history: b ? b.history : [], trail: b ? b.trail || '' : '',
       uptime: beats.uptime[String(m.id)] ?? null});
   });
   // The page's state is its worse section: a missing page, then a failed read of either.
@@ -268,16 +276,17 @@ function storedMetrics() {
   const monitors = metrics.monitors.slice().sort((a, b) => (WORST[a.status] ?? 3) - (WORST[b.status] ?? 3));
   const at = metrics.at;
   for (const keep of [HISTORY, 10, 0]) {
-    const kept = {};
+    const kept = {}, keptTrails = {};
     if (keep) for (const [key, list] of histories) kept[key] = list.slice(-keep);
-    const value = {metrics: {monitors, at}, histories: kept, changes: Object.fromEntries(changes)};
+    if (keep) for (const [key, trail] of trails) keptTrails[key] = trail.slice(-keep);
+    const value = {metrics: {monitors, at}, histories: kept, trails: keptTrails, changes: Object.fromEntries(changes)};
     if (bytes(value) <= STORE_BUDGET) return value;
   }
   // Still too much: as many monitors as fit, worst first, with their status changes.
   const kept = fitting(monitors, STORE_BUDGET / 2);
   const keys = new Set(kept.map(m => m.key));
   const changed = Object.fromEntries([...changes].filter(([key]) => keys.has(key)));
-  return {metrics: {monitors: kept, at}, histories: {}, changes: changed};
+  return {metrics: {monitors: kept, at}, histories: {}, trails: {}, changes: changed};
 }
 
 // One page to store: in full, else without histories, else as many monitors as fit, worst first.
@@ -285,7 +294,7 @@ function storedPage({page, beats}, budget) {
   const build = (monitors, keep) => {
     const ids = new Set(monitors.map(m => String(m.id)));
     const pick = list => Object.fromEntries(Object.entries(list).filter(([id]) => ids.has(id)));
-    const beatsOut = Object.fromEntries(Object.entries(pick(beats.beats)).map(([id, b]) => [id, {...b, history: keep ? (b.history || []).slice(-keep) : []}]));
+    const beatsOut = Object.fromEntries(Object.entries(pick(beats.beats)).map(([id, b]) => [id, {...b, history: keep ? (b.history || []).slice(-keep) : [], trail: keep ? (b.trail || '').slice(-keep) : ''}]));
     return {
       page: {at: page.at, title: page.title, description: page.description, monitors, incidents: page.incidents, maintenance: page.maintenance},
       beats: {at: beats.at, beats: beatsOut, uptime: pick(beats.uptime)},
@@ -343,12 +352,14 @@ async function readMetrics() {
     const history = histories.get(m.key) || [];
     history.push(m.status === 'up' ? m.ms : null);
     histories.set(m.key, history.slice(-HISTORY));
+    trails.set(m.key, ((trails.get(m.key) || '') + beat(m.status)).slice(-HISTORY));
     // When a status starts is known only once it changes while this connector watches.
     const before = changes.get(m.key);
     if (!before) changes.set(m.key, {status: m.status, since: null});
     else if (before.status !== m.status) changes.set(m.key, {status: m.status, since: now});
   }
   for (const key of [...histories.keys()]) if (!seen.has(key)) histories.delete(key);
+  for (const key of [...trails.keys()]) if (!seen.has(key)) trails.delete(key);
   for (const key of [...changes.keys()]) if (!seen.has(key)) changes.delete(key);
   metrics.monitors = list;
   return METRICS_EVERY;

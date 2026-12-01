@@ -105,10 +105,13 @@ test('metrics: response times build a history, and a status change starts a cloc
   assert.equal(gets(c).length, 3, 'every 30 seconds');
   assert.deepEqual(byName(list, 'Home Assistant').history, [42, 42, 42]);
   assert.deepEqual(byName(list, 'Nextcloud').history, [null, null, 12], 'a failed check is a gap');
+  assert.equal(byName(list, 'Nextcloud').trail, 'ddu', 'each check’s status, for the heartbeat bar');
+  assert.equal(byName(list, 'Home Assistant').trail, 'uuu');
   assert.equal(byName(list, 'Nextcloud').since, START + 60000);
   assert.equal(byName(list, 'Home Assistant').since, null);
   for (let i = 0; i < 50; i++) await c.advance(30000);
   assert.equal(byName(c.last().metrics.monitors, 'Plex').history.length, 40, 'the last 40 checks');
+  assert.equal(byName(c.last().metrics.monitors, 'Plex').trail.length, 40, 'as many beats as times');
 });
 
 test('metrics: a refused key, a missing endpoint, no answer and a page that isn’t Uptime Kuma', async () => {
@@ -179,6 +182,7 @@ test('metrics: after a restart the saved reading shows at once, stale until Upti
   assert.equal(restored.metrics.restored, true);
   assert.equal(restored.metrics.monitors.length, 8);
   assert.deepEqual(byName(restored.metrics.monitors, 'Home Assistant').history, [42, 42], 'the sparkline survives');
+  assert.equal(byName(restored.metrics.monitors, 'Home Assistant').trail, 'uu', 'so does the heartbeat bar');
   const f = M.freshness(M.source(restored, PREFS), START + 3600000);
   assert.deepEqual([f.kind, f.label], ['stale', 'Updated 1 h ago']);
   assert.match(f.note, /restarted/);
@@ -187,6 +191,7 @@ test('metrics: after a restart the saved reading shows at once, stale until Upti
   const fresh = second.last();
   assert.equal(fresh.metrics.restored, false);
   assert.deepEqual(byName(fresh.metrics.monitors, 'Home Assistant').history, [42, 42, 42]);
+  assert.equal(byName(fresh.metrics.monitors, 'Home Assistant').trail, 'uuu');
   assert.equal(M.freshness(M.source(fresh, PREFS), START + 3600000).kind, 'live');
 });
 
@@ -228,6 +233,8 @@ test('status page: the page, its incidents and each monitor’s heartbeats', asy
   assert.deepEqual([cloud.certDays, cloud.certValid, cloud.uptime], [9, true, 0.9583]);
   assert.equal(cloud.history.length, 40);
   assert.deepEqual(cloud.history.slice(-6), [null, null, null, null, null, null]);
+  assert.equal(cloud.trail.length, 40);
+  assert.equal(cloud.trail.slice(-7), 'udddddd', 'each check’s status, oldest first');
   const ha = byName(page.monitors, 'Home Assistant');
   assert.equal(ha.sinceAtLeast, true, 'up for every check the page sent');
   assert.equal(ha.ms, BEATS.heartbeatList['1'].at(-1).ping);
