@@ -101,6 +101,10 @@
     const late = M.stats(data.mine, today).find(x => x.tone === 'overdue');
     set($('tabMineLate'), late ? late.text : '');
     if (ready) reconcile($('groups'), groups, makeGroup, fillGroup);
+    // Statuses past the columns that fit scroll sideways: say how many there are.
+    const fit = Number(getComputedStyle($('groups')).getPropertyValue('--fit')) || 3;
+    const past = ready ? groups.length - fit : 0;
+    set($('mineMore'), past > 0 ? past + (past === 1 ? ' more status' : ' more statuses') + ' →' : '');
   }
 
   function drawSecond(today, now) {

@@ -17,8 +17,8 @@
     </div>
     <p class="server" id="server"></p>
     <div class="tabs" role="group" aria-label="Show">
-      <button class="tab" id="tabMine" type="button" aria-pressed="true" data-pane="mine">My work <span class="count" id="tabMineCount"></span><span class="late" id="tabMineLate"></span></button>
-      <button class="tab" id="tabSecond" type="button" aria-pressed="false" data-pane="second"><span id="tabSecondTitle">Reported</span> <span class="count" id="tabSecondCount"></span></button>
+      <button class="tab" id="tabMine" type="button" aria-pressed="true" data-pane="mine"><span class="label">My work</span><span class="count" id="tabMineCount"></span><span class="late" id="tabMineLate"></span></button>
+      <button class="tab" id="tabSecond" type="button" aria-pressed="false" data-pane="second"><span class="label" id="tabSecondTitle">Reported</span><span class="count" id="tabSecondCount"></span></button>
     </div>
     <p class="stats" id="stats" aria-live="polite"></p>
     <div class="status" id="status" data-kind="loading" role="status">
@@ -29,7 +29,7 @@
 
   <div class="stage" id="stage" hidden>
     <section class="pane mine" id="minePane" aria-labelledby="mineTitle">
-      <header class="pane-head"><h2 class="dl-caption" id="mineTitle">My work</h2><span class="count" id="mineCount"></span></header>
+      <header class="pane-head"><h2 class="dl-caption" id="mineTitle">My work</h2><span class="more" id="mineMore"></span><span class="count" id="mineCount"></span></header>
       <div class="groups" id="groups" tabindex="0" aria-label="Issues assigned to you"></div>
       <p class="dl-loading" id="mineLoading" role="status">Loading your issues…</p>
       <div class="dl-empty" id="mineEmpty" hidden><p>Nothing assigned to you is open. All caught up.</p></div>
