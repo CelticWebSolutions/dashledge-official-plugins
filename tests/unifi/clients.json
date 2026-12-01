@@ -1,0 +1,126 @@
+{
+  "offset": 0,
+  "limit": 200,
+  "count": 10,
+  "totalCount": 10,
+  "data": [
+    {
+      "type": "WIRED",
+      "id": "70000001-1111-4222-8333-444455556666",
+      "name": "Desktop",
+      "connectedAt": "2026-11-27T08:00:00Z",
+      "ipAddress": "192.0.2.101",
+      "access": {
+        "type": "DEFAULT"
+      },
+      "macAddress": "02:00:5e:10:00:01",
+      "uplinkDeviceId": "1e4b2d7f-3a56-4c9b-8d82-7f6a5b4c3d21"
+    },
+    {
+      "type": "WIRED",
+      "id": "70000002-1111-4222-8333-444455556666",
+      "name": "NAS",
+      "connectedAt": "2026-11-27T08:00:00Z",
+      "ipAddress": "192.0.2.102",
+      "access": {
+        "type": "DEFAULT"
+      },
+      "macAddress": "02:00:5e:10:00:02",
+      "uplinkDeviceId": "2f5c3e8a-4b67-4dac-9e93-8a7b6c5d4e32"
+    },
+    {
+      "type": "WIRED",
+      "id": "70000003-1111-4222-8333-444455556666",
+      "name": "Printer",
+      "connectedAt": "2026-11-27T08:00:00Z",
+      "ipAddress": "192.0.2.103",
+      "access": {
+        "type": "DEFAULT"
+      },
+      "macAddress": "02:00:5e:10:00:03",
+      "uplinkDeviceId": "1e4b2d7f-3a56-4c9b-8d82-7f6a5b4c3d21"
+    },
+    {
+      "type": "WIRED",
+      "id": "70000004-1111-4222-8333-444455556666",
+      "name": "Media player",
+      "connectedAt": "2026-11-27T08:00:00Z",
+      "ipAddress": "192.0.2.104",
+      "access": {
+        "type": "DEFAULT"
+      },
+      "macAddress": "02:00:5e:10:00:04",
+      "uplinkDeviceId": "2f5c3e8a-4b67-4dac-9e93-8a7b6c5d4e32"
+    },
+    {
+      "type": "WIRELESS",
+      "id": "70000005-1111-4222-8333-444455556666",
+      "name": "Phone",
+      "connectedAt": "2026-11-27T08:00:00Z",
+      "ipAddress": "192.0.2.105",
+      "access": {
+        "type": "DEFAULT"
+      },
+      "macAddress": "02:00:5e:10:00:05",
+      "uplinkDeviceId": "3a6d4f9b-5c78-4ebd-8fa4-9b8c7d6e5f43"
+    },
+    {
+      "type": "WIRELESS",
+      "id": "70000006-1111-4222-8333-444455556666",
+      "name": "Laptop",
+      "connectedAt": "2026-11-27T08:00:00Z",
+      "ipAddress": "192.0.2.106",
+      "access": {
+        "type": "DEFAULT"
+      },
+      "macAddress": "02:00:5e:10:00:06",
+      "uplinkDeviceId": "3a6d4f9b-5c78-4ebd-8fa4-9b8c7d6e5f43"
+    },
+    {
+      "type": "WIRELESS",
+      "id": "70000007-1111-4222-8333-444455556666",
+      "name": "Tablet",
+      "connectedAt": "2026-11-27T08:00:00Z",
+      "ipAddress": "192.0.2.107",
+      "access": {
+        "type": "DEFAULT"
+      },
+      "macAddress": "02:00:5e:10:00:07",
+      "uplinkDeviceId": "3a6d4f9b-5c78-4ebd-8fa4-9b8c7d6e5f43"
+    },
+    {
+      "type": "WIRELESS",
+      "id": "70000008-1111-4222-8333-444455556666",
+      "name": "Thermostat",
+      "connectedAt": "2026-11-27T08:00:00Z",
+      "ipAddress": "192.0.2.108",
+      "access": {
+        "type": "DEFAULT"
+      },
+      "macAddress": "02:00:5e:10:00:08",
+      "uplinkDeviceId": "4b7e5a0c-6d89-4fce-9ab5-ac9d8e7f6a54"
+    },
+    {
+      "type": "WIRELESS",
+      "id": "70000009-1111-4222-8333-444455556666",
+      "name": "Speaker",
+      "connectedAt": "2026-11-27T08:00:00Z",
+      "ipAddress": "192.0.2.109",
+      "access": {
+        "type": "DEFAULT"
+      },
+      "macAddress": "02:00:5e:10:00:09",
+      "uplinkDeviceId": "4b7e5a0c-6d89-4fce-9ab5-ac9d8e7f6a54"
+    },
+    {
+      "type": "VPN",
+      "id": "70000010-1111-4222-8333-444455556666",
+      "name": "Remote laptop",
+      "connectedAt": "2026-11-27T08:00:00Z",
+      "ipAddress": "192.0.2.110",
+      "access": {
+        "type": "DEFAULT"
+      }
+    }
+  ]
+}

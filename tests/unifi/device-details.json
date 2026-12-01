@@ -1,0 +1,31 @@
+{
+  "id": "2f5c3e8a-4b67-4dac-9e93-8a7b6c5d4e32",
+  "macAddress": "02:00:5e:00:00:2f",
+  "ipAddress": "192.0.2.11",
+  "name": "Rack Switch",
+  "model": "USW-Pro-24",
+  "supported": true,
+  "state": "ONLINE",
+  "firmwareVersion": "7.0.50",
+  "firmwareUpdatable": true,
+  "adoptedAt": "2025-03-02T18:21:07Z",
+  "provisionedAt": "2026-11-20T09:12:44Z",
+  "configurationId": "7596498d2f367dc2",
+  "uplink": {
+    "deviceId": "0d3a1c6e-2f45-4b8a-9c71-6e5f4a3b2c10"
+  },
+  "features": {
+    "switching": {}
+  },
+  "interfaces": {
+    "ports": [
+      {
+        "idx": 1,
+        "state": "UP",
+        "connector": "RJ45",
+        "maxSpeedMbps": 1000,
+        "speedMbps": 1000
+      }
+    ]
+  }
+}
