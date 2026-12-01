@@ -1,269 +1,421 @@
-/* TrueNAS. Type, panels, buttons and states come from Dashledge's ui kit (--dl-* tokens and
-   dl-* classes), in the same design as Radarr and Downloads. Colours of its own are TrueNAS's
-   blue, only where it identifies TrueNAS (its mark), and the health colours a status needs
-   (healthy, warning, critical, hot). Sizes are reference pixels times --dl-scale, so a
-   placement keeps its physical size at the native viewport (2560 × 720 on the Edge). No
-   gradients anywhere: readings change every refresh and the live dot and a running scrub
-   pulse, and inside Dashledge a gradient under changing content drops a view to about a
-   frame a second. The background is the theme's flat colour. */
+/* TrueNAS, brand-led. It keeps what makes TrueNAS recognisable (its blue, ZFS's own status
+   words in TrueNAS's outlined status pills and colours, the pool card with its Usage ring
+   gauge, and the dashboard's pool, CPU, memory, disk, apps and alerts widgets) and leaves the
+   Angular Material look behind: calm surfaces with hairlines, generous spacing, one strong
+   reading per card, and colour only where it means something.
+
+   Tokens (sources; truenas/webui on GitHub, master):
+   - Palette, src/app/modules/theme/theme.constants.ts, shared by ix-dark and ix-blue:
+     blue #0095D5 (primary), green #71BF44, orange #E68D37, red #CE2929, yellow #DED142.
+   - ix-dark (the default theme): bg1 #1E1E1E (page), bg2 #282828 (cards), fg1 #fff,
+     fg2 rgba(255,255,255,.85), alt-bg1 #383838 (raised), alt-bg2 #545454 (pressed).
+   - ix-blue (the light theme): bg1 #f2f2f2 (page), bg2 #ffffff (cards), fg1 #585858,
+     fg2 #666666, alt-bg2 #cdcdcd (pressed), alt-fg2 #282a36 (headings and readings).
+   - Status: src/assets/styles/other/_root-variables.scss --status-active green,
+     --status-error red, --status-in-progress yellow. Pills: scss-imports/status-pill.scss,
+     transparent with a 1px currentColor border, 25px radius, bold, 30px high.
+   - Usage gauge: pool-usage-card.component.ts and constants/pool-capacity.constant.ts: the
+     fill is the primary blue, orange from 80% used and red from 90%, on a bg1 track, and the
+     percentage takes the same colour.
+   - Card titles: mixins/tn-card.scss, 1.125rem (18px) at weight 600.
+   - Type: IBM Plex Sans, TrueNAS's body face (styles/fonts/ibm-plex-sans.scss), the variable
+     Latin subset Google Fonts serves (300 to 700), SIL Open Font License 1.1
+     (fonts/OFL-ibm-plex-sans.txt). Tabular digits for every live number.
+   - This plugin's own, not TrueNAS's: hairlines (8% white, 9% ink), the muted greys
+     (#a8a8a8 and #8e8e8e dark; #666666 is ix-blue's fg2), the 14px card radius, the ring
+     track in light (#e6e6e6, as bg1 vanishes on white), the light in-progress yellow
+     #c9bb1c, and text shades lifted or deepened for 4.5:1 contrast: dark red #f0605a, dark
+     blue #3db0e8; light green #3b7a1a, orange #a85a0c, blue #0072a6, yellow #776c00.
+
+   Every view token is prefixed --tn-; the --dl-* overrides only point the kit's classes at
+   these surfaces, so Dashledge's theme never leaks in. Sizes are reference pixels times
+   --dl-scale. There are no gradients: readings change every refresh and the live dot and a
+   running scrub pulse. */
+@font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:300 700;font-display:block;src:url("fonts/ibm-plex-sans-var-latin.woff2") format("woff2-variations"),url("fonts/ibm-plex-sans-var-latin.woff2") format("woff2")}
 :root{
   --s:var(--dl-scale);
-  --brand:#0095d5;
-  --ok:#5fcf80;
-  --warn:#f5c86a;
-  --bad:var(--dl-danger);
-  --glass:color-mix(in srgb,var(--dl-bg) 72%,transparent);
-  --line:color-mix(in srgb,var(--dl-text) 12%,transparent);
-  --well:color-mix(in srgb,var(--dl-text) 14%,transparent);
-  --wash:color-mix(in srgb,var(--dl-accent) 16%,transparent);
-  --radius-lg:calc(16px*var(--s));
-  --radius-md:calc(10px*var(--s));
+  --tn-font:"IBM Plex Sans","Helvetica Neue",-apple-system,sans-serif;
+  --tn-page:#1e1e1e;
+  --tn-card:#282828;
+  --tn-raised:#383838;
+  --tn-pressed:#545454;
+  --tn-well:#1e1e1e;
+  --tn-track:#1e1e1e;
+  --tn-line:rgba(255,255,255,.08);
+  --tn-line-strong:rgba(255,255,255,.13);
+  --tn-shadow:none;
+  --tn-strong:#ffffff;
+  --tn-text:rgba(255,255,255,.85);
+  --tn-muted:#a8a8a8;
+  --tn-faint:#8e8e8e;
+  --tn-blue:#0095d5;
+  --tn-blue-text:#3db0e8;
+  --tn-green:#71bf44;
+  --tn-green-text:#71bf44;
+  --tn-orange:#e68d37;
+  --tn-orange-text:#e68d37;
+  --tn-red:#ce2929;
+  --tn-red-text:#f0605a;
+  --tn-yellow:#ded142;
+  --tn-yellow-text:#ded142;
+  --tn-on-blue:#ffffff;
+  --tn-radius:calc(14px*var(--s));
+  --dl-bg:var(--tn-page);
+  --dl-panel:var(--tn-card);
+  --dl-text:var(--tn-text);
+  --dl-sub:var(--tn-muted);
+  --dl-accent:var(--tn-blue);
+  --dl-danger:var(--tn-red-text);
+  --dl-border:var(--tn-line-strong);
+  --dl-font:var(--tn-font);
+  color-scheme:dark;
 }
+:root[data-mode=light]{
+  --tn-page:#f2f2f2;
+  --tn-card:#ffffff;
+  --tn-raised:#f2f2f2;
+  --tn-pressed:#cdcdcd;
+  --tn-well:#f2f2f2;
+  --tn-track:#e6e6e6;
+  --tn-line:rgba(40,42,54,.09);
+  --tn-line-strong:rgba(40,42,54,.15);
+  --tn-shadow:0 1px 2px rgba(40,42,54,.06);
+  --tn-strong:#282a36;
+  --tn-text:#585858;
+  --tn-muted:#666666;
+  --tn-faint:#6e6e6e;
+  --tn-blue-text:#0072a6;
+  --tn-green-text:#3b7a1a;
+  --tn-orange-text:#a85a0c;
+  --tn-red-text:#ce2929;
+  --tn-yellow:#c9bb1c;
+  --tn-yellow-text:#776c00;
+  color-scheme:light;
+}
+
 html,body{height:100%}
-body{overflow:hidden;background:var(--dl-bg)}
-.truenas{box-sizing:border-box;height:100%;padding:calc(8px*var(--s)) var(--dl-gap) var(--dl-gap);display:grid;grid-template-rows:auto auto minmax(0,1fr)}
-.top{grid-row:1;margin-bottom:calc(10px*var(--s))}
+body{margin:0;overflow:hidden;background:var(--tn-page);color:var(--tn-text);font-family:var(--tn-font);-webkit-font-smoothing:antialiased}
+.truenas{box-sizing:border-box;height:100%;padding:calc(6px*var(--s)) calc(20px*var(--s)) calc(18px*var(--s));display:grid;grid-template-rows:auto auto minmax(0,1fr);font-family:var(--tn-font)}
+.top{grid-row:1}
 .truenas>.stage,.truenas>.whole{grid-row:3}
-.truenas>.whole{align-self:center}
-/* A stopped connector: why, and Retry, above the last data it sent. */
-.notice{grid-row:2;display:flex;align-items:center;gap:var(--dl-gap);min-width:0;margin-bottom:calc(10px*var(--s));padding:calc(4px*var(--s)) calc(4px*var(--s)) calc(4px*var(--s)) calc(16px*var(--s));border:1px solid color-mix(in srgb,var(--warn) 55%,transparent);border-radius:var(--radius-md);background:var(--dl-panel);color:var(--warn)}
-.notice p{flex:1 1 auto;min-width:0;margin:0;font-size:calc(17px*var(--s));font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.notice .dl-button{flex:none;min-height:var(--dl-tap)}
-.dl-empty p,.dl-error p{margin:0;max-width:36em}
-.actions{display:flex;gap:var(--dl-gap);justify-content:center;flex-wrap:wrap}
+.truenas>.whole{align-self:center;justify-self:center;min-height:0}
 button{font:inherit;color:inherit;touch-action:manipulation}
-p,h2,h3,ol{margin:0}
+p,h2,h3,ol,dl,dd{margin:0}
 ol{padding:0;list-style:none}
 [hidden]{display:none!important}
 
-/* ---- Header: the mark, the server with its version and uptime, the verdict and a status chip. */
-.top{display:flex;align-items:center;gap:calc(14px*var(--s));min-width:0;min-height:calc(52px*var(--s))}
-.brand{display:flex;align-items:center;gap:calc(10px*var(--s));flex:none}
-.mark{display:grid;place-items:center;width:calc(36px*var(--s));height:calc(36px*var(--s));border-radius:calc(10px*var(--s));background:var(--brand);box-shadow:0 calc(4px*var(--s)) calc(14px*var(--s)) color-mix(in srgb,var(--brand) 35%,transparent),inset 0 1px 0 #ffffff60}
-.mark svg{width:70%;height:70%;fill:none;stroke:#fff;stroke-width:2;stroke-linejoin:round}
-.brand b{font-size:calc(26px*var(--s));font-weight:740;letter-spacing:-.05em}
-.server{display:flex;align-items:baseline;gap:calc(12px*var(--s));margin:0;min-width:0;flex:0 1 auto;padding-left:calc(14px*var(--s));border-left:1px solid var(--line);color:var(--dl-sub);font-size:calc(19px*var(--s));white-space:nowrap;overflow:hidden}
+/* Buttons: quiet surfaces; Retry and Choose a server in TrueNAS blue. */
+.dl-button{min-height:var(--dl-tap);min-width:var(--dl-tap);padding:0 calc(20px*var(--s));border:1px solid var(--tn-line-strong);border-radius:calc(10px*var(--s));background:var(--tn-raised);color:var(--tn-strong);font-weight:600;font-size:calc(17px*var(--s));cursor:pointer}
+.dl-button.edge-pressed,.dl-button:active{background:var(--tn-pressed)}
+.dl-button[data-retry],#unconnected .dl-button{background:var(--tn-blue);border-color:transparent;color:var(--tn-on-blue)}
+.dl-button[data-retry]:active,#unconnected .dl-button:active{background:color-mix(in srgb,var(--tn-blue) 80%,#000)}
+.dl-button:focus-visible,.tab:focus-visible{outline:calc(2px*var(--s)) solid var(--tn-blue-text);outline-offset:calc(2px*var(--s))}
+.dl-loading,.dl-empty{color:var(--tn-muted);font-size:calc(18px*var(--s))}
+.dl-loading::before{border-color:var(--tn-line-strong);border-top-color:var(--tn-blue)}
+.dl-error{color:var(--tn-red-text);font-size:calc(18px*var(--s))}
+.dl-empty p,.dl-error p{margin:0;max-width:34em;line-height:1.4}
+.actions{display:flex;gap:calc(12px*var(--s));justify-content:center;flex-wrap:wrap}
+.whole{max-width:calc(760px*var(--s))}
+
+/* A stopped connector: why, and Retry, above the last data it sent. */
+.notice{grid-row:2;display:flex;align-items:center;gap:calc(14px*var(--s));min-width:0;margin-bottom:calc(12px*var(--s));padding:calc(4px*var(--s)) calc(4px*var(--s)) calc(4px*var(--s)) calc(16px*var(--s));border:1px solid var(--tn-orange);border-radius:calc(12px*var(--s));background:var(--tn-card);color:var(--tn-orange-text)}
+.notice p{flex:1 1 auto;min-width:0;margin:0;font-size:calc(16px*var(--s));font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.notice .dl-button{flex:none}
+
+/* ---- Header: the mark and name, the server with its version and uptime, the verdict and a
+   status pill. No bar: TrueNAS's topbar is left behind. */
+.top{display:flex;align-items:center;gap:calc(16px*var(--s));min-width:0;min-height:calc(64px*var(--s));margin-bottom:calc(6px*var(--s))}
+.brand{display:flex;align-items:center;gap:calc(12px*var(--s));flex:none}
+.mark{display:grid;place-items:center;width:calc(36px*var(--s));height:calc(36px*var(--s));border-radius:calc(9px*var(--s));background:var(--tn-blue)}
+.mark svg{width:68%;height:68%;fill:none;stroke:#fff;stroke-width:2;stroke-linejoin:round}
+.brand b{color:var(--tn-strong);font-size:calc(24px*var(--s));font-weight:600;letter-spacing:-.01em}
+.server{display:flex;align-items:baseline;gap:calc(12px*var(--s));margin:0;min-width:0;flex:0 1 auto;padding-left:calc(16px*var(--s));border-left:1px solid var(--tn-line-strong);color:var(--tn-muted);font-size:calc(18px*var(--s));white-space:nowrap;overflow:hidden}
 .server>span{overflow:hidden;text-overflow:ellipsis}
-#server{color:var(--dl-text);font-weight:600;flex:0 1 auto}
+#server{color:var(--tn-strong);font-weight:500;flex:0 1 auto}
 .system{font-variant-numeric:tabular-nums;flex:0 100 auto}
 .system:empty{display:none}
 /* One line of figures: one that doesn't fit wraps out of sight whole, never cut in half. */
-.stats{display:flex;flex-wrap:wrap;justify-content:flex-end;column-gap:calc(18px*var(--s));flex:1 1 auto;min-width:0;height:1.3em;line-height:1.3;margin:0;color:var(--dl-sub);font-size:calc(19px*var(--s));font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+.stats{display:flex;flex-wrap:wrap;justify-content:flex-end;column-gap:calc(18px*var(--s));flex:1 1 auto;min-width:0;height:1.35em;line-height:1.35;margin:0;color:var(--tn-muted);font-size:calc(18px*var(--s));font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
 .stats span{display:inline-flex;align-items:center;gap:calc(18px*var(--s))}
-.stats span+span::before{content:"";width:calc(4px*var(--s));height:calc(4px*var(--s));border-radius:50%;background:var(--dl-sub);opacity:.6}
-.stats span:first-child{color:var(--dl-text);font-weight:600}
-.stats [data-tone=warning]{color:var(--warn)}
-.stats [data-tone=danger]{color:var(--bad)}
-.status{display:flex;align-items:center;justify-content:center;gap:calc(9px*var(--s));flex:none;min-height:var(--dl-tap);min-width:var(--dl-tap);padding:0 calc(16px*var(--s));box-sizing:border-box;border:1px solid var(--line);border-radius:999px;color:var(--dl-sub);font-size:calc(18px*var(--s));font-weight:620;white-space:nowrap}
-.status:has(.retry:not([hidden])){padding-right:calc(5px*var(--s))}
+.stats span+span::before{content:"";width:calc(4px*var(--s));height:calc(4px*var(--s));border-radius:50%;background:var(--tn-faint)}
+.stats span:first-child{color:var(--tn-strong);font-weight:600}
+.stats [data-tone=warning]{color:var(--tn-orange-text)}
+.stats [data-tone=danger]{color:var(--tn-red-text)}
+.status{display:flex;align-items:center;justify-content:center;gap:calc(9px*var(--s));flex:none;min-height:var(--dl-tap);min-width:var(--dl-tap);padding:0 calc(16px*var(--s));box-sizing:border-box;border:1px solid var(--tn-line-strong);border-radius:999px;background:var(--tn-card);color:var(--tn-muted);font-size:calc(16px*var(--s));font-weight:600;white-space:nowrap;box-shadow:var(--tn-shadow)}
+.status:has(.retry:not([hidden])){padding-right:calc(4px*var(--s));min-height:calc(54px*var(--s))}
 .status-short{display:none}
-.status .dot{width:calc(10px*var(--s));height:calc(10px*var(--s));border-radius:50%;background:currentColor;flex:none}
-.status[data-kind=live]{color:var(--dl-accent);background:var(--wash);border-color:transparent}
-.status[data-kind=live] .dot{box-shadow:0 0 0 calc(4px*var(--s)) var(--wash)}
-.status[data-kind=stale],.status[data-kind=stopped]{color:var(--warn)}
-.status .retry{min-height:var(--dl-tap);min-width:0;padding:0 calc(12px*var(--s));border-radius:999px;font-size:calc(16px*var(--s))}
+.status .dot{width:calc(9px*var(--s));height:calc(9px*var(--s));border-radius:50%;background:currentColor;flex:none}
+.status[data-kind=live]{color:var(--tn-blue-text)}
+.status[data-kind=live] .dot{background:var(--tn-blue)}
+.status[data-kind=stale],.status[data-kind=stopped]{color:var(--tn-orange-text);border-color:var(--tn-orange)}
+.status .retry{min-height:var(--dl-tap);min-width:var(--dl-tap);padding:0 calc(14px*var(--s));border-radius:999px;font-size:calc(15px*var(--s))}
 /* The tabs show only where storage and system don't fit side by side. */
-.tabs{display:none;gap:calc(3px*var(--s));padding:calc(3px*var(--s));border:1px solid var(--line);border-radius:calc(12px*var(--s));background:var(--glass)}
-.tab{display:inline-flex;align-items:center;gap:.45em;min-height:var(--dl-tap);padding:0 calc(16px*var(--s));border:0;border-radius:calc(9px*var(--s));background:none;color:var(--dl-sub);font-size:calc(18px*var(--s));font-weight:650;white-space:nowrap;cursor:pointer}
-.tab[aria-pressed=true]{color:var(--dl-text);background:color-mix(in srgb,var(--dl-accent) 22%,var(--dl-panel))}
-.tab:focus-visible{outline:2px solid var(--dl-accent);outline-offset:-2px}
-.tab .count{min-width:1.4em;padding:0 .35em;border-radius:999px;background:var(--warn);color:var(--dl-bg);font-size:.9em;text-align:center;font-variant-numeric:tabular-nums}
+.tabs{display:none;gap:calc(4px*var(--s));padding:calc(4px*var(--s));border:1px solid var(--tn-line);border-radius:calc(12px*var(--s));background:var(--tn-card);box-shadow:var(--tn-shadow)}
+.tab{display:inline-flex;align-items:center;gap:.5em;min-height:var(--dl-tap);padding:0 calc(16px*var(--s));border:0;border-radius:calc(9px*var(--s));background:none;color:var(--tn-muted);font-size:calc(17px*var(--s));font-weight:600;white-space:nowrap;cursor:pointer}
+.tab[aria-pressed=true]{color:var(--tn-on-blue);background:var(--tn-blue)}
+.tab .count{min-width:1.5em;padding:0 .35em;border-radius:999px;background:var(--tn-orange);color:#1e1e1e;font-size:.85em;font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
 .tab .count:empty{display:none}
 
 /* ---- The stage on the Edge: pools (the widest), alerts, the machine, then apps and tasks. */
-.stage{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1.15fr) minmax(0,1fr) minmax(0,.95fr);gap:calc(18px*var(--s));min-height:0}
-.truenas[data-pools="1"] .stage{grid-template-columns:minmax(0,1.3fr) minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr)}
-.pane{display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(8px*var(--s));min-height:0;min-width:0}
-.pane.dl-panel{padding:calc(14px*var(--s)) calc(16px*var(--s));border-radius:var(--radius-lg);box-sizing:border-box}
-.pane-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--dl-gap);min-height:calc(30px*var(--s));min-width:0}
-.pane-head .count,.sub-head .count{color:var(--dl-sub);font-size:var(--dl-small);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.stage{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1.2fr) minmax(0,1fr) minmax(0,.95fr);gap:calc(18px*var(--s));min-height:0}
+.truenas[data-pools="1"] .stage{grid-template-columns:minmax(0,1.25fr) minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr)}
+.pane{display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(12px*var(--s));min-height:0;min-width:0}
+.pane.dl-panel{padding:calc(18px*var(--s)) calc(20px*var(--s));border:1px solid var(--tn-line);border-radius:var(--tn-radius);background:var(--tn-card);box-sizing:border-box;box-shadow:var(--tn-shadow)}
+.pane-head{display:flex;align-items:baseline;justify-content:space-between;gap:calc(12px*var(--s));min-width:0}
+.pane-head .dl-caption,.sub-head{color:var(--tn-strong);font-size:calc(18px*var(--s));font-weight:600;letter-spacing:0;text-transform:none;white-space:nowrap}
+.pools>.pane-head{padding:0 calc(4px*var(--s))}
+.pane-head .count,.sub-head .count{color:var(--tn-muted);font-size:calc(15px*var(--s));font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .pane>.dl-loading,.pane>.dl-empty,.pane>.dl-error{grid-row:2;align-self:center}
-.pool-list,.alert-list,.disk-list,.app-list,.task-list{scrollbar-width:none;overscroll-behavior:contain;overflow-y:auto;min-height:0}
-.pool-list::-webkit-scrollbar,.alert-list::-webkit-scrollbar,.disk-list::-webkit-scrollbar,.app-list::-webkit-scrollbar,.task-list::-webkit-scrollbar{display:none}
-:is(.pool-list,.alert-list,.disk-list,.app-list,.task-list):focus-visible{outline:2px solid var(--dl-accent);outline-offset:2px;border-radius:var(--radius-md)}
-.eyebrow{font-size:var(--dl-small);font-weight:750;letter-spacing:.12em;text-transform:uppercase;color:var(--dl-sub)}
-.track{display:block;height:calc(8px*var(--s));border-radius:999px;background:var(--well);overflow:hidden}
-.track i{display:block;height:100%;width:0;border-radius:inherit;background:var(--dl-accent);transition:width .8s ease-out}
-.quiet,.calm{color:var(--dl-sub);font-size:var(--dl-small)}
+.pool-list,.alert-list,.disk-list,.app-list,.task-list{overflow:hidden;min-height:0}
+:is(.pool-list,.alert-list,.disk-list,.app-list,.task-list):focus-visible{outline:2px solid var(--tn-blue-text);outline-offset:-2px;border-radius:calc(8px*var(--s))}
+.eyebrow{color:var(--tn-muted);font-size:calc(15px*var(--s));font-weight:500}
+.quiet,.calm{color:var(--tn-muted);font-size:calc(16px*var(--s))}
+.calm{display:flex;align-items:center;gap:calc(10px*var(--s))}
+.calm::before{content:"";width:calc(9px*var(--s));height:calc(9px*var(--s));border-radius:50%;background:var(--tn-green);flex:none}
 
-/* ---- Pools: one card each, the health and how full it is first. Up to two share a row. */
-.pool-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(calc(340px*var(--s)),1fr));grid-auto-rows:minmax(min-content,1fr);gap:var(--dl-gap);align-content:start}
-.pool{display:grid;grid-template-rows:auto auto auto auto 1fr;gap:calc(8px*var(--s));min-width:0;padding:calc(16px*var(--s)) calc(18px*var(--s));border-radius:var(--radius-lg);box-sizing:border-box;border:1px solid var(--line)}
-.pool[data-tone=warning]{border-color:color-mix(in srgb,var(--warn) 55%,transparent)}
-.pool[data-tone=danger]{border-color:color-mix(in srgb,var(--bad) 65%,transparent)}
+/* Ring gauges: TrueNAS's Usage gauge, flat colour on a bg1 track. */
+.ring{display:block;flex:none;width:var(--ring);height:var(--ring)}
+.ring svg{display:block;width:100%;height:100%;transform:rotate(-90deg)}
+.ring-track,.ring-fill{fill:none;stroke-width:10}
+.ring-track{stroke:var(--tn-track)}
+.ring-fill{stroke:var(--tn-blue);transition:stroke-dasharray .8s ease-out}
+
+/* ---- Pools: one card each, its status pill and Usage ring first. Up to two share a row. */
+.pool-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(calc(300px*var(--s)),1fr));grid-auto-rows:minmax(min-content,1fr);gap:calc(18px*var(--s));align-content:start}
+.pool{--ring:clamp(calc(70px*var(--s)),24vh,calc(170px*var(--s)));display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:calc(14px*var(--s));min-width:0;min-height:0;padding:calc(18px*var(--s)) calc(22px*var(--s));border:1px solid var(--tn-line);border-radius:var(--tn-radius);background:var(--tn-card);box-sizing:border-box;box-shadow:var(--tn-shadow)}
+.pool[data-tone=warning]{border-color:color-mix(in srgb,var(--tn-orange) 60%,transparent)}
+.pool[data-tone=danger]{border-color:color-mix(in srgb,var(--tn-red) 70%,transparent)}
 .pool-head{display:flex;align-items:center;justify-content:space-between;gap:calc(12px*var(--s));min-width:0}
-.pool .name{font-size:calc(28px*var(--s));font-weight:700;letter-spacing:-.03em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.badge{display:inline-flex;align-items:center;gap:calc(8px*var(--s));flex:none;padding:calc(5px*var(--s)) calc(12px*var(--s));border-radius:999px;font-size:calc(17px*var(--s));font-weight:700;white-space:nowrap}
-.badge .dot{width:calc(10px*var(--s));height:calc(10px*var(--s));border-radius:50%;background:currentColor}
-.pool[data-tone=ok] .badge{color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,transparent)}
-.pool[data-tone=warning] .badge{color:var(--warn);background:color-mix(in srgb,var(--warn) 16%,transparent)}
-.pool[data-tone=danger] .badge{color:var(--bad);background:color-mix(in srgb,var(--bad) 18%,transparent)}
-.pool .value{display:flex;align-items:baseline;gap:calc(6px*var(--s))}
-.pool .pct{display:inline-block;min-width:2.2ch;text-align:right;font-size:clamp(calc(40px*var(--s)),13vh,calc(84px*var(--s)));font-weight:300;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
-.pool .dl-unit{color:var(--dl-sub);font-size:calc(19px*var(--s))}
-.pool[data-space=warning] .track i{background:var(--warn)}
-.pool[data-space=danger] .track i{background:var(--bad)}
-.space{display:flex;justify-content:space-between;gap:var(--dl-gap);color:var(--dl-sub);font-size:calc(18px*var(--s));font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
-.space .free{color:var(--dl-text);font-weight:600}
-.scan{display:flex;align-items:center;gap:calc(10px*var(--s));min-width:0;color:var(--dl-sub);font-size:calc(17px*var(--s));font-variant-numeric:tabular-nums;align-self:end}
-.scan-text{overflow:hidden;min-width:0;line-height:1.25;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
-.scan-bar{flex:0 0 calc(90px*var(--s));height:calc(6px*var(--s));border-radius:999px;background:var(--well);overflow:hidden}
-.scan-bar i{display:block;height:100%;width:0;background:var(--dl-accent);transition:width .8s ease-out}
-.scan[data-tone=active]{color:var(--dl-accent)}
-.scan[data-tone=warning]{color:var(--warn)}
-.scan[data-tone=warning] .scan-bar i{background:var(--warn)}
-.scan[data-tone=danger]{color:var(--bad)}
-.detail{color:var(--warn);font-size:var(--dl-small);line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
-.pool[data-tone=danger] .detail{color:var(--bad)}
+.pool .name{color:var(--tn-strong);font-size:calc(22px*var(--s));font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.pill{display:inline-flex;align-items:center;flex:none;height:calc(30px*var(--s));padding:0 calc(11px*var(--s));box-sizing:border-box;border:1px solid currentColor;border-radius:calc(25px*var(--s));font-size:calc(14px*var(--s));font-weight:700;letter-spacing:.04em;white-space:nowrap}
+.pool[data-tone=ok] .pill{color:var(--tn-green-text)}
+.pool[data-tone=warning] .pill{color:var(--tn-orange-text)}
+.pool[data-tone=danger] .pill{color:var(--tn-red-text)}
+.pool-body{display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:calc(18px*var(--s));min-height:0;min-width:0}
+.usage{align-self:center}
+/* One pool on the Edge: its facts beside the ring. */
+.truenas[data-pools="1"] .pool-body{flex-direction:row;align-items:center;gap:calc(32px*var(--s))}
+.truenas[data-pools="1"] .pool{--ring:clamp(calc(70px*var(--s)),42vh,calc(250px*var(--s)))}
+.usage{position:relative;flex:none}
+.ring-label{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--tn-strong);font-variant-numeric:tabular-nums;line-height:1}
+.pct{font-size:calc(var(--ring)*.27);font-weight:400;letter-spacing:-.02em}
+.pct-unit{font-size:max(calc(13px*var(--s)),calc(var(--ring)*.13));font-weight:500;margin-left:.05em;align-self:center;margin-top:-.4em}
+.pool[data-space=warning] .ring-fill{stroke:var(--tn-orange)}
+.pool[data-space=danger] .ring-fill{stroke:var(--tn-red)}
+.pool[data-space=warning] .ring-label{color:var(--tn-orange-text)}
+.pool[data-space=danger] .ring-label{color:var(--tn-red-text)}
+.facts{display:grid;align-content:center;gap:calc(10px*var(--s));flex:1 1 auto;min-width:0;font-variant-numeric:tabular-nums}
+.fact{display:flex;align-items:baseline;justify-content:space-between;gap:calc(12px*var(--s));min-width:0;font-size:calc(17px*var(--s));white-space:nowrap}
+.fact dt{color:var(--tn-muted)}
+.fact dd{color:var(--tn-strong);font-weight:500}
+.fact.cap{padding-bottom:calc(10px*var(--s));border-bottom:1px solid var(--tn-line)}
+/* One pool on the Edge has room for the capacity as a reading of its own. */
+.truenas[data-pools="1"] .fact.cap{display:grid;justify-content:start;gap:calc(2px*var(--s))}
+.truenas[data-pools="1"] .fact.cap dt{font-size:calc(15px*var(--s))}
+.truenas[data-pools="1"] .fact.cap dd{font-size:calc(30px*var(--s));font-weight:500;letter-spacing:-.01em;line-height:1.1}
+.scan{display:flex;align-items:center;gap:calc(10px*var(--s));min-width:0;color:var(--tn-muted);font-size:calc(16px*var(--s));font-variant-numeric:tabular-nums}
+.scan-text{overflow:hidden;min-width:0;white-space:nowrap;text-overflow:ellipsis}
+.scan-bar{flex:0 0 calc(80px*var(--s));height:calc(6px*var(--s));border-radius:999px;background:var(--tn-track);overflow:hidden}
+.scan-bar i{display:block;height:100%;width:0;background:var(--tn-yellow);transition:width .8s ease-out}
+.scan[data-tone=active]{color:var(--tn-yellow-text)}
+.scan[data-tone=warning]{color:var(--tn-orange-text)}
+.scan[data-tone=warning] .scan-bar i{background:var(--tn-orange)}
+.scan[data-tone=danger]{color:var(--tn-red-text)}
+.scan[data-tone=ok]::before{content:"";width:calc(8px*var(--s));height:calc(8px*var(--s));border-radius:50%;background:var(--tn-green);flex:none}
+.detail{color:var(--tn-orange-text);font-size:calc(15px*var(--s));line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pool[data-tone=danger] .detail{color:var(--tn-red-text)}
 .detail:empty{display:none}
 
 /* ---- Alerts: counts, then the list, worst first. */
-.alert-body{display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(12px*var(--s));min-height:0}
+.alert-body{display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(14px*var(--s));min-height:0}
 .tallies{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(10px*var(--s))}
-.tally{display:grid;gap:calc(2px*var(--s));padding:calc(8px*var(--s)) calc(12px*var(--s));border-radius:var(--radius-md);background:color-mix(in srgb,var(--dl-text) 5%,transparent)}
-.tally .dl-reading{font-size:calc(40px*var(--s));font-weight:300;line-height:1;font-variant-numeric:tabular-nums;color:var(--dl-sub)}
-.tally .label{color:var(--dl-sub);font-size:var(--dl-small);font-weight:650}
-.tallies[data-critical=true] [data-tone=critical]{background:color-mix(in srgb,var(--bad) 16%,transparent)}
-.tallies[data-critical=true] [data-tone=critical] :is(.dl-reading,.label){color:var(--bad)}
-.tallies[data-warning=true] [data-tone=warning]{background:color-mix(in srgb,var(--warn) 14%,transparent)}
-.tallies[data-warning=true] [data-tone=warning] :is(.dl-reading,.label){color:var(--warn)}
-.alert-list{display:grid;align-content:start;gap:calc(2px*var(--s))}
-.alert{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:baseline;gap:calc(10px*var(--s));min-height:var(--dl-tap);padding:calc(6px*var(--s)) 0;border-bottom:1px solid var(--line);font-size:calc(17px*var(--s))}
-.alert .level{font-size:calc(15px*var(--s));font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--dl-sub);min-width:6.2em}
-.alert[data-tone=critical] .level{color:var(--bad)}
-.alert[data-tone=warning] .level{color:var(--warn)}
-.alert .text{line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
-/* TrueNAS's REST usage warning counts this widget's own reads: say so before its text. */
-.alert .ours{color:var(--dl-accent);font-weight:700}
-.alert .ours:not(:empty)::after{content:" · ";color:var(--dl-sub);font-weight:400}
-.alert .age{color:var(--dl-sub);font-size:var(--dl-small);white-space:nowrap;font-variant-numeric:tabular-nums}
+.tally{display:grid;gap:calc(4px*var(--s));padding:calc(10px*var(--s)) calc(14px*var(--s));border-radius:calc(10px*var(--s));background:var(--tn-well);min-width:0}
+.tally .dl-reading{display:block;font-size:calc(34px*var(--s));font-weight:400;line-height:1;font-variant-numeric:tabular-nums;color:var(--tn-faint)}
+.tally .label{color:var(--tn-muted);font-size:calc(15px*var(--s));font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tallies[data-critical=true] [data-tone=critical] :is(.dl-reading,.label){color:var(--tn-red-text)}
+.tallies[data-warning=true] [data-tone=warning] :is(.dl-reading,.label){color:var(--tn-orange-text)}
+.tallies[data-critical=true] [data-tone=critical] .label,.tallies[data-warning=true] [data-tone=warning] .label{font-weight:600}
+.tallies[data-critical=true] [data-tone=critical]{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tn-red) 55%,transparent)}
+.tallies[data-warning=true] [data-tone=warning]{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tn-orange) 55%,transparent)}
+.alert-list,.disk-list,.app-list,.task-list{display:flex;flex-direction:column}
+.alert-list>*,.disk-list>*,.app-list>*,.task-list>*{flex:none}
+.alert{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:calc(12px*var(--s));row-gap:calc(4px*var(--s));align-items:start;justify-content:stretch;min-height:var(--dl-tap);padding:calc(10px*var(--s)) 0;border-bottom:1px solid var(--tn-line)}
+.alert:last-child{border-bottom:0}
+.alert .sign{grid-row:1/3;width:calc(4px*var(--s));align-self:stretch;border-radius:999px;background:var(--tn-faint)}
+.alert[data-tone=critical] .sign{background:var(--tn-red)}
+.alert[data-tone=warning] .sign{background:var(--tn-orange)}
+.alert[data-tone=info] .sign{background:var(--tn-blue)}
+.alert .body{color:var(--tn-strong);font-size:calc(16px*var(--s));line-height:1.35;overflow-wrap:anywhere}
+.alert .meta,.dl-row.alert>.meta{display:flex;flex-wrap:wrap;column-gap:calc(10px*var(--s));color:var(--tn-muted);font-size:calc(14px*var(--s));font-variant-numeric:tabular-nums;text-align:left}
+.alert .level{font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.alert[data-tone=critical] .level{color:var(--tn-red-text)}
+.alert[data-tone=warning] .level{color:var(--tn-orange-text)}
+.alert[data-tone=info] .level{color:var(--tn-blue-text)}
+/* TrueNAS's REST usage warning counts this widget's own reads: say so. */
+.alert .ours{color:var(--tn-blue-text);font-weight:600}
+.alert .ours:empty{display:none}
 
-/* ---- The machine: CPU and memory, then disk temperatures, hottest first. */
+/* ---- The machine: CPU and memory rings, then disk temperatures, hottest first. */
 .machine,.jobs{display:flex;flex-direction:column}
 .machine>.disk-list{flex:1 1 0}
 .jobs>.app-list{flex:1 1 0}
 .jobs>.task-list{flex:0 1 auto}
-.gauges{display:grid;grid-template-columns:1fr 1fr;gap:calc(14px*var(--s))}
-.gauge{display:grid;gap:calc(6px*var(--s));min-width:0}
-.gauge .value{display:flex;align-items:baseline;gap:calc(4px*var(--s))}
-.gauge .dl-reading{display:inline-block;min-width:2ch;text-align:right;font-size:calc(46px*var(--s));font-weight:300;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-.gauge .dl-unit{color:var(--dl-sub);font-size:calc(19px*var(--s))}
-.gauge[data-state=idle] .dl-reading{color:var(--dl-sub)}
-.gauge .sub{color:var(--dl-sub);font-size:var(--dl-small);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;min-height:1.3em}
-.sub-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--dl-gap);margin-top:calc(6px*var(--s))}
-.sub-head .count[data-tone=hot]{color:var(--bad)}
-.disk-list{display:grid;align-content:start}
-.disk{display:flex;align-items:center;justify-content:space-between;gap:calc(10px*var(--s));min-height:var(--dl-tap);border-bottom:1px solid var(--line)}
+.gauges{display:grid;grid-template-columns:1fr 1fr;gap:calc(14px*var(--s));padding-bottom:calc(14px*var(--s));border-bottom:1px solid var(--tn-line)}
+.gauge{--ring:clamp(calc(52px*var(--s)),11vh,calc(84px*var(--s)));display:flex;align-items:center;gap:calc(12px*var(--s));min-width:0}
+.gauge .ring-track,.gauge .ring-fill{stroke-width:12}
+.gauge-text{display:grid;gap:calc(2px*var(--s));min-width:0}
+.gauge .value{display:flex;align-items:baseline;gap:calc(3px*var(--s));color:var(--tn-strong)}
+.gauge .dl-reading{display:inline-block;min-width:2.2ch;font-size:calc(34px*var(--s));font-weight:400;line-height:1.05;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.gauge .dl-unit{color:var(--tn-muted);font-size:calc(17px*var(--s))}
+.gauge[data-state=idle] .dl-reading{color:var(--tn-faint)}
+.gauge .sub{color:var(--tn-muted);font-size:calc(14px*var(--s));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;min-height:1.3em}
+.sub-head{display:flex;align-items:baseline;justify-content:space-between;gap:calc(12px*var(--s));margin:calc(14px*var(--s)) 0 calc(4px*var(--s));font-size:calc(17px*var(--s))}
+.sub-head .count[data-tone=hot]{color:var(--tn-red-text);font-weight:600}
+.disk{display:flex;align-items:center;justify-content:space-between;gap:calc(10px*var(--s));min-height:var(--dl-tap);padding:calc(4px*var(--s)) 0;box-sizing:border-box;border-bottom:1px solid var(--tn-line)}
+.disk:last-child{border-bottom:0}
 .dname{display:grid;min-width:0}
-.dname b{font-size:calc(17px*var(--s));font-weight:650}
-.where{color:var(--dl-sub);font-size:calc(14px*var(--s));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dname b{color:var(--tn-strong);font-size:calc(16px*var(--s));font-weight:600}
+.where{color:var(--tn-muted);font-size:calc(14px*var(--s));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .where:empty{display:none}
-.temp{flex:none;font-variant-numeric:tabular-nums;font-size:calc(22px*var(--s));font-weight:500;min-width:3.6ch;text-align:right}
-.temp .u{color:var(--dl-sub);font-size:.7em;margin-left:.1em}
-.disk[data-tone=warm] .temp{color:var(--warn)}
-.disk[data-tone=hot] .temp{color:var(--bad)}
-.disk[data-tone=idle] .temp{color:var(--dl-sub)}
+.dl-row.disk>.temp{flex:none;color:var(--tn-strong);font-variant-numeric:tabular-nums;font-size:calc(22px*var(--s));font-weight:400;min-width:3.8ch;text-align:right}
+.temp .u{color:var(--tn-muted);font-size:calc(14px*var(--s));margin-left:.15em}
+.dl-row.disk[data-tone=warm]>.temp{color:var(--tn-orange-text)}
+.dl-row.disk[data-tone=hot]>.temp{color:var(--tn-red-text)}
+.dl-row.disk[data-tone=idle]>.temp{color:var(--tn-faint)}
 
 /* ---- Apps and tasks. */
-.app-tally,.task-tally{color:var(--dl-sub);font-size:calc(17px*var(--s));font-variant-numeric:tabular-nums}
+.app-tally,.task-tally{color:var(--tn-muted);font-size:calc(16px*var(--s));font-variant-numeric:tabular-nums;line-height:1.35}
 .app-tally:empty,.task-tally:empty{display:none}
-.app-tally[data-tone=danger],.task-tally[data-tone=danger]{color:var(--bad);font-weight:600}
-.task-tally[data-tone=ok]{color:var(--ok)}
-.app-list{display:grid;align-content:start}
-.app{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:calc(10px*var(--s));min-height:calc(36px*var(--s));border-bottom:1px solid var(--line);font-size:calc(17px*var(--s))}
-.app .dot{width:calc(9px*var(--s));height:calc(9px*var(--s));border-radius:50%;background:var(--dl-sub)}
-.app[data-tone=ok] .dot{background:var(--ok)}
-.app[data-tone=busy] .dot{background:var(--dl-accent)}
-.app[data-tone=danger] .dot{background:var(--bad)}
-.app[data-tone=danger] .astate{color:var(--bad)}
-.aname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.astate{color:var(--dl-sub);font-size:var(--dl-small);white-space:nowrap}
-.task-list{display:grid;align-content:start}
-.task{display:grid;gap:calc(2px*var(--s));padding:calc(6px*var(--s)) 0;border-bottom:1px solid var(--line)}
-.tname{display:flex;justify-content:space-between;gap:calc(10px*var(--s));min-width:0}
-.tname b{font-size:calc(17px*var(--s));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.kind{color:var(--dl-sub);font-size:calc(14px*var(--s));white-space:nowrap}
-.terr{color:var(--bad);font-size:calc(14px*var(--s));line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.app-tally[data-tone=danger],.task-tally[data-tone=danger]{color:var(--tn-red-text);font-weight:600}
+.task-tally[data-tone=ok]{color:var(--tn-green-text)}
+.app{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:calc(12px*var(--s));min-height:calc(40px*var(--s));border-bottom:1px solid var(--tn-line);font-size:calc(16px*var(--s))}
+.app:last-child{border-bottom:0}
+.app .dot{width:calc(9px*var(--s));height:calc(9px*var(--s));border-radius:50%;background:var(--tn-faint)}
+.app[data-tone=ok] .dot{background:var(--tn-green)}
+.app[data-tone=busy] .dot{background:var(--tn-yellow)}
+.app[data-tone=danger] .dot{background:var(--tn-red)}
+.aname{color:var(--tn-strong);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dl-row.app>.astate{color:var(--tn-muted);font-size:calc(14px*var(--s));white-space:nowrap}
+.dl-row.app[data-tone=ok]>.astate{color:var(--tn-green-text)}
+.dl-row.app[data-tone=danger]>.astate{color:var(--tn-red-text);font-weight:600}
+.task{display:grid;gap:calc(2px*var(--s));padding:calc(8px*var(--s)) 0;border-bottom:1px solid var(--tn-line)}
+.task:last-child{border-bottom:0}
+.tname{display:flex;justify-content:space-between;align-items:baseline;gap:calc(10px*var(--s));min-width:0}
+.tname b{color:var(--tn-strong);font-size:calc(16px*var(--s));font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.kind{color:var(--tn-muted);font-size:calc(14px*var(--s));white-space:nowrap}
+.dl-row.task>.terr{color:var(--tn-red-text);font-size:calc(14px*var(--s));line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.jobs>.sub-head{padding-top:calc(12px*var(--s));border-top:1px solid var(--tn-line)}
 
 @media (prefers-reduced-motion:no-preference){
   .status[data-kind=live] .dot{animation:breathe 2.8s ease-in-out infinite}
   .scan[data-active=true] .scan-bar i{animation:breathe 1.6s ease-in-out infinite}
   @keyframes breathe{50%{opacity:.45}}
 }
-@media (prefers-reduced-motion:reduce){.track i,.scan-bar i{transition:none}}
+@media (prefers-reduced-motion:reduce){.ring-fill,.scan-bar i{transition:none}}
 
-/* ---- A medium placement: storage on top of the row, the machine and apps beside it narrower. */
+/* ---- A medium placement: pools, alerts and the machine; apps and tasks wait for the Edge. */
 @media (min-width:1000px) and (max-width:1699px){
-  .stage{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr)}
+  .stage{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(0,1fr)}
+  .truenas[data-pools="1"] .stage{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr)}
   #jobsPane{display:none}
   .system{display:none}
+  .pool,.truenas[data-pools="1"] .pool{--ring:clamp(calc(70px*var(--s)),24vh,calc(150px*var(--s)))}
+  .truenas[data-pools="1"] .pool-body{flex-direction:column;align-items:stretch;gap:calc(18px*var(--s))}
 }
 
 /* ---- One side at a time where they don't fit, with tabs in the header. */
 @media (max-width:999px){
-  .tabs{display:flex}
+  .truenas{padding:calc(4px*var(--s)) calc(14px*var(--s)) calc(14px*var(--s))}
+  .tabs{display:flex;flex:0 1 auto;min-width:0}
+  .tab{min-width:0;overflow:hidden}
   .server,.stats{display:none}
-  .top{justify-content:space-between}
+  .top{justify-content:space-between;min-height:calc(56px*var(--s))}
   .brand b{display:none}
-  .stage{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+  .stage{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:calc(14px*var(--s))}
+  .truenas[data-pools] .stage{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
   .truenas[data-show=storage] [data-group=system],.truenas[data-show=system] [data-group=storage]{display:none}
   .stage>.pane{grid-row:1}
   .status .status-text{display:none}
   .status[data-kind=stale] .status-short,.status[data-kind=stopped] .status-short{display:inline}
   .status{padding:0 calc(14px*var(--s))}
-  .tabs{flex:0 1 auto;min-width:0}
-  .tab{min-width:0;overflow:hidden}
-  .pool-list{grid-template-columns:minmax(0,1fr)}
-  .truenas[data-show=storage] .stage{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
-  .pool .detail{display:none}
-  .alert{grid-template-columns:minmax(0,1fr) auto;row-gap:0}
-  .alert .level{grid-column:1/-1;min-width:0}
-  .alert .text{grid-column:1}
+  .pool-list{grid-template-columns:minmax(0,1fr);gap:calc(12px*var(--s))}
+  .pool{padding:calc(14px*var(--s)) calc(16px*var(--s));gap:calc(10px*var(--s))}
+  .pool-body{gap:calc(16px*var(--s))}
+  .fact{font-size:calc(15px*var(--s))}
+  .pool .name{font-size:calc(19px*var(--s))}
+  .scan{font-size:calc(15px*var(--s))}
+  .scan-bar{flex-basis:calc(48px*var(--s))}
+  .pane.dl-panel{padding:calc(14px*var(--s)) calc(16px*var(--s))}
+  .tally{padding:calc(8px*var(--s)) calc(8px*var(--s))}
+  .tally .label{font-size:calc(14px*var(--s))}
+  .tally .dl-reading{font-size:calc(28px*var(--s))}
+  .tallies{gap:calc(8px*var(--s))}
 }
 @media (max-width:760px){
   .status .retry{display:none}
-  .status:has(.retry:not([hidden])){padding:0 calc(12px*var(--s));cursor:pointer}
+  .status:has(.retry:not([hidden])){padding:0 calc(14px*var(--s));cursor:pointer;min-height:var(--dl-tap)}
 }
-/* Narrow: one column. Pools first; alerts keep their counts and the latest two. */
-@media (max-width:640px){
-  .stage,.truenas[data-show] .stage{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-auto-rows:auto;overflow-y:auto;scrollbar-width:none}
-  .pool-list,.alert-list,.disk-list,.app-list{overflow:visible}
-  .pane,.alert-body{grid-template-rows:auto auto}
-  .pool-list{grid-auto-rows:auto}
-  .machine>.disk-list,.jobs>.app-list{flex:none}
-  .stage::-webkit-scrollbar{display:none}
-  .stage,.truenas[data-show] .stage{display:flex;flex-direction:column}
-  .stage>.pane{grid-row:auto;flex:none}
-  .alert-list .alert:nth-child(n+3){display:none}
-  .tally .dl-reading{font-size:calc(30px*var(--s))}
-  .pool .pct{font-size:calc(44px*var(--s))}
-  .top{gap:calc(8px*var(--s))}
-  .tabs{flex:1 1 auto}
-  .tabs .tab{flex:1 1 auto;justify-content:center;padding:0 calc(6px*var(--s));font-size:calc(16px*var(--s))}
-  .mark{display:none}
+/* A tall, narrow pair: the pool's facts go under its ring, and the gauges stack. */
+@media (max-width:999px) and (min-height:421px){
+  .truenas[data-pools] .pool-body{flex-direction:column;align-items:stretch;gap:calc(14px*var(--s))}
+  .pool,.truenas[data-pools] .pool{--ring:clamp(calc(64px*var(--s)),19vh,calc(110px*var(--s)))}
+  .gauges{grid-template-columns:minmax(0,1fr)}
 }
-/* Short: a slimmer header, no pane captions, and the pool cards' secondary lines go first. */
+/* Short: no pane captions (each card names itself), and the pools' details go first. */
 @media (max-height:420px){
-  .top{min-height:calc(44px*var(--s))}
-  .mark{width:calc(30px*var(--s));height:calc(30px*var(--s))}
-  .brand b{font-size:calc(22px*var(--s))}
-  .pool .detail{display:none}
-  .pool{padding:calc(10px*var(--s)) calc(14px*var(--s));gap:calc(6px*var(--s))}
-  .pool .name{font-size:calc(22px*var(--s))}
-  .tallies .label{font-size:calc(15px*var(--s))}
-  .alert .age{display:none}
-  /* The percentage and its bar say how full; used of total waits for a taller placement. */
-  .pool .space{display:none}
-  /* One line for the scrub: the percentage is in its text, so the bar goes. */
-  .scan-bar{display:none}
-  .scan-text{-webkit-line-clamp:1}
-}
-/* Very narrow: a stopped connector's chip keeps its dot; the notice above the panels says why. */
-@media (max-width:480px){
-  .status[data-kind=stopped] .status-short{display:none}
-}
-/* Narrow and short, one pane after another: the tabs name the side shown, so the panes'
-   captions give their room to the cards. */
-@media (max-width:640px) and (max-height:420px){
+  .top{min-height:calc(52px*var(--s));margin-bottom:calc(4px*var(--s))}
+  .mark{width:calc(32px*var(--s));height:calc(32px*var(--s))}
   .stage>.pane>.pane-head{display:none}
+  .stage>.pane{grid-template-rows:minmax(0,1fr)}
+  .pool .detail,.fact.cap{display:none}
+  .pool-body,.truenas[data-pools] .pool-body{flex-direction:row;align-items:center;gap:calc(16px*var(--s))}
+  .pool,.truenas[data-pools] .pool{--ring:calc(78px*var(--s));grid-template-rows:auto auto auto;gap:calc(8px*var(--s));padding:calc(12px*var(--s)) calc(14px*var(--s))}
+  .facts{gap:calc(6px*var(--s))}
+  .scan-bar{display:none}
+  .gauges{grid-template-columns:1fr 1fr;padding-bottom:calc(8px*var(--s))}
+  .gauge{--ring:calc(48px*var(--s))}
+  .gauge .sub{display:none}
+  .gauge .eyebrow{font-size:calc(14px*var(--s));line-height:1.1}
+  .gauge .dl-reading{font-size:calc(28px*var(--s))}
+  .sub-head{margin-top:calc(8px*var(--s))}
+  .alert{padding:calc(8px*var(--s)) 0}
+  .alert-body{gap:calc(8px*var(--s))}
+  .tally .dl-reading{font-size:calc(22px*var(--s))}
+  .tally{gap:calc(2px*var(--s));padding:calc(6px*var(--s)) calc(10px*var(--s))}
+  .tally .label{font-size:calc(14px*var(--s))}
+  /* One line per alert, so two fit under the counts. */
+  .alert .body{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .alert{min-height:0}
+  .app-tally{display:none}
+  .jobs>.sub-head{display:none}
+  .pane.dl-panel{padding:calc(10px*var(--s)) calc(14px*var(--s))}
 }
+/* Very narrow: one column. Storage keeps the alert counts over one pool card; System keeps
+   the machine. */
+@media (max-width:480px){
+  .stage,.truenas[data-pools] .stage{display:flex;flex-direction:column;gap:calc(10px*var(--s))}
+  .truenas[data-show=storage] #alertsPane{order:-1;flex:none;padding:0;border:0;background:none;box-shadow:none}
+  #alertsPane>.pane-head,#alertList,#alertsCalm{display:none}
+  .stage>.pools{flex:1 1 0}
+  #jobsPane{display:none!important}
+  .stage>.machine{flex:1 1 0}
+  .tabs{flex:1 1 auto}
+  .tabs .tab{flex:1 1 auto;justify-content:center;padding:0 calc(6px*var(--s));gap:.35em;overflow:visible;min-width:auto;font-size:calc(16px*var(--s))}
+  .mark{display:none}
+  .tally{display:flex;align-items:baseline;gap:calc(6px*var(--s));background:var(--tn-card);box-shadow:var(--tn-shadow)}
+  .status[data-kind] .status-short{display:none}
+}
+/* Very narrow and short: the pool card keeps its name, pill, ring and space; the scrub line
+   waits for a taller placement. */
+@media (max-width:480px) and (max-height:420px){
+  .pool,.truenas[data-pools] .pool{--ring:calc(58px*var(--s));grid-template-rows:auto auto;gap:calc(6px*var(--s));padding:calc(10px*var(--s)) calc(14px*var(--s))}
+  .pool .scan{display:none}
+}
+/* Squeezed (set by the view when even one pool card doesn't fit its pane): a smaller ring,
+   then the ring beside the space with the secondary lines left out. */
+.truenas[data-squeeze="1"] .pool{--ring:clamp(calc(56px*var(--s)),14vh,calc(110px*var(--s)))}
+.truenas[data-squeeze="1"] .detail{display:none}
+.truenas:is([data-squeeze="2"],[data-squeeze="3"]) .pool-body{flex-direction:row;align-items:center;gap:calc(16px*var(--s))}
+.truenas:is([data-squeeze="2"],[data-squeeze="3"]) .pool{--ring:calc(68px*var(--s));grid-template-rows:auto auto auto;gap:calc(8px*var(--s));align-content:start}
+.truenas[data-squeeze="2"] :is(.fact.cap,.detail,.scan-bar),.truenas[data-squeeze="3"] :is(.fact.cap,.detail,.scan){display:none}
+.truenas[data-squeeze="3"] .pool{--ring:calc(54px*var(--s));grid-template-rows:auto auto;padding:calc(10px*var(--s)) calc(14px*var(--s))}

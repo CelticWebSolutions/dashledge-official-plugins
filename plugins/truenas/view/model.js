@@ -21,7 +21,14 @@
       units: values?.units === 'f' ? 'f' : 'c',
       hot: Number.isFinite(hot) ? Math.min(80, Math.max(30, hot)) : 50,
       first: values?.first === 'system' ? 'system' : 'storage',
+      appearance: values?.appearance === 'light' || values?.appearance === 'dark' ? values.appearance : 'auto',
     };
+  }
+
+  // Light or dark: this placement's Appearance, or Dashledge's theme when it's Automatic.
+  function mode(prefs, theme) {
+    if (prefs?.appearance === 'light' || prefs?.appearance === 'dark') return prefs.appearance;
+    return theme?.mode === 'light' ? 'light' : 'dark';
   }
 
   // Bytes in TrueNAS's own binary units: "10.9 TiB", "512 GiB".
@@ -118,9 +125,11 @@
       const scan = scanLine(pool.scan, now);
       return {
         key: 'p' + (pool.id || pool.name), name: pool.name, tone: health.tone, health: health.label,
+        // ZFS's own word, as TrueNAS shows it on the pool's status: ONLINE, DEGRADED, FAULTED…
+        status: String(pool.status || 'UNKNOWN').toUpperCase(),
         ratio, percent: ratio === null ? '–' : String(Math.round(ratio * 100)), space,
         used: used === null ? '' : bytes(used), size: size ? bytes(size) : '', raw: !net && size !== null,
-        free: free === null ? '' : bytes(free) + ' free',
+        free: free === null ? '' : bytes(free) + ' free', available: free === null ? '' : bytes(free),
         scan, detail: health.tone === 'ok' ? '' : pool.detail || '',
       };
     }).sort((a, b) => rank[a.tone] - rank[b.tone] || a.name.localeCompare(b.name));
@@ -271,6 +280,6 @@
     return [version, up ? 'up ' + up : ''].filter(Boolean).join(' · ');
   }
 
-  root.TrueNASModel = {MAX_AGE, REST_ALERT, settings, bytes, duration, ageLabel, temperature, poolHealth, scanLine, poolRows, poolVerdict,
+  root.TrueNASModel = {MAX_AGE, REST_ALERT, settings, mode, bytes, duration, ageLabel, temperature, poolHealth, scanLine, poolRows, poolVerdict,
     levelTone, alertSummary, usage, diskRows, appSummary, taskSummary, paneState, overall, freshness, systemLine};
 })(globalThis);

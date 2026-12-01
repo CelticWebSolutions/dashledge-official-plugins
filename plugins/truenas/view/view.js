@@ -21,15 +21,30 @@
     });
     for (const el of existing.values()) el.remove();
   }
+  // A pane's note, which the fit pass may extend with how many rows didn't fit.
+  function note(id, text) { const el = $(id); el.dataset.base = text; set(el, [text, el.dataset.more].filter(Boolean).join(' · ')); }
   const width = ratio => ((ratio || 0) * 100).toFixed(1) + '%';
 
-  // ---- Pools.
+  // A ring gauge: the share of its circle (pathLength 100) that's drawn.
+  function ring(el, ratio) {
+    const v = ratio === null || ratio === undefined ? 0 : Math.max(0, Math.min(1, ratio)) * 100;
+    const dash = v.toFixed(1) + ' 100';
+    if (el.getAttribute('stroke-dasharray') !== dash) el.setAttribute('stroke-dasharray', dash);
+  }
+  const RING = '<svg viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-track" cx="60" cy="60" r="52"/><circle class="ring-fill" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="0 100"/></svg>';
+
+  // ---- Pools: TrueNAS's pool card, its status word in a pill and its Usage gauge.
   const makePool = () => html(`
-    <article class="pool dl-panel">
-      <header class="pool-head"><h3 class="name"></h3><span class="badge"><span class="dot" aria-hidden="true"></span><span class="word"></span></span></header>
-      <p class="value"><span class="dl-reading pct"></span><span class="dl-unit">% used</span></p>
-      <span class="track"><i></i></span>
-      <p class="space"><span class="amount"></span><span class="free"></span></p>
+    <article class="pool">
+      <header class="pool-head"><h3 class="name"></h3><span class="pill"><span class="word"></span></span></header>
+      <div class="pool-body">
+        <div class="usage"><span class="ring">${RING}</span><p class="ring-label"><span class="pct"></span><span class="pct-unit">%</span></p></div>
+        <dl class="facts">
+          <div class="fact cap"><dt class="cap-label"></dt><dd class="size"></dd></div>
+          <div class="fact"><dt>Used</dt><dd class="used"></dd></div>
+          <div class="fact"><dt>Available</dt><dd class="avail"></dd></div>
+        </dl>
+      </div>
       <p class="scan"><span class="scan-bar"><i></i></span><span class="scan-text"></span></p>
       <p class="detail"></p>
     </article>`);
@@ -37,12 +52,14 @@
     card.dataset.tone = row.tone;
     card.dataset.space = row.space;
     set(card.querySelector('.name'), row.name);
-    set(card.querySelector('.word'), row.health);
+    set(card.querySelector('.word'), row.status);
     set(card.querySelector('.pct'), row.percent);
-    card.querySelector('.track i').style.width = width(row.ratio);
-    // Raw zpool figures (parity included) say so; usable space, the usual case, doesn't.
-    set(card.querySelector('.amount'), (row.used && row.size ? row.used + ' of ' + row.size : row.size) + (row.raw ? ' raw' : ''));
-    set(card.querySelector('.free'), row.free);
+    ring(card.querySelector('.ring-fill'), row.ratio);
+    // Raw zpool figures (parity included) say so; usable space, the usual case, is TrueNAS's own.
+    set(card.querySelector('.cap-label'), row.raw ? 'Raw Capacity' : 'Usable Capacity');
+    set(card.querySelector('.size'), row.size || '–');
+    set(card.querySelector('.used'), row.used || '–');
+    set(card.querySelector('.avail'), row.available || '–');
     const scan = card.querySelector('.scan');
     scan.dataset.tone = row.scan.tone;
     scan.dataset.active = String(row.scan.active);
@@ -50,11 +67,12 @@
     card.querySelector('.scan-bar i').style.width = width(row.scan.progress);
     set(card.querySelector('.scan-text'), row.scan.text);
     set(card.querySelector('.detail'), row.detail);
-    card.setAttribute('aria-label', [row.name, row.health, row.percent + '% used', row.free, row.scan.text].filter(Boolean).join(', '));
+    card.querySelector('.detail').title = row.detail;
+    card.setAttribute('aria-label', [row.name, row.status, row.health, row.percent + '% used', row.free, row.scan.text, row.detail].filter(Boolean).join(', '));
   }
 
   // ---- Alerts.
-  const makeAlert = () => html('<li class="dl-row alert"><span class="level"></span><span class="text"><span class="ours"></span><span class="body"></span></span><span class="age"></span></li>');
+  const makeAlert = () => html('<li class="dl-row alert"><span class="sign" aria-hidden="true"></span><span class="body"></span><span class="meta"><span class="level"></span><span class="ours"></span><span class="age"></span></span></li>');
   function fillAlert(li, row) {
     li.dataset.tone = row.tone;
     set(li.querySelector('.level'), row.level);
@@ -84,6 +102,7 @@
     set(li.querySelector('b'), row.name);
     set(li.querySelector('.kind'), [row.kind, row.age].filter(Boolean).join(' · '));
     set(li.querySelector('.terr'), row.error || 'Failed');
+    li.querySelector('.terr').title = row.error || '';
   }
 
   // ---- Panels and states.
@@ -106,7 +125,7 @@
     $('poolList').hidden = s.kind !== 'ready' || !rows.length;
     $('poolsEmpty').hidden = s.kind !== 'ready' || rows.length > 0;
     $('main').dataset.pools = String(Math.min(rows.length, 4));
-    set($('poolsNote'), staleNote(s) || (rows.length > 1 ? rows.length + ' pools' : ''));
+    note('poolsNote', staleNote(s) || (rows.length > 1 ? rows.length + ' pools' : ''));
     if (s.kind === 'ready') reconcile($('poolList'), rows, makePool, fillPool);
     return rows;
   }
@@ -123,7 +142,7 @@
     $('tallies').dataset.warning = String(sum.warning > 0);
     $('alertList').hidden = !sum.total;
     $('alertsCalm').hidden = s.kind !== 'ready' || sum.total > 0;
-    set($('alertsNote'), staleNote(s) || (sum.latest ? 'Latest ' + sum.latest.age : ''));
+    note('alertsNote', staleNote(s) || (sum.latest ? 'Latest ' + sum.latest.age : ''));
     if (s.kind === 'ready') reconcile($('alertList'), sum.rows, makeAlert, fillAlert);
     return s.kind === 'ready' ? sum : null;
   }
@@ -140,8 +159,8 @@
     const u = M.usage(us.kind === 'ready' ? data.usage : null, data.system);
     set($('cpu'), u.cpu);
     set($('mem'), u.memory);
-    $('cpuBar').style.width = width(u.cpuRatio);
-    $('memBar').style.width = width(u.memoryRatio);
+    ring($('cpuRing'), u.cpuRatio);
+    ring($('memRing'), u.memoryRatio);
     $('cpuGauge').dataset.state = u.cpuRatio === null ? 'idle' : 'ready';
     $('memGauge').dataset.state = u.memoryRatio === null ? 'idle' : 'ready';
     set($('cpuSub'), us.kind === 'ready' || us.kind === 'loading' ? u.cores : us.kind === 'missing' ? 'Not reported' : 'Unavailable');
@@ -153,7 +172,7 @@
     $('diskList').hidden = !disks.length;
     quiet('disksQuiet', ts.kind === 'ready' ? ds : ts, 'No disks reported.', disks.length > 0);
     const hot = disks.filter(d => d.tone === 'hot').length;
-    set($('disksNote'), hot ? hot + ' hot' : disks.length ? disks.length + ' disks' : '');
+    note('disksNote', hot ? hot + ' hot' : disks.length ? disks.length + ' disks' : '');
     $('disksNote').dataset.tone = hot ? 'hot' : '';
     reconcile($('diskList'), disks, makeDisk, fillDisk);
     return hot;
@@ -168,7 +187,7 @@
     $('appTally').dataset.tone = apps.crashed ? 'danger' : '';
     $('appList').hidden = !apps.total;
     quiet('appsQuiet', as, 'No apps installed.', apps.total > 0);
-    set($('appsNote'), staleNote(as) || (apps.total ? String(apps.total) : ''));
+    note('appsNote', staleNote(as) || (apps.total ? String(apps.total) : ''));
     reconcile($('appList'), apps.rows, makeApp, fillApp);
 
     const ts = M.paneState(data.tasks, now, M.MAX_AGE.tasks);
@@ -256,7 +275,52 @@
     set($('tabSystemCount'), systemIssues ? String(systemIssues) : '');
     if (!chosen) select(prefs.first);
     else if (!shown) select('storage');
+    refit();
   }
+
+  // Rows and cards are shown whole or not at all: each list keeps what fits in its box and
+  // says how many it left out. Reset, measure and hide in one frame.
+  const FIT = [['poolList', 'poolsNote', 'more'], ['alertList', 'alertsNote', 'more'], ['diskList', 'disksNote', 'more'], ['appList', 'appsNote', 'more'], ['taskList', null, '']];
+  // Where even the first pool card doesn't fit, the cards get more compact before any is left
+  // out: a smaller ring, then the ring beside the space without the capacity line or the
+  // pool's detail, then without the scrub line.
+  function squeeze() {
+    const main = $('main'), list = $('poolList');
+    main.dataset.squeeze = '0';
+    for (const el of list.children) el.hidden = false;
+    for (const level of ['1', '2', '3']) {
+      const first = list.firstElementChild;
+      if (!first || !list.offsetParent) return;
+      if (first.getBoundingClientRect().bottom <= list.getBoundingClientRect().bottom + 0.5) return;
+      main.dataset.squeeze = level;
+    }
+  }
+  function fit() {
+    squeeze();
+    const lists = FIT.map(([id, noteId]) => ({list: $(id), noteEl: noteId && $(noteId)}));
+    for (const {list} of lists) for (const el of list.children) el.hidden = false;
+    for (const {list, noteEl} of lists) {
+      let left = 0;
+      if (list.offsetParent && !list.hidden) {
+        const box = list.getBoundingClientRect();
+        let out = false;
+        for (const el of list.children) {
+          if (!out) { const r = el.getBoundingClientRect(); out = r.bottom > box.bottom + 0.5 || r.right > box.right + 0.5; }
+          if (out) { el.hidden = true; left++; }
+        }
+      }
+      if (noteEl) {
+        const more = left ? left + ' more' : '';
+        if (noteEl.dataset.more !== more) {
+          noteEl.dataset.more = more;
+          const base = noteEl.dataset.base || '';
+          set(noteEl, [base, more].filter(Boolean).join(' · '));
+        }
+      }
+    }
+  }
+  let fitting = 0;
+  const refit = () => { cancelAnimationFrame(fitting); fitting = requestAnimationFrame(fit); };
 
   async function retry() {
     stopped = '';
@@ -266,6 +330,7 @@
 
   D.subscribe(state => {
     const next = M.settings(state.settings);
+    document.documentElement.dataset.mode = M.mode(next, state.theme);
     if (next.first !== prefs.first) chosen = false;
     prefs = next;
     draw();
@@ -282,7 +347,9 @@
     const kind = $('status').dataset.kind;
     if ((kind === 'stale' || kind === 'stopped') && !event.target.closest('button')) retry();
   });
-  for (const tab of [$('tabStorage'), $('tabSystem')]) tab.addEventListener('click', () => { chosen = true; select(tab.dataset.pane); });
+  for (const tab of [$('tabStorage'), $('tabSystem')]) tab.addEventListener('click', () => { chosen = true; select(tab.dataset.pane); refit(); });
+  // Plex's metrics change row heights once it loads.
+  document.fonts?.ready.then(refit);
   document.addEventListener('click', event => {
     const target = event.target.closest('button');
     if (!target) return;

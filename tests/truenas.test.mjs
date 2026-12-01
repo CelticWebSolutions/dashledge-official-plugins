@@ -101,10 +101,12 @@ test('pools come first: health, how full, and the scrub or resilver', () => {
   assert.deepEqual(rows.map(r => r.name), ['backup', 'tank'], 'the pool that needs attention first');
   const [backup, tank] = rows;
   assert.deepEqual([backup.tone, backup.health, backup.percent, backup.space], ['warning', 'Degraded', '91', 'danger']);
+  assert.equal(backup.status, 'DEGRADED', 'ZFS’s own word for the pill');
   assert.equal(backup.scan.text, 'Resilver 41% · 2 h 30 min left');
   assert.equal(backup.scan.active, true);
   assert.match(backup.detail, /label is missing/);
   assert.deepEqual([tank.tone, tank.health, tank.percent, tank.used, tank.size, tank.free], ['ok', 'Healthy', '62', '6.8 TiB', '10.9 TiB', '4.1 TiB free']);
+  assert.equal(tank.status, 'ONLINE');
   assert.equal(tank.scan.text, 'Last scrub 4 days ago · no errors');
   assert.equal(tank.scan.tone, 'ok');
   assert.deepEqual(M.poolVerdict(rows), {text: 'backup degraded', tone: 'warning'});
@@ -284,8 +286,17 @@ test('without a connection it asks for one and reads nothing', async () => {
 });
 
 test('settings are tidied', () => {
-  assert.deepEqual(M.settings({}), {units: 'c', hot: 50, first: 'storage'});
-  assert.deepEqual(M.settings({units: 'f', hot: 200, first: 'system'}), {units: 'f', hot: 80, first: 'system'});
+  assert.deepEqual(M.settings({}), {units: 'c', hot: 50, first: 'storage', appearance: 'auto'});
+  assert.deepEqual(M.settings({units: 'f', hot: 200, first: 'system', appearance: 'light'}), {units: 'f', hot: 80, first: 'system', appearance: 'light'});
+  assert.equal(M.settings({appearance: 'sepia'}).appearance, 'auto');
+});
+
+test('Appearance: Automatic follows Dashledge’s theme; Light and Dark keep the placement in one', () => {
+  assert.equal(M.mode(M.settings({}), {mode: 'light'}), 'light');
+  assert.equal(M.mode(M.settings({}), {mode: 'dark'}), 'dark');
+  assert.equal(M.mode(M.settings({}), undefined), 'dark');
+  assert.equal(M.mode(M.settings({appearance: 'dark'}), {mode: 'light'}), 'dark');
+  assert.equal(M.mode(M.settings({appearance: 'light'}), {mode: 'dark'}), 'light');
 });
 
 test('pool space is usable space from each pool’s root dataset; without it, raw figures say so', () => {
