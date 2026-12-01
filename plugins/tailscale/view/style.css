@@ -154,6 +154,9 @@ p,h1,h2{margin:0}
 /* Lists. */
 .devices{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;grid-auto-rows:max-content;margin:0;padding:0;list-style:none;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-y;min-height:0}
 .devices::-webkit-scrollbar{display:none}
+/* Scrolling rests on a row's top, and view.js ends the list on a whole row. */
+.card>.devices{position:relative;scroll-snap-type:y mandatory}
+.devices>.device{scroll-snap-align:start}
 .device{display:grid;column-gap:calc(16px*var(--s));row-gap:calc(4px*var(--s));align-items:center;min-height:calc(66px*var(--s));padding:calc(12px*var(--s)) var(--pad);border-bottom:1px solid var(--line);box-sizing:border-box;font-variant-numeric:tabular-nums}
 .device:last-child{border-bottom:0}
 .who{display:grid;gap:calc(4px*var(--s));min-width:0}

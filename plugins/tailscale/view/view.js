@@ -214,7 +214,32 @@
     else if (!shown) select('attention');
     fitTable();
     fitShort();
+    fitLists();
   }
+
+  // A scrolling list ends on a whole row: its height stops at the last row that fits from
+  // where it's scrolled to, so the card's edge never cuts a row in half.
+  function fitList(list) {
+    list.style.height = '';
+    if (list.hidden || short() || !list.children.length) return;
+    const card = list.closest('.card');
+    const style = getComputedStyle(card);
+    const room = card.getBoundingClientRect().bottom - parseFloat(style.borderBottomWidth) - list.getBoundingClientRect().top;
+    if (room <= 0) return;
+    const top = list.scrollTop;
+    // Measured with fractional rects: rounded offsets would leave a sliver of the next row.
+    const origin = list.getBoundingClientRect().top - top;
+    let end = 0;
+    for (const li of list.children) {
+      if (li.offsetParent !== list) continue;
+      const r = li.getBoundingClientRect();
+      const start = r.top - origin, bottom = r.bottom - origin;
+      if (start < top - 0.5) continue;
+      if (bottom - top <= room + 0.5) end = bottom; else break;
+    }
+    if (end > top) list.style.height = Math.floor((end - top) * 100) / 100 + 'px';
+  }
+  function fitLists() { fitList($('attentionList')); fitList($('allList')); }
 
   // A short placement has no room to scroll: it shows only the rows that fit whole.
   function fitShort() {
@@ -247,6 +272,11 @@
   });
 
   window.addEventListener('resize', draw);
+  // After a scroll settles on a row, end the list on a whole row again.
+  for (const list of [$('attentionList'), $('allList')]) {
+    let settle = 0;
+    list.addEventListener('scroll', () => { clearTimeout(settle); settle = setTimeout(() => fitList(list), 160); }, {passive: true});
+  }
   // Where the chip has no room for its button, the stale chip itself retries, or opens the
   // connection when the token is the problem.
   $('status').addEventListener('click', event => {
