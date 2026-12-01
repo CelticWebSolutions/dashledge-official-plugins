@@ -17,9 +17,9 @@
      comes from AdminLTE 2's vendor/adminLTE/AdminLTE.min.css, which the light theme leaves as
      is: page #ecf0f5 (.content-wrapper), boxes #fff with a 1px rgba(0,0,0,.1) shadow, text
      #333, titles #444, .btn-default #f4f4f4 / #444 / #ddd, the switch's off track #d2d6de (a
-     box's top edge). Tiles use AdminLTE's -active shades, aqua #00a7d0, red #d33724, yellow
-     #db8b0b, green #008d4c, rather than #00c0ef / #dd4b39 / #f39c12 / #00a65a, so their
-     white text keeps its contrast. Chart: pi-hole.css :root --allowed-color #00a65a and
+     box's top edge). Tiles start from AdminLTE's -active shades (aqua #00a7d0, red #d33724, yellow
+     #db8b0b, green #008d4c) and darken aqua to #007f9e, yellow to #a46808 and green to
+     #008749, so their small white labels reach 4.5:1. Chart: pi-hole.css :root --allowed-color #00a65a and
      --blocked-color #b00000. The paused word is darkened to #c27c0e to read on white.
    - AdminLTE 2 (Pi-hole's base): box accents success #00a65a, warning #ff851b, danger
      #dd4b39 (.box-success/-warning/-danger), the tile icon's colour rgba(0,0,0,.15) and its
@@ -111,10 +111,10 @@
   --rule:#eceef1;
   --btn:#f4f4f4;
   --btn-hi:#e7e7e7;
-  --aqua:#00a7d0;
+  --aqua:#007f9e;
   --red:#d33724;
-  --yellow:#db8b0b;
-  --green:#008d4c;
+  --yellow:#a46808;
+  --green:#008749;
   --permitted:#00a65a;
   --blocked:#b00000;
   --success:#00a65a;
