@@ -84,6 +84,18 @@
       ],
       "default": "production",
       "help": "Anything building or queued shows either way."
+    },
+    {
+      "id": "appearance",
+      "label": "Appearance",
+      "type": "choice",
+      "options": [
+        {"value": "auto", "label": "Automatic"},
+        {"value": "light", "label": "Light"},
+        {"value": "dark", "label": "Dark"}
+      ],
+      "default": "auto",
+      "help": "Vercel’s light or dark theme. Automatic follows Dashledge’s."
     }
   ],
   "connector": {

@@ -14,8 +14,12 @@
     return {
       teams: all(values?.teams), projects: all(values?.projects),
       targets: values?.targets === 'all' ? 'all' : 'production',
+      appearance: values?.appearance === 'light' || values?.appearance === 'dark' ? values.appearance : 'auto',
     };
   }
+  // Light or dark: the placement's Appearance, else Dashledge's theme (dark unless it says light).
+  const mode = (prefs, theme) => (prefs?.appearance === 'light' || prefs?.appearance === 'dark' ? prefs.appearance
+    : theme?.mode === 'light' ? 'light' : 'dark');
   const included = (item, prefs) => (!prefs.teams || prefs.teams.includes(item.scope)) &&
     (!prefs.projects || prefs.projects.includes(item.projectId || item.id));
 
@@ -217,6 +221,6 @@
     return {teams: teams.slice(0, 64), projects};
   }
 
-  root.VercelModel = {ACTIVE, MAX_AGE, settings, included, ago, duration, ageLabel, link, deploymentRow, deploymentRows,
+  root.VercelModel = {ACTIVE, MAX_AGE, settings, mode, included, ago, duration, ageLabel, link, deploymentRow, deploymentRows,
     projectRows, domainRows, stats, paneState, scopeNotes, freshness, offers};
 })(globalThis);

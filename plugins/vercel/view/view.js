@@ -185,6 +185,53 @@
     }
   }
 
+  // ---- Whole cards and rows only. Each pane's rows are sized so a whole number of them fills
+  // its height, it snaps to them, and padding after the last lets the last page land whole too.
+  // Measured again only when what's listed, the size, or the fonts change.
+  const fits = {cards: '', rows: ''};
+  function clearFit(scroll, prop) { scroll.style.removeProperty(prop); scroll.style.removeProperty('--tail'); }
+  // Room after the last card or row, so the last page can snap whole. The spacer is a grid item, after one gap.
+  const tail = (scroll, px) => {
+    const room = px - (parseFloat(getComputedStyle(scroll).rowGap) || 0);
+    if (px > 0.5) scroll.style.setProperty('--tail', Math.max(0, room) + 'px'); else scroll.style.removeProperty('--tail');
+  };
+  function fitCards(sig) {
+    const scroll = $('projectsScroll'), list = $('projectList'), items = [...list.children];
+    if (!items.length || !scroll.clientHeight) { fits.cards = ''; return clearFit(scroll, '--card-h'); }
+    const key = [sig, scroll.clientWidth, scroll.clientHeight, $('domains').hidden].join('|');
+    if (fits.cards === key) return;
+    fits.cards = key;
+    clearFit(scroll, '--card-h');
+    const H = scroll.clientHeight, gap = parseFloat(getComputedStyle(list).rowGap) || 0;
+    const natural = Math.max(...items.map(el => el.getBoundingClientRect().height));
+    const n = Math.max(1, Math.floor((H + gap) / (natural + gap)));
+    const rowH = (H - (n - 1) * gap) / n;
+    scroll.style.setProperty('--card-h', rowH + 'px');
+    const cols = getComputedStyle(list).gridTemplateColumns.split(' ').filter(Boolean).length || 1;
+    const rows = Math.ceil(items.length / cols) + ($('domains').hidden ? 0 : 1);
+    const pages = Math.ceil(rows / n);
+    const content = rows * rowH + (rows - 1) * gap;
+    tail(scroll, (pages - 1) * n * (rowH + gap) + H - content);
+  }
+  function fitRows(sig) {
+    const scroll = $('deploymentsScroll'), table = $('table');
+    const items = [...$('now').children, ...$('recent').children];
+    if (!items.length || !scroll.clientHeight) { fits.rows = ''; return clearFit(scroll, '--row-h'); }
+    const key = [sig, scroll.clientWidth, scroll.clientHeight].join('|');
+    if (fits.rows === key) return;
+    fits.rows = key;
+    clearFit(scroll, '--row-h');
+    // Every page starts one border below the top (scroll-padding-top), so each shows n whole rows.
+    const border = parseFloat(getComputedStyle(table).borderTopWidth) || 0;
+    const H = scroll.clientHeight - border;
+    const natural = Math.max(...items.map(el => el.getBoundingClientRect().height));
+    const n = Math.max(1, Math.floor(H / natural));
+    const rowH = H / n;
+    scroll.style.setProperty('--row-h', rowH + 'px');
+    const pages = Math.ceil(items.length / n);
+    tail(scroll, (pages - 1) * n * rowH + scroll.clientHeight - (items.length * rowH + 2 * border));
+  }
+
   function show(id) {
     for (const panel of ['loading', 'unconnected', 'unavailable', 'stopped']) $(panel).hidden = panel !== id;
     $('stage').hidden = Boolean(id);
@@ -193,6 +240,7 @@
 
   function select(pane) {
     $('main').dataset.show = pane;
+    draw();
     $('tabOverview').setAttribute('aria-pressed', String(pane === 'overview'));
     $('tabDeployments').setAttribute('aria-pressed', String(pane === 'deployments'));
   }
@@ -244,6 +292,8 @@
     set($('tabOverviewCount'), projects.some(x => x.tone === 'error') || domains.length ? '!' : '');
     drawDeployments(rows, now);
     drawProjects(projects, domains, now);
+    fitCards(projects.map(p => p.key + (p.building ? '+' : '') + p.tone + (p.message ? 'm' : '')).join());
+    fitRows([...rows.active, ...rows.recent].map(r => r.key).join());
     // A small placement opens on the overview: builds and failures first, then production's health.
     offer();
   }
@@ -254,7 +304,13 @@
     draw();
   }
 
-  D.subscribe(state => { prefs = M.settings(state.settings); draw(); });
+  // Vercel's light or dark theme: the placement's Appearance, else Dashledge's theme.
+  let theme = null;
+  function applyMode() {
+    const mode = M.mode(prefs, theme);
+    if (document.documentElement.dataset.mode !== mode) document.documentElement.dataset.mode = mode;
+  }
+  D.subscribe(state => { prefs = M.settings(state.settings); theme = state.theme || null; applyMode(); draw(); });
   D.onData(({data: next, error}) => {
     stopped = error ? String(error) : '';
     if (next && typeof next === 'object' && 'deployments' in next) data = next;
@@ -280,5 +336,19 @@
   setInterval(() => { if ($('main').dataset.building === 'true' || $('main').dataset.projectBuilding === 'true') draw(); }, 1000);
   setInterval(draw, 60 * 1000);
 
+  // Rows are measured in Geist, at the pane's size: measure again when a font finishes loading
+  // or a pane changes size (the scale arriving, a resize, the other pane shown).
+  const refit = () => { fits.cards = fits.rows = ''; draw(); };
+  document.fonts?.addEventListener?.('loadingdone', refit);
+  document.fonts?.ready.then(refit);
+  if (window.ResizeObserver) {
+    let queued = false;
+    const watch = new ResizeObserver(() => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => { queued = false; refit(); });
+    });
+    for (const id of ['projectsScroll', 'deploymentsScroll']) watch.observe($(id));
+  }
   draw();
 })();

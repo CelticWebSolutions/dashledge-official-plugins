@@ -26,7 +26,8 @@
 @font-face{font-family:"Geist";src:url("fonts/geist.woff2") format("woff2");font-weight:100 900;font-display:block}
 @font-face{font-family:"Geist Mono";src:url("fonts/geist-mono.woff2") format("woff2");font-weight:100 900;font-display:block}
 
-:root{
+/* Doubled so it wins over Dashledge's kit whichever stylesheet loads last. */
+:root:root{
   --s:var(--dl-scale);
   --bg:#000;
   --surface:#0a0a0a;
@@ -51,6 +52,10 @@
   --blue-fill:hsl(214 59% 15%);
   --blue-text:hsl(210 100% 66%);
   --focus:hsl(212 100% 48%);
+  --red-line:hsl(358 70% 30%);
+  --amber-line:hsl(35 100% 20%);
+  --idle-ring:transparent;
+  --card-shadow:none;
   --sans:"Geist",-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;
   --mono:"Geist Mono",ui-monospace,Menlo,monospace;
   /* Dashledge's kit, retuned to Geist: no orange, black page, gray hairlines. */
@@ -68,6 +73,41 @@
   --t-small:calc(16px*var(--s));
   --t-tiny:calc(14px*var(--s));
 }
+/* Geist's light theme (vercel.com/geist/colors, computed --ds-*-value with .light-theme):
+   background-100 #fff for the page, cards and table; background-200 #fafafa for quiet fills;
+   gray-100 #f2f2f2, -200 #ebebeb, -400 #ebebeb, -500 #c9c9c9, -700 #8f8f8f, -900 #4d4d4d,
+   -1000 #171717; hairlines gray-alpha-400 #00000014 and -alpha-500 #00000036; text
+   red-900 hsl(358 66% 48%), amber-900 hsl(30 100% 32%), blue-900 hsl(211 100% 42%) on
+   red-100 hsl(0 100% 97%), amber-100 hsl(39 100% 95%), blue-200 hsl(210 100% 96%). Status
+   dots are Geist's light ones: Error --geist-error #e00, Queued and Canceled --accents-2
+   #eaeaea, ringed in gray-alpha-500 so they read on white. */
+:root:root[data-mode=light]{
+  --bg:#fff;
+  --surface:#fff;
+  --gray-100:#f2f2f2;
+  --gray-200:#ebebeb;
+  --gray-400:#ebebeb;
+  --gray-500:#c9c9c9;
+  --gray-700:#8f8f8f;
+  --gray-900:#4d4d4d;
+  --gray-1000:#171717;
+  --line:#00000014;
+  --rule:#00000014;
+  --press:#fafafa;
+  --error:#e00;
+  --idle:#eaeaea;
+  --idle-ring:#00000036;
+  --red-text:hsl(358 66% 48%);
+  --red-fill:hsl(0 100% 97%);
+  --red-line:hsl(358 75% 85%);
+  --amber-text:hsl(30 100% 32%);
+  --amber-fill:hsl(39 100% 95%);
+  --amber-line:hsl(39 100% 80%);
+  --blue-fill:hsl(210 100% 96%);
+  --blue-text:hsl(211 100% 42%);
+  --card-shadow:0 calc(2px*var(--s)) calc(2px*var(--s)) #0000000a;
+}
+
 html,body{height:100%}
 body{overflow:hidden;background:var(--bg);color:var(--gray-1000);font-family:var(--sans);font-size:var(--t-body);-webkit-font-smoothing:antialiased;font-feature-settings:"ss01" 0}
 button{font:inherit;color:inherit;touch-action:manipulation}
@@ -77,8 +117,8 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 /* ---- Buttons, Geist style: 6 px radius, hairline, white primary. */
 .dl-button{min-height:var(--dl-tap);padding:0 calc(16px*var(--s));border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface);color:var(--gray-1000);font-size:var(--t-small);font-weight:500;cursor:pointer}
 .dl-button:active,.dl-button.edge-pressed{background:var(--gray-200)}
-.dl-button.primary{background:var(--gray-1000);color:#000;border-color:var(--gray-1000)}
-.dl-button.primary:active,.dl-button.primary.edge-pressed{background:#cfcfcf}
+.dl-button.primary{background:var(--gray-1000);color:var(--bg);border-color:var(--gray-1000)}
+.dl-button.primary:active,.dl-button.primary.edge-pressed{background:var(--gray-900)}
 .dl-button:focus-visible,.row:focus-visible,.card:focus-visible,.tab:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .actions{display:flex;gap:calc(10px*var(--s));justify-content:center;flex-wrap:wrap}
 
@@ -102,9 +142,9 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .status .dot{width:calc(10px*var(--s));height:calc(10px*var(--s));border-radius:50%;background:var(--gray-500);flex:none}
 .status[data-kind=idle] .dot{background:var(--ready)}
 .status[data-kind=live] .dot{background:var(--building)}
-.status[data-kind=stale]{color:var(--amber-text);border-color:hsl(35 100% 22%)}
+.status[data-kind=stale]{color:var(--amber-text);border-color:var(--amber-line)}
 .status[data-kind=stale] .dot{background:var(--building)}
-.status[data-kind=stale][data-auth=true]{color:var(--red-text);border-color:hsl(358 60% 30%)}
+.status[data-kind=stale][data-auth=true]{color:var(--red-text);border-color:var(--red-line)}
 .status[data-kind=stale][data-auth=true] .dot{background:var(--error)}
 .status .retry{min-height:var(--dl-tap);margin:-1px 0;min-width:var(--dl-tap);padding:0 calc(12px*var(--s));border-radius:999px;font-size:calc(15px*var(--s))}
 .tabs{display:none;gap:calc(2px*var(--s));padding:calc(3px*var(--s));border:1px solid var(--line);border-radius:calc(9px*var(--s));background:var(--surface)}
@@ -123,7 +163,15 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .pane-head .count{color:var(--gray-900);font-size:var(--t-small);font-variant-numeric:tabular-nums}
 .pane>.dl-loading,.pane>.dl-error,.pane>.scroll{grid-row:2}
 .pane>.dl-loading,.pane>.dl-error{align-self:center}
-.scroll{min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-y;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:calc(14px*var(--s))}
+.scroll{min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-y;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:var(--stack-gap);scroll-snap-type:y mandatory;--stack-gap:calc(12px*var(--s))}
+/* Whole cards and rows only: view.js sizes them so a whole number fills the pane, and each is a snap point. */
+.cards>.item,.rows>.item,.domains,.dl-empty,.dl-error{scroll-snap-align:start}
+.cards{grid-auto-rows:var(--card-h,auto)}
+.scroll::after{content:"";height:var(--tail,0px)}
+.scroll:not([style*="--tail"])::after{display:none}
+.domains{height:var(--card-h,auto);box-sizing:border-box;overflow-y:auto;align-content:start}
+.card{overflow:hidden}
+.row{height:var(--row-h,auto)}
 .scroll::-webkit-scrollbar{display:none}
 .scroll:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:var(--radius)}
 ol,ul{margin:0;padding:0;list-style:none}
@@ -135,14 +183,16 @@ ol,ul{margin:0;padding:0;list-style:none}
 [data-tone=building]{--tone:var(--building)}
 [data-tone=queued],[data-tone=canceled],[data-tone=none]{--tone:var(--idle)}
 .dot{display:inline-block;flex:none;width:calc(10px*var(--s));height:calc(10px*var(--s));border-radius:50%;background:var(--tone,var(--idle))}
+/* Geist's grey dot nearly vanishes on white: a hairline ring keeps it (and its shape) legible. */
+[data-tone=queued] .dot,[data-tone=canceled] .dot,[data-tone=none] .dot,.build[data-tone=queued] .dot{box-shadow:inset 0 0 0 1px var(--idle-ring)}
 .ico{flex:none;width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
 .chev{flex:none;width:calc(18px*var(--s));height:calc(18px*var(--s));fill:none;stroke:var(--gray-500);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .row:disabled,.card:disabled{cursor:default}
 .row:disabled .chev{visibility:hidden}
 
 /* ---- Project cards. */
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(290px*var(--s)),1fr));gap:calc(12px*var(--s))}
-.card{box-sizing:border-box;width:100%;height:100%;display:grid;grid-template-rows:auto 1fr auto;gap:calc(12px*var(--s));padding:calc(16px*var(--s)) calc(18px*var(--s));border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);text-align:left;cursor:pointer;min-width:0}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(290px*var(--s)),1fr));gap:var(--stack-gap)}
+.card{box-sizing:border-box;width:100%;height:100%;display:grid;grid-template-rows:auto 1fr auto;gap:calc(12px*var(--s));padding:calc(16px*var(--s)) calc(18px*var(--s));border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);box-shadow:var(--card-shadow);text-align:left;cursor:pointer;min-width:0}
 .card:active,.card.edge-pressed{background:var(--gray-100)}
 .card-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:calc(14px*var(--s));min-width:0}
 .avatar{display:grid;place-items:center;width:calc(36px*var(--s));height:calc(36px*var(--s));border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--gray-1000);font-size:calc(17px*var(--s));font-weight:600}
@@ -161,7 +211,7 @@ ol,ul{margin:0;padding:0;list-style:none}
 .meta .sha:not(:empty)::before{content:"·";margin-right:calc(6px*var(--s));font-family:var(--sans);color:var(--gray-500)}
 .meta .sha:empty,.meta .age:empty{display:none}
 /* Production failing: Geist's red, flat. */
-.item[data-tone=error] .card{border-color:hsl(358 70% 30%)}
+.item[data-tone=error] .card{border-color:var(--red-line)}
 .item[data-tone=error] .pstate{color:var(--red-text)}
 .item[data-tone=error] .commit .message{color:var(--red-text)}
 /* A build in progress, on any target: its own strip with the time so far. */
@@ -173,14 +223,15 @@ ol,ul{margin:0;padding:0;list-style:none}
 .build-time{margin-left:auto;font-family:var(--mono);font-variant-numeric:tabular-nums;color:var(--gray-1000);min-width:5.5ch;text-align:right}
 
 /* ---- Domains that need attention, a Geist warning note above the cards. */
-.domains{display:grid;gap:calc(4px*var(--s));padding:calc(12px*var(--s)) calc(16px*var(--s));border:1px solid hsl(35 100% 20%);border-radius:var(--radius);background:var(--amber-fill)}
+.domains{display:grid;gap:calc(4px*var(--s));padding:calc(12px*var(--s)) calc(16px*var(--s));border:1px solid var(--amber-line);border-radius:var(--radius);background:var(--amber-fill)}
 .domains h3{margin:0;color:var(--amber-text);font-size:var(--t-small);font-weight:600}
 .domain-list li{display:flex;justify-content:space-between;gap:calc(12px*var(--s));min-height:calc(32px*var(--s));align-items:center;font-size:var(--t-small)}
 .domain-list .name{color:var(--gray-1000);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .domain-list .problem{color:var(--amber-text);white-space:nowrap}
 
 /* ---- The deployments table: one hairline-bordered surface, rows ruled like Vercel's list. */
-.table{border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);overflow:hidden}
+.deployments .scroll{scroll-padding-top:1px}
+.table{border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);overflow:clip}
 .rows .item+.item .row,#now:not(:empty)+#recent .item:first-child .row{border-top:1px solid var(--rule)}
 .row{box-sizing:border-box;width:100%;min-height:calc(76px*var(--s));padding:calc(12px*var(--s)) calc(14px*var(--s)) calc(12px*var(--s)) calc(20px*var(--s));display:grid;grid-template-columns:minmax(0,1.05fr) calc(150px*var(--s)) minmax(0,1.5fr) calc(170px*var(--s)) calc(18px*var(--s));align-items:center;gap:calc(18px*var(--s));border:0;background:none;text-align:left;cursor:pointer}
 .row:active,.row.edge-pressed{background:var(--press)}
@@ -276,7 +327,8 @@ ol,ul{margin:0;padding:0;list-style:none}
   .status .status-text{display:none}
   .status[data-kind=stale] .status-short{display:inline}
   .status{padding:0 calc(14px*var(--s))}
-  .cards{grid-template-columns:repeat(auto-fill,minmax(calc(280px*var(--s)),1fr));gap:calc(10px*var(--s))}
+  .cards{grid-template-columns:repeat(auto-fill,minmax(calc(280px*var(--s)),1fr))}
+  .scroll{--stack-gap:calc(10px*var(--s))}
 }
 @media (max-width:760px){
   .status .retry{display:none}
@@ -301,8 +353,6 @@ ol,ul{margin:0;padding:0;list-style:none}
   .top{height:calc(58px*var(--s))}
   .card{gap:calc(10px*var(--s));padding:calc(12px*var(--s)) calc(16px*var(--s))}
   .build{margin:0 calc(-16px*var(--s)) calc(-12px*var(--s));padding:calc(8px*var(--s)) calc(16px*var(--s))}
-  .commit .message{display:none}
-  .item[data-tone=error] .commit .message{display:block}
   .avatar{width:calc(34px*var(--s));height:calc(34px*var(--s))}
   .row{min-height:calc(58px*var(--s));padding-top:calc(8px*var(--s));padding-bottom:calc(8px*var(--s))}
   .c-what{grid-template-columns:auto auto;justify-content:start;align-items:center;column-gap:calc(10px*var(--s))}

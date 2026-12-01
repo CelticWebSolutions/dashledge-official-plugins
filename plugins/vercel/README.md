@@ -4,7 +4,7 @@ Your [Vercel](https://vercel.com) deployments as they build and land, with failu
 
 ## What it shows
 
-It's drawn in Geist, Vercel's design system: Geist and Geist Mono type, a pure black page, Geist's gray scale and hairline borders, and Geist's status dots (Ready, Building with a gentle pulse, Error, Queued and Canceled).
+It's drawn in Geist, Vercel's design system: Geist and Geist Mono type, Geist's gray scale and hairline borders, and Geist's status dots (Ready, Building with a gentle pulse, Error, Queued and Canceled). Like Vercel's dashboard it has a dark theme (a pure black page) and a light one (white): it follows Dashledge's theme unless the placement's **Appearance** picks one.
 
 - **Header:** the triangle, a slash and the account's name, like Vercel's breadcrumb. Then the figures as badges, such as "1 building" and "1 production failing", or "Production healthy". A status chip reads **Building** while something builds, **Up to date**, or **Updated 12 min ago** with **Retry** when the data is stale. When one team refuses the token while others work, the chip says so ("1 team refused the token", or **Team refused** where space is tight) with **Check connection**, and its tooltip names the team. A refused token reads **Token refused**, never Offline.
 - **Production**, the project cards: each project as on Vercel's dashboard, with its production domain, the state of its live production deployment, the commit message, how long ago, the branch and the short commit SHA. A build in progress on any branch shows at the foot of its card, with its time so far ticking each second. Failing projects come first, then projects with a build, then the most recently deployed. The deployments list is read more often than projects, so a newer production deployment from it replaces the project's own record. A failed production shows Vercel's error in red.
@@ -14,6 +14,7 @@ It's drawn in Geist, Vercel's design system: Geist and Geist Mono type, a pure b
 - **Layout:**
   - The full Edge, or any placement 1000 pixels wide or more, shows the project cards and the deployments side by side. A narrower pane drops the commit and who deployed from each row.
   - A smaller placement shows one pane, with the other a tap away on the tabs. It opens on **Overview**: builds and failures first, then production's health. **Deployments** is the list.
+  - Cards and rows are sized so each pane shows only whole ones. Scrolling snaps to them, a page at a time.
   - A very narrow placement drops the build time and the mark, and its status chip keeps only its coloured dot beside the tabs. A short one slims the header and drops commit lines, except a failure's reason.
 - **States:** connecting; no connection (**Connect Vercel**); nothing to show for the placement's choices (**Change what's shown**); Vercel unavailable, with the reason and **Retry** (a refused token offers **Check connection** first); a rate limit, retried after two minutes; and stale data after a failed refresh or a restart, with its age.
 
@@ -22,6 +23,7 @@ It's drawn in Geist, Vercel's design system: Geist and Geist Mono type, a pure b
 - **Teams:** which of the token's teams to show. The list comes from Vercel (**Check now** looks again). All of them by default.
 - **Projects:** which projects to show, up to the 64 most recently updated. All of them by default.
 - **Recent deployments:** **Production only** (the default) or **Production and preview**. Anything building or queued shows either way.
+- **Appearance:** **Automatic** (the default) follows Dashledge's light or dark theme; **Light** or **Dark** keeps one.
 
 Settings reach only the view. One connector serves every placement on a connection, so it always reads every team, and each placement filters what it shows. Leaving a team out doesn't reduce requests to Vercel: for that, create a token scoped to the teams you want.
 
@@ -42,7 +44,7 @@ Vercel's tokens can't be made read-only. This widget sends only GET requests. **
 | Connector, no other hosts | Every request is a GET. `v2/user` and `v2/teams` find your name and teams, every 10 minutes. `v6/deployments` reads each team's latest 40 deployments every 10 seconds while one builds or waits, else every 60 seconds. `v10/projects` reads projects with their production deployment and production domains every 5 minutes. `v5/domains` and `v6/domains/<name>/config` check up to 20 domains every 30 minutes. A team that refuses the token is skipped without failing the others. It never creates, redeploys, promotes or cancels anything. |
 | Command `refresh` | **Retry** and **Check now**: reads everything again now. |
 | `links` for `https://vercel.com` and `https://*.vercel.app` | A tapped row opens its deployment in Vercel's dashboard, or the deployment itself, in your browser. |
-| `settings` | Each placement keeps its own teams, projects and recent deployments choice. |
+| `settings` | Each placement keeps its own teams, projects, recent deployments and appearance choices. |
 | `settings.choices` | Lists your teams and projects in the placement's settings. |
 | `ui` | Dashledge's look: its tokens, panels, rows, buttons and state styles. |
 

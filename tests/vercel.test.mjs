@@ -173,7 +173,7 @@ test('a placement’s teams and projects filter what it shows, and the settings 
   const data = c.last();
   const M = model();
   const prefs = M.settings({teams: [OTHER], projects: ['*'], targets: 'all'});
-  assert.deepEqual(prefs, {teams: [OTHER], projects: null, targets: 'all'});
+  assert.deepEqual(prefs, {teams: [OTHER], projects: null, targets: 'all', appearance: 'auto'});
   assert.equal(M.deploymentRows(data.deployments.items, {now: START, prefs, scopes: data.scopes}).recent.length, 0);
   const one = M.settings({teams: ['*'], projects: ['prj_test0002']});
   assert.deepEqual(M.projectRows(data.projects.items, data.deployments.items, {now: START, prefs: one, scopes: data.scopes}).map(r => r.name), ['docs-site']);
@@ -442,4 +442,16 @@ test('a project shows its build in progress, on any target, with the time so far
   const docs = two.find(r => r.name === 'docs-site');
   assert.deepEqual([docs.tone, docs.label, docs.building.label, docs.building.targetLabel], ['ready', 'Ready', 'Building', 'Production']);
   assert.deepEqual(two.slice(0, 2).map(r => r.name).sort(), ['docs-site', 'storefront'], 'projects with a build come first');
+});
+
+test('Appearance follows Dashledge’s theme unless the placement picks light or dark', () => {
+  const M = model();
+  assert.equal(M.mode(M.settings({}), {mode: 'light'}), 'light');
+  assert.equal(M.mode(M.settings({}), {mode: 'dark'}), 'dark');
+  assert.equal(M.mode(M.settings({}), undefined), 'dark', 'dark until a theme arrives');
+  assert.equal(M.mode(M.settings({appearance: 'dark'}), {mode: 'light'}), 'dark');
+  assert.equal(M.mode(M.settings({appearance: 'light'}), {mode: 'dark'}), 'light');
+  assert.equal(M.settings({appearance: 'sepia'}).appearance, 'auto');
+  const setting = manifest('vercel').settings.find(s => s.id === 'appearance');
+  assert.deepEqual([setting.type, setting.default, setting.options.map(o => o.value)], ['choice', 'auto', ['auto', 'light', 'dark']]);
 });
