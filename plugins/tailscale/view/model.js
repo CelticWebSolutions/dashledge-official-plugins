@@ -20,8 +20,13 @@
       expiryDays: whole(values?.expiryDays, 1, 90, 14),
       quietDays: whole(values?.quietDays, 1, 365, 30),
       shared: values?.shared !== false,
+      appearance: values?.appearance === 'light' || values?.appearance === 'dark' ? values.appearance : 'auto',
     };
   }
+
+  // Light or dark: the placement's Appearance, else Dashledge's theme, dark until one arrives.
+  const mode = (prefs, theme) => (prefs?.appearance === 'light' || prefs?.appearance === 'dark' ? prefs.appearance
+    : theme?.mode === 'light' ? 'light' : 'dark');
 
   const osLabel = os => OS[String(os || '').toLowerCase()] || (os ? String(os) : '');
   const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many || one + 's');
@@ -159,5 +164,5 @@
   // Which list a small placement shows first: attention when anything needs it.
   const firstPane = list => (attention(list).length ? 'attention' : 'all');
 
-  root.TailscaleModel = {MAX_AGE, settings, osLabel, ago, until, online, flags, rows, attention, counts, listState, freshness, firstPane};
+  root.TailscaleModel = {MAX_AGE, settings, mode, osLabel, ago, until, online, flags, rows, attention, counts, listState, freshness, firstPane};
 })(globalThis);

@@ -39,6 +39,10 @@ test('the manifest asks for a bearer connection to the API origin and one comman
   assert.deepEqual(m.connector.commands, ['refresh']);
   assert.equal(m.connector.hosts, undefined, 'no host besides the connection');
   assert.deepEqual(m.permissions, ['settings', 'ui']);
+  assert.deepEqual(m.settings.map(x => x.id), ['expiryDays', 'quietDays', 'appearance', 'shared']);
+  const appearance = m.settings.find(x => x.id === 'appearance');
+  assert.deepEqual([appearance.type, appearance.default, appearance.options.map(o => [o.value, o.label])],
+    ['choice', 'auto', [['auto', 'Automatic'], ['light', 'Light'], ['dark', 'Dark']]], 'Appearance: Automatic, Light or Dark');
   assert.ok(m.description.length <= 140);
 });
 
@@ -115,8 +119,14 @@ test('the settings move the expiry and quiet thresholds and hide shared devices'
   assert.deepEqual(flagIds(byName(tight, 'old-phone')), ['update'], '45 days is inside a 60-day window');
   const wide = M.rows(items, M.settings({expiryDays: 90}), START);
   assert.ok(flagIds(byName(wide, 'office-mac')).every(id => id !== 'expiring'), 'April is beyond 90 days');
-  assert.deepEqual(M.settings({expiryDays: 500, quietDays: 0, shared: 'yes'}), {expiryDays: 90, quietDays: 1, shared: true});
-  assert.deepEqual(M.settings(undefined), {expiryDays: 14, quietDays: 30, shared: true});
+  assert.deepEqual(M.settings({expiryDays: 500, quietDays: 0, shared: 'yes'}), {expiryDays: 90, quietDays: 1, shared: true, appearance: 'auto'});
+  assert.deepEqual(M.settings(undefined), {expiryDays: 14, quietDays: 30, shared: true, appearance: 'auto'});
+  assert.equal(M.settings({appearance: 'sepia'}).appearance, 'auto', 'an unknown appearance falls back to Automatic');
+  assert.equal(M.mode(M.settings({}), {mode: 'light'}), 'light', 'Automatic follows Dashledge’s theme');
+  assert.equal(M.mode(M.settings({}), {mode: 'dark'}), 'dark');
+  assert.equal(M.mode(M.settings({}), undefined), 'dark', 'dark until a theme arrives');
+  assert.equal(M.mode(M.settings({appearance: 'dark'}), {mode: 'light'}), 'dark', 'a placement’s choice wins');
+  assert.equal(M.mode(M.settings({appearance: 'light'}), {mode: 'dark'}), 'light');
 });
 
 test('a device without connectedToControl falls back to when it was last seen', () => {

@@ -4,7 +4,7 @@ The devices in your [Tailscale](https://tailscale.com) tailnet: how many are onl
 
 ## What it shows
 
-The view is dressed as the **Machines** page of Tailscale's admin console: its warm neutral grays, Inter, the 100.x addresses in a monospace font, green dots for connected machines and its quiet status badges. It follows Dashledge's dark theme, and switches to the console's light palette when Dashledge is light.
+The view is dressed as the **Machines** page of Tailscale's admin console: its warm neutral grays, Inter, the 100.x addresses in a monospace font, green dots for connected machines and its quiet status badges. It follows Dashledge's theme, light or dark, unless the placement's **Appearance** setting picks one.
 
 - **Header:** the plugin's mesh mark, **Tailscale / Machines**, and the status: **Up to date** with a green dot, or a stale chip such as **Updated 5 min ago** with **Retry**, or **Token refused** with **Check connection**.
 - **Hero:** the tailnet's name (the connection's name, else its MagicDNS domain, such as `tailfe8c.ts.net`), machines connected out of all, "4/7 machines connected", a dot per machine (green when connected), and how many are offline and need attention (amber, red when one is serious).
@@ -31,6 +31,7 @@ The view bundles [Inter](https://rsms.me/inter/), the typeface of Tailscale's ad
 - **Warn about keys expiring within:** 1 to 90 days. The default is 14.
 - **Flag devices not seen for:** 1 to 365 days. The default is 30.
 - **Show devices shared in from other tailnets:** on by default.
+- **Appearance:** Automatic (the default) follows Dashledge's light or dark theme; Light or Dark keeps the admin console's light or dark look whatever Dashledge uses.
 
 ## Connecting
 

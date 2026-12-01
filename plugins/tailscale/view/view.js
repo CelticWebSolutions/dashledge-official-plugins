@@ -262,7 +262,7 @@
 
   D.subscribe(state => {
     prefs = M.settings(state.settings);
-    document.documentElement.dataset.mode = state.theme?.mode === 'light' ? 'light' : 'dark';
+    document.documentElement.dataset.mode = M.mode(prefs, state.theme);
     draw();
   });
   D.onData(({data: next, error}) => {

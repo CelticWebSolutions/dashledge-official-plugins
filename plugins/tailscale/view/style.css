@@ -19,6 +19,8 @@
      colour-50 fill with colour-600 text; tags are rounded-sm "tag:name" (acl-tag.tsx).
    - Type: Inter (client/web tailwind.config.js), bundled as Tailscale's own Inter.var.latin
      subset, SIL OFL 1.1 (fonts/OFL-inter.txt). Mono: the console's SF Mono stack.
+   - Light mode is the console's own: white cards on gray-100 with gray-300 edges; dark
+     inverts the ramp. A placement's Appearance setting picks one, or follows Dashledge.
    - Radii: cards 12px (rounded-lg), inputs and buttons 6px (rounded-md), tags 2px. */
 @font-face{font-family:"Inter";font-weight:100 900;font-style:normal;font-display:block;src:url("fonts/inter-var-latin.woff2") format("woff2-variations"),url("fonts/inter-var-latin.woff2") format("woff2")}
 :root{
@@ -35,6 +37,8 @@
   --muted:#afacab;
   --faint:#8a8786;
   --online:#33c27f;
+  --online-text:#33c27f;
+  --edge:#2e2d2d;
   --offline:#5c5a59;
   --primary:#85aaf5;
   --focus:#5a82de;
@@ -59,7 +63,9 @@
   --muted:#706e6d;
   --faint:#8a8786;
   --online:#1ea672;
-  --offline:#c4c0bf;
+  --online-text:#09825d;
+  --edge:#dad6d5;
+  --offline:#b2aead;
   --primary:#3f5db3;
   --focus:#4b70cc;
   --b-gray-bg:#eeebea;   --b-gray-fg:#444342;
@@ -83,7 +89,7 @@ p,h1,h2{margin:0}
 .dl-button.primary:active,.dl-button.primary.edge-pressed{background:var(--muted);border-color:var(--muted)}
 
 /* ---- Header: the console's top bar. Mark, Tailscale / Machines, and the status. */
-.top{display:flex;align-items:center;gap:calc(14px*var(--s));min-width:0;min-height:calc(52px*var(--s));border-bottom:1px solid var(--line);padding-bottom:calc(10px*var(--s))}
+.top{display:flex;align-items:center;gap:calc(14px*var(--s));min-width:0;min-height:calc(52px*var(--s));border-bottom:1px solid var(--edge);padding-bottom:calc(10px*var(--s))}
 .brand{display:flex;align-items:center;gap:calc(12px*var(--s));flex:none}
 .mark{display:block;flex:none;width:calc(34px*var(--s));height:calc(34px*var(--s))}
 .word{font-size:calc(22px*var(--s));font-weight:650;letter-spacing:-.02em}
@@ -142,7 +148,7 @@ p,h1,h2{margin:0}
 .figures [data-kind=attention][data-some=true] b{color:inherit}
 
 /* Cards: the console's white panels, inverted. */
-.card{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);overflow:hidden}
+.card{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0;min-width:0;background:var(--card);border:1px solid var(--edge);border-radius:var(--r-card);overflow:hidden}
 .pane-head{display:flex;align-items:center;gap:calc(10px*var(--s));min-height:calc(50px*var(--s));padding:0 var(--pad);border-bottom:1px solid var(--line)}
 .pane-head h2{font-size:calc(19px*var(--s));font-weight:650;letter-spacing:-.01em;white-space:nowrap}
 .pane-count{display:inline-grid;place-items:center;min-width:1.7em;padding:0 .5em;box-sizing:border-box;border-radius:999px;background:var(--b-gray-bg);color:var(--b-gray-fg);font-size:calc(15px*var(--s));font-weight:600;line-height:1.6;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -211,7 +217,7 @@ p,h1,h2{margin:0}
 .all[data-cols=narrow] .os-inline:not(:empty)+.user:not(:empty)::before,.attention .os-inline:not(:empty)+.user:not(:empty)::before{content:"\00a0·\00a0"}
 .attention .name .state{display:block}
 .attention .seen-dot{display:none}
-.attention .device[data-status=online] .seen{color:var(--online)}
+.attention .device[data-status=online] .seen{color:var(--online-text)}
 
 /* All clear: the console's empty-state calm. */
 .calm{display:flex;align-items:flex-start;gap:calc(14px*var(--s));padding:var(--pad)}
@@ -221,7 +227,7 @@ p,h1,h2{margin:0}
 
 /* Whole-widget states: one centred card in the console's voice. */
 .state-card{display:grid;justify-items:center;gap:calc(10px*var(--s));max-width:calc(620px*var(--s));padding:calc(28px*var(--s)) calc(32px*var(--s));box-sizing:border-box;text-align:center}
-.state-card.whole{background:var(--card);border:1px solid var(--line);border-radius:var(--r-card)}
+.state-card.whole{background:var(--card);border:1px solid var(--edge);border-radius:var(--r-card)}
 .state-card.inline{align-self:center;justify-self:center}
 .state-title{font-size:calc(22px*var(--s));font-weight:650;letter-spacing:-.015em}
 .state-text{color:var(--muted);font-size:calc(17px*var(--s));line-height:1.45}

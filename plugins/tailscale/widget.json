@@ -75,6 +75,27 @@
       "help": "Days. An offline device last seen longer ago is flagged."
     },
     {
+      "id": "appearance",
+      "label": "Appearance",
+      "type": "choice",
+      "options": [
+        {
+          "value": "auto",
+          "label": "Automatic"
+        },
+        {
+          "value": "light",
+          "label": "Light"
+        },
+        {
+          "value": "dark",
+          "label": "Dark"
+        }
+      ],
+      "default": "auto",
+      "help": "Tailscale’s light or dark admin console. Automatic follows Dashledge’s theme."
+    },
+    {
       "id": "shared",
       "label": "Show devices shared in from other tailnets",
       "type": "toggle",
