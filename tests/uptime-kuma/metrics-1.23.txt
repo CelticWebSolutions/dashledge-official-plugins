@@ -1,0 +1,36 @@
+# HELP process_cpu_user_seconds_total Total user CPU time spent in seconds.
+# TYPE process_cpu_user_seconds_total counter
+process_cpu_user_seconds_total 1843.12
+# HELP nodejs_heap_size_used_bytes Process heap size used from Node.js in bytes.
+# TYPE nodejs_heap_size_used_bytes gauge
+nodejs_heap_size_used_bytes 98765432
+# HELP http_request_duration_seconds Duration of HTTP requests in seconds
+# TYPE http_request_duration_seconds histogram
+http_request_duration_seconds_bucket{le="0.1",status_code="200",method="GET",path="/api/entry-page"} 412
+http_request_duration_seconds_bucket{le="+Inf",status_code="200",method="GET",path="/api/entry-page"} 415
+http_request_duration_seconds_count{status_code="200",method="GET",path="/api/entry-page"} 415
+# HELP monitor_cert_days_remaining The number of days remaining until the certificate expires
+# TYPE monitor_cert_days_remaining gauge
+monitor_cert_days_remaining{monitor_name="Home Assistant",monitor_type="http",monitor_url="https://ha.example.com",monitor_hostname="null",monitor_port="null"} 61
+monitor_cert_days_remaining{monitor_name="Nextcloud",monitor_type="http",monitor_url="https://cloud.example.com",monitor_hostname="null",monitor_port="null"} 9
+
+# HELP monitor_cert_is_valid Is the certificate still valid? (1 = Yes, 0= No)
+# TYPE monitor_cert_is_valid gauge
+monitor_cert_is_valid{monitor_name="Home Assistant",monitor_type="http",monitor_url="https://ha.example.com",monitor_hostname="null",monitor_port="null"} 1
+monitor_cert_is_valid{monitor_name="Nextcloud",monitor_type="http",monitor_url="https://cloud.example.com",monitor_hostname="null",monitor_port="null"} 1
+
+
+
+# HELP monitor_response_time Monitor Response Time (ms)
+# TYPE monitor_response_time gauge
+monitor_response_time{monitor_name="Home Assistant",monitor_type="http",monitor_url="https://ha.example.com",monitor_hostname="null",monitor_port="null"} 42
+monitor_response_time{monitor_name="Nextcloud",monitor_type="http",monitor_url="https://cloud.example.com",monitor_hostname="null",monitor_port="null"} -1
+monitor_response_time{monitor_name="Plex",monitor_type="port",monitor_url="https://",monitor_hostname="plex.lan",monitor_port="32400"} 3
+monitor_response_time{monitor_name="Router",monitor_type="ping",monitor_url="https://",monitor_hostname="router.lan",monitor_port="null"} 1
+
+# HELP monitor_status Monitor Status (1 = UP, 0= DOWN, 2= PENDING, 3= MAINTENANCE)
+# TYPE monitor_status gauge
+monitor_status{monitor_name="Home Assistant",monitor_type="http",monitor_url="https://ha.example.com",monitor_hostname="null",monitor_port="null"} 1
+monitor_status{monitor_name="Nextcloud",monitor_type="http",monitor_url="https://cloud.example.com",monitor_hostname="null",monitor_port="null"} 0
+monitor_status{monitor_name="Plex",monitor_type="port",monitor_url="https://",monitor_hostname="plex.lan",monitor_port="32400"} 1
+monitor_status{monitor_name="Router",monitor_type="ping",monitor_url="https://",monitor_hostname="router.lan",monitor_port="null"} 1
