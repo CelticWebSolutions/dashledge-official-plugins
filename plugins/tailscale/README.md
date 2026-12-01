@@ -45,7 +45,7 @@ The token expires after the days you chose. The widget then says Tailscale refus
 | `settings` | Each placement keeps its own expiry warning, quiet days and shared-device choice. |
 | `ui` | Dashledge's look: its tokens, panels, rows, buttons and state styles. |
 
-The connector trims each device to what the view shows before it reaches the view: names, OS, owner and tags, Tailscale addresses, online and last seen, key expiry, update, approval and lock status, and routes. Machine, node and tailnet lock keys, the device's public endpoints and latency, and posture serial numbers are dropped. It shows up to 500 devices and counts the rest. The last good list is stored, up to 256 KiB, so a restart shows it at once, marked stale until Tailscale answers.
+The connector trims each device to what the view shows before it reaches the view: names, OS, owner and tags, Tailscale addresses, online and last seen, key expiry, update, approval and lock status, and routes. Machine, node and tailnet lock keys, the device's public endpoints and latency, and posture serial numbers are dropped. It shows up to 500 devices and counts the rest. The last good list is stored so a restart shows it at once, marked stale until Tailscale answers. What is stored stays under 256 KiB: a very large tailnet stores as many devices as fit, and a refused write never fails a read.
 
 A connector, rather than declarative `data`, because Retry has to read at once, a restart has to show the last list, and the reply has to be trimmed.
 

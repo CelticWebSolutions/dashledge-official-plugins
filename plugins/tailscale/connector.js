@@ -122,9 +122,42 @@ const retryDelay = (failures, kind) => (kind === 'limited' ? 120 : [15, 30, 60, 
 
 const state = {items: [], total: 0, tailnet: '', at: 0, error: null, failures: 0, next: 0, busy: false};
 
+// What's stored must stay under the manifest's `storage` (256 KiB), or Dashledge refuses the
+// write. A device is stored without the fields that hold their usual value, and the list is
+// cut to what fits in STORE_BUDGET, which leaves room for the rest of the object. The view's
+// list after a restart is then at most a little shorter until Tailscale answers again.
+const STORE_BUDGET = 240 * 1024;
+const DEFAULTS = {
+  dns: '', os: '', version: '', user: '', tags: [], ipv4: '', ipv6: '', online: null, lastSeen: 0, created: 0,
+  expires: 0, keyExpiryDisabled: false, updateAvailable: false, authorized: true, external: false, ephemeral: false,
+  multipleConnections: false, lockError: '', exitNode: false, exitApproved: false, subnets: [], subnetsPending: [],
+};
+const same = (a, b) => (Array.isArray(a) ? Array.isArray(b) && a.length === 0 && b.length === 0 : a === b);
+function compact(d) {
+  const out = {};
+  for (const [k, v] of Object.entries(d)) if (!(k in DEFAULTS) || !same(v, DEFAULTS[k])) out[k] = v;
+  return out;
+}
+const expand = d => ({...DEFAULTS, ...d});
+const bytes = s => (typeof TextEncoder === 'function' ? new TextEncoder().encode(s).length : unescape(encodeURIComponent(s)).length);
+// The devices to store: as many as fit in STORE_BUDGET, in the order the list has them.
+function storable(items) {
+  const out = [];
+  let size = 0;
+  for (const d of items) {
+    const c = compact(d);
+    const n = bytes(JSON.stringify(c)) + 1;
+    if (size + n > STORE_BUDGET) break;
+    out.push(c);
+    size += n;
+  }
+  return out;
+}
+
 const saved = dashledge.storage.get('last');
 if (saved && typeof saved === 'object' && Array.isArray(saved.items)) {
-  Object.assign(state, {items: saved.items, total: num(saved.total) ?? saved.items.length, tailnet: str(saved.tailnet, 160), at: num(saved.at) ?? 0});
+  const items = saved.items.filter(d => d && typeof d === 'object').slice(0, MAX_DEVICES).map(expand);
+  Object.assign(state, {items, total: num(saved.total) ?? items.length, tailnet: str(saved.tailnet, 160), at: num(saved.at) ?? 0});
 }
 
 const snapshot = () => ({
@@ -133,7 +166,14 @@ const snapshot = () => ({
   devices: {items: state.items, total: state.total, at: state.at, error: state.error},
 });
 const publish = () => dashledge.emit(snapshot());
-const remember = () => dashledge.storage.set('last', {items: state.items, total: state.total, tailnet: state.tailnet, at: state.at});
+// Storing is a convenience for the next restart: a refused write must never fail the read.
+function remember() {
+  try {
+    dashledge.storage.set('last', {items: storable(state.items), total: state.total, tailnet: state.tailnet, at: state.at});
+  } catch {
+    try { dashledge.storage.set('last', null); } catch { /* nothing stored */ }
+  }
+}
 
 async function read() {
   state.busy = true;

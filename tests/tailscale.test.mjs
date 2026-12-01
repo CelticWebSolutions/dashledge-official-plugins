@@ -271,3 +271,70 @@ test('a very large tailnet is capped for the view but counted in full', async ()
   await c.settle();
   assert.deepEqual([c.last().devices.items.length, c.last().devices.total], [500, 520]);
 });
+
+// Dashledge refuses a storage write once the whole stored object passes the manifest's
+// `storage`, measured as its JSON in bytes. This stands in for that limit.
+function limitedStorage(limit) {
+  const target = {};
+  return new Proxy(target, {
+    set(t, key, value) {
+      const next = {...Object.fromEntries(Object.entries(t).map(([k, v]) => [k, JSON.parse(v)])), [key]: JSON.parse(value)};
+      if (Buffer.byteLength(JSON.stringify(next)) > limit) throw new Error('Storage is limited to ' + limit + ' bytes.');
+      t[key] = value;
+      return true;
+    },
+  });
+}
+const storedBytes = storage => Buffer.byteLength(JSON.stringify(Object.fromEntries(Object.entries(storage).map(([k, v]) => [k, JSON.parse(v)]))));
+
+test('a restart restores each stored device exactly as it was emitted', async () => {
+  const storage = {};
+  const first = start({respond: ok(), storage});
+  await first.settle();
+  const second = loadConnector('tailscale', {connections, storage, start: START + MIN, respond: () => new Promise(() => {})});
+  assert.deepEqual(second.emitted[0].devices.items, first.last().devices.items);
+});
+
+test('what’s stored stays under the manifest’s storage with 520 devices, and the read still succeeds', async () => {
+  const limit = manifest('tailscale').connector.storage;
+  // Long, real-looking names and every optional field filled, so each device is near its largest.
+  const long = (i, tail) => 'kubernetes-worker-node-' + String(i).padStart(4, '0') + '-' + tail;
+  const many = {devices: Array.from({length: 520}, (_, i) => ({
+    ...devices.devices[0], nodeId: 'nLongNodeId' + i + 'CNTRL', id: String(1e15 + i),
+    hostname: long(i, 'eu-central-1a-production-cluster'), name: long(i, 'eu-central-1a-production-cluster') + '.tailfe8c.ts.net',
+    user: 'platform-engineering-on-call-rotation-' + i + '@a-rather-long-company-domain.example.com',
+    tags: ['tag:k8s-worker', 'tag:production', 'tag:eu-central-1', 'tag:monitoring-agent'],
+    advertisedRoutes: ['0.0.0.0/0', '::/0', '10.' + (i % 250) + '.0.0/16', '172.16.' + (i % 250) + '.0/24'],
+    enabledRoutes: ['0.0.0.0/0', '::/0'],
+    updateAvailable: true, multipleConnections: true, tailnetLockError: 'This node is not signed by a trusted tailnet lock key.',
+  }))};
+  const storage = limitedStorage(limit);
+  const c = start({respond: ok(many), storage});
+  await c.settle();
+  const data = c.last();
+  assert.equal(data.devices.error, null, 'storing never fails the read');
+  assert.deepEqual([data.devices.items.length, data.devices.total], [500, 520]);
+  assert.ok(storage.last, 'a list is stored');
+  const size = storedBytes(storage);
+  assert.ok(size <= limit, size + ' bytes stored, limit ' + limit);
+  const stored = JSON.parse(storage.last);
+  assert.ok(stored.items.length > 0 && stored.items.length <= 500);
+  assert.equal(stored.total, 520);
+
+  // A restart shows what was stored, as full devices.
+  const second = loadConnector('tailscale', {connections, storage, start: START + MIN, respond: () => new Promise(() => {})});
+  const shown = second.emitted[0].devices;
+  assert.equal(shown.items.length, stored.items.length);
+  assert.deepEqual(shown.items[0], data.devices.items[0]);
+});
+
+test('a storage write Dashledge refuses leaves the read a success', async () => {
+  const storage = new Proxy({}, {set() { throw new Error('Storage is limited to 10 bytes.'); }});
+  const c = start({respond: ok(), storage});
+  await c.settle();
+  assert.equal(c.last().devices.error, null);
+  assert.equal(c.last().devices.items.length, 7);
+  await c.advance(60 * 1000);
+  assert.equal(c.requests.length, 2, 'it keeps reading once a minute');
+  assert.equal(c.last().devices.error, null);
+});
