@@ -9,6 +9,7 @@
   const $ = id => document.getElementById(id);
   const KEEP_ALIVE = 2 * 60 * 1000;
   const COMPACT = 1000;
+  const SHORT = 420;     // matches style.css's max-height:420px
 
   let data = null, stopped = '', prefs = M.settings(D.settings.values), offered = '', watching = '';
 
@@ -123,8 +124,14 @@
     $('rows').hidden = !ready || !shown.length;
     $('allClear').hidden = !ready || !rows.length || shown.length > 0;
     set($('allClear'), M.allClear(n));
-    set($('devicesTitle'), compact ? 'Needs attention' : 'Devices');
-    set($('devicesCount'), ready && rows.length ? n.online + ' of ' + n.devices + ' online' : '');
+    // Short and compact (a strip or small split): no room for rows, so the pane is one line
+    // that names what needs attention, or says all is well.
+    const line = compact && window.innerHeight <= SHORT;
+    const trouble = M.summary(n).slice(1).map(x => x.text).join(' · ');
+    set($('devicesTitle'), line ? (trouble ? 'Needs attention' : 'Devices') : compact ? 'Needs attention' : 'Devices');
+    set($('devicesCount'), !ready ? '' : line ? trouble || (rows.length ? 'All ' + n.online + ' of ' + n.devices + ' online' : 'No devices')
+      : rows.length ? n.online + ' of ' + n.devices + ' online' : '');
+    $('devicesCount').dataset.tone = line && trouble ? (n.offline ? 'danger' : 'warning') : '';
     if (ready) reconcile($('rows'), shown, makeRow, fillRow);
   }
 
@@ -132,8 +139,11 @@
     set($('server'), data ? D.displayName(siteName) || '' : '');
     const f = M.freshness(detail, now);
     const status = $('status');
-    status.dataset.kind = data?.connected === false ? 'loading' : f.kind;
-    set($('statusText'), data?.connected === false ? 'Not set up' : f.label);
+    // The console refused or didn't answer before any site was read: not "Connecting".
+    const sites = data?.connected ? M.paneState(data.sites, now, M.MAX_AGE.sites) : null;
+    const failed = sites?.kind === 'failed';
+    status.dataset.kind = data?.connected === false ? 'loading' : failed ? 'problem' : f.kind;
+    set($('statusText'), data?.connected === false ? 'Not set up' : failed ? (sites.auth ? 'Key refused' : 'Unavailable') : f.label);
     set($('statusShort'), f.short || '');
     status.title = f.note;
     $('statusRetry').hidden = f.kind !== 'stale';

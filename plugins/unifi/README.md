@@ -17,7 +17,8 @@ Your UniFi network at a glance: the internet link and its throughput, every gate
 - **Layout:**
   - The full Edge, or any placement 1000 pixels wide or more, shows the internet and clients on the left and the devices in columns on the right.
   - A smaller placement shows the internet and clients side by side, and under them only the devices that need attention, or "All 7 devices are online and up to date." A narrow one stacks them and keeps the clients' total.
-- **States:** connecting; no console chosen (with **Choose a console**); the console unavailable, with the reason and **Retry** (a refused key also offers **Check connection**); a site that has gone (with **Choose a site**); a site with no devices; and stale data after a failed refresh or a restart, until the console answers.
+  - A short placement (a strip) turns the devices into one line, such as "Needs attention: 1 offline · 1 update", and drops the client split and VPN count. A short, narrow one also leaves out the clients.
+- **States:** connecting; the console refused the key or didn't answer (the chip reads **Key refused** or **Unavailable**); no console chosen (with **Choose a console**); the console unavailable, with the reason and **Retry** (a refused key also offers **Check connection**); a site that has gone (with **Choose a site**); a site with no devices; and stale data after a failed refresh or a restart, until the console answers.
 
 ## Settings (per placement)
 

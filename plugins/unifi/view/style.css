@@ -1,6 +1,6 @@
 /* UniFi Network. Type, panels, rows, buttons and states come from Dashledge's ui kit
    (--dl-* tokens and dl-* classes). UniFi's blue appears only where it identifies UniFi:
-   the mark and the glow behind the header. Sizes are reference pixels times --dl-scale, so
+   the mark. Sizes are reference pixels times --dl-scale, so
    a placement keeps its physical size at the native viewport (2560 × 720 on the Edge). */
 :root{
   --s:var(--dl-scale);
@@ -13,8 +13,9 @@
   --radius:calc(14px*var(--s));
 }
 html,body{height:100%}
-/* The glow sits behind the static header only; nothing under it changes per frame. */
-body{overflow:hidden;background:radial-gradient(ellipse 60% 110% at 0% -60%,color-mix(in srgb,var(--brand) 18%,transparent),transparent 62%),var(--dl-bg)}
+/* A solid background: the client split animates and rates change, and in Dashledge's WebKit
+   a gradient behind changing content costs frames. */
+body{overflow:hidden;background:var(--dl-bg)}
 .unifi{box-sizing:border-box;height:100%;padding:calc(8px*var(--s)) var(--dl-gap) var(--dl-gap);display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(10px*var(--s))}
 .unifi>.whole{grid-row:2;align-self:center}
 .dl-empty p,.dl-error p{margin:0;max-width:32em}
@@ -41,6 +42,7 @@ p,h2,dl,dd{margin:0}
 .status .dot{width:calc(10px*var(--s));height:calc(10px*var(--s));border-radius:50%;background:currentColor;flex:none}
 .status[data-kind=live]{color:var(--dl-accent);background:var(--wash);border-color:transparent}
 .status[data-kind=stale]{color:var(--warn);cursor:pointer}
+.status[data-kind=problem]{color:var(--dl-danger)}
 .status .retry{min-height:var(--dl-tap);min-width:0;padding:0 calc(12px*var(--s));border-radius:999px;font-size:calc(16px*var(--s))}
 
 /* ---- The stage: the internet and clients beside the devices. */
@@ -122,6 +124,8 @@ p,h2,dl,dd{margin:0}
 .unifi[data-size=compact] .clients .dl-reading{font-size:calc(40px*var(--s))}
 .unifi[data-size=compact] .kind dd{font-size:calc(24px*var(--s))}
 .unifi[data-size=compact] .rows{grid-template-columns:minmax(0,1fr)}
+/* Download and upload side by side only when both fit; otherwise one above the other. */
+.unifi[data-size=compact] .rates{grid-template-columns:repeat(auto-fit,minmax(calc(200px*var(--s)),1fr));align-content:center;row-gap:calc(6px*var(--s))}
 .unifi[data-size=compact] .wan .note,.unifi[data-size=compact] .gateway{display:none}
 .unifi[data-size=compact] .server{display:none}
 /* Narrow: stack the internet over the clients, and drop the client figures before the total. */
@@ -140,4 +144,20 @@ p,h2,dl,dd{margin:0}
   .mark{width:calc(28px*var(--s));height:calc(28px*var(--s))}
   .rate .what{display:none}
   .wan,.clients{gap:calc(4px*var(--s))}
+  /* A strip: the devices pane becomes one line naming what needs attention. */
+  .unifi[data-size=compact] .stage{grid-template-rows:minmax(0,1fr) auto;gap:calc(8px*var(--s))}
+  .unifi[data-size=compact] .devices{grid-template-rows:auto}
+  .unifi[data-size=compact] .devices>:is(.rows,.clear,.dl-loading,.dl-empty){display:none}
+  .unifi[data-size=compact] .devices>.dl-error{grid-row:auto}
+  .unifi[data-size=compact] .devices .count{font-size:calc(18px*var(--s));font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .count[data-tone=warning]{color:var(--warn)!important}
+  .count[data-tone=danger]{color:var(--dl-danger)!important}
+  .unifi[data-size=compact] .split{display:none}
+  .unifi[data-size=compact] .kinds{gap:calc(18px*var(--s))}
+  .unifi[data-size=compact] .rates{grid-template-columns:1fr 1fr}
+  .unifi[data-size=compact] .kind.vpn,.unifi[data-size=compact] .clients .note{display:none}
+}
+/* A small split: the internet and the devices line; the clients are left out. */
+@media (max-height:420px) and (max-width:620px){
+  .unifi[data-size=compact] .clients{display:none}
 }
