@@ -157,7 +157,13 @@
     set($('statusText'), data?.connected === false ? 'Not set up' : f.label);
     set($('statusShort'), f.short || '');
     status.title = f.note;
-    $('statusRetry').hidden = f.kind !== 'stale';
+    // A refused token is fixed in its connection, not by trying again.
+    const action = $('statusRetry');
+    action.hidden = f.kind !== 'stale';
+    set(action, f.auth ? 'Check connection' : 'Retry');
+    action.toggleAttribute('data-retry', !f.auth);
+    action.toggleAttribute('data-fix', Boolean(f.auth));
+    status.dataset.auth = String(Boolean(f.auth));
     const box = $('stats');
     const key = JSON.stringify(stats);
     if (box.dataset.key !== key) {
@@ -249,7 +255,8 @@
 
   window.addEventListener('resize', draw);
   $('status').addEventListener('click', event => {
-    if ($('status').dataset.kind === 'stale' && !event.target.closest('button')) retry();
+    if ($('status').dataset.kind !== 'stale' || event.target.closest('button')) return;
+    if ($('status').dataset.auth === 'true') D.settings.open(); else retry();
   });
   for (const tab of [$('tabDeployments'), $('tabProjects')]) tab.addEventListener('click', () => { chosen = true; select(tab.dataset.pane); });
   document.addEventListener('click', event => {

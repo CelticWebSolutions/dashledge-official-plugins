@@ -45,6 +45,10 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .status[data-kind=idle]{color:var(--dl-text)}
 .status[data-kind=idle] .dot{background:none;box-shadow:inset 0 0 0 calc(2px*var(--s)) var(--dl-accent)}
 .status[data-kind=stale]{color:var(--warn)}
+/* A refused token is an error, not just old data. */
+.status[data-kind=stale][data-auth=true]{color:var(--dl-danger)}
+/* Over a whole-widget state (connecting, an error) there are no panes to choose between. */
+.vercel:not([data-state=ready]) .tabs{display:none!important}
 .status .retry{min-height:var(--dl-tap);min-width:0;padding:0 calc(12px*var(--s));border-radius:999px;font-size:calc(16px*var(--s))}
 .tabs{display:none;gap:calc(3px*var(--s));padding:calc(3px*var(--s));border:1px solid var(--line);border-radius:calc(12px*var(--s));background:var(--glass)}
 .tab{display:inline-flex;align-items:center;gap:.45em;min-height:var(--dl-tap);padding:0 calc(16px*var(--s));border:0;border-radius:calc(9px*var(--s));background:none;color:var(--dl-sub);font-size:calc(18px*var(--s));font-weight:650;white-space:nowrap;cursor:pointer}
@@ -172,6 +176,12 @@ button{font:inherit;color:inherit;touch-action:manipulation}
   .tab .count{display:none}
   /* A tighter chip, so a stale age fits beside both tabs. */
   .status,.status:has(.retry:not([hidden])){padding:0 calc(10px*var(--s));gap:calc(6px*var(--s))}
+  /* A stale chip's words and colour say enough here; its dot gives way to them. */
+  .status[data-kind=stale] .dot{display:none}
+  .status .status-short{font-size:calc(16px*var(--s))}
+  /* The mark is already hidden: drop its empty box and gap too. */
+  .brand{display:none}
+  .status{margin-left:auto}
 }
 /* ---- Short: a slimmer header and cards. */
 @media (max-height:420px){

@@ -4,7 +4,7 @@ Your [Vercel](https://vercel.com) deployments as they build and land, with failu
 
 ## What it shows
 
-- **Header:** a drawn triangle mark, "Vercel" and the account's name. Then the figures, such as "1 building · 1 production failing · 6 projects", or "Production healthy". A status chip reads **Building** while something builds (with a breathing dot), **Up to date**, or **Updated 12 min ago** with **Retry** when the data is stale. When one team refuses the token while others work, the chip's tooltip names it.
+- **Header:** a drawn triangle mark, "Vercel" and the account's name. Then the figures, such as "1 building · 1 production failing · 6 projects", or "Production healthy". A status chip reads **Building** while something builds (with a breathing dot), **Up to date**, or **Updated 12 min ago** with **Retry** when the data is stale. When one team refuses the token while others work, the chip says so ("1 team refused the token", or **Team refused** where space is tight) with **Check connection**, and its tooltip names the team. A refused token reads **Token refused**, never Offline.
 - **Deployments**, noticed first:
   - **Building now:** a card for each deployment that's building, queued or initializing, on any target. Its reading is the build's time so far, ticking each second. It also shows the project, Production or Preview, the commit's first line, the branch and who deployed it. Up to three cards share the width.
   - **Recent:** the latest 30 production deployments, newest first, or production and preview with the **Recent deployments** setting. Each row shows the state (Ready, Error, Canceled), the project, Production or Preview, the branch, the commit message, who deployed it, how long ago, and how long the build took.

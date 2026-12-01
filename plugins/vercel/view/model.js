@@ -138,8 +138,18 @@
     if (!at) return error ? {kind: 'failed', error: error.message, auth: error.kind === 'auth'} : {kind: 'loading'};
     const stale = Boolean(error) || now - at > maxAge;
     const note = stale ? ['Last updated ' + ageLabel(at, now), error?.message].filter(Boolean).join(' · ') : '';
+    // Some teams read and others failed: the section is stale for those teams.
+    const failed = Object.values(section?.scopeErrors || {});
+    if (!stale && failed.length) {
+      return {kind: 'ready', stale: true, partial: true, note: [...new Set(failed.map(e => e.message))].join(' · '), auth: failed.every(e => e.kind === 'auth')};
+    }
     return {kind: 'ready', stale, note, auth: error?.kind === 'auth'};
   }
+
+  // What the chip calls a failure, in full and where there's room for a word or two.
+  const PROBLEM = {auth: ['Token refused', 'Token refused'], rate: ['Rate limited', 'Rate limited'],
+    format: ['Not Vercel’s API', 'Wrong address'], unreachable: ['Unavailable', 'Offline']};
+  const problem = kind => PROBLEM[kind] || PROBLEM.unreachable;
 
   // Teams whose latest read failed while others worked: "Team Acme: Vercel refused the token".
   function scopeNotes(data) {
@@ -159,9 +169,22 @@
     const d = paneState(data?.deployments, now, MAX_AGE.deployments), p = paneState(data?.projects, now, MAX_AGE.projects);
     if (d.kind === 'loading' && p.kind === 'loading') {
       const a = data?.accountState?.error;
-      return a ? {kind: 'stale', label: 'Unavailable', short: 'Offline', note: a.message, auth: a.kind === 'auth'} : {kind: 'loading', label: 'Connecting', note: ''};
+      if (!a) return {kind: 'loading', label: 'Connecting', note: ''};
+      const [label, short] = problem(a.kind);
+      return {kind: 'stale', label, short, note: a.message, auth: a.kind === 'auth'};
     }
-    const stale = [d, p].find(s => s.stale || s.kind === 'failed');
+    // Whole sections first; teams that failed beside others that worked come after.
+    const stale = [d, p].find(s => (s.stale && !s.partial) || s.kind === 'failed') || [d, p].find(s => s.partial);
+    if (stale?.partial) {
+      const teams = new Set(['deployments', 'projects'].flatMap(k => Object.keys(data?.[k]?.scopeErrors || {}))).size;
+      const many = teams === 1 ? '1 team' : teams + ' teams';
+      return {kind: 'stale', label: stale.auth ? many + ' refused the token' : many + ' didn’t load',
+        short: stale.auth ? (teams === 1 ? 'Team refused' : 'Teams refused') : 'Retry', note: scopeNotes(data).join(' · '), auth: stale.auth};
+    }
+    if (stale?.auth) {
+      return {kind: 'stale', label: 'Token refused', short: 'Token refused',
+        note: stale.note || stale.error || '', auth: true};
+    }
     if (stale) {
       const at = Math.max(data?.deployments?.at || 0, data?.projects?.at || 0);
       const age = at ? ageLabel(at, now) : '';

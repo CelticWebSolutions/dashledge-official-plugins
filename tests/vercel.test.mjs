@@ -223,26 +223,30 @@ test('a team that refuses the token doesn’t fail the others, and a team-scoped
   assert.equal(data.deployments.items.length, 20);
   assert.deepEqual(data.deployments.scopeErrors, {[OTHER]: {kind: 'auth', message: 'Vercel refused the token (HTTP 403).'}});
   const M = model();
-  assert.equal(M.freshness(data, START).note, 'Side Projects: Vercel refused the token (HTTP 403).');
+  const f = M.freshness(data, START);
+  assert.equal(f.note, 'Side Projects: Vercel refused the token (HTTP 403).');
+  assert.deepEqual([f.kind, f.label, f.short, f.auth], ['stale', '1 team refused the token', 'Team refused', true], 'on screen, never “Up to date”');
+  const pane = M.paneState(data.deployments, START, M.MAX_AGE.deployments);
+  assert.deepEqual([pane.kind, pane.stale, pane.partial], ['ready', true, true], 'the section is stale for that team');
 });
 
 test('a refused token, a rate limit, an unreachable API and a page that isn’t Vercel are told apart', async () => {
   const M = model();
   const cases = [
-    [{status: 401, json: {error: {code: 'forbidden'}}}, 'auth', 'Vercel refused the token (HTTP 401).'],
-    [{status: 429, json: {error: {code: 'rate_limited'}}}, 'rate', 'Vercel’s rate limit was reached. Trying again shortly.'],
-    [{status: 503, text: 'Service Unavailable'}, 'unreachable', 'Vercel answered HTTP 503.'],
-    [() => { throw new Error('getaddrinfo ENOTFOUND'); }, 'unreachable', 'Vercel didn’t answer. getaddrinfo ENOTFOUND'],
-    [{status: 200, text: '<!doctype html><title>Vercel</title>'}, 'format', 'The address answered with something that isn’t Vercel’s API. Use https://api.vercel.com.'],
+    [{status: 401, json: {error: {code: 'forbidden'}}}, 'auth', 'Vercel refused the token (HTTP 401).', 'Token refused', 'Token refused'],
+    [{status: 429, json: {error: {code: 'rate_limited'}}}, 'rate', 'Vercel’s rate limit was reached. Trying again shortly.', 'Rate limited', 'Rate limited'],
+    [{status: 503, text: 'Service Unavailable'}, 'unreachable', 'Vercel answered HTTP 503.', 'Unavailable', 'Offline'],
+    [() => { throw new Error('getaddrinfo ENOTFOUND'); }, 'unreachable', 'Vercel didn’t answer. getaddrinfo ENOTFOUND', 'Unavailable', 'Offline'],
+    [{status: 200, text: '<!doctype html><title>Vercel</title>'}, 'format', 'The address answered with something that isn’t Vercel’s API. Use https://api.vercel.com.', 'Not Vercel’s API', 'Wrong address'],
   ];
-  for (const [reply, kind, message] of cases) {
+  for (const [reply, kind, message, label, short] of cases) {
     const c = start({respond: vercel({user: reply, teams: reply})});
     await c.settle();
     const data = c.last();
     assert.deepEqual(data.accountState.error, {kind, message}, kind);
     assert.equal(data.deployments.at, 0);
     assert.equal(reads(c, 'v6/deployments').length, 0, 'nothing else is read without the account');
-    assert.deepEqual(M.freshness(data, START), {kind: 'stale', label: 'Unavailable', short: 'Offline', note: message, auth: kind === 'auth'});
+    assert.deepEqual(M.freshness(data, START), {kind: 'stale', label, short, note: message, auth: kind === 'auth'}, 'a refused token never reads as offline');
   }
 });
 
