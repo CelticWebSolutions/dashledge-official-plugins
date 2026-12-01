@@ -143,13 +143,32 @@ function snapshot() {
 
 const publish = () => dashledge.emit(snapshot());
 
-function remember() {
+// What a restart shows until Vercel answers: the newest deployments and projects, trimmed
+// until it fits well inside the manifest's 256 KiB of storage. Past that limit Dashledge
+// refuses to store it, and that must never turn a good read into a failure.
+const KEEP_BUDGET = 160 * 1024;
+function keepable(limit) {
   const keep = {};
   for (const [name, s] of Object.entries(state)) {
     keep[name] = {at: s.at};
     for (const key of ['name', 'username', 'list', 'items', 'checked']) if (key in s) keep[name][key] = s[key];
   }
-  dashledge.storage.set('last', keep);
+  keep.deployments.items = keep.deployments.items.slice(0, limit);
+  keep.projects.items = keep.projects.items.slice().sort((a, b) => b.updated - a.updated).slice(0, limit);
+  return keep;
+}
+function remember() {
+  try {
+    let limit = 200, keep = keepable(limit), text = JSON.stringify(keep);
+    while (text.length > KEEP_BUDGET && limit > 1) {
+      limit = Math.floor(limit / 2);
+      keep = keepable(limit);
+      text = JSON.stringify(keep);
+    }
+    dashledge.storage.set('last', keep);
+  } catch (error) {
+    console.warn('Couldn’t keep the last reading: ' + str(String(error?.message || error), 120));
+  }
 }
 
 const building = () => state.deployments.items.some(d => ACTIVE.includes(d.state));
@@ -174,7 +193,14 @@ const readers = {
       const json = await get('v2/user');
       user = json?.user && typeof json.user === 'object' ? json.user : null;
     } catch (error) { userError = error; }
-    const json = await get('v2/teams?limit=' + MAX_SCOPES).catch(error => { if (!user) throw userError || error; return null; });
+    // With the user read, a token that may not list teams (401 or 403) still has the personal
+    // scope. Anything else, such as a rate limit or no answer, fails this read, so the last
+    // scopes stay and it's retried, instead of reporting a good token as one with no team.
+    const json = await get('v2/teams?limit=' + MAX_SCOPES).catch(error => {
+      if (!user) throw userError || error;
+      if (error?.kind !== 'auth') throw error;
+      return null;
+    });
     if (json && !Array.isArray(json.teams)) throw new ReadError('format', 'Vercel sent a team list this widget doesn’t understand.');
     teams = (json?.teams || []).filter(t => t && id(t.id)).slice(0, MAX_SCOPES)
       .map(t => ({id: id(t.id), slug: str(t.slug, 100), name: str(t.name, 100) || str(t.slug, 100), team: true}));

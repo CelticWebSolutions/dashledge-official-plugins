@@ -67,7 +67,7 @@ test('the manifest asks for a bearer connection to the API origin, two link orig
   assert.deepEqual(m.permissions, ['links', 'settings', 'settings.choices', 'ui']);
   assert.deepEqual(m.connector.commands, ['refresh'], 'no redeploy, promote or cancel');
   assert.equal(m.connector.hosts, undefined, 'nothing but the connection');
-  assert.equal(m.minAppVersion, '0.20.0', 'links ship in Dashledge 0.20.0');
+  assert.equal(m.minAppVersion, '0.20.1', 'links first shipped in Dashledge 0.20.1');
   assert.deepEqual(m.settings.filter(s => s.dynamic).map(s => s.id), ['teams', 'projects']);
 });
 
@@ -305,4 +305,86 @@ test('after a restart the last data shows at once, stale until Vercel answers', 
   assert.equal(M.paneState(first.deployments, later, M.MAX_AGE.deployments).stale, true);
   assert.equal(M.freshness(first, later).label, 'Updated 2 hours ago');
   await two.settle();
+});
+
+test('a big account’s last reading is trimmed to fit storage, and a refused store never fails the read', async () => {
+  // Ten teams, each with 40 deployments and 100 projects carrying long commit messages.
+  const many = {teams: Array.from({length: 10}, (_, i) => ({id: 'team_big' + i, slug: 'team-' + i, name: 'Team ' + i}))};
+  const long = 'Refactor the checkout flow so that every payment provider shares one retry policy '.repeat(3);
+  const deploys = team => ({deployments: Array.from({length: 40}, (_, i) => {
+    const d = copy(deployments.deployments[i % deployments.deployments.length]);
+    Object.assign(d, {uid: 'dpl_' + team.slice(5) + 'd' + i, created: START - i * 60 * 1000, name: 'a-project-with-a-rather-long-name-' + i});
+    d.meta = {...d.meta, githubCommitMessage: long, githubCommitRef: 'feature/' + 'very-long-branch-name-'.repeat(4)};
+    return d;
+  })});
+  const projs = team => ({projects: Array.from({length: 100}, (_, i) => {
+    const p = copy(projects.projects[i % projects.projects.length]);
+    Object.assign(p, {id: 'prj_' + team.slice(5) + 'p' + i, name: 'a-project-with-a-rather-long-name-' + i, updatedAt: START - i * 1000});
+    if (p.targets?.production) p.targets.production.meta = {...p.targets.production.meta, githubCommitMessage: long};
+    return p;
+  })});
+  const LIMIT = manifest('vercel').connector.storage;
+  // Storage that refuses a value past the manifest's limit, as Dashledge does.
+  const refusing = () => new Proxy({}, {set(target, key, value) {
+    if (value.length > LIMIT) throw new Error('Storage limit reached');
+    target[key] = value;
+    return true;
+  }});
+  const respond = vercel({teams: {json: many}, deployments: (url, team) => ({json: deploys(team)}),
+    projects: (url, team) => ({json: projs(team)}), domains: empty.domains});
+  const storage = refusing();
+  const c = start({respond, storage});
+  await c.settle();
+  const data = c.last();
+  assert.equal(data.deployments.items.length, 400, 'the view still gets everything');
+  assert.equal(data.projects.items.length, 1000);
+  for (const name of ['accountState', 'deployments', 'projects']) assert.equal(data[name].error, null, name + ' read fine');
+  assert.ok(storage.last, 'something was kept');
+  assert.ok(storage.last.length <= LIMIT, 'within the limit: ' + storage.last.length);
+  const kept = JSON.parse(storage.last);
+  assert.ok(kept.deployments.items.length > 0 && kept.deployments.items.length < 400);
+  assert.equal(kept.deployments.items[0].id, data.deployments.items[0].id, 'the newest first');
+  const again = loadConnector('vercel', {connections, start: START + 60 * 60 * 1000, storage, respond: () => { throw new Error('offline'); }});
+  assert.equal(again.emitted[0].deployments.items.length, kept.deployments.items.length, 'a restart shows what was kept');
+  await again.settle();
+
+  // Even when nothing fits, the read stays good and the reason is logged.
+  const full = new Proxy({}, {set() { throw new Error('Storage limit reached'); }});
+  const d = start({respond: vercel(), storage: full});
+  await d.settle();
+  assert.equal(d.last().deployments.error, null);
+  assert.equal(d.last().deployments.items.length, 20);
+  assert.ok(d.logs.some(l => l.level === 'warn' && l.text.includes('Storage limit reached')));
+});
+
+test('a brief failure listing teams is retried, not reported as a token without teams', async () => {
+  const cases = [
+    [{status: 429, json: {error: {code: 'rate_limited'}}}, 'rate'],
+    [{status: 503, text: 'Service Unavailable'}, 'unreachable'],
+    [() => { throw new Error('socket hang up'); }, 'unreachable'],
+  ];
+  for (const [reply, kind] of cases) {
+    const c = start({respond: vercel({teams: reply})});
+    await c.settle();
+    const data = c.last();
+    assert.equal(data.accountState.error?.kind, kind, kind);
+    assert.doesNotMatch(data.accountState.error.message, /can’t see any team/);
+  }
+  // A good account whose teams fail later keeps its teams and goes on reading them.
+  let failing = false;
+  const c = start({respond: vercel({teams: () => (failing ? {status: 500} : {json: teams})})});
+  await c.settle();
+  failing = true;
+  await c.advance(10 * 60 * 1000);
+  const data = c.last();
+  assert.equal(data.accountState.error.kind, 'unreachable');
+  assert.deepEqual(data.scopes.map(s => s.id), [TEAM, OTHER], 'the last teams stay');
+  assert.equal(data.deployments.error, null, 'deployments still read');
+  // A token that may not list teams, on an account without a default team, keeps its own scope.
+  const legacy = copy(user);
+  delete legacy.user.defaultTeamId;
+  const p = start({respond: vercel({user: {json: legacy}, teams: {status: 403, json: {error: {code: 'forbidden'}}}})});
+  await p.settle();
+  assert.equal(p.last().accountState.error, null);
+  assert.deepEqual(p.last().scopes.map(s => s.id), ['personal']);
 });

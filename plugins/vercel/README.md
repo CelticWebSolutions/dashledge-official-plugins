@@ -28,7 +28,7 @@ Settings reach only the view. One connector serves every placement on a connecti
 
 ## Connecting
 
-Dashledge 0.20.0 or later (it opens pages with the `links` capability). In Widget Studio, add a connection:
+Dashledge 0.20.1 or later (it opens pages with the `links` capability). In Widget Studio, add a connection:
 
 - **API address:** `https://api.vercel.com`, the same for everyone.
 - **Access token:** in Vercel, open **Account Settings → Tokens** ([vercel.com/account/tokens](https://vercel.com/account/tokens)). Name it, and under **Scope** choose **Full Account** for your account and all its teams, or one team (all its projects, or one). Choose an expiration, click **Create**, and copy the token: Vercel shows it only once. See [Vercel's access tokens guide](https://vercel.com/docs/accounts/access-tokens).
@@ -47,7 +47,18 @@ Vercel's tokens can't be made read-only. This widget sends only GET requests. **
 | `settings.choices` | Lists your teams and projects in the placement's settings. |
 | `ui` | Dashledge's look: its tokens, panels, rows, buttons and state styles. |
 
-The last good data is stored, up to 256 KiB, so a restart shows it at once, marked stale until Vercel answers. No email address reaches the view or the storage.
+The last good data is stored, so a restart shows it at once, marked stale until Vercel answers. It keeps the newest deployments and most recently updated projects, trimmed to stay well inside the 256 KiB the manifest allows; if Dashledge still refuses it, the reading itself is unaffected. No email address reaches the view or the storage.
+
+## Limits
+
+Each list is one page from Vercel, so a large account shows only part of it:
+
+- **Teams:** the first 10 the token can see (including an older account's personal scope).
+- **Deployments:** the latest 40 per team.
+- **Projects:** the first 100 per team, as Vercel orders them. The **Projects** setting offers the 64 most recently updated.
+- **Domains:** the first 20 per team, and at most 20 checked in all.
+
+For a bigger account, create a token scoped to the teams you want here.
 
 ## Mark
 
