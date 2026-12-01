@@ -18,7 +18,7 @@ The devices in your [Tailscale](https://tailscale.com) tailnet: how many are onl
   - The full Edge, or any placement 1000 pixels wide or more, shows the counts, Needs attention and All devices side by side. All devices wraps into columns. When nothing needs attention, All devices takes the room.
   - A smaller placement keeps the counts at the top at reading size, and shows one list below them. It opens on **Attention** when something needs it, else **All**, with tabs to switch.
   - A narrow placement moves the IP under the name and drops the owner. A short one slims the header and rows.
-- **States:** connecting; no connection chosen (with **Connect Tailscale**); an empty tailnet; nothing needing attention; Tailscale unavailable, with the reason and **Retry** (a refused or expired token also offers **Check connection**); and stale data after a failed refresh or a restart, with its age.
+- **States:** connecting; no connection chosen (with **Connect Tailscale**); an empty tailnet; nothing needing attention; Tailscale unavailable, with the reason and **Retry** (a refused or expired token also offers **Check connection**, and the header chip says **Token refused**); and stale data after a failed refresh or a restart, with its age.
 
 ## Settings (per placement)
 

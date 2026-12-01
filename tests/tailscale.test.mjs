@@ -338,3 +338,17 @@ test('a storage write Dashledge refuses leaves the read a success', async () => 
   assert.equal(c.requests.length, 2, 'it keeps reading once a minute');
   assert.equal(c.last().devices.error, null);
 });
+
+test('a refused token names itself on the chip, and offers the connection’s fix', async () => {
+  const c = start({respond: () => ({status: 401, json: sample('tailscale', 'error-401.json')})});
+  await c.settle();
+  const f = M.freshness(c.last().devices, START);
+  assert.deepEqual([f.kind, f.label, f.short, f.auth], ['stale', 'Token refused', 'Token refused', true]);
+  const forbidden = M.freshness({items: [], total: 0, at: 0, error: {kind: 'forbidden', message: 'x'}}, START);
+  assert.deepEqual([forbidden.short, forbidden.auth], ['No access', true]);
+  const down = M.freshness({items: [], total: 0, at: 0, error: {kind: 'unreachable', message: 'x'}}, START);
+  assert.deepEqual([down.label, down.short, down.auth], ['Unavailable', 'Offline', false]);
+  // With an older list still on screen, the chip names the problem rather than the age.
+  const stale = M.freshness({items: [], total: 0, at: START - 5 * MIN, error: {kind: 'auth', message: 'refused'}}, START);
+  assert.deepEqual([stale.label, stale.short, stale.auth], ['Token refused · 5 min ago', 'Token refused', true]);
+});

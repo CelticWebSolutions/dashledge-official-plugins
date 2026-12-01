@@ -139,12 +139,16 @@
   }
 
   // The header's status chip: live, stale (with its age and Retry) or connecting.
+  // The chip's name for a problem the connection has to fix; others say Unavailable or the age.
+  const FIX_NAMES = {auth: 'Token refused', forbidden: 'No access', missing: 'No tailnet'};
   function freshness(section, now) {
     const s = listState(section, now);
+    const fix = FIX_NAMES[section?.error?.kind] || '';
     if (s.kind === 'loading') return {kind: 'loading', label: 'Connecting', short: '', note: ''};
-    if (s.kind === 'failed') return {kind: 'stale', label: 'Unavailable', short: 'Offline', note: s.error, auth: s.auth};
+    if (s.kind === 'failed') return {kind: 'stale', label: fix || 'Unavailable', short: fix || 'Offline', note: s.error, auth: s.auth};
     if (s.stale) {
       const age = ago(section.at, now);
+      if (fix) return {kind: 'stale', label: fix + ' · ' + age, short: fix, note: s.note, auth: s.auth};
       return {kind: 'stale', label: 'Updated ' + age, short: age[0].toUpperCase() + age.slice(1), note: s.note, auth: s.auth};
     }
     return {kind: 'live', label: 'Up to date', short: '', note: ''};

@@ -63,7 +63,13 @@
     set($('statusText'), f.label);
     set($('statusShort'), f.short || '');
     status.title = f.note || '';
-    $('statusRetry').hidden = f.kind !== 'stale';
+    // A refused token, or one that can't see the tailnet, is the connection's to fix.
+    const retryButton = $('statusRetry');
+    retryButton.hidden = f.kind !== 'stale';
+    set(retryButton, f.auth ? 'Check connection' : 'Retry');
+    retryButton.toggleAttribute('data-fix', Boolean(f.auth));
+    retryButton.toggleAttribute('data-retry', !f.auth);
+    status.dataset.fix = String(Boolean(f.auth));
   }
 
   function show(id) {
@@ -151,9 +157,11 @@
   });
 
   window.addEventListener('resize', draw);
-  // Where the chip has no room for its own Retry, the stale chip itself retries.
+  // Where the chip has no room for its button, the stale chip itself retries, or opens the
+  // connection when the token is the problem.
   $('status').addEventListener('click', event => {
-    if ($('status').dataset.kind === 'stale' && !event.target.closest('button')) retry();
+    if ($('status').dataset.kind !== 'stale' || event.target.closest('button')) return;
+    if ($('status').dataset.fix === 'true') D.settings.open(); else retry();
   });
   for (const tab of [$('tabAttention'), $('tabAll')]) tab.addEventListener('click', () => { chosen = true; select(tab.dataset.pane); });
   document.addEventListener('click', event => {
