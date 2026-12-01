@@ -207,6 +207,7 @@ test('no REST API (TrueNAS 26.04 and later) says so instead of a bare 404', asyn
   const o = M.overall(d, START);
   assert.equal(o.kind, 'noapi');
   assert.match(o.text, /TrueNAS 26\.04/);
+  assert.equal(M.freshness(d, START).kind, 'stale', 'never Live when nothing answered');
   // A route that's missing is asked about again only now and then, not every few seconds.
   const before = c.requests.length;
   await c.advance(5 * 60000);

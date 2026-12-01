@@ -47,13 +47,14 @@ ol{padding:0;list-style:none}
 #server{color:var(--dl-text);font-weight:600;flex:0 1 auto}
 .system{font-variant-numeric:tabular-nums;flex:0 100 auto}
 .system:empty{display:none}
-.stats{display:flex;justify-content:flex-end;gap:calc(18px*var(--s));flex:1 1 auto;min-width:0;margin:0;color:var(--dl-sub);font-size:calc(19px*var(--s));font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+/* One line of figures: one that doesn't fit wraps out of sight whole, never cut in half. */
+.stats{display:flex;flex-wrap:wrap;justify-content:flex-end;column-gap:calc(18px*var(--s));flex:1 1 auto;min-width:0;height:1.3em;line-height:1.3;margin:0;color:var(--dl-sub);font-size:calc(19px*var(--s));font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
 .stats span{display:inline-flex;align-items:center;gap:calc(18px*var(--s))}
 .stats span+span::before{content:"";width:calc(4px*var(--s));height:calc(4px*var(--s));border-radius:50%;background:var(--dl-sub);opacity:.6}
 .stats span:first-child{color:var(--dl-text);font-weight:600}
 .stats [data-tone=warning]{color:var(--warn)}
 .stats [data-tone=danger]{color:var(--bad)}
-.status{display:flex;align-items:center;gap:calc(9px*var(--s));flex:none;min-height:var(--dl-tap);padding:0 calc(16px*var(--s));box-sizing:border-box;border:1px solid var(--line);border-radius:999px;color:var(--dl-sub);font-size:calc(18px*var(--s));font-weight:620;white-space:nowrap}
+.status{display:flex;align-items:center;justify-content:center;gap:calc(9px*var(--s));flex:none;min-height:var(--dl-tap);min-width:var(--dl-tap);padding:0 calc(16px*var(--s));box-sizing:border-box;border:1px solid var(--line);border-radius:999px;color:var(--dl-sub);font-size:calc(18px*var(--s));font-weight:620;white-space:nowrap}
 .status:has(.retry:not([hidden])){padding-right:calc(5px*var(--s))}
 .status-short{display:none}
 .status .dot{width:calc(10px*var(--s));height:calc(10px*var(--s));border-radius:50%;background:currentColor;flex:none}
@@ -66,7 +67,7 @@ ol{padding:0;list-style:none}
 .tab{display:inline-flex;align-items:center;gap:.45em;min-height:var(--dl-tap);padding:0 calc(16px*var(--s));border:0;border-radius:calc(9px*var(--s));background:none;color:var(--dl-sub);font-size:calc(18px*var(--s));font-weight:650;white-space:nowrap;cursor:pointer}
 .tab[aria-pressed=true]{color:var(--dl-text);background:color-mix(in srgb,var(--dl-accent) 22%,var(--dl-panel))}
 .tab:focus-visible{outline:2px solid var(--dl-accent);outline-offset:-2px}
-.tab .count{min-width:1.4em;padding:0 .35em;border-radius:999px;background:var(--warn);color:var(--dl-bg);font-size:.85em;text-align:center;font-variant-numeric:tabular-nums}
+.tab .count{min-width:1.4em;padding:0 .35em;border-radius:999px;background:var(--warn);color:var(--dl-bg);font-size:.9em;text-align:center;font-variant-numeric:tabular-nums}
 .tab .count:empty{display:none}
 
 /* ---- The stage on the Edge: pools (the widest), alerts, the machine, then apps and tasks. */
@@ -128,7 +129,7 @@ ol{padding:0;list-style:none}
 .tallies[data-warning=true] [data-tone=warning] :is(.dl-reading,.label){color:var(--warn)}
 .alert-list{display:grid;align-content:start;gap:calc(2px*var(--s))}
 .alert{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:baseline;gap:calc(10px*var(--s));min-height:var(--dl-tap);padding:calc(6px*var(--s)) 0;border-bottom:1px solid var(--line);font-size:calc(17px*var(--s))}
-.alert .level{font-size:calc(13px*var(--s));font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--dl-sub);min-width:6.2em}
+.alert .level{font-size:calc(15px*var(--s));font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--dl-sub);min-width:6.2em}
 .alert[data-tone=critical] .level{color:var(--bad)}
 .alert[data-tone=warning] .level{color:var(--warn)}
 .alert .text{line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
@@ -249,6 +250,15 @@ ol{padding:0;list-style:none}
   .pool .detail{display:none}
   .pool{padding:calc(10px*var(--s)) calc(14px*var(--s));gap:calc(6px*var(--s))}
   .pool .name{font-size:calc(22px*var(--s))}
-  .tallies .label{font-size:calc(13px*var(--s))}
+  .tallies .label{font-size:calc(15px*var(--s))}
   .alert .age{display:none}
+  /* The percentage and its bar say how full; used of total waits for a taller placement. */
+  .pool .space{display:none}
+  /* One line for the scrub: the percentage is in its text, so the bar goes. */
+  .scan-bar{display:none}
+  .scan-text{-webkit-line-clamp:1}
+}
+/* Very narrow: a stopped connector's chip keeps its dot; the notice above the panels says why. */
+@media (max-width:480px){
+  .status[data-kind=stopped] .status-short{display:none}
 }

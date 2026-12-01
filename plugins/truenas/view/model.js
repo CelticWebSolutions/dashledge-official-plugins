@@ -251,11 +251,13 @@
     if (stopped) return {kind: 'stopped', label: 'Connector stopped', short: 'Stopped', note: 'The TrueNAS connector stopped: ' + stopped, auth: false};
     const p = paneState(data?.pools, now, MAX_AGE.pools), a = paneState(data?.alerts, now, MAX_AGE.alerts);
     if (p.kind === 'loading' && a.kind === 'loading') return {kind: 'loading', label: 'Connecting', note: ''};
-    const stale = [p, a].find(s => s.stale || s.kind === 'failed');
+    const stale = [p, a].find(s => s.stale || s.kind === 'failed' || s.kind === 'missing');
     if (stale) {
       const at = Math.max(data?.pools?.at || 0, data?.alerts?.at || 0);
       const age = at ? ageLabel(at, now) : '';
-      return {kind: 'stale', label: at ? 'Updated ' + age : 'Unavailable', short: age ? age[0].toUpperCase() + age.slice(1) : 'Offline',
+      // `short` is for a narrow chip beside the tabs: "10 min", "2 hours", "Just now".
+      const brief = age.replace(/ ago$/, '');
+      return {kind: 'stale', label: at ? 'Updated ' + age : 'Unavailable', short: brief ? brief[0].toUpperCase() + brief.slice(1) : 'Offline',
         note: stale.note || stale.error || '', auth: Boolean(stale.auth)};
     }
     return {kind: 'live', label: 'Live', note: ''};

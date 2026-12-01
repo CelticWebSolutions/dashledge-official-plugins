@@ -191,7 +191,8 @@
     set($('statusText'), data?.connected === false && !stopped ? 'Not set up' : f.label);
     set($('statusShort'), f.short || '');
     status.title = f.note;
-    $('statusRetry').hidden = f.kind !== 'stale' && f.kind !== 'stopped';
+    // Stopped: the notice or the stopped panel carries Retry, so the chip doesn't repeat it.
+    $('statusRetry').hidden = f.kind !== 'stale';
     // A stopped connector says why where it's always seen, over the last data it sent.
     const notice = f.kind === 'stopped' && Boolean(data);
     $('notice').hidden = !notice;
