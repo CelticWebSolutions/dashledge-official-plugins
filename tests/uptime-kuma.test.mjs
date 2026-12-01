@@ -61,7 +61,7 @@ test('the manifest offers two read-only connection types and asks for nothing el
   assert.deepEqual(m.connector.commands, ['refresh', 'watch']);
   assert.equal(m.connector.hosts, undefined, 'no host besides the connection');
   assert.deepEqual(m.permissions, ['settings', 'ui']);
-  assert.deepEqual(m.settings.map(s => s.id), ['slug', 'certDays', 'showUp']);
+  assert.deepEqual(m.settings.map(s => s.id), ['slug', 'certDays', 'showUp', 'appearance']);
 });
 
 test('metrics: every monitor from the Prometheus text, groups left out', async () => {
@@ -181,7 +181,7 @@ test('metrics: after a restart the saved reading shows at once, stale until Upti
   const restored = second.emitted[0];
   assert.equal(restored.metrics.restored, true);
   assert.equal(restored.metrics.monitors.length, 8);
-  assert.deepEqual(byName(restored.metrics.monitors, 'Home Assistant').history, [42, 42], 'the sparkline survives');
+  assert.deepEqual(byName(restored.metrics.monitors, 'Home Assistant').history, [42, 42], 'the response times survive');
   assert.equal(byName(restored.metrics.monitors, 'Home Assistant').trail, 'uu', 'so does the heartbeat bar');
   const f = M.freshness(M.source(restored, PREFS), START + 3600000);
   assert.deepEqual([f.kind, f.label], ['stale', 'Updated 1 h ago']);
@@ -316,9 +316,23 @@ test('the view model orders monitors worst first and words each row', () => {
   assert.deepEqual([rows[1].since, rows[2].detail, rows[2].ms], ['for 2 min', 'mail.example.com:587', '18 ms']);
   assert.deepEqual(rows[4].cert, {text: '3 d', tone: 'warn', long: 'Certificate: 3 days left'});
   assert.equal(rows[5].ms, '1.53 s');
-  assert.match(rows[5].spark, /^M0\.0 [\d.]+M100\.0 [\d.]+$/, 'a gap where a check failed');
+  assert.equal(rows[0].trail, '', 'no checks yet, no beats');
   assert.deepEqual(M.rows(monitors, {...PREFS, showUp: false}, START).map(r => r.name), ['DNS', 'Backup', 'Mail', 'Odd']);
   assert.deepEqual(M.counts(monitors), {down: 1, pending: 1, maintenance: 1, unknown: 1, up: 2, total: 6});
+});
+
+test('the heartbeat bar and the appearance', () => {
+  const M = model();
+  assert.deepEqual(M.beats('uudpm?', 8), ['empty', 'empty', 'up', 'up', 'down', 'pending', 'maintenance', 'unknown'], 'newest on the right, empty before the first check');
+  assert.deepEqual(M.beats('dpuuu', 3), ['up', 'up', 'up'], 'only the newest that fit');
+  assert.deepEqual(M.beats(undefined, 2), ['empty', 'empty']);
+  assert.deepEqual(M.beats('uuu', 0), []);
+  assert.equal(M.mode(M.settings({}), {mode: 'light'}), 'light', 'Automatic follows Dashledge');
+  assert.equal(M.mode(M.settings({}), {mode: 'dark'}), 'dark');
+  assert.equal(M.mode(M.settings({}), undefined), 'dark');
+  assert.equal(M.mode(M.settings({appearance: 'light'}), {mode: 'dark'}), 'light');
+  assert.equal(M.mode(M.settings({appearance: 'dark'}), {mode: 'light'}), 'dark');
+  assert.equal(M.settings({appearance: 'sepia'}).appearance, 'auto');
 });
 
 test('the reading: red when down, amber when pending, calm when all up, and empty', () => {
@@ -337,16 +351,15 @@ test('the reading: red when down, amber when pending, calm when all up, and empt
 
 test('the view model reads settings and certificates forgivingly', () => {
   const M = model();
-  assert.deepEqual(M.settings({slug: ' https://kuma.example.com/status/Home/ ', certDays: 300, showUp: false}), {slug: 'home', slugTyped: true, certDays: 90, showUp: false});
-  assert.deepEqual(M.settings({slug: 'not a slug'}), {slug: '', slugTyped: true, certDays: 14, showUp: true});
-  assert.deepEqual(M.settings(undefined), {slug: '', slugTyped: false, certDays: 14, showUp: true});
+  assert.deepEqual(M.settings({slug: ' https://kuma.example.com/status/Home/ ', certDays: 300, showUp: false}), {slug: 'home', slugTyped: true, certDays: 90, showUp: false, appearance: 'auto'});
+  assert.deepEqual(M.settings({slug: 'not a slug'}), {slug: '', slugTyped: true, certDays: 14, showUp: true, appearance: 'auto'});
+  assert.deepEqual(M.settings(undefined), {slug: '', slugTyped: false, certDays: 14, showUp: true, appearance: 'auto'});
   assert.equal(M.cert({certDays: null}, 14), null);
   assert.deepEqual(M.cert({certDays: -1, certValid: false}, 14), {text: 'Expired', tone: 'bad', long: 'Certificate expired 1 day ago'});
   assert.deepEqual(M.cert({certDays: 40, certValid: false}, 14), {text: 'Invalid', tone: 'bad', long: 'Certificate invalid'});
   assert.deepEqual(M.cert({certDays: 14, certValid: true}, 14).tone, 'ok');
   assert.deepEqual([M.ms(0.4), M.ms(999), M.ms(12345), M.ms(-1), M.ms(null)], ['0 ms', '999 ms', '12.3 s', '—', '—']);
   assert.deepEqual([M.percent(1), M.percent(0.99996), M.percent(0.95834), M.percent(null)], ['100%', '100%', '95.83%', '']);
-  assert.equal(M.spark([5]), '', 'one point is no line');
 });
 
 test('status page: Uptime Kuma 1.23’s single `incident` is shown, and its null is none', async () => {

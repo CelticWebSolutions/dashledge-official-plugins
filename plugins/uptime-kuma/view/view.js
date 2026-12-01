@@ -36,27 +36,46 @@
   }
 
   // ---- Monitor rows.
+  // A row: Uptime Kuma's uptime pill, the name with its status word, the heartbeat bar, the
+  // response time and the certificate.
   const makeRow = () => html(`
     <li class="dl-row mon">
-      <span class="pill"><i></i><span></span></span>
-      <span class="who"><b class="name"></b><span class="detail"></span></span>
-      <svg class="spark" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke"></path></svg>
+      <span class="pill"><span class="pct"></span><span class="word"></span></span>
+      <span class="who"><b class="name"></b><span class="detail"><span class="state"></span><span class="more"></span></span></span>
+      <span class="beats" aria-hidden="true"></span>
       <span class="ms"></span>
       <span class="cert"></span>
     </li>`);
+  // How many beats fit the bar, measured on the first row: every row's bar is as wide.
+  let beatCount = 0, beatScale = '';
+  function measureBeats() {
+    const bar = $('monitors').querySelector('.beats');
+    if (!bar || !bar.offsetParent) { beatCount = 0; return; }
+    const s = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dl-scale')) || 1;
+    beatCount = Math.min(60, Math.max(0, Math.floor((bar.getBoundingClientRect().width + 3 * s + 0.01) / (9 * s))));
+  }
+  function fillBeats(bar, trail) {
+    const list = M.beats(trail, beatCount);
+    while (bar.children.length > list.length) bar.lastChild.remove();
+    while (bar.children.length < list.length) bar.append(document.createElement('i'));
+    list.forEach((kind, i) => { const el = bar.children[i]; if (el.className !== kind) el.className = kind; });
+  }
   function fillRow(li, row) {
     li.dataset.status = row.status;
-    set(li.querySelector('.pill span'), row.label);
+    li.dataset.pct = row.uptime ? 'some' : 'none';
+    set(li.querySelector('.pct'), row.uptime);
+    set(li.querySelector('.word'), row.label);
+    li.querySelector('.pill').title = row.uptime ? row.uptime + ' up in the last 24 hours' : row.label;
     set(li.querySelector('.name'), row.name);
     li.querySelector('.name').title = row.name;
-    set(li.querySelector('.detail'), [row.since, row.detail, row.uptime ? row.uptime + ' today' : ''].filter(Boolean).join(' · '));
-    const path = li.querySelector('.spark path');
-    if (path.getAttribute('d') !== row.spark) { if (row.spark) path.setAttribute('d', row.spark); else path.removeAttribute('d'); }
+    set(li.querySelector('.state'), row.label);
+    set(li.querySelector('.more'), [row.since, row.detail].filter(Boolean).join(' · '));
+    fillBeats(li.querySelector('.beats'), row.trail);
     set(li.querySelector('.ms'), row.ms);
     const cert = li.querySelector('.cert');
     set(cert, row.cert ? row.cert.text : '');
     if (row.cert) { cert.dataset.tone = row.cert.tone; cert.title = row.cert.long; } else { delete cert.dataset.tone; cert.title = ''; }
-    li.setAttribute('aria-label', [row.name, row.label, row.since, row.ms !== '—' ? row.ms : '', row.cert ? row.cert.long : ''].filter(Boolean).join(', '));
+    li.setAttribute('aria-label', [row.name, row.label, row.since, row.uptime ? row.uptime + ' uptime' : '', row.ms !== '—' ? row.ms : '', row.cert ? row.cert.long : ''].filter(Boolean).join(', '));
   }
 
   // ---- Incidents and maintenance from a status page.
@@ -87,6 +106,24 @@
       if (l.tone) li.dataset.tone = l.tone; else delete li.dataset.tone;
     });
     set($('heroRest'), [h.more ? '+' + h.more + ' more' : '', h.rest].filter(Boolean).join(' · '));
+  }
+
+  // Uptime Kuma's Quick Stats: every status, zero included.
+  function drawQuick(c) {
+    const box = $('quick');
+    const key = c ? [c.up, c.down, c.pending, c.maintenance].join() : '';
+    if (box.dataset.key === key) return;
+    box.dataset.key = key;
+    box.replaceChildren(...(c ? [['up', 'Up'], ['down', 'Down'], ['pending', 'Pending'], ['maintenance', 'Maintenance']] : []).map(([tone, word]) => {
+      const cell = document.createElement('div');
+      cell.dataset.tone = tone;
+      if (!c[tone]) cell.dataset.zero = '';
+      const dt = document.createElement('dt'), dd = document.createElement('dd');
+      dt.textContent = word;
+      dd.textContent = String(c[tone]);
+      cell.append(dd, dt);
+      return cell;
+    }));
   }
 
   function drawStats(c) {
@@ -147,16 +184,47 @@
     const h = M.headline(s.monitors, prefs, now);
     drawHero(h);
     drawStats(h.counts);
+    drawQuick(h.counts);
     drawNotices(s);
     const rows = M.rows(s.monitors, prefs, now);
-    reconcile($('monitors'), rows, makeRow, fillRow);
+    const list = $('monitors');
+    const scale = getComputedStyle(document.documentElement).getPropertyValue('--dl-scale');
+    if (!beatCount || scale !== beatScale) { beatScale = scale; reconcile(list, rows, makeRow, fillRow); measureBeats(); }
+    reconcile(list, rows, makeRow, fillRow);
     // Nothing to list: the headline takes the whole stage when there's nothing else to say.
     const empty = !rows.length;
     $('main').dataset.list = empty && s.monitors.length && !(s.incidents.length || s.maintenance.length) ? 'none' : 'some';
     $('listEmpty').hidden = !empty;
+    list.hidden = empty;
     set($('listEmpty'), !s.monitors.length
       ? (s.type === 'status' ? 'This status page lists no monitors.' : 'Uptime Kuma reports no active monitors.')
       : 'Every monitor is up.');
+    fitRows(rows.map(r => r.key).join());
+  }
+
+  // ---- Whole rows only: the list is cut to as many whole rows as fit, each stretched a little
+  // so they fill it, and it scrolls a row at a time. Measured again when what's listed, the
+  // size or the mode changes.
+  let fitted = '';
+  function fitRows(sig) {
+    const list = $('monitors'), items = [...list.children];
+    const box = list.parentElement;
+    if (!items.length || !box.clientHeight || $('main').dataset.list === 'none') { fitted = ''; list.style.removeProperty('height'); list.style.removeProperty('--row-h'); return; }
+    const key = [sig, box.clientWidth, box.clientHeight, $('notices').offsetHeight, document.documentElement.dataset.mode, getComputedStyle(document.documentElement).getPropertyValue('--dl-scale')].join('|');
+    if (fitted === key) return;
+    fitted = key;
+    list.style.removeProperty('height');
+    list.style.removeProperty('--row-h');
+    const gap = parseFloat(getComputedStyle(list).rowGap) || 0;
+    const H = Math.floor(list.getBoundingClientRect().height);
+    const natural = Math.ceil(Math.max(...items.map(el => el.getBoundingClientRect().height)));
+    const n = Math.max(1, Math.floor((H + gap) / (natural + gap)));
+    // Rows stretch by at most a fifth to fill the room; the list is cut to the rows it shows.
+    const cols = getComputedStyle(list).gridTemplateColumns.split(' ').filter(Boolean).length || 1;
+    const rowH = Math.max(natural, Math.min(Math.floor(natural * 1.2), Math.floor((H - (n - 1) * gap) / n)));
+    const shown = Math.min(n, Math.ceil(items.length / cols));
+    list.style.setProperty('--row-h', rowH + 'px');
+    list.style.height = Math.ceil(shown * rowH + (shown - 1) * gap) + 'px';
   }
 
   async function retry() {
@@ -166,8 +234,13 @@
     draw();
   }
 
+  function applyMode(theme) {
+    const mode = M.mode(prefs, theme);
+    if (document.documentElement.dataset.mode !== mode) document.documentElement.dataset.mode = mode;
+  }
   D.subscribe(state => {
     prefs = M.settings(state.settings);
+    applyMode(state.theme);
     watch(false);
     draw();
   });
@@ -178,7 +251,18 @@
     draw();
   });
 
-  window.addEventListener('resize', draw);
+  const refit = () => { beatCount = 0; fitted = ''; draw(); };
+  window.addEventListener('resize', refit);
+  document.fonts?.ready.then(refit);
+  // The board, not the list: the fit sets the list's height itself.
+  if (window.ResizeObserver) {
+    let queued = false;
+    new ResizeObserver(() => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => { queued = false; refit(); });
+    }).observe($('stage'));
+  }
   // Where the chip has no room for its own Retry, the stale chip itself retries.
   $('status').addEventListener('click', event => {
     if ($('status').dataset.kind === 'stale' && !event.target.closest('button')) retry();

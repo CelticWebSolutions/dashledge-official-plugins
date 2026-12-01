@@ -18,7 +18,25 @@
       slugTyped: typeof v.slug === 'string' && v.slug.trim() !== '',
       certDays: Number.isFinite(days) ? Math.min(90, Math.max(1, Math.round(days))) : 14,
       showUp: v.showUp !== false,
+      appearance: v.appearance === 'light' || v.appearance === 'dark' ? v.appearance : 'auto',
     };
+  }
+
+  // Light or dark: this placement's Appearance, or Dashledge's theme when it's Automatic.
+  function mode(prefs, theme) {
+    if (prefs?.appearance === 'light' || prefs?.appearance === 'dark') return prefs.appearance;
+    return theme?.mode === 'light' ? 'light' : 'dark';
+  }
+
+  // The heartbeat bar: `count` beats, newest on the right, one per check in `trail` (u, d, p,
+  // m or ?), as up, down, pending, maintenance or unknown. Before the first check, empty.
+  const BEAT = {u: 'up', d: 'down', p: 'pending', m: 'maintenance'};
+  function beats(trail, count) {
+    const n = Math.max(0, Math.floor(count) || 0);
+    const list = typeof trail === 'string' ? [...trail.slice(-n || trail.length)] : [];
+    const out = list.slice(-n).map(c => BEAT[c] || 'unknown');
+    while (out.length < n) out.unshift('empty');
+    return n ? out : [];
   }
 
   // Response time: 42 ms, 1.23 s, or a dash. Whole milliseconds keep the width steady.
@@ -95,24 +113,6 @@
     return c;
   }
 
-  // A line through the response times, with a break where a check failed. x and y in 0..1.
-  function spark(history, width = 100, height = 24) {
-    const list = Array.isArray(history) ? history : [];
-    const values = list.filter(v => typeof v === 'number' && v >= 0);
-    if (values.length < 2) return '';
-    const max = Math.max(...values), min = Math.min(...values);
-    const range = Math.max(max - min, max * 0.2, 1);
-    const step = width / Math.max(list.length - 1, 1);
-    let d = '', pen = false;
-    list.forEach((v, i) => {
-      if (typeof v !== 'number' || v < 0) { pen = false; return; }
-      const x = (i * step).toFixed(1), y = (height - 2 - ((v - min) / range) * (height - 4)).toFixed(1);
-      d += (pen ? 'L' : 'M') + x + ' ' + y;
-      pen = true;
-    });
-    return d;
-  }
-
   // Within a status, a certificate that's expired or invalid, then one expiring soon, comes first.
   const certRank = (m, prefs) => ({bad: 2, warn: 1}[cert(m, prefs.certDays)?.tone] || 0);
 
@@ -135,7 +135,7 @@
           detail: [m.group, target].filter(Boolean).join(' · '),
           since,
           ms: status === 'up' || status === 'maintenance' ? ms(m.ms) : '—',
-          spark: spark(m.history),
+          trail: typeof m.trail === 'string' ? m.trail : '',
           uptime: percent(m.uptime),
           cert: cert(m, prefs.certDays),
         };
@@ -189,5 +189,5 @@
     return {kind: 'live', label: 'Live', short: '', note: 'Updated ' + age};
   }
 
-  root.UptimeKumaModel = {ORDER, LABEL, MAX_AGE, settings, ms, duration, ago, percent, cert, source, counts, spark, rows, headline, freshness};
+  root.UptimeKumaModel = {ORDER, LABEL, MAX_AGE, settings, mode, beats, ms, duration, ago, percent, cert, source, counts, rows, headline, freshness};
 })(globalThis);

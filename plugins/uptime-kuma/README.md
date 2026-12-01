@@ -7,22 +7,26 @@ Uptime Kuma's own app talks over Socket.IO and signs in inside that connection, 
 - **Metrics (API key):** every monitor, from Uptime Kuma's Prometheus endpoint (`/metrics`), with an API key that stays in Dashledge.
 - **Status page (public):** the monitors on one status page, as anyone opening that page sees them. No key.
 
+It keeps Uptime Kuma's identity (its green, red, orange and blue heartbeat colours, the row of heartbeat bars beside each monitor, the uptime-percentage pill, its words **Up**, **Down**, **Pending** and **Maintenance**, and the certificate's days left) in a modern design of its own rather than Uptime Kuma's Bootstrap pages: calm neutral cards with hairlines, one strong reading, and colour only where it means something. It has a light and a dark design, matching Dashledge's appearance (or the **Appearance** setting), laid out for a touch display.
+
 ## What it shows
 
-- **Header:** a heartbeat mark (red while anything is down), the connection's name and, for a status page, the page's title. Then the counts, such as "2 down · 1 pending · 11 up", and a status chip: **Live**, or **Updated 12 min ago** with **Retry** when the data is stale.
+- **Header:** the plugin's heartbeat mark (red while anything is down), the connection's name and, for a status page, the page's title. Then the counts, such as "2 down · 1 pending · 11 up", and a status chip: **Live**, or **Updated 12 min ago** with **Retry** when the data is stale.
 - **The reading:** the panel noticed first.
   - **Anything down:** a red panel with how many are down, the first three by name (with how long each has been down, when known), and the other counts.
   - **Nothing down, but something pending, in maintenance or without data:** the same in amber or blue.
-  - **All up:** a calm panel with the number up, the average response time and the next certificate to expire.
-- **The monitors,** worst first: down, pending, maintenance, no data, then up. Within each, an expired or soon-expiring certificate comes first, then names A to Z. Each row shows:
-  - its status pill, name, what it checks (address or host and port, or its group on a status page) and today's uptime;
-  - how long it has been down or pending;
-  - a sparkline of its recent response times (the last 40 checks), with a gap where a check failed, and the latest time in milliseconds;
+  - **All up:** a calm panel with the number up in Uptime Kuma's green, the average response time and the next certificate to expire.
+- **The monitors,** worst first: down, pending, maintenance, no data, then up. Within each, an expired or soon-expiring certificate comes first, then names A to Z. Each row shows, as Uptime Kuma lists it:
+  - the uptime pill: the last 24 hours' uptime, filled in the colour of the latest check (the status word when Uptime Kuma sends no uptime);
+  - its name, its status word in its colour, how long it has been down or pending, and what it checks (address or host and port, or its group on a status page);
+  - the heartbeat bar: one bar per check, newest on the right, green up, red down, orange pending and blue maintenance (up to the last 40 checks, as many as fit);
+  - the latest response time;
   - certificate days left: amber under your threshold, red when expired or invalid.
+- Only whole rows show: the list fits as many as its height holds and scrolls a row at a time.
 - **Incidents and maintenance** that a status page pins show above its monitors. Uptime Kuma 1.23 sends its one pinned incident, and 2.x its list; both show.
 - **Layout:**
   - The full Edge, or any placement 1200 pixels wide or more, shows the reading beside the monitors in as many columns as fit.
-  - Narrower, the reading becomes a band above the list. Then sparklines, what each monitor checks, the certificate column (unless it warns), the header's counts and, in a small split, the response time drop out in turn, before any text shrinks.
+  - Narrower, the reading becomes a band above the list, and the heartbeat bar shows fewer checks. Then the header's counts, the certificate column (unless it warns) and, in a small split, the heartbeat bar and the response time drop out in turn, before any text shrinks. In a short placement each row is one line, and its pill shows the status word.
   - With **List monitors that are up** off and nothing wrong, the calm reading fills the placement.
 - **States:**
   - Connecting; no server chosen (**Choose a server**); a status page connection with no page chosen, or an invalid slug (**Choose a status page**).
@@ -35,6 +39,7 @@ Uptime Kuma's own app talks over Socket.IO and signs in inside that connection, 
 - **Status page:** for a status page connection, the page's slug: the last part of its address, such as `home` in `/status/home`. Pasting the page's whole address works too.
 - **Warn about certificates expiring within:** days, 1 to 90. The default is 14.
 - **List monitors that are up:** on by default. Off lists only monitors that need attention; the counts still include every monitor.
+- **Appearance:** **Automatic** (the default) follows Dashledge's light or dark appearance; **Light** or **Dark** keeps this placement in the light or dark design.
 
 ## Connecting
 
@@ -54,10 +59,18 @@ The connection form in Widget Studio walks you through it. Dashledge 0.10.0 or l
 | Command `refresh` | **Retry**: reads everything again now. |
 | Command `watch` | A placement on a status page connection asks for its page by slug, every 2 minutes while it's open. The connector reads at most 8 pages, and forgets one nobody has asked for in 10 minutes. |
 | `settings` | Each placement keeps its own status page, certificate threshold and whether up monitors are listed. |
-| `ui` | Dashledge's look: its tokens, panels, rows, buttons and state styles. |
+| `ui` | Dashledge's kit: its rows, buttons and state styles, restyled in Uptime Kuma's colours. |
 
-One connector serves every placement on a connection. With Metrics, it keeps each monitor's last 40 response times, so the sparklines fill in over 20 minutes, and notes when a monitor's status changes, so "for 5 min" appears after the first change it sees. The last good data and those histories are stored so a restart shows them at once, marked stale until Uptime Kuma answers. What is stored stays under 256 KiB: when it wouldn't fit, the histories go first, then monitors that are up, then the pages asked about longest ago. A refused write never fails a read. Group monitors are left out: their members are listed instead.
+One connector serves every placement on a connection. With Metrics, it keeps each monitor's last 40 checks (status and response time), so the heartbeat bars fill in over 20 minutes, and notes when a monitor's status changes, so "for 5 min" appears after the first change it sees. The last good data and those histories are stored so a restart shows them at once, marked stale until Uptime Kuma answers. What is stored stays under 256 KiB: when it wouldn't fit, the histories go first, then monitors that are up, then the pages asked about longest ago. A refused write never fails a read. Group monitors are left out: their members are listed instead.
+
+## Credits
+
+- Colours: Uptime Kuma's up green, down red, pending orange and maintenance blue, its dark surfaces and its heartbeat bar and pill shapes, from [louislam/uptime-kuma](https://github.com/louislam/uptime-kuma) (MIT): `src/assets/vars.scss`, `src/assets/app.scss`, `HeartbeatBar.vue` and `Uptime.vue`. The light design's greys are Bootstrap 5's, which Uptime Kuma builds on. The layout and the remaining greys are this plugin's own.
+- Type: Uptime Kuma's own system font stack; no font is bundled.
+- The mark is the plugin's own drawing, not Uptime Kuma's logo.
+
+Uptime Kuma is a project by Louis Lam. This plugin is not made by or affiliated with Uptime Kuma or its maintainers; it borrows only Uptime Kuma's name, its status words and the colours that carry meaning.
 
 ## Changes
 
-- **1.0.0:** First release.
+- **1.0.0:** First release. Monitors worst first with Uptime Kuma's uptime pills and heartbeat bars, response times and certificate days, in a modern light and dark design that keeps Uptime Kuma's identity.
