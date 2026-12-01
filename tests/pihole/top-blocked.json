@@ -1,0 +1,47 @@
+{
+ "domains": [
+  {
+   "domain": "ads.example.com",
+   "count": 2210
+  },
+  {
+   "domain": "telemetry.example.net",
+   "count": 1544
+  },
+  {
+   "domain": "tracker.example.org",
+   "count": 980
+  },
+  {
+   "domain": "metrics.example.com",
+   "count": 611
+  },
+  {
+   "domain": "pixel.example.net",
+   "count": 402
+  },
+  {
+   "domain": "beacon.example.org",
+   "count": 377
+  },
+  {
+   "domain": "a-very-long-subdomain-name.for-testing.cdn.adserver.example.com",
+   "count": 211
+  },
+  {
+   "domain": "log.example.com",
+   "count": 150
+  },
+  {
+   "domain": "stats.example.net",
+   "count": 96
+  },
+  {
+   "domain": "ad.example.org",
+   "count": 71
+  }
+ ],
+ "total_queries": 48213,
+ "blocked_queries": 9187,
+ "took": 0.002
+}

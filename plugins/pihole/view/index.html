@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pi-hole</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="model.js"></script>
+<script defer src="view.js"></script>
+</head>
+<body class="dl-surface">
+<main class="pihole" id="main" data-show="overview">
+  <header class="top">
+    <div class="brand">
+      <!-- The plugin's own icon.svg. -->
+      <svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1b1416"/><path d="M32 10 49 17v13c0 11-7.4 19.6-17 24-9.6-4.4-17-13-17-24V17z" fill="#c8102e"/><circle cx="32" cy="31" r="8.5" fill="#1b1416"/><path d="M32 22.5c2.6-4.8 7.2-6.6 11-6-1.2 4.4-5.6 7.4-11 6z" fill="#6fd06b"/></svg>
+      <b class="wordmark">Pi-hole</b>
+    </div>
+    <p class="server" id="server"></p>
+    <div class="tabs" role="group" aria-label="Show">
+      <button class="tab" id="tabOverview" type="button" aria-pressed="true" data-pane="overview">Blocking</button>
+      <button class="tab" id="tabTop" type="button" aria-pressed="false" data-pane="top">Top lists</button>
+    </div>
+    <div class="status" id="status" data-kind="loading" role="status">
+      <span class="dot" aria-hidden="true"></span><span class="status-text" id="statusText">Connecting</span><span class="status-short" id="statusShort"></span>
+      <button class="dl-button retry" id="statusRetry" type="button" data-retry hidden>Retry</button>
+    </div>
+  </header>
+
+  <div class="stage" id="stage" hidden>
+    <section class="hero card" id="hero" data-kind="loading" aria-labelledby="heroWord">
+      <p class="caption hero-cap">Blocking</p>
+      <div class="state">
+        <div class="state-copy">
+          <p class="word" id="heroWord">…</p>
+          <p class="detail" id="heroDetail"></p>
+        </div>
+        <button class="switch" id="switch" type="button" role="switch" aria-checked="false" aria-label="Blocking"><span class="knob"></span></button>
+      </div>
+      <div class="disable" id="disable">
+        <p class="caption" id="controlsLabel">Disable blocking for</p>
+        <div class="controls" id="controls"></div>
+      </div>
+      <p class="control-note" id="controlNote" role="status"></p>
+    </section>
+
+    <section class="stats" id="tiles" aria-label="Last 24 hours">
+      <div class="stat" id="tileTotal">
+        <p class="stat-label"><i class="key permitted" aria-hidden="true"></i>Total queries</p>
+        <p class="stat-value"><strong id="total">–</strong></p>
+        <p class="stat-foot" id="totalFoot"></p>
+      </div>
+      <div class="stat" id="tileBlocked">
+        <p class="stat-label"><i class="key blocked" aria-hidden="true"></i>Queries blocked</p>
+        <p class="stat-value"><strong id="blocked">–</strong></p>
+        <p class="stat-foot" id="blockedFoot"></p>
+      </div>
+      <div class="stat" id="tilePercent">
+        <p class="stat-label">Percentage blocked</p>
+        <p class="stat-value"><strong id="percent">–</strong><span class="unit">%</span></p>
+        <p class="stat-foot" id="percentFoot"></p>
+        <span class="meter" aria-hidden="true"><i id="percentBar"></i></span>
+      </div>
+      <div class="stat quiet" id="tileDomains">
+        <p class="stat-label">Domains on lists</p>
+        <p class="stat-value"><strong id="domains">–</strong></p>
+        <p class="stat-foot" id="domainsFoot"></p>
+      </div>
+    </section>
+
+    <section class="chart-pane card" id="chartPane" aria-labelledby="chartTitle">
+      <header class="pane-head">
+        <h2 class="pane-title" id="chartTitle">Queries</h2>
+        <span class="legend"><span class="legend-item"><i class="key permitted"></i>Permitted</span><span class="legend-item"><i class="key blocked"></i>Blocked</span></span>
+      </header>
+      <div class="chart" id="chart">
+        <div class="plot">
+          <i class="grid top-line"></i><i class="grid mid-line"></i>
+          <span class="max" id="chartMax"></span>
+          <div class="bars" id="bars" role="img" aria-label="Queries per 10 minutes over 24 hours, permitted above blocked"></div>
+        </div>
+        <div class="axis"><span id="chartFrom"></span><span>12 h ago</span><span>Now</span></div>
+      </div>
+      <p class="dl-loading" id="chartLoading" role="status">Loading the chart…</p>
+      <p class="dl-empty" id="chartEmpty" hidden>No queries in the last 24 hours.</p>
+    </section>
+
+    <section class="lists" id="lists">
+      <div class="list-pane card" id="blockedPane">
+        <header class="pane-head"><h2 class="pane-title">Top blocked<span class="wide-only"> domains</span></h2><span class="col-head">Hits</span></header>
+        <ol class="top-list" id="blockedList"></ol>
+        <p class="dl-loading" id="blockedLoading" role="status">Loading…</p>
+        <p class="dl-empty" id="blockedEmpty" hidden></p>
+      </div>
+      <div class="list-pane card" id="clientsPane">
+        <header class="pane-head"><h2 class="pane-title">Top clients</h2><span class="col-head">Requests</span></header>
+        <ol class="top-list" id="clientsList"></ol>
+        <p class="dl-loading" id="clientsLoading" role="status">Loading…</p>
+        <p class="dl-empty" id="clientsEmpty" hidden></p>
+      </div>
+    </section>
+  </div>
+
+  <div class="whole card" id="loading" role="status"><p class="dl-loading">Connecting to Pi-hole…</p></div>
+  <div class="whole card" id="unconnected" hidden>
+    <svg class="whole-mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1b1416"/><path d="M32 10 49 17v13c0 11-7.4 19.6-17 24-9.6-4.4-17-13-17-24V17z" fill="#c8102e"/><circle cx="32" cy="31" r="8.5" fill="#1b1416"/><path d="M32 22.5c2.6-4.8 7.2-6.6 11-6-1.2 4.4-5.6 7.4-11 6z" fill="#6fd06b"/></svg>
+    <p>Choose a Pi-hole for this widget.</p>
+    <button class="dl-button primary" type="button" data-settings>Choose a Pi-hole</button>
+  </div>
+  <div class="whole card failure" id="unavailable" role="alert" hidden>
+    <svg class="whole-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.25"/><path d="M12 7.5v5.25M12 16.25v.25"/></svg>
+    <p id="unavailableText"></p>
+    <div class="actions"><button class="dl-button" type="button" data-retry>Retry</button><button class="dl-button primary" type="button" data-fix hidden>Check connection</button></div>
+  </div>
+  <div class="whole card failure" id="stopped" role="alert" hidden>
+    <svg class="whole-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.25"/><path d="M12 7.5v5.25M12 16.25v.25"/></svg>
+    <p id="stoppedText"></p>
+    <button class="dl-button" type="button" data-retry>Retry</button>
+  </div>
+</main>
+</body>
+</html>
