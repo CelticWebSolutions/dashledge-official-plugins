@@ -100,6 +100,8 @@
         os: osLabel(d.os),
         owner,
         tagged: Boolean(d.tags?.length),
+        user: d.user || '',
+        tags: (d.tags || []).map(t => t.replace(/^tag:/, '')),
         ip: d.ipv4 || d.ipv6,
         status: on === true ? 'online' : on === false ? 'offline' : 'unknown',
         seen: on === true ? 'Online' : d.lastSeen ? ago(d.lastSeen, now) : on === false ? 'Never' : '—',

@@ -88,6 +88,7 @@ test('the view flags what needs attention and sorts online first', async () => {
   assert.deepEqual(flagIds(byName(rows, 'office-mac')), ['update']);
   const runner = byName(rows, 'build-runner');
   assert.deepEqual([flagIds(runner), runner.owner, runner.attention], [[], 'ci, server', false], 'a tagged device shows its tags, and its key never expires');
+  assert.deepEqual([runner.user, runner.tags, pangolin.user, pangolin.tags], ['ops@example.com', ['ci', 'server'], 'amelie@example.com', []], 'each row carries its owner and its tags, for the email and the tag pills');
   const nas = byName(rows, 'nas');
   assert.deepEqual(nas.flags.map(f => f.text), ['Key expired 2 days ago']);
   assert.equal(nas.seen, '20 min ago');

@@ -4,21 +4,27 @@ The devices in your [Tailscale](https://tailscale.com) tailnet: how many are onl
 
 ## What it shows
 
-- **Header:** a mesh mark, the tailnet's name (the connection's name, else the tailnet's MagicDNS domain, such as `tailfe8c.ts.net`), and a status chip: **Up to date**, or **Updated 5 min ago** with **Retry** when the list is stale.
-- **The reading:** devices online, "7 of 9 online", noticed first. Under it, how many are offline and how many need attention, in amber (red when one is serious).
-- **Needs attention:** each device with a problem, most serious first:
-  - **Key expired** (red) and **Key expires in 3 days** (amber), within the days the placement chooses. Devices whose key never expires, such as tagged servers, are never flagged.
+The view is dressed as the **Machines** page of Tailscale's admin console: its warm neutral grays, Inter, the 100.x addresses in a monospace font, green dots for connected machines and its quiet status badges. It follows Dashledge's dark theme, and switches to the console's light palette when Dashledge is light.
+
+- **Header:** the plugin's mesh mark, **Tailscale / Machines**, and the status: **Up to date** with a green dot, or a stale chip such as **Updated 5 min ago** with **Retry**, or **Token refused** with **Check connection**.
+- **Hero:** the tailnet's name (the connection's name, else its MagicDNS domain, such as `tailfe8c.ts.net`), machines connected out of all, "4/7 machines connected", a dot per machine (green when connected), and how many are offline and need attention (amber, red when one is serious).
+- **Needs attention:** each machine with a problem, most serious first, as badges:
+  - **Key expired** (red) and **Key expires in 3 days** (amber), within the days the placement chooses. Machines whose key never expires, such as tagged servers, are never flagged.
   - **Tailnet lock** errors and **Connected from several machines** (red): Tailscale's sign that a device's state was copied.
-  - **Needs approval**: a device waiting for device approval.
-  - **Not seen for 45 days**: an offline device last seen longer ago than the placement allows.
+  - **Needs approval**: a machine waiting for device approval.
+  - **Not seen for 45 days**: an offline machine last seen longer ago than the placement allows.
   - **Exit node awaiting approval** and **2 routes awaiting approval**: routes it advertises that an admin hasn't approved yet.
-  - **Update available**: a newer Tailscale client is out for it.
-- **All devices:** every device, online first, then by name. Each row shows its status dot, name, Tailscale IPv4 address, OS and owner (its tags, for a tagged device), and **Online** or when it was last seen. Flags sit under the name. Approved routes show as information: **Exit node**, **Subnet 192.168.1.0/24** or **3 subnet routes**. A device shared in from another tailnet is marked **Shared in**; its key and version are its owner's to manage, so they're never flagged.
+  - **Update available** (blue): a newer Tailscale client is out for it.
+- **Machines:** a table like the console's, connected first, then by name: **Machine** (its name, its owner's email and its tags as `tag:name` pills, with its badges under them), **Address** (its Tailscale IPv4), **OS** (with its client version) and **Last seen** (**Connected**, or how long ago). Approved routes show as gray badges: **Exit node**, **Subnet 192.168.1.0/24** or **3 subnet routes**. A machine shared in from another tailnet is marked **Shared in**; its key and version are its owner's to manage, so they're never flagged.
 - **Layout:**
-  - The full Edge, or any placement 1000 pixels wide or more, shows the counts, Needs attention and All devices side by side. All devices wraps into columns. When nothing needs attention, All devices takes the room.
-  - A smaller placement keeps the counts at the top at reading size, and shows one list below them. It opens on **Attention** when something needs it, else **All**, with tabs to switch.
-  - A narrow placement moves the IP under the name and drops the owner. A short one slims the header and rows.
+  - The full Edge shows the hero, Needs attention and Machines side by side. When nothing needs attention, that card says **All clear** and Machines takes the room. A narrower table folds the OS into the owner line, then stacks the address and last seen.
+  - A placement under 1000 pixels wide keeps the counts at the top and shows one list below them. It opens on **Attention** when something needs it, else **Machines**, with tabs to switch.
+  - A short placement, such as a strip, shows the counts and one line per machine that needs attention: its name, its most serious badge and its address, as many as fit whole.
 - **States:** connecting; no connection chosen (with **Connect Tailscale**); an empty tailnet; nothing needing attention; Tailscale unavailable, with the reason and **Retry** (a refused or expired token also offers **Check connection**, and the header chip says **Token refused**); and stale data after a failed refresh or a restart, with its age.
+
+## Type
+
+The view bundles [Inter](https://rsms.me/inter/), the typeface of Tailscale's admin console, as the variable Latin subset Tailscale ships in its own web client (`view/fonts/inter-var-latin.woff2`, 38 KB). Inter is under the SIL Open Font License 1.1, in `view/fonts/OFL-inter.txt`.
 
 ## Settings (per placement)
 
