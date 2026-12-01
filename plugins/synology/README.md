@@ -13,7 +13,7 @@ Your Synology NAS at a glance: how full each volume is, then CPU, memory and net
 - **Layout:**
   - The full Edge, or any placement 1000 pixels wide or more, shows storage, load and drives side by side, storage widest.
   - A smaller placement shows the volumes, then CPU and memory in a strip under them. The drives and network drop out, but a drive that needs a look still says so under the volumes ("Drive 3: failing").
-  - A short placement slims the header and the volume cards.
+  - A short placement slims the header and the volume cards. A short, small one (a strip or small split) leaves out CPU and memory so a whole volume card fits, and while DSM won't let Dashledge read, its message fills the widget.
 - **States:**
   - Connecting, and no NAS chosen (with **Choose a NAS**).
   - No volumes yet.

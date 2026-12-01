@@ -335,7 +335,7 @@ async function cycle(force) {
         // sign-in sessions can't send yet. Say what to check; never suggest weakening DSM's
         // protections.
         if (error.kind === 'session' && !everRead) {
-          error.message = 'DSM refused the session right after signing in (DSM error ' + error.code + '). Check the account’s username and password in Settings → Widgets → Synology DSM. If they’re right, DSM’s CSRF protection may want a SynoToken, which Dashledge can’t send yet (a known limit, in the README).';
+          error.message = 'DSM refused the session at sign-in (error ' + error.code + '). Check the account in Settings → Widgets → Synology DSM. DSM’s CSRF protection may need SynoToken, which Dashledge lacks (see README).';
           error.early = true;
         }
         s.error = problem(error);

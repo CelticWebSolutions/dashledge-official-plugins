@@ -127,6 +127,14 @@
     set(note, text);
   }
 
+  // Facts that don't fit whole are left out from the end, never cut in half.
+  function fitFacts() {
+    const box = $('facts');
+    const spans = [...box.children];
+    for (const span of spans) span.hidden = false;
+    for (let i = spans.length - 1; i >= 0 && box.scrollWidth > box.clientWidth + 1; i--) spans[i].hidden = true;
+  }
+
   function drawHeader(now) {
     set($('server'), data && data.connected ? D.displayName(data.server?.name) || data.system?.model || 'Synology' : 'Synology');
     const facts = data ? M.facts(data, prefs.temperature) : [];
@@ -148,6 +156,7 @@
     const status = $('status');
     status.dataset.kind = f.kind;
     set($('statusText'), f.label);
+    fitFacts();
     set($('statusShort'), f.short || '');
     status.title = f.note || '';
     $('statusRetry').hidden = f.kind !== 'stale';

@@ -171,7 +171,7 @@ test('a session DSM refuses before any read worked says to check the account, an
   assert.equal(d.problem.kind, 'session');
   assert.equal(d.problem.early, true);
   const text = model().problemText(d.problem);
-  assert.match(text, /Check the account’s username and password/);
+  assert.match(text, /Check the account in Settings → Widgets → Synology DSM/);
   assert.match(text, /SynoToken/);
   assert.doesNotMatch(text, /turn off|disable|switch off|untick/i);
   assert.doesNotMatch(text, /press Test/);
