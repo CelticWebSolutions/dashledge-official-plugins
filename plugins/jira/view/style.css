@@ -207,6 +207,9 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .group-head .n{flex:none;font-variant-numeric:tabular-nums;font-weight:500;letter-spacing:0}
 /* Cards pass a sideways swipe up to the board, so it can start on a card. */
 .cards{gap:round(calc(8px*var(--s)),1px);padding:0 1px;touch-action:pan-x pan-y}
+/* Each card's slot keeps room for ADS's raised shadow (a 1 px ring and a 1 px drop), which draws
+   the card's edge, so the scroller never clips it. */
+.cards>.issue{padding:1px 0 2px}
 
 /* ---- An issue: tappable, opening it in the browser. */
 .issue{margin:0;padding:0}
