@@ -26,6 +26,8 @@ The view is dressed as the **Machines** page of Tailscale's admin console: its w
 
 The view bundles [Inter](https://rsms.me/inter/), the typeface of Tailscale's admin console, as the variable Latin subset Tailscale ships in its own web client (`view/fonts/inter-var-latin.woff2`, 38 KB). Inter is under the SIL Open Font License 1.1, in `view/fonts/OFL-inter.txt`.
 
+Tailscale is a trademark of Tailscale Inc. This plugin is not made by or affiliated with Tailscale; it borrows only the admin console's colours and type.
+
 ## Settings (per placement)
 
 - **Warn about keys expiring within:** 1 to 90 days. The default is 14.
