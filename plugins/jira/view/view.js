@@ -139,7 +139,7 @@
     set($('secondCount'), ready ? M.count(result) : '');
     set($('tabSecondCount'), ready ? M.count(result) : '');
 
-    const sprint = ready ? M.sprintSummary(result, today, now) : null;
+    const sprint = ready ? M.sprintSummary(result, today, now, new Date(now).getTimezoneOffset()) : null;
     $('sprint').hidden = !sprint;
     if (sprint) {
       set($('sprintEnds'), [sprint.ends, sprint.others].filter(Boolean).join(' · '));

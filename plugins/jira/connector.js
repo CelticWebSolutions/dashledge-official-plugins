@@ -7,7 +7,8 @@
 //   rest/api/3/search/jql                        My work, and each list a placement asked for,
 //                                                every 2 minutes (the current search API; the
 //                                                old rest/api/3/search was retired in 2025)
-//   rest/agile/1.0/board?type=scrum              the Scrum boards, for the board setting
+//   rest/agile/1.0/board?type=scrum              the Scrum boards, for the board setting, page by
+//                                                page up to 64
 //   rest/agile/1.0/board/{id}/sprint?state=active a board's active sprint
 //
 // Placement settings reach only the view, so each view leases the list it wants with `watch`
@@ -24,6 +25,8 @@ const FORGET = 15 * 60 * 1000;
 const MAX_QUERIES = 8;
 const MAX_ISSUES = 100;
 const MAX_JQL = 500;
+const MAX_BOARDS = 64;            // the most choices the board setting offers
+const BOARDS_PAGE = 50;
 const REFRESH_HOLD = 15 * 1000;
 const TICK = 1000;
 const FIELDS = 'summary,status,issuetype,priority,duedate,updated';
@@ -47,9 +50,10 @@ function time(v) {
 }
 const day = v => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '');
 
-// Why a read failed, for the view: `auth` (the token was refused), `jql` (Jira refused the
-// search, with its reason), `rate` (Jira asked us to slow down), `missing` (no such route or
-// board), `format` (not Jira's JSON, such as a sign-in page) or `unreachable`.
+// Why a read failed, for the view: `auth` (the email or token was refused), `forbidden` (the
+// account may not read this), `jql` (Jira refused the search, with its reason), `rate` (Jira
+// asked us to slow down), `missing` (no such route or board), `format` (not Jira's JSON, such
+// as a sign-in page) or `unreachable`.
 class ReadError extends Error {
   constructor(kind, message, wait = 0) { super(message); this.kind = kind; this.wait = wait; }
 }
@@ -73,8 +77,13 @@ async function get(path) {
   } catch (error) {
     throw new ReadError('unreachable', 'Jira didn’t answer. ' + str(String(error?.message || error), 120));
   }
-  if (response.status === 401 || response.status === 403) {
-    throw new ReadError('auth', 'Jira refused the email or API token (HTTP ' + response.status + '). API tokens expire: make a new one if it’s old.');
+  if (response.status === 401) {
+    throw new ReadError('auth', 'Jira refused the email or API token (HTTP 401). API tokens expire: make a new one if it’s old.');
+  }
+  // 403 is a signed-in account without permission (or Jira holding sign-ins after failures),
+  // not a bad token: a new token wouldn't help, so the view offers Retry, not the connection.
+  if (response.status === 403) {
+    throw new ReadError('forbidden', 'Jira says this account doesn’t have permission to read this (HTTP 403). Ask a Jira admin, or try again later.');
   }
   if (response.status === 429) {
     const seconds = Number(response.headers.get('retry-after'));
@@ -292,15 +301,27 @@ dashledge.onCommand('watch', (args = {}) => {
 });
 
 // boards: the Scrum boards, for the view to offer in the board setting. Cached 10 minutes.
+// Jira pages them 50 at a time: follow startAt until isLast, up to the 64 a setting offers.
+async function readBoards() {
+  const list = [];
+  for (let startAt = 0, page = 0; list.length < MAX_BOARDS && page < 4; page++) {
+    const json = await get('rest/agile/1.0/board?type=scrum&startAt=' + startAt + '&maxResults=' + BOARDS_PAGE + '&orderBy=name');
+    const values = Array.isArray(json?.values) ? json.values : [];
+    for (const b of values) {
+      if (!b || !int(b.id) || list.some(x => x.id === b.id)) continue;
+      list.push({id: b.id, name: str(b.name, 80) || 'Board ' + b.id, project: str(b.location?.projectKey, 20) || str(b.location?.displayName, 60)});
+    }
+    // Some Jira versions leave out isLast: a short page is the last one too.
+    if (json?.isLast !== false || !values.length) break;
+    startAt += values.length;
+  }
+  return list.slice(0, MAX_BOARDS);
+}
 dashledge.onCommand('boards', async () => {
   if (!connection) return {ok: false, error: 'No Jira site is chosen.'};
   if (boards.list && Date.now() - boards.at < BOARDS_EVERY) return {ok: true, boards: boards.list};
   try {
-    const json = await get('rest/agile/1.0/board?type=scrum&maxResults=50&orderBy=name');
-    const list = (Array.isArray(json?.values) ? json.values : []).filter(b => b && int(b.id)).map(b => ({
-      id: b.id, name: str(b.name, 80) || 'Board ' + b.id,
-      project: str(b.location?.projectKey, 20) || str(b.location?.displayName, 60),
-    }));
+    const list = await readBoards();
     boards = {at: Date.now(), list, error: null};
     return {ok: true, boards: list};
   } catch (error) {

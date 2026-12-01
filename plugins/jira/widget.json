@@ -8,7 +8,7 @@
   "icon": "icon.svg",
   "license": "MIT",
   "homepage": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/jira",
-  "minAppVersion": "0.20.0",
+  "minAppVersion": "0.20.1",
   "view": {
     "entry": "view/index.html",
     "viewport": "native",
@@ -23,7 +23,7 @@
       "rest/api/3/myself"
     ],
     "setup": {
-      "intro": "Shows the Jira issues assigned to you that aren’t done, grouped by status, beside a second list you choose. It only reads: nothing in Jira changes.",
+      "intro": "Shows the Jira Cloud issues assigned to you that aren’t done, grouped by status, beside a second list you choose. It only reads: nothing in Jira changes.",
       "steps": [
         "Copy your Jira site’s address from the browser, such as https://your-team.atlassian.net/. Anything after .atlassian.net is ignored.",
         "Open id.atlassian.com → Security → API tokens (Manage profile → Security → Create and manage API tokens).",

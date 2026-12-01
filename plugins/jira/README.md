@@ -23,20 +23,20 @@ The [Jira Cloud](https://www.atlassian.com/software/jira) issues assigned to you
   - Connecting, and no site chosen (with **Choose a site**).
   - Nothing assigned to you. A sprint list waiting for a board, or a JQL list waiting for a search (with a button to the setting).
   - No active sprint, a board without sprints (Kanban) and a site without boards each say so, instead of an error.
-  - Jira unavailable, with the reason and **Retry**. A refused token also offers **Check connection**, and says tokens expire.
+  - Jira unavailable, with the reason and **Retry**. A refused token (HTTP 401) also offers **Check connection**, and says tokens expire. An account without permission (HTTP 403) says so, with **Retry**: a new token wouldn't help.
   - Stale data after a failed refresh, or after a restart until Jira answers: the last good lists stay, and the status chip says how old they are.
 
 ## Settings (per placement)
 
 - **Beside my work, show:** Reported by me (the default), Watching, Current sprint of a board, My own JQL, or Nothing.
-- **Board for Current sprint:** picked from the site's Scrum boards, which the widget offers once connected.
+- **Board for Current sprint:** picked from the site's Scrum boards (up to 64, by name), which the widget offers once connected.
 - **JQL for My own JQL:** up to 500 characters, such as `project = ABC AND statusCategory != Done ORDER BY priority DESC`.
 - **Name for My own JQL:** the list's heading, up to 40 characters. Blank shows "Custom search".
 - **In a small placement, show:** My work (the default) or the second list. The other is a tap away.
 
 ## Connecting
 
-The connection form in Widget Studio walks you through it, with a link to Atlassian's guide. It needs Dashledge 0.20.0 or later, the first with links.
+The connection form in Widget Studio walks you through it, with a link to Atlassian's guide. It needs Dashledge 0.20.1 or later, the first with links.
 
 - **Jira site:** the address you open Jira at, such as `https://your-team.atlassian.net/`. Dashledge keeps only the site's origin, so a pasted board or issue address works too.
 - **Atlassian account email:** the email you sign in to Atlassian with.
@@ -51,7 +51,7 @@ The connection form in Widget Studio walks you through it, with a link to Atlass
 | A connection (`basic` auth: your email and API token) | Reads your Jira site. Dashledge adds them to requests for that address only, so the plugin never sees them. |
 | Connector, no other hosts | Reads, all with GET. `rest/api/3/serverInfo` gives the site's title, every 30 minutes. `rest/api/3/search/jql` (Jira's current search API) runs My work and each second list a placement shows, every 2 minutes, up to 100 issues each. For a sprint, `rest/agile/1.0/board/{id}/sprint?state=active` finds the active sprint first. It never sends anything that changes Jira. |
 | Command `watch` | A view tells the connector which second list it shows, renewed every 2 minutes. Placements that show the same list share one search. A list nobody renews is dropped about 20 minutes after its last renewal. At most 8 different lists run at once. |
-| Command `boards` | Reads `rest/agile/1.0/board?type=scrum` for the board setting, cached 10 minutes. |
+| Command `boards` | Reads `rest/agile/1.0/board?type=scrum` for the board setting, 50 a page up to 64 boards, cached 10 minutes. |
 | Command `refresh` | **Retry**: reads everything now, at most every 15 seconds. |
 | `links` for `connection` | Opens a tapped issue, `https://<your site>/browse/<KEY>`, in your browser. Only your connection's own site, and only a real issue key. |
 | `settings` and `settings.choices` | Each placement keeps its own second list, board, search and first pane. The board setting lists your Scrum boards. |

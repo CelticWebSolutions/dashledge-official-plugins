@@ -58,7 +58,8 @@ test('the manifest asks for a Basic connection, links to the site, settings and 
   assert.deepEqual(m.connector.commands, ['watch', 'boards', 'refresh']);
   assert.equal(m.connector.hosts, undefined, 'no host besides the site');
   assert.equal(m.actions, undefined, 'nothing that changes Jira');
-  assert.equal(m.minAppVersion, '0.20.0', 'the first Dashledge with links');
+  assert.equal(m.minAppVersion, '0.20.1', 'the first Dashledge with links');
+  assert.match(m.sources.setup.intro, /Jira Cloud/, 'Data Center lacks rest/api/3');
   assert.equal(m.settings.find(s => s.id === 'jql').maxLength, 500);
   assert.equal(m.settings.find(s => s.id === 'board').dynamic, true);
 });
@@ -228,7 +229,7 @@ test('boards come from the Agile API for the board setting', async () => {
   await c.settle();
   const answer = await c.command('boards', {});
   assert.deepEqual(answer, {ok: true, boards: [{id: 84, name: 'ABC board', project: 'ABC'}, {id: 92, name: 'Platform sprints', project: ''}]});
-  assert.ok(gets(c).includes(ADDRESS + 'rest/agile/1.0/board?type=scrum&maxResults=50&orderBy=name'));
+  assert.ok(gets(c).includes(ADDRESS + 'rest/agile/1.0/board?type=scrum&startAt=0&maxResults=50&orderBy=name'));
   await c.command('boards', {});
   assert.equal(gets(c).filter(u => u.includes('agile/1.0/board?')).length, 1, 'cached');
   assert.deepEqual(model().boardOptions(answer.boards), [{value: '84', label: 'ABC board', detail: 'ABC'}, {value: '92', label: 'Platform sprints'}]);
@@ -237,10 +238,50 @@ test('boards come from the Agile API for the board setting', async () => {
   assert.deepEqual(await none.command('boards', {}), {ok: true, boards: []}, 'no Jira Software: nothing to offer');
 });
 
+test('boards page through startAt until isLast, up to the 64 the setting keeps', async () => {
+  const board = i => ({id: 1000 + i, name: 'Board ' + String(i).padStart(3, '0'), type: 'scrum'});
+  const page = (startAt, total) => {
+    const values = Array.from({length: Math.max(0, Math.min(50, total - startAt))}, (_, i) => board(startAt + i));
+    return {json: {maxResults: 50, startAt, total, isLast: startAt + values.length >= total, values}};
+  };
+  for (const [total, pages, count] of [[70, 2, 64], [55, 2, 55], [2, 1, 2]]) {
+    const c = start({respond: jira({boards: url => page(Number(new URL(url).searchParams.get('startAt')), total)})});
+    await c.settle();
+    const answer = await c.command('boards', {});
+    const reads = gets(c).filter(u => u.includes('agile/1.0/board?'));
+    assert.equal(reads.length, pages, total + ' boards');
+    if (pages > 1) assert.ok(reads[1].includes('startAt=50&maxResults=50'));
+    assert.equal(answer.boards.length, count);
+    assert.equal(model().boardOptions(answer.boards).length, count);
+    assert.equal(answer.boards.at(-1).id, 1000 + count - 1, 'in Jira’s order, past the first page');
+  }
+  // A Jira without isLast: a short page ends it.
+  const d = start({respond: jira({boards: {json: {values: [board(1)]}}})});
+  await d.settle();
+  assert.equal((await d.command('boards', {})).boards.length, 1);
+  assert.equal(gets(d).filter(u => u.includes('agile/1.0/board?')).length, 1);
+});
+
+test('a sprint ends on the viewer’s own day, and yesterday isn’t today', () => {
+  const M = model();
+  const sprint = end => ({issues: [], sprint: {id: 1, name: 'S', others: 0, start: 0, end, goal: ''}});
+  const ends = (end, now, offset) => M.sprintSummary(sprint(end), M.localDay(now, offset), now, offset).ends;
+  // 02:00 UTC on the 28th is 21:00 on the 27th for a viewer at UTC−5 (offset +300).
+  const end = Date.UTC(2026, 10, 28, 2);
+  assert.equal(ends(end, Date.UTC(2026, 10, 27, 19), 300), 'Ends today', 'UTC−5: it ends tonight');
+  assert.equal(ends(end, Date.UTC(2026, 10, 27, 19), 0), 'Ends tomorrow', 'UTC: it ends after midnight');
+  assert.equal(ends(end, Date.UTC(2026, 10, 28, 3), 300), 'Ended today');
+  assert.equal(ends(end, Date.UTC(2026, 10, 29, 3), 300), 'Ended yesterday', 'never “Ended today” a day late');
+  assert.equal(ends(end, Date.UTC(2026, 10, 30, 15), 300), 'Ended 3 days ago');
+  assert.equal(ends(Date.UTC(2026, 11, 2, 17), START, 300), 'Ends in 5 days');
+  assert.equal(M.sprintSummary(sprint(end), '2026-11-27', Date.UTC(2026, 10, 27, 19)).ends, 'Ends tomorrow', 'no offset is UTC');
+});
+
 test('a refused token, an outage and a page that isn’t Jira are told apart', async () => {
   const M = model();
   const cases = [
     [{status: 401, text: ''}, 'auth', /^Jira refused the email or API token \(HTTP 401\)/],
+    [{status: 403, text: ''}, 'forbidden', /^Jira says this account doesn’t have permission to read this \(HTTP 403\)/],
     [{status: 503, text: 'Service Unavailable'}, 'unreachable', /^Jira answered HTTP 503\.$/],
     [() => { throw new Error('getaddrinfo ENOTFOUND'); }, 'unreachable', /^Jira didn’t answer\. getaddrinfo ENOTFOUND$/],
     [{status: 200, text: '<!doctype html><title>Log in with Atlassian account</title>'}, 'format', /isn’t Jira’s API/],
@@ -254,6 +295,7 @@ test('a refused token, an outage and a page that isn’t Jira are told apart', a
     const pane = M.paneState(data.mine, START);
     assert.equal(pane.kind, 'failed');
     assert.equal(pane.reason, kind);
+    assert.equal(M.freshness(data.mine, null, START).auth, kind === 'auth', 'only a refused token offers Check connection');
   }
 });
 

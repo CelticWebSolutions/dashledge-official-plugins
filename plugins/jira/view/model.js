@@ -173,16 +173,18 @@
     return out;
   }
 
-  // A sprint's progress by status category, and when it ends.
-  function sprintSummary(result, today, now) {
+  // A sprint's progress by status category, and when it ends. `offsetMinutes` is the viewer's
+  // offset from UTC (Date#getTimezoneOffset), so the end day is theirs, like `today`.
+  function sprintSummary(result, today, now, offsetMinutes) {
     const s = result?.sprint;
     if (!s) return null;
     const issues = result.issues || [];
     const by = c => issues.filter(i => i.category === c).length;
     let ends = '';
     if (s.end) {
-      const n = daysBetween(today, localDay(s.end, 0));
-      ends = s.end < now ? 'Ended ' + (n >= -1 ? 'today' : -n + ' days ago') : n === 0 ? 'Ends today' : n === 1 ? 'Ends tomorrow' : 'Ends in ' + n + ' days';
+      const n = daysBetween(today, localDay(s.end, offsetMinutes));
+      if (s.end < now) ends = n >= 0 ? 'Ended today' : n === -1 ? 'Ended yesterday' : 'Ended ' + -n + ' days ago';
+      else ends = n <= 0 ? 'Ends today' : n === 1 ? 'Ends tomorrow' : 'Ends in ' + n + ' days';
     }
     return {todo: by('new'), doing: by('indeterminate'), done: by('done'), total: issues.length, ends, overdue: s.end > 0 && s.end < now,
       others: s.others > 0 ? '+' + s.others + ' more active' : '', goal: s.goal || ''};

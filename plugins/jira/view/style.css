@@ -1,10 +1,9 @@
 /* Jira. Type, panels, buttons and states come from Dashledge's ui kit (--dl-* tokens and dl-*
    classes). Jira's own colours appear only where they identify Jira or its data: the mark,
-   the glow behind the header, issue types and the done status. Sizes are reference pixels
-   times --dl-scale, so a placement keeps its physical size at the native viewport. */
+   issue types and the done status. No gradients: rows and ages change while it's shown.
+   Sizes are reference pixels times --dl-scale, so a placement keeps its physical size at the native viewport. */
 :root{
   --s:var(--dl-scale);
-  --brand:#1868db;
   --glass:color-mix(in srgb,var(--dl-bg) 72%,transparent);
   --line:color-mix(in srgb,var(--dl-text) 12%,transparent);
   --well:color-mix(in srgb,var(--dl-text) 14%,transparent);
@@ -16,8 +15,7 @@
   --radius-md:calc(10px*var(--s));
 }
 html,body{height:100%}
-/* The glow is static: nothing behind it changes per frame. */
-body{overflow:hidden;background:radial-gradient(ellipse 70% 120% at 0% -55%,color-mix(in srgb,var(--brand) 20%,transparent),transparent 62%),var(--dl-bg)}
+body{overflow:hidden;background:var(--dl-bg)}
 .jira{box-sizing:border-box;height:100%;padding:calc(8px*var(--s)) var(--dl-gap) var(--dl-gap);display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(10px*var(--s))}
 .jira>.whole{grid-row:2;align-self:center}
 .dl-empty p,.dl-error p{margin:0;max-width:34em}
