@@ -183,6 +183,12 @@ button{font:inherit;color:inherit;touch-action:manipulation}
   .hero .lines{display:none}
   .hero .dl-reading{font-size:calc(56px*var(--s))}
 }
+/* A small split: the response time goes, so a monitor's name keeps the row. */
+@media (max-width:420px){
+  .mon .ms{display:none}
+  .mon.dl-row{grid-template-columns:auto minmax(0,1fr)}
+  .mon.dl-row:has(.cert[data-tone=warn],.cert[data-tone=bad]){grid-template-columns:auto minmax(0,1fr) 8ch}
+}
 /* Short: a slimmer header and band, one-line rows. */
 @media (max-height:420px){
   .top{min-height:calc(44px*var(--s))}

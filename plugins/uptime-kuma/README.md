@@ -22,7 +22,7 @@ Uptime Kuma's own app talks over Socket.IO and signs in inside that connection, 
 - **Incidents and maintenance** that a status page pins show above its monitors. Uptime Kuma 1.23 sends its one pinned incident, and 2.x its list; both show.
 - **Layout:**
   - The full Edge, or any placement 1200 pixels wide or more, shows the reading beside the monitors in as many columns as fit.
-  - Narrower, the reading becomes a band above the list. Then sparklines, what each monitor checks, the certificate column (unless it warns) and the header's counts drop out in turn, before any text shrinks.
+  - Narrower, the reading becomes a band above the list. Then sparklines, what each monitor checks, the certificate column (unless it warns), the header's counts and, in a small split, the response time drop out in turn, before any text shrinks.
   - With **List monitors that are up** off and nothing wrong, the calm reading fills the placement.
 - **States:**
   - Connecting; no server chosen (**Choose a server**); a status page connection with no page chosen, or an invalid slug (**Choose a status page**).
