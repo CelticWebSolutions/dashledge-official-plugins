@@ -179,6 +179,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .state-text{max-width:34em}
 .dl-empty .hint{font-size:var(--dl-small);color:var(--zinc-500)}
 #empty[data-running=true] .state-title{color:var(--down-text)}
+#empty[data-tone=failed] .state-title{color:var(--red)}
 .actions{display:flex;gap:calc(12px*var(--s));justify-content:center;flex-wrap:wrap}
 .card .dl-button{min-height:calc(48px*var(--s));padding:0 calc(20px*var(--s));border:0;border-radius:calc(10px*var(--s));background:var(--zinc-800);box-shadow:inset 0 0 0 1px var(--ring);color:#fafafa;font-size:calc(18px*var(--s));font-weight:600}
 .card .dl-button.primary{background:var(--amber);color:var(--zinc-950);box-shadow:none}
@@ -186,8 +187,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .dl-loading::before{border-color:var(--zinc-800);border-top-color:var(--down)}
 
 @media (prefers-reduced-motion:no-preference){
-  .status[data-kind=running] .dot::after,.status[data-kind=ok] .dot::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--c);animation:ping 1.6s cubic-bezier(0,0,.2,1) infinite}
-  .status[data-kind=ok] .dot::after{animation-duration:2.8s}
+  .status[data-kind=running] .dot::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--c);animation:ping 1.6s cubic-bezier(0,0,.2,1) infinite}
   @keyframes ping{75%,100%{transform:scale(2.4);opacity:0}}
   .now[data-running=true] .hero::after{animation:sweep 1.5s cubic-bezier(.45,0,.55,1) infinite}
   .now[data-running=true] .hero.up::after{animation-delay:.35s}
@@ -275,6 +275,10 @@ button{font:inherit;color:inherit;touch-action:manipulation}
   .card{padding:calc(14px*var(--s)) calc(18px*var(--s))}
   .card,.card .state-text{font-size:var(--dl-small)}
   .state-title{font-size:calc(19px*var(--s))}
+  /* What went wrong still shows, in place of the time of the test. */
+  .note[data-tone=failed]{display:flex;padding:calc(4px*var(--s)) calc(10px*var(--s));font-size:var(--dl-small)}
+  .note-text{-webkit-line-clamp:1}
+  .now:has(.note[data-tone=failed]:not([hidden])) .meta{display:none}
 }
 /* A refused token: its fix stays on screen at every size, and Run a test now (which the same
    token can't do) steps aside for it. */
@@ -285,7 +289,8 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 }
 /* The small split: the label gives way to the readings; the unit stays beside the glyph. */
 @media (max-width:420px){
-  .hero-head .label,.mark{display:none}
+  .mark{display:none}
+  .hero-head .label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
   .flag[data-tone=avg]{display:none}
   .run-label{display:none}
   .run::after{content:attr(data-short)}

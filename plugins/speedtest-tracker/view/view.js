@@ -35,7 +35,7 @@
     const below = (on, limit) => (on ? (limit ? 'Below ' + M.speedText(limit) : 'Below threshold') : '');
     const d = M.speed(item?.down), u = M.speed(item?.up);
     const sum = M.summary(data.history?.items, prefs, now);
-    const span = prefs.window === '7d' ? '7-day' : '24 h';
+    const span = prefs.window === '7d' ? '7 d' : '24 h';
     const avg = v => (v === null || sum.tests < 2 ? '' : span + ' avg ' + M.speedText(v));
     metric('down', d.value, d.unit, below(low.down, lim.down), avg(sum.down));
     metric('up', u.value, u.unit, below(low.up, lim.up), avg(sum.up));
