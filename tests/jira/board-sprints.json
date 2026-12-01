@@ -1,0 +1,17 @@
+{
+  "maxResults": 10,
+  "startAt": 0,
+  "isLast": true,
+  "values": [
+    {
+      "id": 37,
+      "self": "https://your-domain.atlassian.net/rest/agile/1.0/sprint/37",
+      "state": "active",
+      "name": "ABC Sprint 24",
+      "startDate": "2026-11-18T09:00:00.000Z",
+      "endDate": "2026-12-02T17:00:00.000Z",
+      "originBoardId": 84,
+      "goal": "Ship the login fixes"
+    }
+  ]
+}

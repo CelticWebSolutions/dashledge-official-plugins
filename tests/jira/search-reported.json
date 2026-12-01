@@ -1,0 +1,87 @@
+{
+  "issues": [
+    {
+      "expand": "renderedFields,names,schema,operations,editmeta,changelog,versionedRepresentations",
+      "id": "10008",
+      "self": "https://your-domain.atlassian.net/rest/api/3/issue/10008",
+      "key": "ABC-140",
+      "fields": {
+        "summary": "Search results flicker when the filter changes",
+        "status": {
+          "self": "https://your-domain.atlassian.net/rest/api/3/status/10000",
+          "description": "",
+          "iconUrl": "https://your-domain.atlassian.net/",
+          "name": "To Do",
+          "id": "10000",
+          "statusCategory": {
+            "self": "https://your-domain.atlassian.net/rest/api/3/statuscategory/2",
+            "id": 2,
+            "key": "new",
+            "colorName": "blue-gray",
+            "name": "To Do"
+          }
+        },
+        "issuetype": {
+          "self": "https://your-domain.atlassian.net/rest/api/3/issuetype/10004",
+          "id": "10004",
+          "description": "",
+          "iconUrl": "https://your-domain.atlassian.net/rest/api/2/universal_avatar/view/type/issuetype/avatar/10303?size=medium",
+          "name": "Bug",
+          "subtask": false,
+          "avatarId": 10303,
+          "hierarchyLevel": 0
+        },
+        "priority": {
+          "self": "https://your-domain.atlassian.net/rest/api/3/priority/2",
+          "iconUrl": "https://your-domain.atlassian.net/images/icons/priorities/high.svg",
+          "name": "High",
+          "id": "2"
+        },
+        "duedate": null,
+        "updated": "2026-11-27T10:00:00.000+0000"
+      }
+    },
+    {
+      "expand": "renderedFields,names,schema,operations,editmeta,changelog,versionedRepresentations",
+      "id": "10009",
+      "self": "https://your-domain.atlassian.net/rest/api/3/issue/10009",
+      "key": "XYZ-60",
+      "fields": {
+        "summary": "Allow CSV export of the audit log",
+        "status": {
+          "self": "https://your-domain.atlassian.net/rest/api/3/status/10001",
+          "description": "",
+          "iconUrl": "https://your-domain.atlassian.net/",
+          "name": "In Review",
+          "id": "10001",
+          "statusCategory": {
+            "self": "https://your-domain.atlassian.net/rest/api/3/statuscategory/4",
+            "id": 4,
+            "key": "indeterminate",
+            "colorName": "yellow",
+            "name": "In Progress"
+          }
+        },
+        "issuetype": {
+          "self": "https://your-domain.atlassian.net/rest/api/3/issuetype/10001",
+          "id": "10001",
+          "description": "",
+          "iconUrl": "https://your-domain.atlassian.net/rest/api/2/universal_avatar/view/type/issuetype/avatar/10303?size=medium",
+          "name": "Story",
+          "subtask": false,
+          "avatarId": 10303,
+          "hierarchyLevel": 0
+        },
+        "priority": {
+          "self": "https://your-domain.atlassian.net/rest/api/3/priority/3",
+          "iconUrl": "https://your-domain.atlassian.net/images/icons/priorities/medium.svg",
+          "name": "Medium",
+          "id": "3"
+        },
+        "duedate": "2026-12-01",
+        "updated": "2026-11-25T16:20:00.000+0000"
+      }
+    }
+  ],
+  "isLast": true
+}

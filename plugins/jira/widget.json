@@ -1,0 +1,135 @@
+{
+  "apiVersion": 2,
+  "id": "plugin.dashledge.jira",
+  "title": "Jira",
+  "description": "Your open Jira issues by status, with due dates and overdue flags, beside what you reported, watch, a sprint or your own JQL.",
+  "version": "1.0.0",
+  "category": "Productivity",
+  "icon": "icon.svg",
+  "license": "MIT",
+  "homepage": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/jira",
+  "minAppVersion": "0.20.1",
+  "view": {
+    "entry": "view/index.html",
+    "viewport": "native",
+    "theme": true
+  },
+  "sources": {
+    "min": 1,
+    "max": 1,
+    "auth": "basic",
+    "address": "origin",
+    "test": [
+      "rest/api/3/myself"
+    ],
+    "setup": {
+      "intro": "Shows the Jira Cloud issues assigned to you that aren’t done, grouped by status, beside a second list you choose. It only reads: nothing in Jira changes.",
+      "steps": [
+        "Copy your Jira site’s address from the browser, such as https://your-team.atlassian.net/. Anything after .atlassian.net is ignored.",
+        "Open id.atlassian.com → Security → API tokens (Manage profile → Security → Create and manage API tokens).",
+        "Choose Create API token, not Create API token with scopes: a scoped token doesn’t work with your site’s address. Name it, pick an expiry, choose Create, then Copy.",
+        "Enter the email address you sign in to Atlassian with, and paste the token."
+      ],
+      "link": {
+        "label": "Atlassian’s guide to API tokens",
+        "url": "https://support.atlassian.com/atlassian-account/docs/manage-api-tokens-for-your-atlassian-account/"
+      },
+      "address": {
+        "label": "Jira site",
+        "placeholder": "https://your-team.atlassian.net/"
+      },
+      "username": {
+        "label": "Atlassian account email",
+        "placeholder": "you@example.com"
+      },
+      "credential": {
+        "label": "API token",
+        "hint": "Tokens expire after the time you chose, at most a year. Make a new one here when Jira starts refusing it."
+      }
+    }
+  },
+  "displayName": {
+    "serverField": "server.title"
+  },
+  "permissions": [
+    "links",
+    "settings",
+    "settings.choices",
+    "ui"
+  ],
+  "links": [
+    "connection"
+  ],
+  "settings": [
+    {
+      "id": "second",
+      "label": "Beside my work, show",
+      "type": "choice",
+      "options": [
+        {"value": "reported", "label": "Reported by me"},
+        {"value": "watching", "label": "Watching"},
+        {"value": "sprint", "label": "Current sprint of a board"},
+        {"value": "jql", "label": "My own JQL"},
+        {"value": "none", "label": "Nothing: my work only"}
+      ],
+      "default": "reported",
+      "help": "Reported by me and Watching list issues that aren’t done yet."
+    },
+    {
+      "id": "board",
+      "label": "Board for Current sprint",
+      "type": "choice",
+      "dynamic": true,
+      "default": "",
+      "help": "A Scrum board. Its active sprint shows, with every issue in it."
+    },
+    {
+      "id": "jql",
+      "label": "JQL for My own JQL",
+      "type": "text",
+      "maxLength": 500,
+      "default": "",
+      "help": "Any search you'd type in Jira's advanced search, such as project = ABC AND statusCategory != Done ORDER BY priority DESC."
+    },
+    {
+      "id": "jqlTitle",
+      "label": "Name for My own JQL",
+      "type": "text",
+      "maxLength": 40,
+      "default": "",
+      "help": "The list's heading. Left blank, it says Custom search."
+    },
+    {
+      "id": "first",
+      "label": "In a small placement, show",
+      "type": "choice",
+      "options": [
+        {"value": "mine", "label": "My work"},
+        {"value": "second", "label": "The second list"}
+      ],
+      "default": "mine",
+      "help": "The other is a tap away."
+    },
+    {
+      "id": "appearance",
+      "label": "Appearance",
+      "type": "choice",
+      "options": [
+        {"value": "auto", "label": "Automatic"},
+        {"value": "light", "label": "Light"},
+        {"value": "dark", "label": "Dark"}
+      ],
+      "default": "auto",
+      "help": "Automatic follows Dashledge's light or dark appearance."
+    }
+  ],
+  "connector": {
+    "entry": "connector.js",
+    "commands": [
+      "watch",
+      "boards",
+      "refresh"
+    ],
+    "storage": 524288
+  }
+}

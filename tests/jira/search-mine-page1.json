@@ -1,0 +1,170 @@
+{
+  "issues": [
+    {
+      "expand": "renderedFields,names,schema,operations,editmeta,changelog,versionedRepresentations",
+      "id": "10001",
+      "self": "https://your-domain.atlassian.net/rest/api/3/issue/10001",
+      "key": "ABC-123",
+      "fields": {
+        "summary": "Fix login timeout on the mobile app",
+        "status": {
+          "self": "https://your-domain.atlassian.net/rest/api/3/status/3",
+          "description": "",
+          "iconUrl": "https://your-domain.atlassian.net/",
+          "name": "In Progress",
+          "id": "3",
+          "statusCategory": {
+            "self": "https://your-domain.atlassian.net/rest/api/3/statuscategory/4",
+            "id": 4,
+            "key": "indeterminate",
+            "colorName": "yellow",
+            "name": "In Progress"
+          }
+        },
+        "issuetype": {
+          "self": "https://your-domain.atlassian.net/rest/api/3/issuetype/10004",
+          "id": "10004",
+          "description": "",
+          "iconUrl": "https://your-domain.atlassian.net/rest/api/2/universal_avatar/view/type/issuetype/avatar/10303?size=medium",
+          "name": "Bug",
+          "subtask": false,
+          "avatarId": 10303,
+          "hierarchyLevel": 0
+        },
+        "priority": {
+          "self": "https://your-domain.atlassian.net/rest/api/3/priority/1",
+          "iconUrl": "https://your-domain.atlassian.net/images/icons/priorities/highest.svg",
+          "name": "Highest",
+          "id": "1"
+        },
+        "duedate": "2026-11-25",
+        "updated": "2026-11-27T18:40:12.000+0000"
+      }
+    },
+    {
+      "expand": "renderedFields,names,schema,operations,editmeta,changelog,versionedRepresentations",
+      "id": "10002",
+      "self": "https://your-domain.atlassian.net/rest/api/3/issue/10002",
+      "key": "ABC-130",
+      "fields": {
+        "summary": "Add retry to the export job",
+        "status": {
+          "self": "https://your-domain.atlassian.net/rest/api/3/status/3",
+          "description": "",
+          "iconUrl": "https://your-domain.atlassian.net/",
+          "name": "In Progress",
+          "id": "3",
+          "statusCategory": {
+            "self": "https://your-domain.atlassian.net/rest/api/3/statuscategory/4",
+            "id": 4,
+            "key": "indeterminate",
+            "colorName": "yellow",
+            "name": "In Progress"
+          }
+        },
+        "issuetype": {
+          "self": "https://your-domain.atlassian.net/rest/api/3/issuetype/10002",
+          "id": "10002",
+          "description": "",
+          "iconUrl": "https://your-domain.atlassian.net/rest/api/2/universal_avatar/view/type/issuetype/avatar/10303?size=medium",
+          "name": "Task",
+          "subtask": false,
+          "avatarId": 10303,
+          "hierarchyLevel": 0
+        },
+        "priority": {
+          "self": "https://your-domain.atlassian.net/rest/api/3/priority/3",
+          "iconUrl": "https://your-domain.atlassian.net/images/icons/priorities/medium.svg",
+          "name": "Medium",
+          "id": "3"
+        },
+        "duedate": "2026-11-28",
+        "updated": "2026-11-27T15:02:00.000+0000"
+      }
+    },
+    {
+      "expand": "renderedFields,names,schema,operations,editmeta,changelog,versionedRepresentations",
+      "id": "10003",
+      "self": "https://your-domain.atlassian.net/rest/api/3/issue/10003",
+      "key": "ABC-118",
+      "fields": {
+        "summary": "Checkout form keeps the old address after editing it",
+        "status": {
+          "self": "https://your-domain.atlassian.net/rest/api/3/status/10001",
+          "description": "",
+          "iconUrl": "https://your-domain.atlassian.net/",
+          "name": "In Review",
+          "id": "10001",
+          "statusCategory": {
+            "self": "https://your-domain.atlassian.net/rest/api/3/statuscategory/4",
+            "id": 4,
+            "key": "indeterminate",
+            "colorName": "yellow",
+            "name": "In Progress"
+          }
+        },
+        "issuetype": {
+          "self": "https://your-domain.atlassian.net/rest/api/3/issuetype/10001",
+          "id": "10001",
+          "description": "",
+          "iconUrl": "https://your-domain.atlassian.net/rest/api/2/universal_avatar/view/type/issuetype/avatar/10303?size=medium",
+          "name": "Story",
+          "subtask": false,
+          "avatarId": 10303,
+          "hierarchyLevel": 0
+        },
+        "priority": {
+          "self": "https://your-domain.atlassian.net/rest/api/3/priority/2",
+          "iconUrl": "https://your-domain.atlassian.net/images/icons/priorities/high.svg",
+          "name": "High",
+          "id": "2"
+        },
+        "duedate": null,
+        "updated": "2026-11-26T09:15:44.000+0000"
+      }
+    },
+    {
+      "expand": "renderedFields,names,schema,operations,editmeta,changelog,versionedRepresentations",
+      "id": "10004",
+      "self": "https://your-domain.atlassian.net/rest/api/3/issue/10004",
+      "key": "XYZ-42",
+      "fields": {
+        "summary": "Document the new rate limits for the public API",
+        "status": {
+          "self": "https://your-domain.atlassian.net/rest/api/3/status/10000",
+          "description": "",
+          "iconUrl": "https://your-domain.atlassian.net/",
+          "name": "To Do",
+          "id": "10000",
+          "statusCategory": {
+            "self": "https://your-domain.atlassian.net/rest/api/3/statuscategory/2",
+            "id": 2,
+            "key": "new",
+            "colorName": "blue-gray",
+            "name": "To Do"
+          }
+        },
+        "issuetype": {
+          "self": "https://your-domain.atlassian.net/rest/api/3/issuetype/10002",
+          "id": "10002",
+          "description": "",
+          "iconUrl": "https://your-domain.atlassian.net/rest/api/2/universal_avatar/view/type/issuetype/avatar/10303?size=medium",
+          "name": "Task",
+          "subtask": false,
+          "avatarId": 10303,
+          "hierarchyLevel": 0
+        },
+        "priority": {
+          "self": "https://your-domain.atlassian.net/rest/api/3/priority/4",
+          "iconUrl": "https://your-domain.atlassian.net/images/icons/priorities/low.svg",
+          "name": "Low",
+          "id": "4"
+        },
+        "duedate": "2026-12-10",
+        "updated": "2026-11-20T11:00:00.000+0000"
+      }
+    }
+  ],
+  "nextPageToken": "CAEaAggD",
+  "isLast": false
+}

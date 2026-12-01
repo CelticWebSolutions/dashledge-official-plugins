@@ -1,0 +1,128 @@
+{
+  "issues": [
+    {
+      "expand": "renderedFields,names,schema,operations,editmeta,changelog,versionedRepresentations",
+      "id": "10005",
+      "self": "https://your-domain.atlassian.net/rest/api/3/issue/10005",
+      "key": "XYZ-51",
+      "fields": {
+        "summary": "Spike: move nightly reports to the queue",
+        "status": {
+          "self": "https://your-domain.atlassian.net/rest/api/3/status/10000",
+          "description": "",
+          "iconUrl": "https://your-domain.atlassian.net/",
+          "name": "To Do",
+          "id": "10000",
+          "statusCategory": {
+            "self": "https://your-domain.atlassian.net/rest/api/3/statuscategory/2",
+            "id": 2,
+            "key": "new",
+            "colorName": "blue-gray",
+            "name": "To Do"
+          }
+        },
+        "issuetype": {
+          "self": "https://your-domain.atlassian.net/rest/api/3/issuetype/10001",
+          "id": "10001",
+          "description": "",
+          "iconUrl": "https://your-domain.atlassian.net/rest/api/2/universal_avatar/view/type/issuetype/avatar/10303?size=medium",
+          "name": "Story",
+          "subtask": false,
+          "avatarId": 10303,
+          "hierarchyLevel": 0
+        },
+        "priority": {
+          "self": "https://your-domain.atlassian.net/rest/api/3/priority/3",
+          "iconUrl": "https://your-domain.atlassian.net/images/icons/priorities/medium.svg",
+          "name": "Medium",
+          "id": "3"
+        },
+        "duedate": "2026-11-27",
+        "updated": "2026-11-24T08:30:00.000+0000"
+      }
+    },
+    {
+      "expand": "renderedFields,names,schema,operations,editmeta,changelog,versionedRepresentations",
+      "id": "10006",
+      "self": "https://your-domain.atlassian.net/rest/api/3/issue/10006",
+      "key": "ABC-131",
+      "fields": {
+        "summary": "Write tests for the timeout fix",
+        "status": {
+          "self": "https://your-domain.atlassian.net/rest/api/3/status/10000",
+          "description": "",
+          "iconUrl": "https://your-domain.atlassian.net/",
+          "name": "To Do",
+          "id": "10000",
+          "statusCategory": {
+            "self": "https://your-domain.atlassian.net/rest/api/3/statuscategory/2",
+            "id": 2,
+            "key": "new",
+            "colorName": "blue-gray",
+            "name": "To Do"
+          }
+        },
+        "issuetype": {
+          "self": "https://your-domain.atlassian.net/rest/api/3/issuetype/10003",
+          "id": "10003",
+          "description": "",
+          "iconUrl": "https://your-domain.atlassian.net/rest/api/2/universal_avatar/view/type/issuetype/avatar/10303?size=medium",
+          "name": "Subtask",
+          "subtask": true,
+          "avatarId": 10303,
+          "hierarchyLevel": -1
+        },
+        "priority": {
+          "self": "https://your-domain.atlassian.net/rest/api/3/priority/3",
+          "iconUrl": "https://your-domain.atlassian.net/images/icons/priorities/medium.svg",
+          "name": "Medium",
+          "id": "3"
+        },
+        "duedate": null,
+        "updated": "2026-11-27T18:55:00.000+0000"
+      }
+    },
+    {
+      "expand": "renderedFields,names,schema,operations,editmeta,changelog,versionedRepresentations",
+      "id": "10007",
+      "self": "https://your-domain.atlassian.net/rest/api/3/issue/10007",
+      "key": "ABC-100",
+      "fields": {
+        "summary": "Q1 onboarding improvements",
+        "status": {
+          "self": "https://your-domain.atlassian.net/rest/api/3/status/10005",
+          "description": "",
+          "iconUrl": "https://your-domain.atlassian.net/",
+          "name": "Backlog",
+          "id": "10005",
+          "statusCategory": {
+            "self": "https://your-domain.atlassian.net/rest/api/3/statuscategory/2",
+            "id": 2,
+            "key": "new",
+            "colorName": "blue-gray",
+            "name": "To Do"
+          }
+        },
+        "issuetype": {
+          "self": "https://your-domain.atlassian.net/rest/api/3/issuetype/10000",
+          "id": "10000",
+          "description": "",
+          "iconUrl": "https://your-domain.atlassian.net/rest/api/2/universal_avatar/view/type/issuetype/avatar/10303?size=medium",
+          "name": "Epic",
+          "subtask": false,
+          "avatarId": 10303,
+          "hierarchyLevel": 1
+        },
+        "priority": {
+          "self": "https://your-domain.atlassian.net/rest/api/3/priority/5",
+          "iconUrl": "https://your-domain.atlassian.net/images/icons/priorities/lowest.svg",
+          "name": "Lowest",
+          "id": "5"
+        },
+        "duedate": "2027-02-15",
+        "updated": "2026-10-01T12:00:00.000-0500"
+      }
+    }
+  ],
+  "isLast": true
+}

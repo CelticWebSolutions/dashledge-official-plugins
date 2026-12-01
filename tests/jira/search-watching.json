@@ -1,0 +1,46 @@
+{
+  "issues": [
+    {
+      "expand": "renderedFields,names,schema,operations,editmeta,changelog,versionedRepresentations",
+      "id": "10010",
+      "self": "https://your-domain.atlassian.net/rest/api/3/issue/10010",
+      "key": "OPS-7",
+      "fields": {
+        "summary": "Renew the staging TLS certificate",
+        "status": {
+          "self": "https://your-domain.atlassian.net/rest/api/3/status/3",
+          "description": "",
+          "iconUrl": "https://your-domain.atlassian.net/",
+          "name": "In Progress",
+          "id": "3",
+          "statusCategory": {
+            "self": "https://your-domain.atlassian.net/rest/api/3/statuscategory/4",
+            "id": 4,
+            "key": "indeterminate",
+            "colorName": "yellow",
+            "name": "In Progress"
+          }
+        },
+        "issuetype": {
+          "self": "https://your-domain.atlassian.net/rest/api/3/issuetype/10002",
+          "id": "10002",
+          "description": "",
+          "iconUrl": "https://your-domain.atlassian.net/rest/api/2/universal_avatar/view/type/issuetype/avatar/10303?size=medium",
+          "name": "Task",
+          "subtask": false,
+          "avatarId": 10303,
+          "hierarchyLevel": 0
+        },
+        "priority": {
+          "self": "https://your-domain.atlassian.net/rest/api/3/priority/2",
+          "iconUrl": "https://your-domain.atlassian.net/images/icons/priorities/high.svg",
+          "name": "High",
+          "id": "2"
+        },
+        "duedate": "2026-11-26",
+        "updated": "2026-11-27T07:45:00.000+0000"
+      }
+    }
+  ],
+  "isLast": true
+}

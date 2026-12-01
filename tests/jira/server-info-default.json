@@ -1,0 +1,12 @@
+{
+  "baseUrl": "https://your-domain.atlassian.net",
+  "buildNumber": 100290,
+  "deploymentType": "Cloud",
+  "serverTitle": "Jira",
+  "version": "1001.0.0-SNAPSHOT",
+  "versionNumbers": [
+    1001,
+    0,
+    0
+  ]
+}
