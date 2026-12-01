@@ -4,20 +4,21 @@ Who's watching on your [Plex Media Server](https://www.plex.tv/media-server-down
 
 ## What it shows
 
-- **Header:** a Plex-coloured mark and the server's name. Then the streams in figures, such as "4 streams · 1 transcoding · 26.1 Mbps · WAN 8.4 Mbps". A status chip reads **Live** while someone watches (with a breathing dot), **Up to date**, or **Updated 3 min ago** with **Retry** when the data is stale.
-- **Now playing** (noticed first): a card for each session, over the item's artwork.
-  - The poster (the show's for an episode, the album's cover for a track), the title, and the line under it: "S2 · E3 — The Night Ferry", the artist and album, or the year.
-  - Who is watching on which player ("maya on Living Room"), then the player's app, **Local** or **Remote** (and relayed), and the stream's bandwidth.
-  - How it streams, as a tag: **Direct Play**, **Direct Stream** or **Transcode**, with **HW** when the GPU does the work. A transcode or direct stream says why, such as "Video HEVC → H.264 · Subtitles burned in · Audio TrueHD → AAC", and the quality change, such as "4K → 1080p".
-  - A progress rail with the position, the length and the time left, and the percent as the reading. Playing cards move on between reads; paused ones dim their bar.
+It looks like Plex's own apps: Plex Web's charcoal greys, posters first, and Plex's yellow-orange (#e5a00d) for progress, focus and what's active. The colours and radii come from Plex Web's stylesheet (`view/style.css` lists each). Plex sets headings in Circular, which isn't open-licensed, so the view uses the system typeface Plex Web itself falls back to; no font is bundled.
+
+- **Header:** a Plex-coloured mark and the server's name. Then the streams in figures, such as "4 streams · 1 transcoding · 26.1 Mbps · WAN 8.4 Mbps". A status chip reads **Live** in Plex's orange while someone watches, **Up to date**, or **Updated 3 min ago** with **Retry** when the data is stale.
+- **Now Playing** (noticed first), a card for each session as Plex's dashboard draws it:
+  - The item's art behind its poster (the show's for an episode, the album's cover for a track), with a play or pause mark on the poster's corner. The title, and the line under it: "S2 · E3 — The Night Ferry", the artist and album, or the year.
+  - Who is watching, with their initial, and on which player. Then how it streams, in Plex's words and colours: **Direct Play** in green, **Direct Stream**, or **Transcode** in orange, written **Transcode (hw)** when the GPU does the work, with the quality change such as "4K → 1080p", **Local** or **Remote** (and relayed), and the bandwidth. A transcode or direct stream says why, such as "Video HEVC → H.264 · Subtitles burned in · Audio TrueHD → AAC".
+  - The position, the length and the time left, over a progress bar in Plex's orange along the card's foot. Playing cards move on between reads; paused ones grey their bar.
   - Playing comes first, then buffering and paused. Up to three cards share the width, more scroll sideways.
-- **Recently added:** a shelf of up to 40 of the newest arrivals of the kinds the placement shows, newest first, each with a chip saying when it arrived (**2 h ago** in the accent colour for the last day, then "Yesterday", "4 days ago"). Seasons show the show's name, episodes the show and episode, albums the artist. Albums are square.
-- **Nobody watching:** the Now playing pane shrinks to a card featuring the newest arrival over its artwork, and Recently added takes the room.
+- **Recently Added**, as Plex's home hubs: a poster shelf per library, headed "Recently Added in Movies", "… in TV Shows" and so on, the library with the newest arrival first. Up to 40 of the newest arrivals of the kinds the placement shows, newest first, each poster with a corner tag saying when it arrived (**2 h ago** in Plex's orange for the last day, then "Yesterday", "4 days ago"), its title and the year, season or episode under it. Albums are square. The first library fills the pane, the next one's heading shows below it, and the rest scroll down.
+- **Nobody watching:** Recently Added becomes the hero. The newest arrival takes a spotlight over its artwork, and the shelves get the room.
 - **Layout:**
-  - The full Edge, or any placement 1000 pixels wide or more, shows Now playing and Recently added side by side.
-  - A smaller placement shows one, with the other a tap away on the tabs at the top. It opens on Now playing while someone watches, else on Recently added.
-  - A tall, narrow placement stacks the cards and wraps the posters into a grid. A short one slims the header and captions.
-  - Artwork keeps its space, with the title's initial, while it loads or when Plex has none of its own.
+  - The full Edge, or any placement 1000 pixels wide or more, shows Now Playing and Recently Added side by side.
+  - A smaller placement shows one, with the other a tap away on Plex-style underlined tabs at the top. It opens on Now Playing while someone watches, else on Recently Added.
+  - A narrow or short placement draws compact cards, the poster down the left. A tall, narrow one stacks them. Short cards leave out whole lines, least important first.
+  - Until a poster loads, or when Plex has none of its own, a title card stands in, as Plex draws one: the title on grey.
 - **States:**
   - Connecting, and no server chosen (with **Choose a server**).
   - The connector stopped: the last data stays, playback positions hold, the status chip reads **Stopped**, and a line above the panes says why, with **Retry**.
@@ -55,4 +56,4 @@ The icon is an original mark in Plex's amber. It isn't Plex's logo and implies n
 
 ## Changes
 
-- **1.0.0:** First release. Needs Dashledge 0.28.1, whose connection Test asks Plex for JSON. Now playing as cards over each item's artwork, with who is watching, Direct Play, Direct Stream or Transcode and why, bandwidth and progress, beside Recently added as a shelf of posters. Each placement chooses the kinds of media it lists and whether user names show.
+- **1.0.0:** First release. Needs Dashledge 0.28.1, whose connection Test asks Plex for JSON. Now Playing as Plex-style cards over each item's artwork, with who is watching, Direct Play, Direct Stream or Transcode and why, bandwidth and progress in Plex's orange, beside Recently Added as Plex's home hubs, a poster shelf per library. Each placement chooses the kinds of media it lists and whether user names show.

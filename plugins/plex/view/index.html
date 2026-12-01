@@ -34,16 +34,17 @@
 
   <div class="stage" id="stage" hidden>
     <section class="pane playing" id="playingPane" aria-labelledby="playingTitle">
-      <header class="pane-head"><h2 class="dl-caption" id="playingTitle">Now playing</h2><span class="count" id="playingCount"></span></header>
+      <header class="pane-head"><h2 class="hub-title" id="playingTitle">Now Playing</h2><span class="count" id="playingCount"></span></header>
       <div class="cards" id="cards" tabindex="0" aria-label="Sessions"></div>
-      <article class="card idle" id="idle" hidden>
+      <article class="spot" id="idle" hidden>
         <div class="backdrop"><img alt=""></div>
-        <div class="film">
-          <div class="sleeve"><span class="ph"></span><img alt=""></div>
-          <div class="copy">
-            <p class="eyebrow">Nobody’s watching</p>
-            <h3 class="title" id="idleTitle"></h3>
-            <p class="meta" id="idleMeta"></p>
+        <div class="spot-body">
+          <div class="sleeve"><span class="ph"><span class="ph-title" id="idleCard"></span></span><img alt=""></div>
+          <div class="spot-copy">
+            <p class="kicker" id="idleKicker"></p>
+            <h3 class="spot-title" id="idleTitle"></h3>
+            <p class="spot-sub" id="idleMeta"></p>
+            <p class="spot-quiet"><span class="quiet-dot" aria-hidden="true"></span>Nothing playing right now</p>
           </div>
         </div>
       </article>
@@ -55,8 +56,8 @@
     </section>
 
     <section class="pane recent" id="recentPane" aria-labelledby="recentTitle">
-      <header class="pane-head"><h2 class="dl-caption" id="recentTitle">Recently added</h2><span class="count" id="recentCount"></span></header>
-      <ol class="shelf" id="shelf" tabindex="0" aria-label="Recently added"></ol>
+      <h2 class="visually-hidden" id="recentTitle">Recently added</h2>
+      <div class="hubs" id="hubs"></div>
       <p class="dl-loading" id="recentLoading" role="status">Loading recently added…</p>
       <div class="dl-empty" id="recentEmpty" hidden>
         <p id="recentEmptyText"></p>

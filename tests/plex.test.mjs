@@ -330,6 +330,35 @@ test('recently added: newest first, of the kinds chosen, with when it arrived', 
   assert.deepEqual(M.settings(undefined), {kinds: ['movie', 'show', 'music'], all: true, users: true});
 });
 
+test('recently added groups into one shelf per library, the newest library first, as Plex’s home hubs do', async () => {
+  const c = start({respond: plex()});
+  await c.settle();
+  const M = model();
+  const hubs = M.recentHubs(M.recentRows(c.last().recent.kinds, {...M.settings({}), now: START}));
+  assert.deepEqual(hubs.map(h => [h.name, h.rows.map(r => r.title)]), [
+    ['Movies', ['The Lantern Keeper', 'A Quiet Reckoning on the Far Side of an Unreasonably Long Title', 'Tidewater', 'Midnight Ferry']],
+    ['TV Shows', ['Harbor Lights', 'North of Quiet']],
+    ['Music', ['Glass Orchard']],
+    ['Photos', ['IMG_0001']],
+  ]);
+  assert.deepEqual(M.recentHubs([{key: 'r1', title: 'A', kind: 'movie', section: ''}, {key: 'r2', title: 'B', kind: 'other', section: ''}]).map(h => h.name), ['Movies', 'Other'],
+    'an arrival without a library name goes under its kind');
+  assert.deepEqual(M.recentHubs([]), []);
+});
+
+test('a session card names the user and the player apart, and hides the user when asked', async () => {
+  const c = start({respond: plex()});
+  await c.settle();
+  const M = model();
+  const {items, at} = c.last().sessions;
+  const [first] = M.sessionRows(items, {at, now: START});
+  assert.equal(first.user, 'jonah');
+  assert.equal(first.player, 'Pixel 8');
+  assert.equal(first.where, 'Remote');
+  assert.equal(first.rate, '8.4 Mbps');
+  assert.equal(M.sessionRows(items, {at, now: START, users: false})[0].user, '', 'no user name on a shared screen');
+});
+
 test('the view asks only for artwork paths the manifest allows', () => {
   const M = model();
   assert.equal(M.isArt('library/metadata/5100/thumb/1763251300'), true);

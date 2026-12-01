@@ -1,7 +1,7 @@
 // Plex view. It runs in a sandboxed frame and reaches Dashledge only through
 // window.Dashledge. The connector reads Plex and emits {server, sessions, recent}. This
-// view draws each session as a card over its artwork, and Recently added as a shelf of
-// posters, filtered by its placement's settings.
+// view draws each session as a card over its artwork, and Recently added as a poster
+// shelf per library, filtered by its placement's settings.
 (function () {
   const M = window.PlexModel;
   const D = window.Dashledge;
@@ -22,7 +22,9 @@
     const img = box.querySelector('img');
     const id = M.isArt(path) ? path : '';
     const ph = box.querySelector('.ph');
-    if (ph) set(ph, (title || '?').trim().charAt(0).toUpperCase());
+    // No artwork yet, or none at all: a title card, as Plex draws one.
+    const card = box.querySelector('.ph-title');
+    if (card) set(card, title || '');
     if (box.dataset.art === id) return;
     box.dataset.art = id;
     box.classList.remove('loaded');
@@ -53,21 +55,23 @@
   function set(el, text) { if (el.textContent !== text) el.textContent = text; }
   const html = markup => { const t = document.createElement('template'); t.innerHTML = markup.trim(); return t.content.firstChild; };
 
-  // ---- Session cards.
+  // ---- Session cards, as Plex's dashboard draws them: the item's art with its poster and
+  // title, then who is watching where, how it streams, and progress in Plex's orange along
+  // the card's foot.
   const makeCard = () => html(`
     <article class="card">
-      <div class="backdrop"><img alt=""></div>
-      <div class="film">
-        <div class="sleeve"><span class="ph"></span><img alt=""></div>
-        <div class="copy">
-          <p class="eyebrow"><span class="phase"></span><span class="decision"></span><span class="hw">HW</span></p>
-          <h3 class="title"></h3><p class="subtitle"></p><p class="who"></p><p class="meta"></p><p class="note"></p>
-        </div>
+      <div class="hero">
+        <div class="backdrop"><img alt=""></div>
+        <div class="sleeve"><span class="ph"><span class="ph-title"></span></span><img alt=""><span class="state" aria-hidden="true"></span></div>
+        <div class="head"><h3 class="title"></h3><p class="subtitle"></p></div>
       </div>
-      <div class="rail">
-        <span class="track"><i></i></span><span class="pct"></span>
-        <span class="sub"><span class="amount"></span><span class="left"></span></span>
+      <div class="info">
+        <p class="who"><span class="avatar" aria-hidden="true"></span><b class="user"></b><span class="player"></span></p>
+        <p class="stream"><span class="decision"></span><span class="quality"></span><span class="where"></span></p>
+        <p class="note"></p>
+        <p class="time"><span class="amount"></span><span class="left"></span></p>
       </div>
+      <span class="track"><i></i></span>
     </article>`);
   function fillCard(card, row) {
     card.dataset.tone = row.tone;
@@ -75,40 +79,53 @@
     card.dataset.square = String(row.square);
     paint(card.querySelector('.backdrop'), row.backdrop, '');
     paint(card.querySelector('.sleeve'), row.poster, row.title);
-    set(card.querySelector('.phase'), row.phase);
-    set(card.querySelector('.decision'), row.decision);
-    card.querySelector('.hw').hidden = !row.hardware;
     set(card.querySelector('.title'), row.title);
     set(card.querySelector('.subtitle'), row.subtitle);
-    set(card.querySelector('.who'), row.who);
-    set(card.querySelector('.meta'), [row.quality, row.meta].filter(Boolean).join(' · '));
+    const user = row.user || row.player;
+    set(card.querySelector('.avatar'), (user || '?').trim().charAt(0).toUpperCase());
+    set(card.querySelector('.user'), user);
+    set(card.querySelector('.player'), row.user ? row.player : row.product);
+    // Plex writes a hardware transcode as "Transcode (hw)".
+    set(card.querySelector('.decision'), row.decision + (row.hardware ? ' (hw)' : ''));
+    set(card.querySelector('.quality'), row.quality);
+    set(card.querySelector('.where'), [row.where, row.rate].filter(Boolean).join(' · '));
     set(card.querySelector('.note'), row.why);
     const track = card.querySelector('.track');
     track.hidden = row.progress === null;
     track.firstChild.style.width = ((row.progress || 0) * 100).toFixed(2) + '%';
-    set(card.querySelector('.pct'), row.percent);
     set(card.querySelector('.amount'), row.length ? row.elapsed + ' / ' + row.length : row.elapsed);
-    set(card.querySelector('.left'), row.left);
+    set(card.querySelector('.left'), row.state === 'playing' ? row.left : row.phase + (row.left ? ' · ' + row.left : ''));
     card.setAttribute('aria-label', [row.title, row.subtitle, row.phase, row.decision, row.why, row.who, row.left].filter(Boolean).join(', '));
   }
 
-  // ---- Recently added shelf.
+  // ---- Recently added: Plex's home hubs, one poster shelf per library.
+  const makeHub = () => html(`
+    <section class="hub">
+      <h3 class="hub-head"><span class="hub-pre">Recently Added in </span><b></b></h3>
+      <ol class="shelf" tabindex="0"></ol>
+    </section>`);
+  function fillHub(hub, row) {
+    set(hub.querySelector('.hub-head b'), row.name);
+    hub.querySelector('.shelf').setAttribute('aria-label', 'Recently added in ' + row.name);
+    reconcile(hub.querySelector('.shelf'), row.rows, makeTile, fillTile);
+  }
   const makeTile = () => html(`
     <li class="tile">
-      <div class="art"><span class="ph"></span><img alt=""><span class="chip"><span class="long"></span><span class="short"></span></span></div>
-      <p class="name"><b></b></p>
+      <div class="art"><span class="ph"><span class="ph-title"></span></span><img alt=""><span class="badge"><span class="long"></span><span class="short"></span></span></div>
+      <p class="name"></p>
       <p class="when"></p>
     </li>`);
   function fillTile(tile, row) {
     tile.dataset.square = String(row.square);
     tile.dataset.fresh = String(row.fresh);
     paint(tile.querySelector('.art'), row.poster, row.title);
-    set(tile.querySelector('.chip .long'), row.chip);
-    set(tile.querySelector('.chip .short'), row.chipShort);
-    tile.querySelector('.chip').hidden = !row.chip;
-    set(tile.querySelector('.name b'), row.title);
-    set(tile.querySelector('.when'), [row.subtitle, row.section].filter(Boolean).join(' · '));
-    tile.setAttribute('aria-label', [row.title, row.subtitle, 'added ' + row.chip.toLowerCase()].filter(Boolean).join(', '));
+    set(tile.querySelector('.name'), row.title);
+    // A line kept even when empty, so every caption in a shelf lines up.
+    set(tile.querySelector('.when'), row.subtitle || '\u00a0');
+    set(tile.querySelector('.badge .long'), row.chip);
+    set(tile.querySelector('.badge .short'), row.chipShort);
+    tile.querySelector('.badge').hidden = !row.chip;
+    tile.setAttribute('aria-label', [row.title, row.subtitle, row.chip && 'added ' + row.chip.toLowerCase()].filter(Boolean).join(', '));
   }
 
   // ---- Panes and states.
@@ -142,11 +159,13 @@
       const next = recent[0];
       const idle = $('idle');
       idle.dataset.square = String(Boolean(next?.square));
+      idle.dataset.empty = String(!next);
       paint(idle.querySelector('.backdrop'), next?.backdrop, '');
-      paint(idle.querySelector('.sleeve'), next?.poster, next?.title || 'P');
+      paint(idle.querySelector('.sleeve'), next?.poster, next?.title || '');
       idle.querySelector('.sleeve').hidden = !next;
+      set($('idleKicker'), next ? 'Newest in ' + (next.section || 'Plex') : 'Plex');
       set($('idleTitle'), next ? next.title : 'All quiet');
-      set($('idleMeta'), next ? ['Newest', next.subtitle, next.chip].filter(Boolean).join(' · ') : 'Nothing is playing on this server.');
+      set($('idleMeta'), next ? [next.subtitle, next.chip && 'Added ' + next.chip.toLowerCase()].filter(Boolean).join(' · ') : 'Nothing was added lately.');
     }
   }
 
@@ -154,12 +173,16 @@
     const s = M.paneState(data.recent, now, M.MAX_AGE.recent);
     paneFailure('recent', s);
     const ready = s.kind === 'ready';
-    $('shelf').hidden = !ready || !rows.length;
+    const hubs = $('hubs');
+    hubs.hidden = !ready || !rows.length;
     $('recentEmpty').hidden = !ready || rows.length > 0;
-    set($('recentCount'), rows.length ? rows.length + ' newest' : '');
     set($('recentEmptyText'), !prefs.kinds.length ? 'No kinds of media are chosen.'
       : M.recentCount(data.recent?.kinds) ? 'Nothing of the chosen kinds was added lately.' : 'Nothing was added to Plex lately.');
-    if (ready) reconcile($('shelf'), rows, makeTile, fillTile);
+    if (!ready) return;
+    const list = M.recentHubs(rows);
+    // Libraries stack and scroll down, as Plex's home does (style.css sizes them).
+    hubs.style.setProperty('--hubs', String(Math.max(1, list.length)));
+    reconcile(hubs, list, makeHub, fillHub);
   }
 
   function drawHeader(now) {

@@ -108,7 +108,8 @@
         poster: isArt(item.poster) ? item.poster : '', backdrop: isArt(item.backdrop) ? item.backdrop : '', square: Boolean(item.square),
         state: item.state, phase: STATE[item.state] || 'Playing', decision: d.label, tone: d.tone,
         why: (item.reasons || []).join(' · '), hardware: Boolean(item.hardware), throttled: Boolean(item.throttled),
-        who, meta: [item.product, where, mbps(item.bandwidth)].filter(Boolean).join(' · '), quality,
+        who, user: users && item.user ? item.user : '', player: item.player || '', product: item.product || '', where, rate: mbps(item.bandwidth),
+        meta: [item.product, where, mbps(item.bandwidth)].filter(Boolean).join(' · '), quality,
         remote: Boolean(item.remote), progress, percent: progress === null ? '' : Math.floor(progress * 100) + '%',
         elapsed: clock(pos), length: clock(item.duration), left: item.duration ? left(item.duration - pos) : '',
         sort: [ORDER[item.state] ?? 9, item.title || ''],
@@ -166,6 +167,19 @@
         chip: addedLabel(i.added, now), chipShort: addedShort(i.added, now), fresh: Boolean(i.added) && now - i.added < 24 * 3600000,
         section: i.section || '', kind: i.kind,
       }));
+  }
+
+  // Recently added as Plex's home hubs: one shelf per library, the library with the newest
+  // arrival first, each newest first. A row without a library name goes under its kind's.
+  const KIND_NAME = {movie: 'Movies', show: 'TV Shows', music: 'Music'};
+  function recentHubs(rows) {
+    const hubs = new Map();
+    for (const row of rows || []) {
+      const name = row.section || KIND_NAME[row.kind] || 'Other';
+      if (!hubs.has(name)) hubs.set(name, {key: 'h' + name, name, rows: []});
+      hubs.get(name).rows.push(row);
+    }
+    return [...hubs.values()];
   }
 
   // A pane's state: loading (nothing yet), failed (nothing to show and the read failed),
@@ -239,5 +253,5 @@
   }
 
   root.PlexModel = {KINDS, MAX_AGE, SHELF, settings, isArt, clock, left, mbps, ageLabel, addedLabel, addedShort, position,
-    sessionRows, totals, headerStats, headerSummary, recentCount, recentRows, paneState, freshness, firstPane, artCache};
+    sessionRows, totals, headerStats, headerSummary, recentCount, recentRows, recentHubs, paneState, freshness, firstPane, artCache};
 })(globalThis);
