@@ -38,13 +38,40 @@ The Dashledge repository's `AGENTS.md` (section *First-party and third-party plu
 - Use an existing category where one fits: Music & media, Productivity, Clocks, Finance, Servers & storage, AI & development.
 - Declare only what the plugin uses. Every host, image route, stream, command and permission is a grant the user approves, and an update that adds one waits for their approval.
 
-### The Dashledge look
+### The look
 
 - **(CI)** `permissions` includes `"ui"`, and `view` sets `"theme": true` and `"viewport": "native"`.
-- Build the view from the kit: `body.dl-surface`, `dl-panel`, `dl-caption`, `dl-reading` with `dl-unit`, `dl-list` with `dl-row`, `dl-button`, and `dl-loading`, `dl-empty` and `dl-error` for states. Take colour and size from the `--dl-*` tokens, never your own palette. Brand colours that identify a service or its data, such as a status or a product's mark, are the exception.
-- Size with `--dl-*` tokens and `calc(… * var(--dl-scale))`, so a placement keeps its physical size at the native viewport. Lay out for the full Edge (2560 × 720) and a compact placement. Stack, or drop secondary detail, before shrinking the reading.
-- Hit areas are at least `var(--dl-tap)`. Label icon buttons, and show pressed and focus states (the kit's `dl-button` does).
-- Use tabular digits and reserve space for live values. Distinguish loading, empty, unavailable and stale.
+- A plugin takes one of two looks:
+  - **Brand-led**, for a plugin about a service people know by its own interface, such as Plex, UniFi, Pi-hole, Tailscale or Vercel. It reads as that service at a glance on the Edge.
+  - **The Dashledge kit**, for everything else, such as a plugin with no product interface of its own or a reading that spans several services.
+- Whichever look it takes, a plugin keeps Dashledge's sizing and behaviour:
+  - Size with `--dl-*` tokens and `calc(… * var(--dl-scale))`, so a placement keeps its physical size at the native viewport.
+  - Lay out for the full Edge (2560 × 720) and a compact placement. Stack, or leave out whole secondary pieces, before shrinking the reading. Nothing is cut by its container's edge.
+  - Hit areas are at least `var(--dl-tap)`. Label icon buttons, and show pressed and focus states.
+  - Use tabular digits, or a fixed box per value, and reserve space for live values. Distinguish loading, empty, unavailable and stale.
+  - No CSS gradient on or behind anything that changes every frame, and no canvas gradients or `shadowBlur` in a frame loop. A static gradient behind static content is fine.
+
+#### The Dashledge kit
+
+- Build the view from the kit: `body.dl-surface`, `dl-panel`, `dl-caption`, `dl-reading` with `dl-unit`, `dl-list` with `dl-row`, `dl-button`, and `dl-loading`, `dl-empty` and `dl-error` for states.
+- Take colour and size from the `--dl-*` tokens, never your own palette. Brand colours that identify a service or its data, such as a status or a product's mark, are the exception.
+
+#### Brand-led
+
+- **Take the product's real tokens.** Read colours, radii and type from the product's own source, CSS or published design system, never by eye. List each value and where it came from in a comment at the top of `view/style.css`.
+- **Keep its identity, not its age.** Use what makes the product recognisable: its palette, status words and signature components, such as UniFi's device table or Plex's Now Playing card. Where the product's own interface is modern, follow it closely. Where it is dated, as Pi-hole's AdminLTE pages are, keep the identity and redesign the rest in a current design language: clear hierarchy, generous spacing, restrained surfaces and one strong reading.
+- **Show only real data.** Show only what the plugin's data supplies. Leave a panel out rather than fill it with made-up numbers.
+- **Never copy marks or artwork.** No logos, wordmarks, icons or illustrations taken from the product. Draw your own, or use the plugin's own `icon.svg`. An openly licensed icon set the product also uses, such as Font Awesome Free, is fine with its credit in the README.
+- **Fonts:**
+  - Bundle the product's typeface in `view/fonts/` only under the OFL or Apache 2.0, with its licence file beside it. Views have no network.
+  - Subset it to what the view uses.
+  - Otherwise use the closest open typeface.
+- **Light and dark:**
+  - Give it both modes when the product has both, each with its own tokens, so Dashledge's theme colours never leak in.
+  - Add an **Appearance** placement setting, a `choice` with `auto` (Automatic, the default), `light` and `dark`. Automatic follows `state.theme.mode`.
+  - A product with one mode only, such as Plex, stays in that mode, and the README says so.
+- **Keep its own names.** Prefix the view's own custom properties, as in `--ph-text`, so they can't collide with what Dashledge sets on the root.
+- **Credit the source.** The README credits the brand's colours and fonts, and says the plugin is not made by or affiliated with the product's maker.
 
 ### Behaviour
 
@@ -66,7 +93,7 @@ The Dashledge repository's `AGENTS.md` (section *First-party and third-party plu
 
 ### Before a release
 
-- Load the folder unpacked in Dashledge and exercise it at the full Edge and in a compact placement. Try a long real name, an empty or missing choice, a failure, and a live refresh.
+- Load the folder unpacked in Dashledge and exercise it at the full Edge and in a compact placement. Try a long real name, an empty or missing choice, a failure, and a live refresh. A brand-led plugin is checked in both light and dark, and with each Appearance choice.
 - The release workflow writes the notes: the Changes line, plus the grants this version adds over the previous release, which existing users approve before it installs. Read them on the release before you list it.
 
 ## Adding a plugin

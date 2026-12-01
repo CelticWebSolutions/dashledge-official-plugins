@@ -2,7 +2,7 @@
 
 The first-party plugins for [Dashledge](https://github.com/dgruhin-hrizn/dashledge): Dashledge's own, shown in the Marketplace as **by Dashledge**. Each one ships through the [Dashledge Marketplace](https://github.com/dgruhin-hrizn/dashledge-plugins): a tagged release here, then a listing in the registry that a maintainer reviews.
 
-Every plugin here meets the **first-party spec** in [AGENTS.md](AGENTS.md). It requires a complete manifest, Dashledge's look (the `ui` kit, theme colours, native viewport), a README with every grant explained, and tests against recorded server replies. CI enforces what a script can check. Third-party plugins live in their authors' own repositories.
+Every plugin here meets the **first-party spec** in [AGENTS.md](AGENTS.md). It requires a complete manifest, a look that is either Dashledge's kit or the service's own brand, with Dashledge's sizing and the native viewport, a README with every grant explained, and tests against recorded server replies. CI enforces what a script can check. Third-party plugins live in their authors' own repositories.
 
 ## Layout
 
