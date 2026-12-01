@@ -285,6 +285,7 @@
 
   D.subscribe(state => {
     const next = M.settings(state.settings);
+    document.documentElement.dataset.mode = M.mode(next, state.theme);
     if (next.first !== prefs.first) chosen = false;
     prefs = next;
     draw();
