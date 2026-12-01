@@ -136,6 +136,16 @@
       }));
     }
     set($('controlNote'), note);
+    fitControls(box);
+  }
+
+  // In a narrow tile, a pause button that doesn't fit on the row is left out, never wrapped
+  // onto the readings or cut in half. The first button always stays.
+  function fitControls(box) {
+    const buttons = [...box.children];
+    for (const b of buttons) b.hidden = false;
+    const right = box.getBoundingClientRect().right + 0.5;
+    for (const b of buttons.slice(1)) if (b.getBoundingClientRect().right > right) b.hidden = true;
   }
 
   function tick() {

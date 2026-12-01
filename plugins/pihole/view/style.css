@@ -1,9 +1,10 @@
 /* Pi-hole. Type, panels, buttons and states come from Dashledge's ui kit (--dl-* tokens and
    dl-* classes), in the same design as Radarr and Downloads. Colours of its own are Pi-hole's
-   raspberry red (its mark and the glow behind the header, and blocked queries, as Pi-hole
-   draws them) and a status green and amber for blocking on and paused. Sizes are reference
-   pixels times --dl-scale, so a placement keeps its physical size at the native viewport
-   (2560 × 720 on the Edge). The chart is flat SVG rectangles: no gradient over anything live. */
+   raspberry red (its mark and blocked queries, as Pi-hole draws them) and a status green and
+   amber for blocking on and paused. Sizes are reference pixels times --dl-scale, so a
+   placement keeps its physical size at the native viewport (2560 × 720 on the Edge). The
+   background is flat and the chart is flat SVG rectangles: no gradient behind anything live,
+   such as the breathing status dot or the paused shield. */
 :root{
   --s:var(--dl-scale);
   --brand:#c8102e;
@@ -19,7 +20,7 @@
   --radius-lg:calc(16px*var(--s));
 }
 html,body{height:100%}
-body{overflow:hidden;background:radial-gradient(ellipse 70% 120% at 0% -55%,color-mix(in srgb,var(--brand) 16%,transparent),transparent 62%),radial-gradient(ellipse 60% 90% at 100% 130%,color-mix(in srgb,var(--dl-accent) 8%,transparent),transparent 60%),var(--dl-bg)}
+body{overflow:hidden;background:var(--dl-bg)}
 .pihole{box-sizing:border-box;height:100%;padding:calc(8px*var(--s)) var(--dl-gap) var(--dl-gap);display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(10px*var(--s))}
 .pihole>.whole{grid-row:2;align-self:center}
 .dl-empty p,.dl-error p{margin:0;max-width:32em}
@@ -35,9 +36,9 @@ p{margin:0}
 .server{min-width:0;flex:0 1 auto;padding-left:calc(14px*var(--s));border-left:1px solid var(--line);color:var(--dl-sub);font-size:calc(19px*var(--s));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .server:empty{display:none}
 .gravity{flex:1 1 auto;min-width:0;text-align:right;color:var(--dl-sub);font-size:calc(18px*var(--s));font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.status{display:flex;align-items:center;gap:calc(9px*var(--s));flex:none;min-height:var(--dl-tap);padding:0 calc(16px*var(--s));box-sizing:border-box;border:1px solid var(--line);border-radius:999px;color:var(--dl-sub);font-size:calc(18px*var(--s));font-weight:620;white-space:nowrap}
+.status{display:flex;align-items:center;gap:calc(9px*var(--s));flex:0 1 auto;min-width:0;min-height:var(--dl-tap);padding:0 calc(16px*var(--s));box-sizing:border-box;border:1px solid var(--line);border-radius:999px;color:var(--dl-sub);font-size:calc(18px*var(--s));font-weight:620;white-space:nowrap}
 .status:has(.retry:not([hidden])){padding-right:calc(5px*var(--s))}
-.status-short{display:none}
+.status-short{display:none;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .status .dot{width:calc(10px*var(--s));height:calc(10px*var(--s));border-radius:50%;background:currentColor;flex:none}
 .status[data-kind=live]{color:var(--dl-accent);background:var(--wash);border-color:transparent}
 .status[data-kind=live] .dot{box-shadow:0 0 0 calc(4px*var(--s)) var(--wash)}
@@ -65,7 +66,7 @@ p{margin:0}
 .shield .tick,.shield .pause,.shield .cross{display:none}
 .hero[data-kind=on] .tick,.hero[data-kind=paused] .pause,.hero:is([data-kind=off],[data-kind=failed]) .cross{display:inline}
 .state-copy{display:grid;gap:calc(2px*var(--s));min-width:0}
-.word{font-size:calc(56px*var(--s));font-weight:720;letter-spacing:-.045em;line-height:1;color:var(--tone)}
+.word{font-size:calc(56px*var(--s));font-weight:720;letter-spacing:-.045em;line-height:1;color:var(--tone);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .detail{color:var(--dl-sub);font-size:calc(20px*var(--s));font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .readings{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr);gap:calc(14px*var(--s));align-items:end;align-self:center}
 .reading{display:grid;gap:calc(4px*var(--s));min-width:0}
@@ -171,14 +172,48 @@ p{margin:0}
 @media (max-width:420px){
   .mark{display:none}
 }
-/* Short: a slimmer header and hero; readings keep their size before anything else. */
+/* Short (a strip or a small split): one row with the state beside the share blocked, then the
+   buttons. The query and blocked counts join that row only where it is wide enough; in a
+   narrow tile they are left out, never squeezed in. */
 @media (max-height:420px){
   .top{min-height:calc(44px*var(--s))}
   .mark{width:calc(30px*var(--s));height:calc(30px*var(--s))}
-  .hero{gap:calc(10px*var(--s));padding:calc(12px*var(--s)) calc(16px*var(--s))}
+  .hero{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) auto auto;column-gap:calc(18px*var(--s));row-gap:calc(10px*var(--s));align-items:center;padding:calc(12px*var(--s)) calc(16px*var(--s))}
+  .state{grid-column:1;grid-row:1}
+  .readings{grid-column:2;grid-row:1;display:flex;align-items:flex-end;gap:calc(18px*var(--s));align-self:center}
+  .reading.main .dl-reading{font-size:calc(52px*var(--s));line-height:1}
+  .reading:not(.main){display:none}
+  .controls{grid-column:1/-1;grid-row:2;flex-wrap:nowrap;min-width:0}
+  .control-note{grid-column:1/-1;grid-row:3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .shield{width:calc(52px*var(--s));height:calc(52px*var(--s))}
   .word{font-size:calc(38px*var(--s))}
   .detail{font-size:calc(17px*var(--s))}
   .state .dl-caption,.clients-line,.legend{display:none}
-  .control{min-height:var(--dl-tap);font-size:calc(17px*var(--s))}
+  .control{min-height:var(--dl-tap);font-size:calc(17px*var(--s));flex:none}
+}
+@media (max-height:420px) and (max-width:720px){
+  /* Top lists: side by side, so each keeps the tile's height for its rows. */
+  .lists{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:calc(10px*var(--s))}
+  .list-pane{padding:calc(10px*var(--s)) calc(12px*var(--s))}
+  .list-pane>.dl-empty,.list-pane>.dl-loading{padding:0;font-size:var(--dl-small);text-align:left;align-self:start}
+}
+@media (max-height:420px) and (min-width:560px){
+  .reading:not(.main){display:grid}
+  .reading:not(.main) .dl-reading{font-size:calc(26px*var(--s));line-height:1.1}
+  .readings[data-wide=true] .reading:not(.main) .dl-reading{font-size:calc(21px*var(--s))}
+}
+/* Short and narrow: the shield goes, the word in its colour says the state, and the header's
+   tabs and chip tighten so a problem's name still fits. */
+@media (max-height:420px) and (max-width:420px){
+  .shield{display:none}
+  .hero{column-gap:calc(12px*var(--s))}
+  .reading.main .dl-reading{font-size:calc(46px*var(--s))}
+  .top{gap:calc(8px*var(--s))}
+  .tab{padding:0 calc(9px*var(--s));font-size:calc(16px*var(--s))}
+  .status{padding:0 calc(10px*var(--s));gap:calc(6px*var(--s));font-size:calc(16px*var(--s))}
+  /* Top lists side by side in a narrow column: the count goes under the name, so the name
+     keeps the column's width. */
+  .top-row{grid-template-columns:minmax(0,1fr);row-gap:0;padding-block:calc(6px*var(--s))}
+  .top-row .name small{display:none}
+  .top-row .n{font-size:calc(16px*var(--s));color:var(--dl-sub)!important;text-align:left}
 }

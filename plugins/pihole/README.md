@@ -16,7 +16,7 @@ Whether your [Pi-hole](https://pi-hole.net) is blocking, at a glance, with its l
 - **Layout:**
   - The full Edge (1800 pixels wide or more) shows blocking, the chart and both lists side by side.
   - Narrower, down to 1000 pixels, the two lists stack in their column and the readings stack under the share blocked.
-  - A smaller placement shows **Blocking** (blocking, readings and the chart) or **Top lists**, a tap apart on tabs in the header. The narrowest drops the chart before shrinking the readings.
+  - A smaller placement shows **Blocking** (blocking, readings and the chart) or **Top lists**, a tap apart on tabs in the header. The narrowest drops the chart before shrinking the readings. A short strip puts blocking beside the share blocked, with the query and blocked counts where there's room; a small split leaves the counts, the shield and any pause button that doesn't fit out rather than squeeze them.
 - **States:**
   - Connecting, and no Pi-hole chosen (with **Choose a Pi-hole**).
   - A wrong password, a Pi-hole asking for a two-factor code, a Pi-hole with no password, and one that needs a password: each says so, with **Check connection**.
