@@ -382,7 +382,22 @@ test('runs of a repository nobody asks about any more are dropped from memory an
   await c.drain();
   // Snapshot still has only the chosen; the connector forgot the rest (restored state is gone too).
   const restart = start({storage, respond: () => new Promise(() => {})});
-  assert.ok(restart.last().runs.active.every(r => r.repo.startsWith('octo-org/')));
+  assert.ok(restart.last().runs.failed.length > 0, 'the chosen repositories’ runs survive');
+  assert.ok([...restart.last().runs.active, ...restart.last().runs.failed].every(r => r.repo.startsWith('octo-org/')));
+});
+
+test('a long rate-limit hold doesn’t drop the runs a placement still shows', async () => {
+  let held = false;
+  const reset = Math.floor((START + 45 * 60 * 1000) / 1000);
+  const limit = {status: 403, headers: {'x-ratelimit-remaining': '0', 'x-ratelimit-reset': String(reset)}, json: {message: 'API rate limit exceeded'}};
+  const c = start({respond: github({graphql: () => (held ? limit : S('graphql-review'))})});
+  await c.watch();
+  assert.ok(c.last().runs.active.length > 0 && c.last().runs.failed.length > 0);
+  held = true;
+  for (let i = 0; i < 20; i++) { await c.advance(2 * 60 * 1000); await c.watch(); }
+  assert.ok(c.last().accounts[0].hold > 0, 'still held');
+  assert.ok(c.last().runs.active.length > 0, 'runs going stay');
+  assert.ok(c.last().runs.failed.length > 0, 'failures stay');
 });
 
 test('lists GitHub cut at 25 count with a +', async () => {

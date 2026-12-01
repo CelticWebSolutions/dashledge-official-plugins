@@ -425,6 +425,9 @@ function due() {
   if (!w.watching) return;
   for (const a of accounts) {
     if (a.busy) continue;
+    // What a live watch still shows counts as asked about, even while a rate limit, an
+    // outage or a restart keeps the connection from reading it.
+    for (const repo of a.repos.at ? chosen(a, w) : [...a.runs.keys()]) { const s = a.runs.get(repo); if (s) s.asked = now; }
     prune(a, now);
     const job = nextJob(a, w, now);
     if (!job) continue;
