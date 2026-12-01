@@ -1,0 +1,6 @@
+[
+  {"id": 1, "name": "tank/documents - offsite", "direction": "PUSH", "transport": "SSH", "enabled": true,
+   "state": {"state": "ERROR", "datetime": {"$date": 1795779000000}, "error": "Connection refused by the remote host.", "last_snapshot": "tank/documents@auto-2026-11-26_00-00"}, "job": null},
+  {"id": 2, "name": "tank/photos - backup", "direction": "PUSH", "transport": "LOCAL", "enabled": true,
+   "state": {"state": "FINISHED", "datetime": {"$date": 1795788000000}, "last_snapshot": "tank/photos@auto-2026-11-27_12-00"}, "job": null}
+]

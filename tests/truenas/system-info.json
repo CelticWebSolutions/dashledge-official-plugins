@@ -1,0 +1,21 @@
+{
+  "version": "25.10.1",
+  "buildtime": {"$date": 1797436800000},
+  "hostname": "nas-test",
+  "physmem": 68719476736,
+  "model": "AMD Ryzen 7 5700G with Radeon Graphics",
+  "cores": 16,
+  "physical_cores": 8,
+  "loadavg": [0.42, 0.51, 0.48],
+  "uptime": "12 days, 4:31:09.52",
+  "uptime_seconds": 1052469.52,
+  "system_serial": null,
+  "system_product": "Example Board",
+  "system_product_version": null,
+  "license": null,
+  "boottime": {"$date": 1794714130000},
+  "datetime": {"$date": 1795806000000},
+  "timezone": "America/New_York",
+  "system_manufacturer": null,
+  "ecc_memory": true
+}

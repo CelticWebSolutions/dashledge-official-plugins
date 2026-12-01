@@ -1,0 +1,54 @@
+{
+ "tank": {
+  "id": "tank",
+  "type": "FILESYSTEM",
+  "name": "tank",
+  "pool": "tank",
+  "encrypted": false,
+  "encryption_root": null,
+  "key_loaded": false,
+  "locked": false,
+  "mountpoint": "/mnt/tank",
+  "user_properties": {},
+  "used": {
+   "parsed": 5435817984000,
+   "rawvalue": "5435817984000",
+   "value": "4.94T",
+   "source": "NONE",
+   "source_info": null
+  },
+  "available": {
+   "parsed": 3196962816000,
+   "rawvalue": "3196962816000",
+   "value": "2.91T",
+   "source": "NONE",
+   "source_info": null
+  }
+ },
+ "backup": {
+  "id": "backup",
+  "type": "FILESYSTEM",
+  "name": "backup",
+  "pool": "backup",
+  "encrypted": false,
+  "encryption_root": null,
+  "key_loaded": false,
+  "locked": false,
+  "mountpoint": "/mnt/backup",
+  "user_properties": {},
+  "used": {
+   "parsed": 7046447267840,
+   "rawvalue": "7046447267840",
+   "value": "6.41T",
+   "source": "NONE",
+   "source_info": null
+  },
+  "available": {
+   "parsed": 690195578880,
+   "rawvalue": "690195578880",
+   "value": "643G",
+   "source": "NONE",
+   "source_info": null
+  }
+ }
+}
