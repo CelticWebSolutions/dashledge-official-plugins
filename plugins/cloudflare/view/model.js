@@ -206,9 +206,11 @@
       const at = data?.zones?.at || 0;
       const age = at ? ageLabel(at, now) : '';
       const [k, s] = stale;
+      // A refused token is named as such, never as offline or old data: it needs the connection fixed.
+      if (s.auth) return {kind: 'stale', label: 'Token refused', short: 'Token refused', note: s.note || s.error || '', auth: true};
       const label = k === 'zones' ? (at ? 'Updated ' + age : 'Unavailable') : k === 'tunnels' ? 'Tunnels unavailable' : s.partial ? 'Traffic incomplete' : 'Traffic unavailable';
       return {kind: 'stale', label, short: k === 'zones' ? (age ? age[0].toUpperCase() + age.slice(1) : 'Offline') : 'Retry',
-        note: s.note || s.error || '', auth: Boolean(s.auth)};
+        note: s.note || s.error || '', auth: false};
     }
     return {kind: 'idle', label: 'Up to date', short: '', note: ''};
   }

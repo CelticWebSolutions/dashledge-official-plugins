@@ -150,6 +150,27 @@ test('a 3-day placement on a plan that keeps 24 hours says “in 24 h”, not �
   assert.match(M.stats(M.zoneRows(wide.last(), ALL), []).find(s => / requests in /.test(s.text)).text, / requests in 24 h$/);
 });
 
+test('a refused token reads “Token refused” with Check connection, never “Offline”', async () => {
+  const M = model();
+  const c = start({respond: cloudflare({zones: {status: 401, json: S('error-auth.json')}})});
+  await c.settle();
+  const f = M.freshness(c.last(), START);
+  assert.deepEqual([f.kind, f.label, f.short, f.auth], ['stale', 'Token refused', 'Token refused', true]);
+  // Refused after a good read: still named, not shown as merely old.
+  let refuse = false;
+  const d = start({respond: cloudflare({zones: url => (refuse ? {status: 401, json: S('error-auth.json')} : {json: S(url.includes('page=2') ? 'zones-page2.json' : 'zones-page1.json')})})});
+  await d.settle();
+  refuse = true;
+  await d.advance(3 * 60 * 1000);
+  const g = M.freshness(d.last(), START + 3 * 60 * 1000);
+  assert.deepEqual([g.label, g.short, g.auth], ['Token refused', 'Token refused', true]);
+  assert.match(g.note, /Last updated/);
+  // Unreachable stays "Offline": it's a network problem.
+  const u = start({respond: () => { throw new Error('ECONNREFUSED'); }});
+  await u.settle();
+  assert.equal(M.freshness(u.last(), START).short, 'Offline');
+});
+
 test('when one batch of zones’ traffic fails, the rest still show, and the section is stale with Retry', async () => {
   const many = Array.from({length: 23}, (_, i) => ({...S('zones-page1.json').result[0], id: i.toString(16).padStart(32, 'a'), name: 'z' + i + '.example.com'}));
   const group = S('graphql-traffic.json').data.viewer.zones[0].httpRequests1hGroups;

@@ -28,7 +28,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .brand{display:flex;align-items:center;gap:calc(10px*var(--s));flex:none}
 .mark{display:block;flex:none;width:calc(44px*var(--s));height:calc(28px*var(--s));fill:var(--brand)}
 .brand b{font-size:calc(26px*var(--s));font-weight:740;letter-spacing:-.04em}
-.server{margin:0;min-width:0;flex:0 1 auto;padding-left:calc(14px*var(--s));border-left:1px solid var(--line);color:var(--dl-sub);font-size:calc(19px*var(--s));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.server{margin:0;min-width:0;flex:0 0 auto;max-width:34%;padding-left:calc(14px*var(--s));border-left:1px solid var(--line);color:var(--dl-sub);font-size:calc(19px*var(--s));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .server:empty{display:none}
 /* Figures that don't fit wrap onto a hidden second line, so the problems, listed first, stay. */
 .stats{display:flex;flex-wrap:wrap;align-content:flex-start;justify-content:flex-end;height:1.35em;line-height:1.35;column-gap:calc(18px*var(--s));row-gap:2em;flex:1 1 auto;min-width:0;margin:0;color:var(--dl-sub);font-size:calc(19px*var(--s));font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
@@ -44,6 +44,10 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .status[data-kind=idle]{color:var(--dl-text)}
 .status[data-kind=idle] .dot{background:none;box-shadow:inset 0 0 0 calc(2px*var(--s)) var(--dl-accent)}
 .status[data-kind=stale]{color:var(--warn)}
+/* A refused token is an error, not just old data. */
+.status[data-kind=stale][data-auth=true]{color:var(--dl-danger)}
+/* Over a whole-widget state (connecting, an error) there are no panes to choose between. */
+.cf:not([data-state=ready]) .tabs{display:none!important}
 .status .retry{min-height:var(--dl-tap);min-width:0;padding:0 calc(12px*var(--s));border-radius:999px;font-size:calc(16px*var(--s))}
 /* The tabs show only where one pane fits at a time. */
 .tabs{display:none;gap:calc(3px*var(--s));padding:calc(3px*var(--s));border:1px solid var(--line);border-radius:calc(12px*var(--s));background:var(--glass)}
@@ -120,6 +124,8 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 /* ---- A narrower Edge split: drop the sparkline before anything shrinks. */
 @media (max-width:1500px){
   .spark{display:none!important}
+  /* Then bytes served, the least looked-at reading, so zone names keep room at Featured. */
+  .bytes{display:none!important}
 }
 /* ---- One pane at a time where both don't fit, with tabs in the header. */
 @media (max-width:999px){

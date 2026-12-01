@@ -4,7 +4,7 @@ Your [Cloudflare](https://www.cloudflare.com) zones with their status and traffi
 
 ## What it shows
 
-- **Header:** a cloud mark and your account's name. Then problems first, in their colour: "1 tunnel down", "1 tunnel degraded", "1 Pages build failed", "2 zones need attention". Then the zone count, the requests over the chosen window and the share served from cache. Figures that don't fit drop from the end, so the problems stay. A status chip reads **Up to date**, **Updated 12 min ago** with **Retry** when the data is stale, or **Traffic unavailable** or **Tunnels unavailable** when one part couldn't be read.
+- **Header:** a cloud mark and your account's name. Then problems first, in their colour: "1 tunnel down", "1 tunnel degraded", "1 Pages build failed", "2 zones need attention". Then the zone count, the requests over the chosen window and the share served from cache. Figures that don't fit drop from the end, so the problems stay. A status chip reads **Up to date**, **Updated 12 min ago** with **Retry** when the data is stale, **Traffic unavailable**, **Traffic incomplete** or **Tunnels unavailable** when one part couldn't be read, or **Token refused** with **Check connection** when Cloudflare refuses the token. The account's name keeps its room before the figures. While the whole widget shows a state (connecting, unavailable), the Zones and Tunnels tabs hide.
 - **Zones:** a row for each zone.
   - A zone in trouble comes first, with Cloudflare's status and what it means: **Moved** in red (the domain no longer uses Cloudflare's nameservers), then **Paused**, **Pending** and **Setting up** in amber.
   - Healthy zones follow, busiest first, with their plan (and account, when the token sees several).
@@ -13,7 +13,7 @@ Your [Cloudflare](https://www.cloudflare.com) zones with their status and traffi
 - **Tunnels:** a row for each Cloudflare Tunnel: **Down** in red (no connections, with how long), **Degraded** in amber, **Healthy** in green with its connections and data centres, and **Never run** in grey for a tunnel cloudflared has never connected. A Pages project whose latest deployment failed appears here too, in red, with its branch and when.
 - **Tapping a row** opens it in the Cloudflare dashboard: a zone's overview, the account's tunnels in Zero Trust, or the Pages project.
 - **Layout:**
-  - The full Edge, or any placement 1000 pixels wide or more, shows zones and tunnels side by side. Below 1500 pixels the hourly bars go first.
+  - The full Edge, or any placement 1000 pixels wide or more, shows zones and tunnels side by side. Below 1500 pixels the hourly bars and bandwidth served go first, so zone names keep their room.
   - A smaller placement shows one, with the other a tap away on the tabs at the top. Each tab counts its problems. Bandwidth, then threats, then the cache share drop before the requests shrink.
   - A short placement slims the header and rows.
 - **States:**
