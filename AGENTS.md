@@ -60,7 +60,7 @@ The Dashledge repository's `AGENTS.md` (section *First-party and third-party plu
 
 - **Take the product's real tokens.** Read colours, radii and type from the product's own source, CSS or published design system, never by eye. List each value and where it came from in a comment at the top of `view/style.css`.
 - **Follow its interface.** Use its layout patterns, status words and signature components, such as UniFi's device table or Plex's Now Playing card. Show only what the plugin's data supplies. Leave a panel out rather than fill it with made-up numbers.
-- **Never copy marks or artwork.** No logos, wordmarks, icons or illustrations taken from the product. Draw your own, or use the plugin's own `icon.svg`.
+- **Never copy marks or artwork.** No logos, wordmarks, icons or illustrations taken from the product. Draw your own, or use the plugin's own `icon.svg`. An openly licensed icon set the product also uses, such as Font Awesome Free, is fine with its credit in the README.
 - **Fonts:**
   - Bundle the product's typeface in `view/fonts/` only under the OFL or Apache 2.0, with its licence file beside it. Views have no network.
   - Subset it to what the view uses.
