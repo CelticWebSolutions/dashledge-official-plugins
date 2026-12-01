@@ -15,7 +15,14 @@
       pauses,
       rows: Number.isFinite(rows) ? Math.min(10, Math.max(3, rows)) : 6,
       first: values?.first === 'top' ? 'top' : 'overview',
+      appearance: values?.appearance === 'light' || values?.appearance === 'dark' ? values.appearance : 'auto',
     };
+  }
+
+  // Light or dark: this placement's Appearance, or Dashledge's theme when it's Automatic.
+  function mode(prefs, theme) {
+    if (prefs?.appearance === 'light' || prefs?.appearance === 'dark') return prefs.appearance;
+    return theme?.mode === 'light' ? 'light' : 'dark';
   }
 
   // 1234567 as "1,234,567". Grouped by hand so it reads the same in every locale.
@@ -188,5 +195,5 @@
     return 'ready';
   }
 
-  root.PiholeModel = {MAX_AGE, settings, grouped, compact, percent, clock, ageLabel, blocking, controls, readings, gravity, tiles, bars, list, problem, freshness, screen};
+  root.PiholeModel = {MAX_AGE, settings, mode, grouped, compact, percent, clock, ageLabel, blocking, controls, readings, gravity, tiles, bars, list, problem, freshness, screen};
 })(typeof window === 'undefined' ? globalThis : window);

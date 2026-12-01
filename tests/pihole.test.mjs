@@ -53,6 +53,10 @@ test('the manifest signs in with an app password into X-FTL-SID, and asks for no
   assert.equal(m.connector.hosts, undefined, 'no host besides the connection');
   assert.deepEqual(m.permissions, ['settings', 'ui']);
   assert.ok(m.description.length <= 140);
+  assert.deepEqual(m.settings.map(x => x.id), ['pauses', 'rows', 'first', 'appearance']);
+  const appearance = m.settings.find(x => x.id === 'appearance');
+  assert.deepEqual(appearance.options.map(o => o.value), ['auto', 'light', 'dark']);
+  assert.equal(appearance.default, 'auto');
 });
 
 test('the main reply: blocking, the summary, the chart and both lists, read one at a time', async () => {
@@ -78,7 +82,7 @@ test('the main reply: blocking, the summary, the chart and both lists, read one 
 
   const M = model();
   const prefs = M.settings({});
-  assert.deepEqual(prefs, {pauses: [5, 30], rows: 6, first: 'overview'});
+  assert.deepEqual(prefs, {pauses: [5, 30], rows: 6, first: 'overview', appearance: 'auto'});
   assert.deepEqual(M.blocking(d.blocking, START), {kind: 'on', word: 'On', detail: 'Blocking ads and trackers', left: null});
   assert.deepEqual(M.readings(d.summary), {total: '48,213', blocked: '9,187', percent: '19.1', totalShort: '48.2K', blockedShort: '9,187', clients: '14 clients'});
   assert.equal(M.gravity(d.summary, START), '187,342 domains on blocklists · lists updated 3 days ago');
@@ -340,5 +344,12 @@ test('figures read the same everywhere and keep their width', () => {
   assert.equal(M.clock(3723), '1:02:03');
   assert.equal(M.clock(59.2), '1:00');
   assert.equal(M.percent(0), '0.0');
-  assert.deepEqual(M.settings({pauses: ['*'], rows: 99, first: 'top'}), {pauses: [5, 30, 60], rows: 10, first: 'top'});
+  assert.deepEqual(M.settings({pauses: ['*'], rows: 99, first: 'top', appearance: 'light'}), {pauses: [5, 30, 60], rows: 10, first: 'top', appearance: 'light'});
+  assert.equal(M.settings({appearance: 'sepia'}).appearance, 'auto');
+  // Automatic follows Dashledge's theme; Light and Dark override it.
+  assert.equal(M.mode(M.settings({}), {mode: 'light'}), 'light');
+  assert.equal(M.mode(M.settings({}), {mode: 'dark'}), 'dark');
+  assert.equal(M.mode(M.settings({}), undefined), 'dark');
+  assert.equal(M.mode(M.settings({appearance: 'dark'}), {mode: 'light'}), 'dark');
+  assert.equal(M.mode(M.settings({appearance: 'light'}), {mode: 'dark'}), 'light');
 });
