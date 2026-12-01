@@ -163,7 +163,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .pane-head .count{color:var(--gray-900);font-size:var(--t-small);font-variant-numeric:tabular-nums}
 .pane>.dl-loading,.pane>.dl-error,.pane>.scroll{grid-row:2}
 .pane>.dl-loading,.pane>.dl-error{align-self:center}
-.scroll{min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-y;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:var(--stack-gap);scroll-snap-type:y mandatory;--stack-gap:calc(12px*var(--s))}
+.scroll{min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-y;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:var(--stack-gap);scroll-snap-type:y mandatory;--stack-gap:round(calc(12px*var(--s)),1px)}
 /* Whole cards and rows only: view.js sizes them so a whole number fills the pane, and each is a snap point. */
 .cards>.item,.rows>.item,.domains,.dl-empty,.dl-error{scroll-snap-align:start}
 .cards{grid-auto-rows:var(--card-h,auto)}
@@ -328,7 +328,7 @@ ol,ul{margin:0;padding:0;list-style:none}
   .status[data-kind=stale] .status-short{display:inline}
   .status{padding:0 calc(14px*var(--s))}
   .cards{grid-template-columns:repeat(auto-fill,minmax(calc(280px*var(--s)),1fr))}
-  .scroll{--stack-gap:calc(10px*var(--s))}
+  .scroll{--stack-gap:round(calc(10px*var(--s)),1px)}
 }
 @media (max-width:760px){
   .status .retry{display:none}

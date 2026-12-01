@@ -189,7 +189,7 @@
   // its height, it snaps to them, and padding after the last lets the last page land whole too.
   // Measured again only when what's listed, the size, or the fonts change.
   const fits = {cards: '', rows: ''};
-  function clearFit(scroll, prop) { scroll.style.removeProperty(prop); scroll.style.removeProperty('--tail'); }
+  function clearFit(scroll, prop) { scroll.style.removeProperty(prop); scroll.style.removeProperty('--tail'); scroll.style.removeProperty('height'); }
   // Room after the last card or row, so the last page can snap whole. The spacer is a grid item, after one gap.
   const tail = (scroll, px) => {
     const room = px - (parseFloat(getComputedStyle(scroll).rowGap) || 0);
@@ -198,38 +198,42 @@
   function fitCards(sig) {
     const scroll = $('projectsScroll'), list = $('projectList'), items = [...list.children];
     if (!items.length || !scroll.clientHeight) { fits.cards = ''; return clearFit(scroll, '--card-h'); }
-    const key = [sig, scroll.clientWidth, scroll.clientHeight, $('domains').hidden].join('|');
+    const key = [sig, scroll.clientWidth, scroll.parentElement.clientHeight, $('domains').hidden].join('|');
     if (fits.cards === key) return;
     fits.cards = key;
     clearFit(scroll, '--card-h');
-    const H = scroll.clientHeight, gap = parseFloat(getComputedStyle(list).rowGap) || 0;
+    // Whole pixels throughout: the pane's real height (clientHeight rounds), rows floored, and the
+    // scroller cut to exactly n rows, so every border lands inside it and snapping stays exact.
+    const H = scroll.getBoundingClientRect().height, gap = Math.round(parseFloat(getComputedStyle(list).rowGap) || 0);
     const natural = Math.max(...items.map(el => el.getBoundingClientRect().height));
     const n = Math.max(1, Math.floor((H + gap) / (natural + gap)));
-    const rowH = (H - (n - 1) * gap) / n;
+    const rowH = Math.floor((H - (n - 1) * gap) / n);
     scroll.style.setProperty('--card-h', rowH + 'px');
+    scroll.style.height = n * rowH + (n - 1) * gap + 'px';
     const cols = getComputedStyle(list).gridTemplateColumns.split(' ').filter(Boolean).length || 1;
     const rows = Math.ceil(items.length / cols) + ($('domains').hidden ? 0 : 1);
     const pages = Math.ceil(rows / n);
     const content = rows * rowH + (rows - 1) * gap;
-    tail(scroll, (pages - 1) * n * (rowH + gap) + H - content);
+    tail(scroll, (pages - 1) * n * (rowH + gap) + n * rowH + (n - 1) * gap - content);
   }
   function fitRows(sig) {
     const scroll = $('deploymentsScroll'), table = $('table');
     const items = [...$('now').children, ...$('recent').children];
     if (!items.length || !scroll.clientHeight) { fits.rows = ''; return clearFit(scroll, '--row-h'); }
-    const key = [sig, scroll.clientWidth, scroll.clientHeight].join('|');
+    const key = [sig, scroll.clientWidth, scroll.parentElement.clientHeight].join('|');
     if (fits.rows === key) return;
     fits.rows = key;
     clearFit(scroll, '--row-h');
     // Every page starts one border below the top (scroll-padding-top), so each shows n whole rows.
-    const border = parseFloat(getComputedStyle(table).borderTopWidth) || 0;
-    const H = scroll.clientHeight - border;
+    const border = Math.round(parseFloat(getComputedStyle(table).borderTopWidth) || 0);
+    const H = scroll.getBoundingClientRect().height - border;
     const natural = Math.max(...items.map(el => el.getBoundingClientRect().height));
     const n = Math.max(1, Math.floor(H / natural));
-    const rowH = H / n;
+    const rowH = Math.floor(H / n);
     scroll.style.setProperty('--row-h', rowH + 'px');
+    scroll.style.height = n * rowH + border + 'px';
     const pages = Math.ceil(items.length / n);
-    tail(scroll, (pages - 1) * n * rowH + scroll.clientHeight - (items.length * rowH + 2 * border));
+    tail(scroll, (pages - 1) * n * rowH + n * rowH + border - (items.length * rowH + 2 * border));
   }
 
   function show(id) {
@@ -348,7 +352,8 @@
       queued = true;
       requestAnimationFrame(() => { queued = false; refit(); });
     });
-    for (const id of ['projectsScroll', 'deploymentsScroll']) watch.observe($(id));
+    // The panes, not the scrollers: the fit sets a scroller's height itself.
+    for (const id of ['projectsPane', 'deploymentsPane']) watch.observe($(id));
   }
   draw();
 })();
