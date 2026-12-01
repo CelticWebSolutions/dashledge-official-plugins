@@ -16,7 +16,7 @@ It's drawn in TrueNAS's own look, modernised: TrueNAS's blue, ZFS's status words
 
 On the full Edge the four panels sit side by side: pools (the widest, two cards across), alerts, system and disks, apps and tasks. A medium placement drops apps and tasks. A compact placement shows **Storage** (pools and alerts) or **System** (CPU, memory, disks, apps and tasks) with tabs, and each tab carries a count of what needs a look on that side. A very narrow placement shows the alert counts over one pool card on Storage, and CPU, memory and disks on System.
 
-Every card and row is shown whole or not at all: a list keeps what fits and its caption says how many it left out ("2 pools · 1 more"). Where even one pool card doesn't fit, the card gets more compact first (a smaller ring, then the ring beside the space without the capacity line, the pool's detail or, last, the scrub line). A short placement shows each alert on one line.
+Every card and row is shown whole or not at all: a list keeps what fits and its caption says how many it left out ("2 pools · 1 more"). Where even one pool card doesn't fit, the card gets more compact first (a smaller ring, then the ring beside the space without the capacity line, the pool's detail, then the scrub line; in a very narrow placement, last, the alert counts above it). A short placement shows each alert on one line.
 
 Data that couldn't be refreshed stays on screen, marked with its age and the reason, with Retry. If the connector itself stops, its last data stays, the status chip reads **Stopped**, and a line above the panels says why, with **Retry**. A part this TrueNAS doesn't have (such as apps before 24.10) says so in place and the rest keeps working.
 
@@ -76,7 +76,7 @@ TrueNAS 26.04 and later answer only on the JSON-RPC 2.0 WebSocket (`wss://<host>
 
 ## Credits
 
-- Type: [IBM Plex Sans](https://github.com/IBM/plex) by IBM, TrueNAS's body typeface, the variable Latin subset Google Fonts serves (`view/fonts/ibm-plex-sans-var-latin.woff2`, 43 KB, weights 300 to 700), under the SIL Open Font License 1.1 (`view/fonts/OFL-ibm-plex-sans.txt`).
+- Type: [IBM Plex Sans](https://github.com/IBM/plex) by IBM, TrueNAS's body typeface, the variable Latin subset Google Fonts serves (`view/fonts/ibm-plex-sans-var-latin.woff2`, 43 KB, weights 300 to 700, unmodified), under the SIL Open Font License 1.1 (`view/fonts/OFL-ibm-plex-sans.txt`).
 - Colours: TrueNAS's web interface ([truenas/webui](https://github.com/truenas/webui), `src/app/modules/theme/theme.constants.ts`): its blue `#0095D5`, green, orange, red and yellow, and the surfaces of its ix-dark and ix-blue themes; the status pill from `status-pill.scss` and the Usage gauge's colours and 80 % and 90 % thresholds from `pool-capacity.constant.ts`. Hairlines, greys, radii, the layout and the text shades deepened or lifted for contrast are this plugin's own. `view/style.css` lists every value and where it came from.
 - The mark is the plugin's own `icon.svg`, not a TrueNAS or iXsystems logo.
 

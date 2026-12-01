@@ -107,6 +107,7 @@ test('pools come first: health, how full, and the scrub or resilver', () => {
   assert.match(backup.detail, /label is missing/);
   assert.deepEqual([tank.tone, tank.health, tank.percent, tank.used, tank.size, tank.free], ['ok', 'Healthy', '62', '6.8 TiB', '10.9 TiB', '4.1 TiB free']);
   assert.equal(tank.status, 'ONLINE');
+  assert.equal(tank.available, '4.1 TiB', 'Available, as the pool card labels it');
   assert.equal(tank.scan.text, 'Last scrub 4 days ago · no errors');
   assert.equal(tank.scan.tone, 'ok');
   assert.deepEqual(M.poolVerdict(rows), {text: 'backup degraded', tone: 'warning'});
@@ -304,6 +305,7 @@ test('pool space is usable space from each pool’s root dataset; without it, ra
   const values = Object.fromEntries(Object.entries(S('datasets')).map(([n, d]) => [n, {used: d.used.parsed, available: d.available.parsed}]));
   const tank = M.poolRows(pools, START, values).find(r => r.name === 'tank');
   assert.deepEqual([tank.percent, tank.used, tank.size, tank.free, tank.raw], ['63', '4.9 TiB', '7.9 TiB', '2.9 TiB free', false], 'net of parity, as TrueNAS’s Storage page shows it');
+  assert.equal(tank.available, '2.9 TiB');
   const raw = M.poolRows(pools, START, {}).find(r => r.name === 'tank');
   assert.deepEqual([raw.percent, raw.used, raw.size, raw.raw], ['62', '6.8 TiB', '10.9 TiB', true], 'the zpool’s raw size, marked raw');
   assert.equal(M.poolRows(pools, START, {tank: {used: null, available: 5}}).find(r => r.name === 'tank').raw, true, 'half a reading is no reading');

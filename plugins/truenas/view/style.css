@@ -419,3 +419,7 @@ ol{padding:0;list-style:none}
 .truenas:is([data-squeeze="2"],[data-squeeze="3"]) .pool{--ring:calc(68px*var(--s));grid-template-rows:auto auto auto;gap:calc(8px*var(--s));align-content:start}
 .truenas[data-squeeze="2"] :is(.fact.cap,.detail,.scan-bar),.truenas[data-squeeze="3"] :is(.fact.cap,.detail,.scan){display:none}
 .truenas[data-squeeze="3"] .pool{--ring:calc(54px*var(--s));grid-template-rows:auto auto;padding:calc(10px*var(--s)) calc(14px*var(--s))}
+.truenas[data-squeeze="4"] .pool{--ring:calc(54px*var(--s));grid-template-rows:auto auto;padding:calc(10px*var(--s)) calc(14px*var(--s))}
+.truenas[data-squeeze="4"] :is(.fact.cap,.detail,.scan){display:none}
+.truenas[data-squeeze="4"] .pool-body{flex-direction:row;align-items:center;gap:calc(16px*var(--s))}
+@media (max-width:480px){.truenas[data-squeeze="4"] #alertsPane{display:none!important}}

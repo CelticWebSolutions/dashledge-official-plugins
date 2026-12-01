@@ -283,12 +283,13 @@
   const FIT = [['poolList', 'poolsNote', 'more'], ['alertList', 'alertsNote', 'more'], ['diskList', 'disksNote', 'more'], ['appList', 'appsNote', 'more'], ['taskList', null, '']];
   // Where even the first pool card doesn't fit, the cards get more compact before any is left
   // out: a smaller ring, then the ring beside the space without the capacity line or the
-  // pool's detail, then without the scrub line.
+  // pool's detail, then without the scrub line, and last (very narrow) without the alert
+  // counts above it, which the Storage tab's badge still carries.
   function squeeze() {
     const main = $('main'), list = $('poolList');
     main.dataset.squeeze = '0';
     for (const el of list.children) el.hidden = false;
-    for (const level of ['1', '2', '3']) {
+    for (const level of ['1', '2', '3', '4']) {
       const first = list.firstElementChild;
       if (!first || !list.offsetParent) return;
       if (first.getBoundingClientRect().bottom <= list.getBoundingClientRect().bottom + 0.5) return;
