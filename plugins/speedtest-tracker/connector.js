@@ -119,6 +119,20 @@ function slim(r) {
   return item;
 }
 
+// The newest result only also carries what its gauge and footer show: the internet provider
+// and the latency under load in each direction. Never an IP address or the MAC.
+function extras(r) {
+  const data = r?.data && typeof r.data === 'object' && !Array.isArray(r.data) ? r.data : {};
+  if (str(r?.status, 20).toLowerCase() !== 'completed' && r?.status !== undefined) return {};
+  const out = {};
+  const isp = str(data.isp, 80);
+  if (isp) out.isp = isp;
+  const down = round(num(data.download?.latency?.iqm), 1), up = round(num(data.upload?.latency?.iqm), 1);
+  if (down !== null) out.latDown = down;
+  if (up !== null) out.latUp = up;
+  return out;
+}
+
 function parsePage(json) {
   if (!json || typeof json !== 'object' || !Array.isArray(json.data)) {
     throw new ReadError('format', 'Speedtest Tracker sent results this widget doesn’t understand.');
@@ -194,8 +208,9 @@ function remember() {
 const readers = {
   async latest() {
     const before = state.latest.item;
-    const {items, total} = parsePage(await get(route(1, 1)));
-    const item = items[0] || null;
+    const page = await get(route(1, 1));
+    const {items, total} = parsePage(page);
+    const item = items[0] ? Object.assign(items[0], extras(page.data[0])) : null;
     Object.assign(state.latest, {item, total: item ? total : 0});
     // A new or finished result: read the history again so the chart and reading agree.
     const changed = (item?.id || 0) !== (before?.id || 0) || (item?.status || '') !== (before?.status || '');

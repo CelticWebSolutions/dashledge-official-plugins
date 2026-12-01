@@ -82,15 +82,18 @@ test('the newest result and the last week arrive slimmed, in Mbps, with nothing 
   assert.deepEqual([item.server, item.location], ['Example Networks', 'Springfield, IL']);
   assert.deepEqual(item.bench.down, {passed: true, limit: 500});
   assert.equal(item.healthy, true);
+  assert.equal(item.isp, 'Example Fiber', 'the newest result names its internet provider');
+  assert.deepEqual([item.latDown, item.latUp], [24.1, 41.1], 'latency under load, each way');
 
   assert.equal(data.history.at, START + 1000);
   assert.equal(data.history.items.length, 168);
   assert.ok(data.history.items.every((i, n, all) => n === 0 || all[n - 1].at > i.at), 'newest first');
+  assert.ok(data.history.items.every(i => i.isp === undefined), 'the history stays small: no provider on each result');
   const failed = data.history.items.find(i => i.status === 'failed');
   assert.equal(failed.down, null);
   assert.match(failed.error, /ConfigurationError/);
   const text = JSON.stringify(data);
-  for (const secret of ['198.51.100.7', '172.17.0.2', '00:00:00:00:00:00', '192.0.2.10', 'speedtest.example.net', 'speedtest.net/result', 'Example Fiber']) {
+  for (const secret of ['198.51.100.7', '172.17.0.2', '00:00:00:00:00:00', '192.0.2.10', 'speedtest.example.net', 'speedtest.net/result']) {
     assert.ok(!text.includes(secret), 'no ' + secret + ' reaches the view');
   }
 });
