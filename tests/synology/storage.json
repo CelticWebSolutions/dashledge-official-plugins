@@ -1,0 +1,20 @@
+{
+  "data": {
+    "disks": [
+      {"id": "sata1", "name": "Drive 1", "longName": "Drive 1", "device": "/dev/sata1", "model": "HAT5300-8T", "vendor": "Synology", "firm": "1404", "diskType": "SATA", "isSsd": false, "size_total": "8001563222016", "status": "normal", "smart_status": "normal", "overview_status": "normal", "temp": 34, "exceed_bad_sector_thr": false, "below_remain_life_thr": false, "remain_life": -1, "used_by": "reuse_1", "container": {"str": "DS920+", "type": "internal"}},
+      {"id": "sata2", "name": "Drive 2", "longName": "Drive 2", "device": "/dev/sata2", "model": "HAT5300-8T", "vendor": "Synology", "firm": "1404", "diskType": "SATA", "isSsd": false, "size_total": "8001563222016", "status": "normal", "smart_status": "normal", "overview_status": "normal", "temp": 35, "exceed_bad_sector_thr": false, "below_remain_life_thr": false, "remain_life": -1, "used_by": "reuse_1", "container": {"str": "DS920+", "type": "internal"}},
+      {"id": "sata3", "name": "Drive 3", "longName": "Drive 3", "device": "/dev/sata3", "model": "HAT5300-8T", "vendor": "Synology", "firm": "1404", "diskType": "SATA", "isSsd": false, "size_total": "8001563222016", "status": "normal", "smart_status": "normal", "overview_status": "normal", "temp": 37, "exceed_bad_sector_thr": false, "below_remain_life_thr": false, "remain_life": -1, "used_by": "reuse_1", "container": {"str": "DS920+", "type": "internal"}},
+      {"id": "sata4", "name": "Drive 4", "longName": "Drive 4", "device": "/dev/sata4", "model": "SAT5221-480G", "vendor": "Synology", "firm": "112", "diskType": "SATA", "isSsd": true, "size_total": "480103981056", "status": "normal", "smart_status": "normal", "overview_status": "normal", "temp": 31, "exceed_bad_sector_thr": false, "below_remain_life_thr": false, "remain_life": 97, "used_by": "reuse_2", "container": {"str": "DS920+", "type": "internal"}}
+    ],
+    "env": {"batchTask": {"max_task": 64, "remain_task": 64}, "bay_number": "4", "ebox": [], "fs_acting": false, "isSyncSysPartition": false, "is_space_actioning": false, "isns": {"address": "", "enabled": false}, "isns_server": "", "max_fs_bytes": "1099511627776", "max_fs_bytes_high_end": "1099511627776", "model_name": "DS920+", "ram_enough_for_fs_high_end": false, "ram_size": 4, "ram_size_required": 32, "showpooltab": true, "status": {"system_crashed": false, "system_need_repair": false, "system_rebuilding": false}, "support": {"ebox": true, "raid_cross": true, "sysdef": true}, "support_fit_fs_limit": true, "unique_key": "removed", "volume_full_critical": 0.1, "volume_full_warning": 0.2},
+    "storagePools": [
+      {"id": "reuse_1", "num_id": 1, "pool_path": "reuse_1", "device_type": "shr_with_1_disk_protect", "raidType": "single", "status": "normal", "disks": ["sata1", "sata2", "sata3"], "size": {"total": "15993104801792", "used": "15993104801792"}, "desc": ""},
+      {"id": "reuse_2", "num_id": 2, "pool_path": "reuse_2", "device_type": "basic", "raidType": "single", "status": "normal", "disks": ["sata4"], "size": {"total": "474368065536", "used": "474368065536"}, "desc": ""}
+    ],
+    "volumes": [
+      {"id": "volume_1", "num_id": 1, "vol_path": "/volume1", "pool_path": "reuse_1", "status": "normal", "device_type": "shr_with_1_disk_protect", "fs_type": "btrfs", "description": "", "size": {"total": "15519713624064", "used": "11420185722880", "free_inode": "0", "total_inode": "0", "total_device": "15993104801792"}},
+      {"id": "volume_2", "num_id": 2, "vol_path": "/volume2", "pool_path": "reuse_2", "status": "normal", "device_type": "basic", "fs_type": "btrfs", "description": "Fast", "size": {"total": "460339298304", "used": "120259084288", "free_inode": "0", "total_inode": "0", "total_device": "474368065536"}}
+    ]
+  },
+  "success": true
+}
