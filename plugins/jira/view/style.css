@@ -196,7 +196,8 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 /* ---- The board: a sunken column per status. As many whole columns as fit share the width;
    more scroll sideways a column at a time, so none is ever shown cut. */
 .mine.pane{container-type:inline-size}
-.groups{--fit:3;--n:min(var(--cols,1),var(--fit));display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - (var(--n) - 1)*calc(12px*var(--s)))/var(--n));gap:calc(12px*var(--s));overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x pan-y;scroll-snap-type:x mandatory;min-height:0}
+/* view.js sets --col-w and the board's width in whole pixels, so every scroll stop is exact. */
+.groups{--fit:3;--n:min(var(--cols,1),var(--fit));--g:round(calc(12px*var(--s)),1px);display:grid;grid-auto-flow:column;grid-auto-columns:var(--col-w,calc((100% - (var(--n) - 1)*var(--g))/var(--n)));gap:var(--g);justify-self:start;max-width:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x pan-y;scroll-snap-type:x mandatory;min-height:0}
 @container (min-width:1800px){.groups{--fit:4}}
 @container (max-width:1079px){.groups{--fit:2}}
 @container (max-width:599px){.groups{--fit:1}}
@@ -204,7 +205,8 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .group-head{display:flex;align-items:center;gap:calc(8px*var(--s));min-width:0;padding:calc(12px*var(--s)) calc(6px*var(--s)) calc(10px*var(--s));color:var(--jr-subtle);font-size:calc(14px*var(--s));font-weight:653;letter-spacing:.02em;text-transform:uppercase}
 .group-head .name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .group-head .n{flex:none;font-variant-numeric:tabular-nums;font-weight:500;letter-spacing:0}
-.cards{gap:calc(8px*var(--s));padding:0 1px}
+/* Cards pass a sideways swipe up to the board, so it can start on a card. */
+.cards{gap:round(calc(8px*var(--s)),1px);padding:0 1px;touch-action:pan-x pan-y}
 
 /* ---- An issue: tappable, opening it in the browser. */
 .issue{margin:0;padding:0}
@@ -306,7 +308,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
   .tab .count{display:none}
   .mark{display:none}
   .status[data-kind=stale] .status-short{display:none}
-  .lozenge{max-width:38%}
+  .list .lozenge{display:none}
 }
 /* Short: a slimmer bar, and a card's summary on one line. */
 @media (max-height:420px){

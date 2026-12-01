@@ -21,7 +21,7 @@ It looks like Jira Cloud's own interface, built from the Atlassian Design System
   - The full Edge, or any placement 1000 pixels wide or more, shows My work as a board, a column per status, with the second list beside it on a panel. Up to three columns share the width (four when My work fills a wide placement alone). More scroll sideways, a whole column at a time, and the heading says how many more there are.
   - A smaller placement shows one list at a time, with Jira's tabs in the top bar. My work becomes one list in the board's order, each row with its status lozenge, and its tab keeps the overdue count.
   - Every card and row shown is whole: lists fit a whole number of them and scroll a page at a time.
-  - A very narrow placement drops when each issue changed before the summary shrinks. A short one keeps one line of summary on cards.
+  - A very narrow placement drops when each issue changed, then a row's status lozenge (the list keeps the board's order), so the due date always shows whole. A short one keeps one line of summary on cards.
 - **States:**
   - Connecting, and no site chosen (with **Choose a site**).
   - Nothing assigned to you. A sprint list waiting for a board, or a JQL list waiting for a search (with a button to the setting).
@@ -69,7 +69,7 @@ The last good lists are stored, up to 512 KiB, so a restart shows them at once, 
 - Colours: the Atlassian Design System's light and dark tokens from [`@atlaskit/tokens`](https://www.npmjs.com/package/@atlaskit/tokens) (Apache License 2.0), and the status lozenge fills from [`@atlaskit/lozenge`](https://www.npmjs.com/package/@atlaskit/lozenge). Each value and its source is listed at the top of `view/style.css`.
 - Type: Jira's Atlassian Sans isn't open-licensed, so the view uses [Inter](https://rsms.me/inter/) by The Inter Project Authors, its variable Latin subset (`view/fonts/inter-var-latin.woff2`, 38 KB), under the SIL Open Font License 1.1 (`view/fonts/OFL-inter.txt`).
 
-Jira and Atlassian are trademarks of Atlassian Pty Ltd. This plugin is not made by or affiliated with Atlassian; it borrows only Jira's name and the design system's colours that carry meaning.
+Jira and Atlassian are trademarks of Atlassian. This plugin is not made by or affiliated with Atlassian; it borrows only Jira's name and the design system's colours that carry meaning.
 
 ## Changes
 

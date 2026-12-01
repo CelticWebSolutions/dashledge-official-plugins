@@ -245,7 +245,22 @@
     const room = (pages - 1) * n * (rowH + gap) + n * rowH + (n - 1) * gap - content;
     if (pages > 1 && room > 0.5) scroll.style.setProperty('--tail', Math.max(0, room - gap) + 'px');
   }
+  // The board: n whole columns in whole pixels, so a sideways scroll stops on column edges.
+  function fitBoard() {
+    const board = $('groups');
+    board.style.removeProperty('--col-w');
+    board.style.removeProperty('width');
+    if (board.offsetParent === null) return;
+    const style = getComputedStyle(board);
+    const n = Math.max(1, Math.min(Number(style.getPropertyValue('--fit')) || 3, board.children.length || 1));
+    const gap = parseFloat(style.columnGap) || 0;
+    const W = Math.floor(board.parentElement.getBoundingClientRect().width);
+    const col = Math.floor((W - (n - 1) * gap) / n);
+    board.style.setProperty('--col-w', col + 'px');
+    board.style.width = n * col + (n - 1) * gap + 'px';
+  }
   function fitAll() {
+    fitBoard();
     for (const ol of document.querySelectorAll('.rows')) fit(ol);
   }
 
