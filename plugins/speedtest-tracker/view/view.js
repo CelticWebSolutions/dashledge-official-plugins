@@ -21,11 +21,37 @@
   // ---- Readings: download first and largest, then upload and ping.
   // A hero's foot: why it's marked, else the window's average for comparison.
   function metric(name, value, unit, flag, average) {
-    set($(name + 'Value'), value);
+    set($(name + 'Value'), value === '–' ? '– –' : value);
     if (unit && $(name + 'Unit')) set($(name + 'Unit'), unit);
     const foot = $(name + 'Flag');
     if (foot) { set(foot, flag || average || ''); foot.dataset.tone = flag ? 'low' : 'avg'; }
     $(name).dataset.low = String(Boolean(flag));
+  }
+
+  // ---- The gauge: the arc and its marks are drawn once per value; only the needle moves,
+  // on its own layer, by transform. The gradient arc never repaints while it sweeps.
+  let ticksKey = '';
+  function drawGauge(item) {
+    const g = M.gauge(item?.down);
+    const key = g.ticks.map(t => t.label).join();
+    if (key !== ticksKey) {
+      ticksKey = key;
+      $('ticks').replaceChildren(...g.ticks.map(t => {
+        const a = (-135 + t.frac * 270) * Math.PI / 180;
+        const span = document.createElement('span');
+        span.textContent = t.label;
+        // On a circle 31% of the gauge's width out from its hub (the arc runs at 40%).
+        span.style.left = (50 + 31 * Math.sin(a)).toFixed(2) + '%';
+        span.style.top = (50 - 31 * Math.cos(a)).toFixed(2) + '%';
+        return span;
+      }));
+    }
+    $('arcFill').setAttribute('stroke-dasharray', g.frac.toFixed(4) + ' 1');
+    $('gauge').style.setProperty('--angle', (-135 + g.frac * 270).toFixed(2) + 'deg');
+    $('gauge').dataset.known = String(g.known);
+    const d = M.speed(item?.down);
+    set($('gaugeValue'), d.value === '–' ? '– –' : d.value);
+    set($('gaugeUnit'), d.unit);
   }
 
   function drawReadings(s, now) {
@@ -39,18 +65,25 @@
     const avg = v => (v === null || sum.tests < 2 ? '' : span + ' avg ' + M.speedText(v));
     metric('down', d.value, d.unit, below(low.down, lim.down), avg(sum.down));
     metric('up', u.value, u.unit, below(low.up, lim.up), avg(sum.up));
-    const pingLimit = item?.bench?.ping?.limit;
-    metric('ping', M.ms(item?.ping), '', low.ping ? (pingLimit ? 'Over ' + pingLimit + ' ms' : 'Over threshold') : '');
-
-    // Jitter and packet loss beside ping; the server and the time on the line under them.
+    // Ping: idle, then the latency under load each way (the newest result carries those).
+    set($('pingValue'), M.ms(item?.ping));
+    $('ping').dataset.low = String(Boolean(low.ping));
+    const lat = v => (typeof v === 'number' ? M.ms(v) : '–');
+    set($('latDownValue'), lat(item?.latDown));
+    set($('latUpValue'), lat(item?.latUp));
     const rows = Object.fromEntries(M.details(item, now, offset()).map(row => [row.id, row]));
     set($('jitterValue'), rows.jitter ? rows.jitter.value.replace(/ ms$/, '') : '–');
-    set($('lossValue'), rows.loss ? rows.loss.value.replace(/ %$/, '') : '–');
-    $('loss').dataset.none = String(!rows.loss);
-    $('jitter').dataset.none = String(!rows.jitter);
+    set($('lossValue'), rows.loss ? rows.loss.value : '–');
     $('loss').dataset.low = String(Boolean(rows.loss?.bad));
-    set($('where'), rows.server ? rows.server.value : '');
+    // The provider and the server, as the result names them; never an address.
+    set($('ispName'), item?.isp || '');
+    $('isp').hidden = !item?.isp;
+    set($('serverName'), item?.server || '');
+    set($('serverPlace'), item?.location || '');
+    $('where').hidden = !item?.server;
     set($('when'), rows.when ? 'Tested ' + rows.when.value : '');
+    set($('whenLine'), $('when').textContent);
+    drawGauge(item);
     // Under the reading, in words the Edge can show (it has no tooltips): why the data is
     // old, why Run a test now didn't start one, or a failed or running newest test.
     const note = $('note');
@@ -67,6 +100,7 @@
     note.dataset.tone = tone;
     set($('noteText'), text);
     $('now').dataset.running = String(running || started);
+    $('stage').dataset.running = String(running || started);
   }
 
   // ---- The chart, drawn at the plot's own pixel size so its text stays crisp.
@@ -222,7 +256,18 @@
     draw();
   }
 
-  D.subscribe(state => { prefs = M.settings(state.settings); draw(); });
+  // Light or dark: the placement's Appearance, else Dashledge's own theme.
+  let themeMode = 'dark';
+  function applyMode() {
+    const mode = prefs.appearance === 'auto' ? themeMode : prefs.appearance;
+    if (document.documentElement.dataset.mode !== mode) document.documentElement.dataset.mode = mode;
+  }
+  D.subscribe(state => {
+    prefs = M.settings(state.settings);
+    themeMode = state.theme?.mode === 'light' ? 'light' : 'dark';
+    applyMode();
+    draw();
+  });
   D.onData(({data: next, error}) => {
     stopped = error ? String(error) : '';
     if (next && typeof next === 'object' && 'latest' in next) data = next;
@@ -247,5 +292,6 @@
   // Keep "Tested 12 min ago" and the overdue check true while nothing new arrives.
   setInterval(draw, 30 * 1000);
 
+  applyMode();
   draw();
 })();

@@ -19,6 +19,7 @@
       up: limit(values?.upload),
       schedule: SCHEDULES.includes(minutes) ? minutes : null,
       run: values?.run === true,
+      appearance: ['light', 'dark'].includes(values?.appearance) ? values.appearance : 'auto',
     };
   }
 
@@ -246,6 +247,27 @@
     return {shown: true, enabled: Boolean(data?.connected), label: 'Run a test now', error: data?.run?.error || ''};
   }
 
+  // The gauge: a speedometer's 270° arc with evenly spaced, non-linear marks, as speed tests
+  // draw it. Up to 1 Gbps the marks run 0 to 1000; above it, 0 to 10 000. A value maps
+  // linearly between its two neighbouring marks, to a fraction of the arc (0 to 1).
+  const SCALES = [[0, 5, 10, 50, 100, 250, 500, 750, 1000], [0, 50, 100, 500, 1000, 2500, 5000, 7500, 10000]];
+  function gauge(mbps) {
+    const ok = typeof mbps === 'number' && Number.isFinite(mbps) && mbps >= 0;
+    const marks = ok && mbps > 1000 ? SCALES[1] : SCALES[0];
+    const n = marks.length - 1;
+    let frac = 0;
+    if (ok) {
+      const v = Math.min(mbps, marks[n]);
+      let i = 0;
+      while (i < n - 1 && v > marks[i + 1]) i++;
+      frac = (i + (v - marks[i]) / (marks[i + 1] - marks[i])) / n;
+    }
+    return {
+      frac: Math.max(0, Math.min(1, frac)), known: ok,
+      ticks: marks.map((v, i) => ({v, frac: i / n, label: v >= 10000 ? v / 1000 + 'G' : String(v)})),
+    };
+  }
+
   root.SpeedtestModel = {WINDOWS, RUNNING, settings, speed, speedText, ms, ageLabel, every, clock, interval, reading, low, limits,
-    status, summary, niceTop, chart, details, runState};
+    status, summary, niceTop, chart, details, runState, gauge};
 })(globalThis);

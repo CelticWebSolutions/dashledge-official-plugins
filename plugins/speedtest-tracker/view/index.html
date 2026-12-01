@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-mode="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -32,25 +32,54 @@
   <div class="stage" id="stage" hidden>
     <section class="now" id="now" aria-labelledby="nowTitle">
       <h2 class="sr" id="nowTitle">Latest test</h2>
-      <div class="heroes">
-        <div class="hero down" id="down">
-          <p class="hero-head"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 6.8v10M7.8 12.8l4.2 4.2 4.2-4.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="label">Download</span><span class="unit" id="downUnit">Mbps</span></p>
-          <p class="hero-value"><strong id="downValue">–</strong></p>
+      <div class="pair">
+        <div class="reading down" id="down">
+          <p class="reading-head"><svg class="ring" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 7v10M8.2 13.2 12 17l3.8-3.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="label">Download</span><span class="unit" id="downUnit">Mbps</span></p>
+          <p class="reading-value"><strong id="downValue">– –</strong></p>
           <p class="flag" id="downFlag"></p>
         </div>
-        <div class="hero up" id="up">
-          <p class="hero-head"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 17.2v-10M7.8 11.2 12 7l4.2 4.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="label">Upload</span><span class="unit" id="upUnit">Mbps</span></p>
-          <p class="hero-value"><strong id="upValue">–</strong></p>
+        <div class="reading up" id="up">
+          <p class="reading-head"><svg class="ring" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 17V7M8.2 10.8 12 7l3.8 3.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="label">Upload</span><span class="unit" id="upUnit">Mbps</span></p>
+          <p class="reading-value"><strong id="upValue">– –</strong></p>
           <p class="flag" id="upFlag"></p>
         </div>
       </div>
-      <ul class="minis">
-        <li class="mini ping" id="ping"><span class="mini-label">Ping</span><span class="mini-value"><b id="pingValue">–</b><i>ms</i></span></li>
-        <li class="mini jitter" id="jitter"><span class="mini-label">Jitter</span><span class="mini-value"><b id="jitterValue">–</b><i>ms</i></span></li>
-        <li class="mini loss" id="loss"><span class="mini-label">Packet loss</span><span class="mini-value"><b id="lossValue">–</b><i>%</i></span></li>
-      </ul>
-      <p class="meta"><span class="where" id="where"></span><span class="when" id="when"></span></p>
+
+      <div class="pings">
+        <p class="pings-head"><span class="label">Ping</span><span class="unit">ms</span></p>
+        <ul class="pings-list">
+          <li class="pg idle" id="ping" title="Idle ping"><svg class="ring" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.4" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="3.4" fill="currentColor"/></svg><span class="sr">Idle</span><b id="pingValue">–</b></li>
+          <li class="pg ldown" id="latDown" title="Latency while downloading"><svg class="ring" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 7v10M8.2 13.2 12 17l3.8-3.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr">While downloading</span><b id="latDownValue">–</b></li>
+          <li class="pg lup" id="latUp" title="Latency while uploading"><svg class="ring" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 17V7M8.2 10.8 12 7l3.8 3.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr">While uploading</span><b id="latUpValue">–</b></li>
+        </ul>
+        <p class="extras"><span id="jitter">Jitter <b id="jitterValue">–</b> ms</span><span id="loss">Loss <b id="lossValue">–</b></span></p>
+      </div>
+
+      <div class="foot">
+        <div class="who" id="isp"><svg class="ring" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.4" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="9.6" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6.9 17.6a5.6 5.6 0 0 1 10.2 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><p><b id="ispName"></b><span>Internet provider</span></p></div>
+        <div class="who" id="where"><svg class="ring" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.4" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="7.4" y="7.2" width="9.2" height="4.2" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="7.4" y="12.8" width="9.2" height="4.2" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="9.6" cy="9.3" r=".8" fill="currentColor"/><circle cx="9.6" cy="14.9" r=".8" fill="currentColor"/></svg><p><b id="serverName"></b><span id="serverPlace"></span></p></div>
+      </div>
+      <p class="when-line" id="whenLine"></p>
       <p class="note" id="note" hidden><span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="note-text" id="noteText"></span></p>
+    </section>
+
+    <section class="dialbox" aria-label="Download on a speedometer">
+      <div class="gauge" id="gauge" data-known="false">
+        <svg class="dial" viewBox="0 0 200 200" aria-hidden="true">
+          <defs>
+            <linearGradient id="arcDown" gradientUnits="userSpaceOnUse" x1="30" y1="0" x2="170" y2="0"><stop offset="0" stop-color="#38b6ff"/><stop offset=".55" stop-color="#22d3ee"/><stop offset="1" stop-color="#6ee7b7"/></linearGradient>
+            <radialGradient id="face" cx="100" cy="100" r="74" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#232733"/><stop offset=".7" stop-color="#16181e"/><stop offset="1" stop-color="#111214"/></radialGradient>
+          </defs>
+          <circle class="face" cx="100" cy="100" r="72"/>
+          <path class="track" d="M43.43 156.57A80 80 0 1 1 156.57 156.57" pathLength="1"/>
+          <path class="fill" id="arcFill" d="M43.43 156.57A80 80 0 1 1 156.57 156.57" pathLength="1" stroke="url(#arcDown)" stroke-dasharray="0 1"/>
+        </svg>
+        <div class="ticks" id="ticks" aria-hidden="true"></div>
+        <div class="needle" id="needle" aria-hidden="true"></div>
+        <div class="hub" aria-hidden="true"></div>
+        <p class="gauge-read"><strong id="gaugeValue">– –</strong><span class="gauge-unit"><svg class="mini-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6.5 13.5 12 19l5.5-5.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="gaugeUnit">Mbps</span></span></p>
+      </div>
+      <p class="tested" id="when"></p>
     </section>
 
     <section class="history" id="history" aria-labelledby="historyTitle">
@@ -70,13 +99,13 @@
 
   <p class="dl-loading whole" id="loading" role="status">Connecting to Speedtest Tracker…</p>
   <div class="dl-empty whole card" id="unconnected" hidden>
-    <p class="state-mark" aria-hidden="true"><svg class="glyph d" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 6.8v10M7.8 12.8l4.2 4.2 4.2-4.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="glyph u" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 17.2v-10M7.8 11.2 12 7l4.2 4.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></p>
+    <p class="state-mark" aria-hidden="true"><svg class="ring d" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 7v10M8.2 13.2 12 17l3.8-3.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="ring u" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 17V7M8.2 10.8 12 7l3.8 3.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></p>
     <p class="state-title">Choose a Speedtest Tracker server</p>
     <p class="state-text">This widget shows its latest speed test and history.</p>
     <button class="dl-button primary" type="button" data-settings>Choose a server</button>
   </div>
   <div class="dl-empty whole card" id="empty" hidden>
-    <p class="state-mark" aria-hidden="true"><svg class="glyph d" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 6.8v10M7.8 12.8l4.2 4.2 4.2-4.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="glyph u" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 17.2v-10M7.8 11.2 12 7l4.2 4.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></p>
+    <p class="state-mark" aria-hidden="true"><svg class="ring d" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 7v10M8.2 13.2 12 17l3.8-3.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="ring u" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 17V7M8.2 10.8 12 7l3.8 3.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></p>
     <p class="state-title" id="emptyTitle">No speed tests yet</p>
     <p class="state-text" id="emptyText">Speedtest Tracker shows results here once its first test finishes.</p>
     <p class="hint" id="emptyHint">Set a schedule in Speedtest Tracker’s Settings, or run a test there.</p>

@@ -1,197 +1,218 @@
-/* Speedtest Tracker, dressed as Speedtest Tracker's own dashboard: a Filament panel in dark
-   mode, stat cards over a zinc surface, and each metric in the colour its charts use.
+/* Speedtest Tracker, in the visual language of the speed test it records (Ookla's Speedtest):
+   a Download/Upload reading row, a ping row, a speedometer gauge with a non-linear scale, and
+   the provider and server along the foot. In light or dark, following Dashledge's theme or the
+   placement's Appearance. No Ookla wordmark or artwork: the gauge is our own drawing of a
+   generic speedometer, and the header keeps the plugin's mark.
 
-   Brand tokens, and where they come from:
-   - Download  #0ea5e9 (sky-500)     app/Filament/Widgets/RecentDownloadChartWidget.php, rgba(14,165,233)
-   - Upload    #8b5cf6 (violet-500)  app/Filament/Widgets/RecentUploadChartWidget.php, rgba(139,92,246)
-   - Ping      #10b981 (emerald-500) app/Filament/Widgets/RecentPingChartWidget.php, rgba(16,185,129)
-   - Chart wash: each series at 10% under its line, the widgets' backgroundColor (… , 0.1)
-   - Text shades of those hues (-400: #38bdf8, #a78bfa, #34d399): Tailwind's palette, the one the
-     colours above come from
-   - Primary amber, oklch(76.9% .188 70.08) / -400 oklch(82.8% .189 84.429): 'primary' => Color::Amber
-     in app/Providers/Filament/AdminPanelProvider.php (Filament 4 = Tailwind 4 amber)
-   - Danger red-400 oklch(70.4% .191 22.216): Filament's default danger colour, Tailwind 4 red
-   - Surface zinc-950 #09090b, panels zinc-900 #18181b with a white/10 ring, radius 12px (rounded-xl):
-     Filament 4's default gray, Tailwind's zinc (filamentphp.com/docs/4.x/styling/colors), and its
-     section and stat-card styling
-   - Type: Inter, Filament's default ("By default, we use the Inter font", filamentphp.com/docs/4.x/
-     styling/overview). Bundled 400 and 600, Latin subset, OFL (fonts/OFL-inter.txt).
-   The feel of a speed-test result: Download and Upload huge and equal, their unit beside the label,
-   ping, jitter and loss as smaller readings. Amber is the brand's call to action (Run a test now);
-   red marks what's unhealthy (below expected, failed). Sizes are reference pixels times
-   --dl-scale. No gradients anywhere: the animated parts (running sweep, equaliser, fuse, live
-   dot) move with transform and opacity on flat colour. */
+   Tokens, and where they come from:
+   - Download teal/sky #38b6ff → cyan #22d3ee → mint #6ee7b7 (the gauge's arc), and teal
+     #22c5e8 / #0a9cc4 for its icon and line: the download colour of speedtest.net's result
+     screen (maintainer's screenshots); #0ea5e9 sky is also Speedtest Tracker's own download
+     chart colour (app/Filament/Widgets/RecentDownloadChartWidget.php).
+   - Upload violet #8b5cf6 → pink #f472b6, violet #a77bff / #7c4ddf for text: speedtest.net's
+     upload colours; #8b5cf6 is Speedtest Tracker's upload chart colour (RecentUploadChartWidget).
+   - Idle ping gold #f2c230 / #b88600: speedtest.net's idle-latency icon.
+   - Header rule: a thin violet-to-teal line, as on speedtest.net's header.
+   - Pages: light #f6f7f9 with white panels and near-black text; dark #121314 with #1b1c1f
+     panels and white text (speedtest.net's light and dark modes).
+   - Type: readings in Oswald Light (300), a condensed face like speedtest.net's light condensed
+     numerals, bundled as digits only (fonts/oswald-300-digits.woff2, OFL, fonts/OFL-oswald.txt).
+     Labels in Inter 400/600 (OFL, fonts/OFL-inter.txt), a clean sans in place of theirs.
+   Rendering: the only gradients (the gauge arc, the dark gauge face, the header rule) are static.
+   The needle is its own composited layer and moves by transform only, so the arc never repaints
+   while it sweeps. Other motion is transform or opacity on flat colour, and Reduce motion stops
+   all of it. Sizes are reference pixels times --dl-scale. */
+@font-face{font-family:"ST Digits";src:url("fonts/oswald-300-digits.woff2") format("woff2");font-weight:300;font-display:block}
 @font-face{font-family:"ST Inter";src:url("fonts/inter-400.woff2") format("woff2");font-weight:400;font-display:block}
 @font-face{font-family:"ST Inter";src:url("fonts/inter-600.woff2") format("woff2");font-weight:600;font-display:block}
 :root{
   --s:var(--dl-scale);
-  --down:#0ea5e9; --down-text:#38bdf8;
-  --up:#8b5cf6; --up-text:#a78bfa;
-  --ping:#10b981; --ping-text:#34d399;
-  --amber:oklch(76.9% .188 70.08); --amber-hi:oklch(82.8% .189 84.429);
-  --red:oklch(70.4% .191 22.216);
-  --zinc-950:#09090b; --zinc-900:#18181b; --zinc-800:#27272a;
-  --zinc-300:#d4d4d8; --zinc-400:#a1a1aa; --zinc-500:#71717a;
-  --ring:rgba(255,255,255,.1);
-  --grid:rgba(255,255,255,.06);
-  --dl-bg:var(--zinc-950); --dl-panel:var(--zinc-900); --dl-border:var(--ring);
-  --dl-sub:var(--zinc-400); --dl-danger:var(--red);
+  --bg:#121314; --panel:#1b1c1f; --panel-2:#26272b; --line:rgba(255,255,255,.09);
+  --ink:#f5f5f6; --sub:#9b9ea6; --faint:#6c6f77; --track:#2b2d32;
+  --down:#22c5e8; --up:#a77bff; --idle:#f2c230; --red:#ff7070; --ok:#4fdcb0;
+  --digits:"ST Digits","ST Inter",-apple-system,"Helvetica Neue",sans-serif;
+  --dl-bg:var(--bg); --dl-panel:var(--panel); --dl-border:var(--line); --dl-text:var(--ink);
+  --dl-sub:var(--sub); --dl-accent:var(--down); --dl-danger:var(--red);
   --dl-font:"ST Inter",-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;
-  --radius:calc(12px*var(--s));
+  --radius:calc(14px*var(--s));
+  color-scheme:dark;
+}
+:root[data-mode=light]{
+  --bg:#f6f7f9; --panel:#ffffff; --panel-2:#eef0f3; --line:rgba(16,18,24,.1);
+  --ink:#141518; --sub:#5d616a; --faint:#8b8f98; --track:#e2e4e9;
+  --down:#0a9cc4; --up:#7c4ddf; --idle:#b88600; --red:#d23c3c; --ok:#0f9f76;
+  color-scheme:light;
 }
 html,body{height:100%}
-body{overflow:hidden;background:var(--zinc-950)}
+body{overflow:hidden;background:var(--bg);color:var(--ink)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 p{margin:0}
 button{font:inherit;color:inherit;touch-action:manipulation}
-.st{box-sizing:border-box;height:100%;padding:calc(12px*var(--s)) calc(20px*var(--s)) calc(18px*var(--s));display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(14px*var(--s))}
+.st{box-sizing:border-box;height:100%;padding:calc(12px*var(--s)) calc(22px*var(--s)) calc(18px*var(--s));display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(20px*var(--s))}
 
-/* ---- Header: the mark, the server, a Filament badge for status and the amber call to action. */
-.top{display:flex;align-items:center;gap:calc(14px*var(--s));min-width:0;min-height:calc(52px*var(--s))}
+/* ---- Header: the mark, the server, the status and Run a test now, over a violet-to-teal rule. */
+.top{position:relative;display:flex;align-items:center;gap:calc(14px*var(--s));min-width:0;min-height:calc(52px*var(--s))}
+.top::after{content:"";position:absolute;left:calc(-22px*var(--s));right:calc(-22px*var(--s));bottom:calc(-10px*var(--s));height:calc(2px*var(--s));background:linear-gradient(90deg,#8b5cf6,#22d3ee)}
 .brand{display:flex;align-items:center;gap:calc(12px*var(--s));flex:none}
 .mark{display:block;flex:none;width:calc(38px*var(--s));height:calc(38px*var(--s))}
-.brand b{font-size:calc(25px*var(--s));font-weight:600;letter-spacing:-.02em;white-space:nowrap}
-.server{min-width:0;flex:0 1 auto;padding-left:calc(14px*var(--s));border-left:1px solid var(--ring);color:var(--zinc-400);font-size:calc(19px*var(--s));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brand b{font-size:calc(24px*var(--s));font-weight:600;letter-spacing:-.01em;white-space:nowrap}
+.server{min-width:0;flex:0 1 auto;padding-left:calc(14px*var(--s));border-left:1px solid var(--line);color:var(--sub);font-size:calc(19px*var(--s));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .server:empty{display:none}
 .grow{flex:1 1 0}
-.status{--c:var(--zinc-400);display:flex;align-items:center;gap:calc(10px*var(--s));flex:none;box-sizing:border-box;min-height:var(--dl-tap);padding:0 calc(16px*var(--s));border-radius:calc(10px*var(--s));color:var(--c);background:color-mix(in srgb,var(--c) 10%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 22%,transparent);font-size:calc(18px*var(--s));font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.status{--c:var(--sub);display:flex;align-items:center;gap:calc(10px*var(--s));flex:none;box-sizing:border-box;min-height:var(--dl-tap);padding:0 calc(16px*var(--s));border-radius:999px;color:var(--c);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 40%,transparent);font-size:calc(18px*var(--s));font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
 .status-short{display:none}
 .status .dot{position:relative;width:calc(10px*var(--s));height:calc(10px*var(--s));border-radius:50%;background:var(--c);flex:none}
-.status[data-kind=ok]{--c:var(--ping-text)}
-.status[data-kind=running]{--c:var(--down-text)}
-.status[data-kind=overdue]{--c:var(--amber-hi)}
-.status[data-kind=offline]{--c:var(--amber-hi)}
+.status[data-kind=ok]{--c:var(--ok)}
+.status[data-kind=running]{--c:var(--down)}
+.status[data-kind=overdue],.status[data-kind=offline]{--c:var(--idle)}
 .status[data-kind=failed]{--c:var(--red)}
-.status .retry{min-height:var(--dl-tap);min-width:0;padding:0 calc(14px*var(--s));border:0;border-radius:calc(7px*var(--s));background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c);font-size:calc(16px*var(--s));font-weight:600}
+.status .retry{min-height:var(--dl-tap);min-width:0;padding:0 calc(14px*var(--s));border:0;border-radius:999px;background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c);font-size:calc(16px*var(--s));font-weight:600}
 .status:has(.retry:not([hidden])){min-height:calc(52px*var(--s));padding:calc(4px*var(--s)) calc(4px*var(--s)) calc(4px*var(--s)) calc(16px*var(--s))}
 
-.run{position:relative;overflow:hidden;flex:none;display:inline-flex;align-items:center;gap:calc(10px*var(--s));min-height:calc(52px*var(--s));padding:0 calc(22px*var(--s)) 0 calc(18px*var(--s));border:0;border-radius:calc(10px*var(--s));background:var(--amber);color:var(--zinc-950);font-size:calc(19px*var(--s));font-weight:600;white-space:nowrap}
-.run.dl-button:active,.run.edge-pressed{background:var(--amber-hi)}
+/* Run a test now: a ring in the download colour; armed, it fills, and a fuse burns down. */
+.run{position:relative;overflow:hidden;flex:none;display:inline-flex;align-items:center;gap:calc(10px*var(--s));min-height:calc(52px*var(--s));padding:0 calc(22px*var(--s)) 0 calc(18px*var(--s));border:calc(2px*var(--s)) solid var(--down);border-radius:999px;background:transparent;color:var(--down);font-size:calc(19px*var(--s));font-weight:600;white-space:nowrap}
+.run.dl-button:active,.run.edge-pressed{background:color-mix(in srgb,var(--down) 16%,transparent)}
 .run-icon{width:calc(18px*var(--s));height:calc(18px*var(--s));flex:none}
 .run-spin,.run-fuse{display:none}
-.run[data-phase=armed]{background:var(--amber-hi);box-shadow:0 0 0 calc(3px*var(--s)) color-mix(in srgb,var(--amber) 35%,transparent)}
-/* Tap again within five seconds: a fuse burns down along the foot of the button. */
-.run[data-phase=armed] .run-fuse{display:block;position:absolute;left:0;right:0;bottom:0;height:calc(4px*var(--s));background:var(--zinc-950);opacity:.55;transform-origin:left center;transform:scaleX(0)}
-.run[data-phase=busy]{background:color-mix(in srgb,var(--down) 16%,var(--zinc-900));color:var(--down-text);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--down) 30%,transparent)}
+.run[data-phase=armed]{background:var(--down);color:var(--bg)}
+.run[data-phase=armed] .run-fuse{display:block;position:absolute;left:0;right:0;bottom:0;height:calc(4px*var(--s));background:var(--bg);opacity:.5;transform-origin:left center;transform:scaleX(0)}
+.run[data-phase=busy]{border-color:color-mix(in srgb,var(--down) 35%,transparent)}
 .run[data-phase=busy] .run-icon{display:none}
-.run[data-phase=busy] .run-spin{display:block;width:calc(16px*var(--s));height:calc(16px*var(--s));box-sizing:border-box;border-radius:50%;border:calc(2.5px*var(--s)) solid color-mix(in srgb,var(--down) 30%,transparent);border-top-color:var(--down-text);flex:none}
-.run[data-error=true]:not([data-phase=busy]){box-shadow:0 0 0 calc(2px*var(--s)) color-mix(in srgb,var(--red) 70%,transparent)}
+.run[data-phase=busy] .run-spin{display:block;width:calc(16px*var(--s));height:calc(16px*var(--s));box-sizing:border-box;border-radius:50%;border:calc(2.5px*var(--s)) solid color-mix(in srgb,var(--down) 30%,transparent);border-top-color:var(--down);flex:none}
+.run[data-error=true]:not([data-phase=busy]){border-color:var(--red);color:var(--red)}
 .run:disabled{cursor:default}
 
-/* ---- The stage: the latest result beside its history. */
-.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:calc(18px*var(--s));min-height:0}
-.now{display:flex;flex-direction:column;gap:calc(14px*var(--s));min-width:0;min-height:0}
+/* ---- The stage: the readings, the gauge, the history. */
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.82fr) minmax(0,1.25fr);gap:calc(30px*var(--s));min-height:0}
+.now{display:flex;flex-direction:column;justify-content:space-between;gap:calc(14px*var(--s));min-width:0;min-height:0}
 .now>*{flex:none}
-.now>.heroes{flex:1 1 0}
 
-/* Download and Upload, the two heroes: Filament stat cards, the label and unit on top (as a
-   speed-test result reads), the number huge under them. The number sizes to its own card
-   (cqi, cqh), so four characters always fit and the cards never move each other. */
-.heroes{display:grid;grid-template-columns:1fr 1fr;gap:calc(14px*var(--s));min-height:0}
-.hero{--c:var(--down);--t:var(--down-text);position:relative;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-width:0;min-height:0;box-sizing:border-box;padding:calc(18px*var(--s)) calc(22px*var(--s)) calc(16px*var(--s));border-radius:var(--radius);background:var(--zinc-900);box-shadow:inset 0 0 0 1px var(--ring)}
-.hero.up{--c:var(--up);--t:var(--up-text)}
-/* The metric's colour runs along the card's top edge. */
-.hero::before{content:"";position:absolute;left:0;right:0;top:0;height:calc(4px*var(--s));background:var(--c)}
-.hero-head{display:flex;align-items:center;gap:calc(10px*var(--s));min-width:0;white-space:nowrap;font-size:calc(18px*var(--s));font-weight:600;letter-spacing:.08em;text-transform:uppercase}
-.glyph{width:calc(28px*var(--s));height:calc(28px*var(--s));flex:none;color:var(--t)}
-.hero-head .label{color:var(--zinc-300)}
-.hero-head .unit{color:var(--zinc-500);text-transform:none;letter-spacing:0;font-weight:400}
-.hero-value{container-type:size;display:flex;align-items:center;min-width:0;min-height:0;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
-.hero-value strong{font-weight:400;letter-spacing:-.045em;font-size:clamp(calc(30px*var(--s)),min(44cqw,90cqh),calc(210px*var(--s)));color:#fafafa;transition:opacity .4s}
-.flag{min-height:1.35em;color:var(--zinc-400);font-size:calc(17px*var(--s));font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Download and Upload: the label in small caps, its unit after it in grey, the number large,
+   light and condensed. Each sizes to its own column, so neither moves the other. */
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:calc(24px*var(--s));min-width:0}
+.reading{container-type:inline-size;min-width:0}
+.reading-head,.pings-head{display:flex;align-items:center;gap:calc(9px*var(--s));white-space:nowrap;font-size:calc(17px*var(--s));font-weight:600;letter-spacing:.09em;text-transform:uppercase}
+.reading-head .unit,.pings-head .unit{color:var(--faint);font-weight:400;letter-spacing:.02em;text-transform:none}
+.ring{width:calc(26px*var(--s));height:calc(26px*var(--s));flex:none}
+.down .ring,.ldown .ring{color:var(--down)}
+.up .ring,.lup .ring{color:var(--up)}
+.idle .ring{color:var(--idle)}
+.reading-value{line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.reading-value strong{display:block;font-family:var(--digits);font-weight:300;font-size:clamp(calc(40px*var(--s)),min(46cqw,22vh),calc(150px*var(--s)));letter-spacing:-.01em;padding-top:calc(6px*var(--s))}
+.flag{min-height:1.4em;color:var(--sub);font-size:calc(17px*var(--s));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
 .flag[data-tone=low]{color:var(--red);font-weight:600}
-.hero[data-low=true] strong{color:var(--red)}
-/* A test running: the shown result is the last one, so it steps back, and a bar of the
-   metric's colour sweeps along the card's foot. */
-.now[data-running=true] .hero strong{opacity:.42}
-.hero::after{content:"";position:absolute;left:0;bottom:0;width:38%;height:calc(4px*var(--s));background:var(--c);opacity:0;transform:translateX(-110%)}
-.now[data-running=true] .hero::after{opacity:1}
+/* A line under the readings needs the room the averages took. */
+.now:has(.note:not([hidden])) .flag[data-tone=avg]{visibility:hidden;min-height:calc(8px*var(--s));height:calc(8px*var(--s))}
+.reading[data-low=true] strong{color:var(--red)}
 
-/* Ping, jitter and packet loss: one card, three smaller readings. */
-.minis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0;padding:0;list-style:none;border-radius:var(--radius);background:var(--zinc-900);box-shadow:inset 0 0 0 1px var(--ring)}
-.mini{display:grid;gap:calc(2px*var(--s));min-width:0;padding:calc(12px*var(--s)) calc(20px*var(--s))}
-.mini+.mini{border-left:1px solid var(--ring)}
-.mini-label{display:flex;align-items:center;gap:calc(8px*var(--s));color:var(--zinc-400);font-size:calc(16px*var(--s));font-weight:600;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ping .mini-label::before{content:"";width:calc(9px*var(--s));height:calc(9px*var(--s));border-radius:50%;background:var(--ping);flex:none}
-.mini-value{display:flex;align-items:baseline;gap:calc(6px*var(--s));white-space:nowrap;font-variant-numeric:tabular-nums}
-.mini-value b{font-size:calc(40px*var(--s));font-weight:400;letter-spacing:-.03em;line-height:1.1}
-.mini-value i{font-style:normal;color:var(--zinc-500);font-size:calc(18px*var(--s))}
-.ping .mini-value b{color:var(--ping-text)}
-.mini[data-low=true] .mini-value b{color:var(--red)}
-.mini[data-none=true] .mini-value i{visibility:hidden}
-.mini[data-none=true] .mini-value b{color:var(--zinc-500)}
+/* Ping: idle, then latency while downloading and while uploading, each behind its ring. */
+.pings{display:grid;gap:calc(8px*var(--s));min-width:0}
+.pings-list{display:flex;gap:calc(34px*var(--s));margin:0;padding:0;list-style:none}
+.pg{display:flex;align-items:center;gap:calc(10px*var(--s));white-space:nowrap}
+.pg b{font-family:var(--digits);font-weight:300;font-size:calc(40px*var(--s));line-height:1;font-variant-numeric:tabular-nums}
+.pg[data-low=true] b{color:var(--red)}
+.extras{display:flex;gap:calc(22px*var(--s));color:var(--sub);font-size:calc(17px*var(--s));white-space:nowrap;font-variant-numeric:tabular-nums}
+.extras b{color:var(--ink);font-weight:600}
+#loss[data-low=true] b{color:var(--red)}
 
-/* The server and when, under the cards. */
-.meta{display:flex;gap:calc(10px*var(--s)) calc(24px*var(--s));min-width:0;color:var(--zinc-400);font-size:calc(18px*var(--s));white-space:nowrap;font-variant-numeric:tabular-nums}
-.meta span{min-width:0;overflow:hidden;text-overflow:ellipsis}
-.meta .where{flex:0 1 auto}
-.meta .when{flex:none;margin-left:auto;color:var(--zinc-300)}
-.meta .where:empty{display:none}
-.note{display:flex;align-items:center;gap:calc(12px*var(--s));min-width:0;padding:calc(10px*var(--s)) calc(14px*var(--s));border-radius:calc(10px*var(--s));font-size:calc(17px*var(--s));line-height:1.3;color:var(--zinc-300);background:var(--zinc-900);box-shadow:inset 0 0 0 1px var(--ring)}
+/* The provider and the server, each behind its ring, as the result screen's foot. */
+.foot{display:grid;grid-template-columns:1fr 1fr;gap:calc(24px*var(--s));padding-top:calc(14px*var(--s));border-top:1px solid var(--line);min-width:0}
+.who{display:flex;align-items:center;gap:calc(12px*var(--s));min-width:0}
+.who .ring{width:calc(34px*var(--s));height:calc(34px*var(--s));color:var(--sub)}
+.who p{display:grid;min-width:0}
+.who b,.who span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who b{font-size:calc(19px*var(--s));font-weight:600}
+.who span{color:var(--sub);font-size:calc(16px*var(--s))}
+
+.note{display:flex;align-items:center;gap:calc(12px*var(--s));min-width:0;padding:calc(9px*var(--s)) calc(14px*var(--s));border-radius:calc(10px*var(--s));font-size:calc(17px*var(--s));line-height:1.3;color:var(--sub);background:var(--panel);box-shadow:inset 0 0 0 1px var(--line)}
 .note-text{min-width:0;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
-.note[data-tone=failed]{color:var(--red);background:color-mix(in srgb,var(--red) 9%,var(--zinc-950));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--red) 25%,transparent)}
-.note[data-tone=running]{color:var(--down-text);background:color-mix(in srgb,var(--down) 9%,var(--zinc-950));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--down) 25%,transparent)}
+.note[data-tone=failed]{color:var(--red);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--red) 35%,transparent)}
+.note[data-tone=running]{color:var(--down);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--down) 35%,transparent)}
 .bars{display:none;align-items:flex-end;gap:calc(3px*var(--s));height:calc(20px*var(--s));flex:none}
 .bars i{display:block;width:calc(4px*var(--s));height:100%;border-radius:calc(2px*var(--s));background:var(--down);transform-origin:bottom;transform:scaleY(.5)}
 .bars i:nth-child(even){background:var(--up)}
 .note[data-tone=running] .bars{display:flex}
 
-/* ---- History: a Filament chart card, download and upload as Speedtest Tracker draws them. */
-.history{display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(10px*var(--s));min-width:0;min-height:0;box-sizing:border-box;padding:calc(16px*var(--s)) calc(20px*var(--s)) calc(10px*var(--s));border-radius:var(--radius);background:var(--zinc-900);box-shadow:inset 0 0 0 1px var(--ring)}
+/* ---- The gauge: a 270° speedometer for download. */
+.dialbox{container-type:size;display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;gap:calc(4px*var(--s));min-width:0;min-height:0}
+.gauge{container-type:inline-size;position:relative;width:min(100cqw,100cqh - calc(30px*var(--s)));aspect-ratio:1;align-self:center}
+.dial{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.dial .face{fill:url(#face)}
+:root[data-mode=light] .dial .face{fill:var(--panel);stroke:var(--line);stroke-width:.6}
+.dial .track,.dial .fill{fill:none;stroke-width:13}
+.dial .track{stroke:var(--track)}
+.gauge[data-known=false] .fill{visibility:hidden}
+.ticks{position:absolute;inset:0}
+.ticks span{position:absolute;transform:translate(-50%,-50%);color:var(--sub);font-size:max(calc(13px*var(--s)),5.2cqw);font-variant-numeric:tabular-nums;line-height:1;white-space:nowrap}
+/* The needle: its own layer, turned by transform alone. */
+.needle{position:absolute;left:48.6%;top:14.5%;width:2.8%;height:35.5%;transform-origin:50% 100%;transform:rotate(var(--angle,-135deg));will-change:transform;background:var(--ink);clip-path:polygon(50% 0,100% 100%,0 100%);transition:transform 1.1s cubic-bezier(.2,.75,.25,1)}
+.gauge[data-known=false] .needle{opacity:.35}
+.hub{position:absolute;left:50%;top:50%;width:8%;height:8%;transform:translate(-50%,-50%);border-radius:50%;background:var(--ink);box-shadow:0 0 0 calc(4px*var(--s)) var(--bg)}
+.gauge-read{position:absolute;left:0;right:0;top:61%;display:grid;justify-items:center;gap:1cqw;text-align:center}
+.gauge-read strong{font-family:var(--digits);font-weight:300;font-size:15cqw;line-height:.95;font-variant-numeric:tabular-nums}
+.gauge-unit{display:flex;align-items:center;gap:.25em;color:var(--down);font-size:max(calc(14px*var(--s)),5cqw);font-weight:600}
+.mini-arrow{width:1em;height:1em}
+.when-line{display:none}
+.tested,.when-line{color:var(--sub);font-size:calc(17px*var(--s));white-space:nowrap;font-variant-numeric:tabular-nums}
+/* A test running: the shown result is the last one, so the arc steps back and the needle
+   sweeps (transform only); the readings dim. */
+.stage[data-running=true] .dial .fill{opacity:.3}
+.stage[data-running=true] .reading strong,.stage[data-running=true] .gauge-read strong{opacity:.45}
+
+/* ---- History: download and upload over time, teal and violet. */
+.history{display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(10px*var(--s));min-width:0;min-height:0;box-sizing:border-box;padding:calc(16px*var(--s)) calc(20px*var(--s)) calc(10px*var(--s));border-radius:var(--radius);background:var(--panel);box-shadow:inset 0 0 0 1px var(--line)}
 .history-head{display:flex;align-items:center;flex-wrap:wrap;column-gap:calc(22px*var(--s));row-gap:calc(4px*var(--s));min-width:0}
-.history-title{margin:0;font-size:calc(20px*var(--s));font-weight:600;letter-spacing:-.01em;white-space:nowrap}
-.legend{display:flex;gap:calc(18px*var(--s));margin:0;padding:0;list-style:none;color:var(--zinc-400);font-size:var(--dl-small)}
+.history-title{margin:0;font-size:calc(19px*var(--s));font-weight:600;white-space:nowrap}
+.legend{display:flex;gap:calc(18px*var(--s));margin:0;padding:0;list-style:none;color:var(--sub);font-size:var(--dl-small)}
 .legend li{display:flex;align-items:center;gap:.5em;white-space:nowrap}
-.legend li::before{content:"";width:calc(12px*var(--s));height:calc(12px*var(--s));border-radius:calc(3px*var(--s));background:var(--down)}
+.legend li::before{content:"";width:calc(14px*var(--s));height:calc(4px*var(--s));border-radius:2px;background:var(--down)}
 .legend .l-up::before{background:var(--up)}
-.legend .l-limit::before{width:calc(18px*var(--s));height:0;border-radius:0;background:none;border-top:calc(2px*var(--s)) dashed var(--zinc-400)}
-.legend .l-fail::before{width:calc(4px*var(--s));height:calc(14px*var(--s));border-radius:2px;background:var(--red)}
-.figures{flex:1 1 auto;text-align:right;color:var(--zinc-400);font-size:var(--dl-small);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.legend .l-limit::before{width:calc(18px*var(--s));height:0;border-radius:0;background:none;border-top:calc(2px*var(--s)) dashed var(--sub)}
+.legend .l-fail::before{width:calc(4px*var(--s));height:calc(14px*var(--s));background:var(--red)}
+.figures{flex:1 1 auto;text-align:right;color:var(--sub);font-size:var(--dl-small);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .figures .bad{color:var(--red)}
 .plot{position:relative;min-height:0;min-width:0}
 .chart{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .plot-empty{position:absolute;inset:0}
-.chart .grid{stroke:var(--grid);stroke-width:1}
-.chart .axis{fill:var(--zinc-500);font-size:var(--dl-small);font-variant-numeric:tabular-nums}
-.chart .axis.down{fill:var(--down-text)}
-.chart .axis.up{fill:var(--up-text)}
-.chart .area{stroke:none}
-.chart .area.down{fill:rgba(14,165,233,.1)}
+.chart .grid{stroke:var(--line);stroke-width:1}
+.chart .axis{fill:var(--faint);font-size:var(--dl-small);font-variant-numeric:tabular-nums}
+.chart .axis.down{fill:var(--down)}
+.chart .axis.up{fill:var(--up)}
+.chart .area.down{fill:color-mix(in srgb,var(--down) 12%,transparent);stroke:none}
 .chart .area.up{display:none}
 .chart .line{fill:none;stroke-width:calc(3px*var(--s));stroke-linejoin:round;stroke-linecap:round}
 .chart .line.down{stroke:var(--down)}
 .chart .line.up{stroke:var(--up)}
 .chart .limit{stroke-width:calc(1.5px*var(--s));stroke-dasharray:calc(8px*var(--s)) calc(6px*var(--s))}
-.chart .limit.down{stroke:var(--down-text);opacity:.6}
-.chart .limit.up{stroke:var(--up-text);opacity:.5}
-.chart .mark{fill:var(--red);stroke:var(--zinc-900);stroke-width:calc(2.5px*var(--s))}
+.chart .limit.down{stroke:var(--down);opacity:.55}
+.chart .limit.up{stroke:var(--up);opacity:.5}
+.chart .mark{fill:var(--red);stroke:var(--panel);stroke-width:calc(2.5px*var(--s))}
 .chart .fail{stroke:var(--red);stroke-width:calc(4px*var(--s));stroke-linecap:round}
 
-/* ---- States: a centred card in the panel's style, never bare text. */
+/* ---- States: a centred card, never bare text. */
 .st>.whole{grid-row:2;align-self:center;justify-self:center}
-.card{box-sizing:border-box;max-width:min(100%,calc(760px*var(--s)));padding:calc(28px*var(--s)) calc(36px*var(--s));border-radius:var(--radius);background:var(--zinc-900);box-shadow:inset 0 0 0 1px var(--ring);color:var(--zinc-400)}
+.card{box-sizing:border-box;max-width:min(100%,calc(760px*var(--s)));padding:calc(28px*var(--s)) calc(36px*var(--s));border-radius:var(--radius);background:var(--panel);box-shadow:inset 0 0 0 1px var(--line);color:var(--sub)}
 .state-mark{display:flex;gap:calc(10px*var(--s));justify-content:center}
-.state-mark .glyph{width:calc(34px*var(--s));height:calc(34px*var(--s))}
-.state-mark .d{color:var(--down-text)}
-.state-mark .u{color:var(--up-text)}
-.state-title{color:#fafafa;font-size:calc(24px*var(--s));font-weight:600;letter-spacing:-.01em}
-.dl-error .state-title{color:var(--red)}
+.state-mark .ring{width:calc(34px*var(--s));height:calc(34px*var(--s))}
+.state-mark .d{color:var(--down)}
+.state-mark .u{color:var(--up)}
+.state-title{color:var(--ink);font-size:calc(24px*var(--s));font-weight:600}
+.dl-error .state-title,#empty[data-tone=failed] .state-title{color:var(--red)}
+#empty[data-running=true] .state-title{color:var(--down)}
 .state-text{max-width:34em}
-.dl-empty .hint{font-size:var(--dl-small);color:var(--zinc-500)}
-#empty[data-running=true] .state-title{color:var(--down-text)}
-#empty[data-tone=failed] .state-title{color:var(--red)}
+.dl-empty .hint{font-size:var(--dl-small);color:var(--faint)}
 .actions{display:flex;gap:calc(12px*var(--s));justify-content:center;flex-wrap:wrap}
-.card .dl-button{min-height:calc(48px*var(--s));padding:0 calc(20px*var(--s));border:0;border-radius:calc(10px*var(--s));background:var(--zinc-800);box-shadow:inset 0 0 0 1px var(--ring);color:#fafafa;font-size:calc(18px*var(--s));font-weight:600}
-.card .dl-button.primary{background:var(--amber);color:var(--zinc-950);box-shadow:none}
-.dl-loading{color:var(--zinc-400)}
-.dl-loading::before{border-color:var(--zinc-800);border-top-color:var(--down)}
+.card .dl-button{min-height:calc(48px*var(--s));padding:0 calc(22px*var(--s));border:1px solid var(--line);border-radius:999px;background:var(--panel-2);color:var(--ink);font-size:calc(18px*var(--s));font-weight:600}
+.card .dl-button.primary{border-color:transparent;background:var(--down);color:var(--bg)}
+.dl-button{background:var(--panel-2);border-color:var(--line)}
+.dl-loading{color:var(--sub)}
+.dl-loading::before{border-color:var(--track);border-top-color:var(--down)}
 
 @media (prefers-reduced-motion:no-preference){
   .status[data-kind=running] .dot::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--c);animation:ping 1.6s cubic-bezier(0,0,.2,1) infinite}
   @keyframes ping{75%,100%{transform:scale(2.4);opacity:0}}
-  .now[data-running=true] .hero::after{animation:sweep 1.5s cubic-bezier(.45,0,.55,1) infinite}
-  .now[data-running=true] .hero.up::after{animation-delay:.35s}
-  @keyframes sweep{from{transform:translateX(-110%)}to{transform:translateX(280%)}}
+  .stage[data-running=true] .needle{transition:none;animation:sweep 2.6s cubic-bezier(.45,0,.55,1) infinite alternate}
+  @keyframes sweep{from{transform:rotate(-110deg)}to{transform:rotate(70deg)}}
   .note[data-tone=running] .bars i{animation:eq .9s ease-in-out infinite alternate}
   .note[data-tone=running] .bars i:nth-child(2){animation-delay:-.3s}
   .note[data-tone=running] .bars i:nth-child(3){animation-delay:-.6s}
@@ -202,96 +223,88 @@ button{font:inherit;color:inherit;touch-action:manipulation}
   .run[data-phase=armed] .run-fuse{animation:fuse 5s linear forwards}
   @keyframes fuse{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 }
-/* Without motion the fuse is simply full, and the sweep sits still under the card. */
 @media (prefers-reduced-motion:reduce){
+  .needle{transition:none}
   .run[data-phase=armed] .run-fuse{transform:scaleX(1)}
-  .now[data-running=true] .hero::after{width:100%;transform:none;opacity:.6}
   .bars i{transform:scaleY(.8)}
 }
 
-/* Side by side but not the whole Edge (a featured placement): the result takes half, so the
-   hero numbers keep their size. */
+/* ---- A featured placement: the readings beside the gauge; the history needs the whole Edge. */
 @media (max-width:1599px){
-  .stage{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}
-  .hero{padding-left:calc(18px*var(--s));padding-right:calc(18px*var(--s))}
-  .hero-head{letter-spacing:.06em}
+  .stage{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:calc(24px*var(--s))}
+  .history{display:none}
+  .pings-list{gap:calc(24px*var(--s))}
 }
-/* ---- Narrower than the result and chart side by side: the result, then the chart under it
-   where there's height for it. */
+/* Narrower: the readings across the top, the gauge under them, the ping row at the foot. */
 @media (max-width:1099px){
-  .stage{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:calc(12px*var(--s))}
   .server,.brand b{display:none}
   .status .status-text{display:none}
   .status .status-short{display:inline}
-  .now{gap:calc(10px*var(--s))}
-  .now>.heroes{flex:none;height:calc(190px*var(--s))}
-  .note{padding:calc(8px*var(--s)) calc(12px*var(--s))}
+  .stage{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:calc(10px*var(--s))}
+  .now{display:contents}
+  .pair{grid-row:1}
+  .dialbox{grid-row:2}
+  .pings{grid-row:3}
+  .foot,.extras{display:none}
+  .note{grid-row:4;padding:calc(6px*var(--s)) calc(12px*var(--s))}
   .note-text{-webkit-line-clamp:1}
-  .figures{display:none}
+  .stage:has(.note:not([hidden])){grid-template-rows:auto minmax(0,1fr) auto auto}
+  .pings{display:flex;align-items:center;justify-content:space-between;gap:calc(14px*var(--s))}
+  .pings-list{gap:calc(18px*var(--s))}
+  .pg b{font-size:calc(30px*var(--s))}
+  .ring{width:calc(22px*var(--s));height:calc(22px*var(--s))}
+  .flag{display:none}
+  .tested{display:none}
+  .reading-value strong{font-size:clamp(calc(40px*var(--s)),36cqw,calc(96px*var(--s)))}
 }
-/* A compact column: tighter cards, smaller secondary readings and no server line. */
 @media (max-width:760px){
-  .st{padding:calc(10px*var(--s)) calc(14px*var(--s)) calc(14px*var(--s))}
-  .heroes{gap:calc(10px*var(--s))}
-  .hero{padding:calc(14px*var(--s)) calc(16px*var(--s)) calc(10px*var(--s))}
-  .hero-head{font-size:calc(16px*var(--s));gap:calc(8px*var(--s))}
-  .glyph{width:calc(24px*var(--s));height:calc(24px*var(--s))}
-  .mini{padding:calc(8px*var(--s)) calc(14px*var(--s))}
-  .mini-value b{font-size:calc(28px*var(--s))}
-  .mini-value i{font-size:calc(15px*var(--s))}
-  .meta .where{display:none}
-  .meta .when{margin-left:0}
+  .st{padding:calc(10px*var(--s)) calc(14px*var(--s)) calc(12px*var(--s));gap:calc(16px*var(--s))}
+  .top::after{left:calc(-14px*var(--s));right:calc(-14px*var(--s));bottom:calc(-8px*var(--s))}
+  .reading-head,.pings-head{font-size:calc(15px*var(--s));letter-spacing:.06em;gap:calc(7px*var(--s))}
   .legend .l-limit,.legend .l-fail{display:none}
   .status .retry{display:none}
   .status:has(.retry:not([hidden])){padding:0 calc(14px*var(--s));cursor:pointer;min-height:var(--dl-tap)}
   .run{padding:0 calc(16px*var(--s)) 0 calc(14px*var(--s));font-size:calc(17px*var(--s))}
 }
-/* Not enough height for the chart: the result alone; the placement's full size shows it. */
-@media (max-width:1099px) and (max-height:560px){
-  .stage{grid-template-rows:minmax(0,1fr)}
-  .history{display:none}
-  .now>.heroes{flex:1 1 0;height:auto}
-}
-/* As one of three (631 × 540): the cards over a short chart beats the cards alone. */
-@media (max-width:760px) and (min-height:480px) and (max-height:560px){
-  .stage{grid-template-rows:auto minmax(0,1fr)}
-  .history{display:grid;padding:calc(10px*var(--s)) calc(14px*var(--s)) calc(6px*var(--s))}
-  .now>.heroes{flex:none;height:calc(170px*var(--s))}
-  .minis,.meta{display:none}
-  .history-title{font-size:calc(17px*var(--s))}
-}
-/* Short (a strip or a small split): Download and Upload are the whole widget, with the time
-   of the test under them. The secondary readings step aside. */
+/* Short (a strip or a small split): Download and Upload in teal and violet, the time of the
+   test, and a small gauge beside them where it fits whole. */
 @media (max-height:320px){
   .top{min-height:calc(46px*var(--s))}
   .mark{width:calc(32px*var(--s));height:calc(32px*var(--s))}
   .run{min-height:var(--dl-tap)}
-  .minis,.note{display:none}
-  .now{gap:calc(8px*var(--s))}
-  .flag{min-height:0}
-  .flag:empty{display:none}
-  .meta{font-size:var(--dl-small)}
+  .stage{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) auto;column-gap:calc(16px*var(--s));row-gap:calc(4px*var(--s))}
+  .stage:has(.note:not([hidden])){grid-template-rows:minmax(0,1fr) auto}
+  .pair{grid-row:1;grid-column:1;align-self:center}
+  .pings,.foot{display:none}
+  .dialbox{grid-row:1/3;grid-column:2;width:calc(196px*var(--s));container-type:size}
+  .when-line{display:block;grid-row:2;grid-column:1;overflow:hidden;text-overflow:ellipsis}
+  .dialbox .tested{display:none}
+  .note{grid-row:2;grid-column:1;padding:calc(3px*var(--s)) calc(10px*var(--s));font-size:var(--dl-small)}
+  .note:not([data-tone=failed]){display:none}
+  .stage:has(.note[data-tone=failed]:not([hidden])) .when-line{display:none}
+  .reading-value strong{font-size:clamp(calc(40px*var(--s)),40cqw,calc(96px*var(--s)))}
+  .ticks,.gauge-read{display:none}
+  .dialbox{width:calc(150px*var(--s))}
+  .gauge{width:min(100cqw,100cqh)}
+  .dial .track,.dial .fill{stroke-width:16}
+  .hub{width:11%;height:11%}
   .dl-empty .hint,.state-mark{display:none}
   .card{padding:calc(14px*var(--s)) calc(18px*var(--s))}
   .card,.card .state-text{font-size:var(--dl-small)}
   .state-title{font-size:calc(19px*var(--s))}
-  /* What went wrong still shows, in place of the time of the test. */
-  .note[data-tone=failed]{display:flex;padding:calc(4px*var(--s)) calc(10px*var(--s));font-size:var(--dl-small)}
-  .note-text{-webkit-line-clamp:1}
-  .now:has(.note[data-tone=failed]:not([hidden])) .meta{display:none}
 }
-/* A refused token: its fix stays on screen at every size, and Run a test now (which the same
-   token can't do) steps aside for it. */
+/* The small split: no room for a whole gauge beside the readings, so it steps aside. */
+@media (max-height:320px) and (max-width:560px){
+  .stage{grid-template-columns:minmax(0,1fr)}
+  .dialbox{display:none}
+  .mark{display:none}
+  .reading-head .label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .run-label{display:none}
+  .run::after{content:attr(data-short)}
+}
+/* A refused token: its fix stays on screen at every size, and Run a test now steps aside. */
 .status[data-auth=true] .retry:not([hidden]){display:inline-flex;align-items:center}
 @media (max-width:760px){
   .status[data-auth=true]:has(.retry:not([hidden])) .status-short{display:none}
   .status[data-auth=true]:has(.retry:not([hidden])){padding:0 calc(4px*var(--s)) 0 calc(14px*var(--s))}
-}
-/* The small split: the label gives way to the readings; the unit stays beside the glyph. */
-@media (max-width:420px){
-  .mark{display:none}
-  .hero-head .label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-  .flag[data-tone=avg]{display:none}
-  .run-label{display:none}
-  .run::after{content:attr(data-short)}
 }

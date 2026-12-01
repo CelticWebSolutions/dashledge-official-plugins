@@ -461,9 +461,33 @@ test('a server with a lower API_MAX_RESULTS: on 422 the history is read at its o
 });
 
 test('settings are tidied', () => {
-  assert.deepEqual(prefs(), {window: '24h', down: 0, up: 0, schedule: null, run: false});
-  assert.deepEqual(prefs({window: '7d', download: '950', upload: -3, schedule: '60', run: true}), {window: '7d', down: 950, up: 0, schedule: 60, run: true});
+  assert.deepEqual(prefs(), {window: '24h', down: 0, up: 0, schedule: null, run: false, appearance: 'auto'});
+  assert.deepEqual(prefs({window: '7d', download: '950', upload: -3, schedule: '60', run: true, appearance: 'light'}), {window: '7d', down: 950, up: 0, schedule: 60, run: true, appearance: 'light'});
+  assert.equal(prefs({appearance: 'sepia'}).appearance, 'auto');
   assert.equal(prefs({schedule: '7'}).schedule, null);
   assert.equal(M.niceTop(935 * 1.05), 1000);
   assert.equal(M.niceTop(41), 50);
+});
+
+test('the gauge maps a speed onto its non-linear marks, and widens past 1 Gbps', () => {
+  const g = M.gauge(500);
+  assert.deepEqual(g.ticks.map(t => t.label), ['0', '5', '10', '50', '100', '250', '500', '750', '1000']);
+  assert.equal(g.frac, 6 / 8, '500 sits on its mark');
+  assert.equal(M.gauge(0).frac, 0);
+  assert.equal(M.gauge(1000).frac, 1);
+  assert.equal(M.gauge(7.5).frac, 1.5 / 8, 'halfway between 5 and 10');
+  let last = -1;
+  for (const v of [0, 1, 5, 9, 10, 40, 100, 249, 250, 600, 999, 1000]) { const f = M.gauge(v).frac; assert.ok(f >= last, 'never runs backwards at ' + v); last = f; }
+  const big = M.gauge(2500);
+  assert.equal(big.ticks.at(-1).label, '10G');
+  assert.equal(big.frac, 5 / 8);
+  assert.equal(M.gauge(50000).frac, 1, 'clamped at the top');
+  assert.deepEqual([M.gauge(null).frac, M.gauge(null).known, M.gauge(-4).known], [0, false, false]);
+});
+
+test('the manifest offers Appearance: automatic, light or dark', () => {
+  const s = manifest(NAME).settings.find(x => x.id === 'appearance');
+  assert.equal(s.type, 'choice');
+  assert.deepEqual(s.options.map(o => o.value), ['auto', 'light', 'dark']);
+  assert.equal(s.default, 'auto');
 });

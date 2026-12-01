@@ -4,28 +4,31 @@ Your internet speed, from [Speedtest Tracker](https://github.com/alexjustesen/sp
 
 ## What it shows
 
-It looks like Speedtest Tracker's own dashboard: a dark Filament panel with stat cards, Inter type, and each metric in the colour Speedtest Tracker's charts give it (download sky blue, upload violet, ping green). Amber, Speedtest Tracker's brand colour, is kept for **Run a test now**; red marks what's unhealthy.
+It reads like the speed test Speedtest Tracker records, Ookla's Speedtest: a Download and Upload row, a ping row, a speedometer, and the provider and server along the foot, in light or dark. Download is teal, upload violet, idle ping gold. The gauge is the widget's own drawing of a generic speedometer; there's no Speedtest logo or wordmark.
 
-- **The latest test**, first and largest, the way a speed-test result reads:
-  - **Download** and **Upload** as two equal hero cards, the unit beside the label and the number huge under it (Gbps from 1000 Mbps). Under each, the chart window's average for comparison.
-  - **Ping**, **Jitter** and **Packet loss** (when Ookla reports it) as smaller readings in a card beneath, then the Speedtest server, its location and when the test ran, in your time zone.
-  - A figure below what you expect turns red, with "Below 900 Mbps" in place of the average.
+- **The latest test:**
+  - **Download** and **Upload** side by side, each label in small caps with its unit after it, and the number large and light (Gbps from 1000 Mbps). Under each, the chart window's average, or "Below 900 Mbps" in red when it's under what you expect.
+  - **Ping** in ms: idle, then the latency while downloading and while uploading, each behind its own ring. Jitter and packet loss (when Ookla reports it) under them.
+  - Along the foot, **your internet provider** and the **Speedtest server** with its location. Never an IP address.
   - When the newest test failed or is still running, the reading stays on the last completed test, with a line saying what happened.
-- **History:** a chart of the last 24 hours or 7 days.
-  - Download in sky blue over a light wash, against the left scale. Upload in violet against its own scale on the right, so a 40 Mbps upload doesn't lie flat under a 900 Mbps download. Each scale's labels take its line's colour.
+- **The gauge:** download on a 270° speedometer with Speedtest's non-linear marks (0, 5, 10, 50, 100, 250, 500, 750, 1000; 0 to 10G above 1 Gbps), the arc teal to mint up to the result, a needle, and the number under the hub. While a test runs, the needle sweeps and the arc and readings dim.
+- **History** (on the full Edge): a chart of the last 24 hours or 7 days.
+  - Download in teal over a light wash, against the left scale. Upload in violet against its own scale on the right, so a 40 Mbps upload doesn't lie flat under a 900 Mbps download.
   - The expected speeds are dashed lines, results below them are red dots, and failed tests are red ticks along the foot. A gap of more than three scheduled tests breaks the line.
   - Above it: the window's average ping, how many tests ran, and how many failed or were below what you expect.
 - **Status badge:**
   - **Tested 20 min ago**, in green.
-  - **Testing now** while Speedtest Tracker runs a test. The result cards dim, a bar sweeps along their foot and a line under them says a test is running.
+  - **Testing now** while Speedtest Tracker runs a test.
   - **Last test failed**, with Speedtest Tracker's reason in the line under the reading.
   - **No test for 5 hours** when the newest result is older than twice the schedule.
   - **Updated 3 min ago** with **Retry** when Speedtest Tracker stopped answering, so what's shown is old. The reason shows under the reading. When the token was refused, the button reads **Check connection** instead, and Run a test now steps aside.
-- **Run a test now** (optional, off by default). It asks for a second tap, because a test fills your connection for about half a minute: the button reads **Tap again to run** while a five-second fuse burns down along its foot. It then reads **Started**, then **Testing…** with a spinner while the test runs, and stays off for five minutes after one starts. If Speedtest Tracker refuses it, the reason shows under the reading. Every animation is transform or opacity on flat colour, and stops with Reduce motion.
+- **Run a test now** (optional, off by default). It asks for a second tap, because a test fills your connection for about half a minute: the button reads **Tap again to run** while a five-second fuse burns down along its foot. It then reads **Started**, then **Testing…** with a spinner while the test runs, and stays off for five minutes after one starts. If Speedtest Tracker refuses it, the reason shows under the reading.
+- **Motion:** only the needle, the badge's dot, the fuse, the spinner and the running line move, each by transform or opacity. The gauge's gradient arc is drawn once per result and never repaints while the needle sweeps. Reduce motion stops all of it.
 - **Layout:**
-  - On the full Edge, or any placement 1100 pixels wide or more, the latest test and the chart sit side by side.
-  - A narrower placement puts the result cards above the chart. One of three on a split page shows the two hero cards over a short chart.
-  - A strip or a small split shows just Download and Upload, with the time of the test under them.
+  - The full Edge: the readings, the gauge and the history side by side.
+  - A featured placement: the readings beside the gauge.
+  - One of three on a split page: Download and Upload across the top, the gauge under them, the ping row at the foot.
+  - A strip: Download and Upload with the time of the test, and a small gauge beside them. A small split: Download and Upload and the time alone.
 - **States:**
   - Connecting, and no server chosen (with **Choose a server**).
   - No tests yet (with **Check again**), and a first test that's running or failed.
@@ -38,6 +41,7 @@ It looks like Speedtest Tracker's own dashboard: a dark Filament panel with stat
 - **Expected download (Mbps)** and **Expected upload (Mbps):** results below them are marked. At 0 (the default) the widget uses Speedtest Tracker's own thresholds, from its **Settings → Thresholds**, when they're on.
 - **Tests run:** how often Speedtest Tracker tests, for the overdue check. **Work it out from the results** (the default) takes the usual gap between scheduled tests. Until there are a few, a result counts as overdue after two days.
 - **Show Run a test now:** off by default. It needs a token with **Run speedtest** ticked.
+- **Appearance:** **Automatic** (the default) follows Dashledge's light or dark theme; **Light** or **Dark** keeps this placement in one.
 
 ## Connecting
 
@@ -67,7 +71,10 @@ One connector serves every placement on a connection. Placement settings reach o
 
 ## Fonts
 
-The view bundles [Inter](https://github.com/rsms/inter) 400 and 600 (Latin subset, WOFF2), Filament's default typeface, under the SIL Open Font License 1.1. The licence is in `view/fonts/OFL-inter.txt`.
+The view bundles two open-licensed typefaces, both under the SIL Open Font License 1.1:
+
+- [Oswald](https://github.com/googlefonts/OswaldFont) Light, for the readings: only the digits, the point, the comma and dashes (`view/fonts/oswald-300-digits.woff2`, 1.6 KB). Licence: `view/fonts/OFL-oswald.txt`.
+- [Inter](https://github.com/rsms/inter) 400 and 600, Latin subset, for labels. Licence: `view/fonts/OFL-inter.txt`.
 
 ## Changes
 

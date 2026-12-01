@@ -132,6 +132,27 @@
       "type": "toggle",
       "default": false,
       "help": "Needs a token with Run speedtest ticked. A test fills your connection for about half a minute."
+    },
+    {
+      "id": "appearance",
+      "label": "Appearance",
+      "type": "choice",
+      "options": [
+        {
+          "value": "auto",
+          "label": "Automatic (follow Dashledge)"
+        },
+        {
+          "value": "light",
+          "label": "Light"
+        },
+        {
+          "value": "dark",
+          "label": "Dark"
+        }
+      ],
+      "default": "auto",
+      "help": "Light or dark, or the same as Dashledge’s theme."
     }
   ],
   "connector": {
