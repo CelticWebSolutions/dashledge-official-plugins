@@ -40,7 +40,8 @@
     set(card.querySelector('.word'), row.health);
     set(card.querySelector('.pct'), row.percent);
     card.querySelector('.track i').style.width = width(row.ratio);
-    set(card.querySelector('.amount'), row.used && row.size ? row.used + ' of ' + row.size : row.size);
+    // Raw zpool figures (parity included) say so; usable space, the usual case, doesn't.
+    set(card.querySelector('.amount'), (row.used && row.size ? row.used + ' of ' + row.size : row.size) + (row.raw ? ' raw' : ''));
     set(card.querySelector('.free'), row.free);
     const scan = card.querySelector('.scan');
     scan.dataset.tone = row.scan.tone;
@@ -53,11 +54,12 @@
   }
 
   // ---- Alerts.
-  const makeAlert = () => html('<li class="dl-row alert"><span class="level"></span><span class="text"></span><span class="age"></span></li>');
+  const makeAlert = () => html('<li class="dl-row alert"><span class="level"></span><span class="text"><span class="ours"></span><span class="body"></span></span><span class="age"></span></li>');
   function fillAlert(li, row) {
     li.dataset.tone = row.tone;
     set(li.querySelector('.level'), row.level);
-    set(li.querySelector('.text'), row.text);
+    set(li.querySelector('.ours'), row.note);
+    set(li.querySelector('.body'), row.text);
     set(li.querySelector('.age'), row.age);
   }
 
@@ -99,7 +101,8 @@
   function drawPools(now) {
     const s = M.paneState(data.pools, now, M.MAX_AGE.pools);
     paneFailure('pools', s);
-    const rows = s.kind === 'ready' ? M.poolRows(data.pools.items, now) : [];
+    const space = M.paneState(data.space, now, M.MAX_AGE.space).kind === 'ready' ? data.space.values : {};
+    const rows = s.kind === 'ready' ? M.poolRows(data.pools.items, now, space) : [];
     $('poolList').hidden = s.kind !== 'ready' || !rows.length;
     $('poolsEmpty').hidden = s.kind !== 'ready' || rows.length > 0;
     $('main').dataset.pools = String(Math.min(rows.length, 4));
@@ -182,13 +185,17 @@
   function drawHeader(now, pools, alerts) {
     set($('server'), data ? D.displayName(data.system?.hostname) || '' : '');
     set($('systemLine'), data ? M.systemLine(data.system, now) : '');
-    const f = M.freshness(data, now);
+    const f = M.freshness(data, now, stopped);
     const status = $('status');
-    status.dataset.kind = data?.connected === false ? 'loading' : f.kind;
-    set($('statusText'), data?.connected === false ? 'Not set up' : f.label);
+    status.dataset.kind = data?.connected === false && !stopped ? 'loading' : f.kind;
+    set($('statusText'), data?.connected === false && !stopped ? 'Not set up' : f.label);
     set($('statusShort'), f.short || '');
     status.title = f.note;
-    $('statusRetry').hidden = f.kind !== 'stale';
+    $('statusRetry').hidden = f.kind !== 'stale' && f.kind !== 'stopped';
+    // A stopped connector says why where it's always seen, over the last data it sent.
+    const notice = f.kind === 'stopped' && Boolean(data);
+    $('notice').hidden = !notice;
+    set($('noticeText'), notice ? f.note : '');
     const stats = [];
     if (pools) { const v = M.poolVerdict(pools); stats.push({text: v.text, tone: v.tone === 'ok' ? '' : v.tone}); }
     if (alerts) {
@@ -271,7 +278,8 @@
   window.addEventListener('resize', draw);
   // Where the chip has no room for its own Retry, the stale chip itself retries.
   $('status').addEventListener('click', event => {
-    if ($('status').dataset.kind === 'stale' && !event.target.closest('button')) retry();
+    const kind = $('status').dataset.kind;
+    if ((kind === 'stale' || kind === 'stopped') && !event.target.closest('button')) retry();
   });
   for (const tab of [$('tabStorage'), $('tabSystem')]) tab.addEventListener('click', () => { chosen = true; select(tab.dataset.pane); });
   document.addEventListener('click', event => {

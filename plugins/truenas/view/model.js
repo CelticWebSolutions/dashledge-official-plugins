@@ -3,11 +3,15 @@
 // the clock.
 (function (root) {
   const DAY = 86400000;
-  // Older than this, a section's data is stale even without an error, as after a restart.
+  // Older than this, a section's data is stale even without an error, as after a restart:
+  // about three of the connector's intervals.
   const MAX_AGE = {
-    system: 5 * 60000, pools: 3 * 60000, alerts: 3 * 60000, usage: 2 * 60000,
-    disks: 60 * 60000, temps: 20 * 60000, apps: 5 * 60000, tasks: 10 * 60000,
+    system: 15 * 60000, pools: 3 * 60000, space: 15 * 60000, alerts: 3 * 60000, usage: 2 * 60000,
+    disks: 90 * 60000, temps: 20 * 60000, apps: 15 * 60000, tasks: 15 * 60000,
   };
+  // The alert TrueNAS 25.10.2 and later raises for REST API use, which this widget's own
+  // reads add to.
+  const REST_ALERT = 'RESTAPIUsage';
   // TrueNAS schedules a scrub every 35 days by default; past that, say it's overdue.
   const SCRUB_DUE_DAYS = 35;
 
@@ -97,20 +101,26 @@
     };
   }
 
-  function poolRows(pools, now) {
+  // `space` is {<pool>: {used, available}} from each pool's root dataset: usable space, net of
+  // parity, as TrueNAS's own Storage page shows it. Without it, the pool's raw zpool figures
+  // (parity included) stand in, and say so.
+  function poolRows(pools, now, usableSpace = {}) {
     const rank = {danger: 0, warning: 1, ok: 2};
     return (pools || []).map(pool => {
       const health = poolHealth(pool);
-      const size = typeof pool.size === 'number' && pool.size > 0 ? pool.size : null;
-      const used = typeof pool.allocated === 'number' ? pool.allocated : null;
+      const usable = usableSpace?.[pool.name];
+      const net = usable && typeof usable.used === 'number' && typeof usable.available === 'number' && usable.used + usable.available > 0;
+      const size = net ? usable.used + usable.available : typeof pool.size === 'number' && pool.size > 0 ? pool.size : null;
+      const used = net ? usable.used : typeof pool.allocated === 'number' ? pool.allocated : null;
+      const free = net ? usable.available : typeof pool.free === 'number' ? pool.free : null;
       const ratio = size && used !== null ? Math.min(1, Math.max(0, used / size)) : null;
       const space = ratio === null ? '' : ratio >= 0.9 ? 'danger' : ratio >= 0.8 ? 'warning' : 'ok';
       const scan = scanLine(pool.scan, now);
       return {
         key: 'p' + (pool.id || pool.name), name: pool.name, tone: health.tone, health: health.label,
         ratio, percent: ratio === null ? '–' : String(Math.round(ratio * 100)), space,
-        used: used === null ? '' : bytes(used), size: size ? bytes(size) : '',
-        free: typeof pool.free === 'number' ? bytes(pool.free) + ' free' : '',
+        used: used === null ? '' : bytes(used), size: size ? bytes(size) : '', raw: !net && size !== null,
+        free: free === null ? '' : bytes(free) + ' free',
         scan, detail: health.tone === 'ok' ? '' : pool.detail || '',
       };
     }).sort((a, b) => rank[a.tone] - rank[b.tone] || a.name.localeCompare(b.name));
@@ -136,6 +146,8 @@
     const rows = (items || []).map(a => ({
       key: 'a' + a.id, tone: levelTone(a.level), level: LEVEL_LABEL[a.level] || a.level, text: a.text || a.klass, at: a.at,
       age: ageLabel(a.at, now),
+      // TrueNAS lists every REST client's address in it; this widget is one of them.
+      note: a.klass === REST_ALERT ? 'Includes this widget’s own reads' : '',
     }));
     const count = tone => rows.filter(r => r.tone === tone).length;
     const newest = rows.slice().sort((a, b) => b.at - a.at)[0] || null;
@@ -219,22 +231,24 @@
   }
 
   // The whole widget: loading, unconnected, unavailable (nothing read and the key or address
-  // is wrong), noapi (no REST API: TrueNAS 26 or later, or not TrueNAS), or ready.
+  // is wrong), noapi (no REST API: TrueNAS 26.04 or later, or not TrueNAS), or ready.
   function overall(data, now) {
     if (!data) return {kind: 'loading'};
     if (!data.connected) return {kind: 'unconnected'};
     const s = paneState(data.system, now, MAX_AGE.system), p = paneState(data.pools, now, MAX_AGE.pools);
     if (s.kind === 'loading' && p.kind === 'loading') return {kind: 'loading'};
     if (s.kind === 'missing' && p.kind !== 'ready') {
-      return {kind: 'noapi', text: 'No TrueNAS REST API answered at this address. TrueNAS 26 and later removed it, so this widget works with TrueNAS 24.10 to 25.10 for now. Check the address too.'};
+      return {kind: 'noapi', text: 'No TrueNAS REST API answered at this address. TrueNAS 26.04 removes it, so this widget works with TrueNAS 24.10 to 25.10 for now. Check the address too.'};
     }
     if (s.kind === 'failed' && (p.kind === 'failed' || p.kind === 'missing')) return {kind: 'unavailable', text: s.error, auth: s.auth};
     return {kind: 'ready'};
   }
 
   // The header's status chip: live, stale (with when and why) or connecting. It follows
-  // the pools and alerts, which are what a glance relies on.
-  function freshness(data, now) {
+  // the pools and alerts, which are what a glance relies on. A stopped connector wins: its
+  // last data stays on screen, but nothing will refresh it.
+  function freshness(data, now, stopped = '') {
+    if (stopped) return {kind: 'stopped', label: 'Connector stopped', short: 'Stopped', note: 'The TrueNAS connector stopped: ' + stopped, auth: false};
     const p = paneState(data?.pools, now, MAX_AGE.pools), a = paneState(data?.alerts, now, MAX_AGE.alerts);
     if (p.kind === 'loading' && a.kind === 'loading') return {kind: 'loading', label: 'Connecting', note: ''};
     const stale = [p, a].find(s => s.stale || s.kind === 'failed');
@@ -255,6 +269,6 @@
     return [version, up ? 'up ' + up : ''].filter(Boolean).join(' · ');
   }
 
-  root.TrueNASModel = {MAX_AGE, settings, bytes, duration, ageLabel, temperature, poolHealth, scanLine, poolRows, poolVerdict,
+  root.TrueNASModel = {MAX_AGE, REST_ALERT, settings, bytes, duration, ageLabel, temperature, poolHealth, scanLine, poolRows, poolVerdict,
     levelTone, alertSummary, usage, diskRows, appSummary, taskSummary, paneState, overall, freshness, systemLine};
 })(globalThis);

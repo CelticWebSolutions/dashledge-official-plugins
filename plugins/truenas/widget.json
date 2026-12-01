@@ -29,7 +29,7 @@
         "In TrueNAS, open the user menu at the top right, choose My API Keys, then Add. Name the key, leave Non-expiring on or pick a date, and Save. Copy the key from the API Key dialog: TrueNAS shows it only once.",
         "A read-only admin is enough. To use one, add a user in Credentials → Users with the Read-only Administrator role, sign in as them, and create the key there.",
         "If TrueNAS uses its own self-signed certificate, export it from Credentials → Certificates (Download) and paste it under CA certificate below.",
-        "Works with TrueNAS 24.10 to 25.10, which still have the REST API. TrueNAS 26 and later removed it."
+        "Works with TrueNAS 24.10 to 25.10, which still have the REST API; 26.04 removes it. From 25.10.2, TrueNAS warns daily of “Deprecated REST API usage” while this widget runs. It reads seldom, which lowers the count but can’t stop it."
       ],
       "link": {
         "label": "TrueNAS: managing API keys",

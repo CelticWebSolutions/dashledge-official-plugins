@@ -1,17 +1,24 @@
 // TrueNAS: pools, alerts, CPU and memory, disk temperatures, apps and data-protection tasks,
-// from one TrueNAS server, read through its REST API (api/v2.0, TrueNAS 24.10 to 25.10).
+// from one TrueNAS server, read through its REST API (api/v2.0, TrueNAS 24.10 to 25.10;
+// TrueNAS 26.04 removes it).
 //
 // Dashledge adds the API key (Authorization: Bearer) to every request to the connection, so
 // this file never sees it. Every request only reads. Two are POSTs because TrueNAS's REST API
 // maps each middleware call to one, but both are queries that change nothing:
-//   GET  api/v2.0/system/info              name, version, uptime, memory size   every minute
-//   GET  api/v2.0/pool                     health, space, scrub                 every 30 s (10 s while scrubbing)
-//   GET  api/v2.0/alert/list               alerts                               every 30 s
-//   POST api/v2.0/reporting/netdata_get_data  CPU use and memory available (last 2 min)  every 15 s
-//   GET  api/v2.0/disk?extra.pools=true    disk names, models and pools         every 10 min
+//   GET  api/v2.0/system/info              name, version, uptime, memory size   every 5 minutes
+//   GET  api/v2.0/pool                     health, raw size, scrub              every minute (30 s while scrubbing)
+//   GET  api/v2.0/pool/dataset/id/<pool>   usable space: the root dataset's used and available,
+//                                          one read per pool                    every 5 minutes
+//   GET  api/v2.0/alert/list               alerts                               every minute
+//   POST api/v2.0/reporting/netdata_get_data  CPU use and memory available (last 2 min)  every 30 s
+//   GET  api/v2.0/disk?extra.pools=true    disk names, models and pools         every 30 minutes
 //   POST api/v2.0/disk/temperatures        disk temperatures (TrueNAS caches them 5 min)  every 5 min
-//   GET  api/v2.0/app                      apps and their state                 every minute
-//   GET  api/v2.0/replication, api/v2.0/cloudsync   task state and last error   every 2 minutes
+//   GET  api/v2.0/app                      apps and their state                 every 5 minutes
+//   GET  api/v2.0/replication, api/v2.0/cloudsync   task state and last error   every 5 minutes
+//
+// From 25.10.2 TrueNAS counts every REST sign-in and raises a daily "Deprecated REST API
+// usage" warning while any is made, this widget's included. The intervals above are as slow
+// as a glance allows, to keep that count low; no interval makes the warning go away.
 //
 // Why not the JSON-RPC WebSocket (api/current) that TrueNAS 25.04 recommends: it signs in only
 // with an in-band auth.login_ex message that carries the key, and a connector never sees the
@@ -22,10 +29,12 @@
 
 const SEC = 1000, MIN = 60 * SEC;
 const EVERY = {
-  system: MIN, pools: 30 * SEC, alerts: 30 * SEC, usage: 15 * SEC,
-  disks: 10 * MIN, temps: 5 * MIN, apps: MIN, tasks: 2 * MIN,
+  system: 5 * MIN, pools: MIN, space: 5 * MIN, alerts: MIN, usage: 30 * SEC,
+  disks: 30 * MIN, temps: 5 * MIN, apps: 5 * MIN, tasks: 5 * MIN,
 };
-const SCRUBBING = 10 * SEC;
+const SCRUBBING = 30 * SEC;
+const MAX_POOLS = 16;
+const MIB = 1024 * 1024;
 const TICK = SEC;
 const MAX_ITEMS = 64;
 
@@ -45,7 +54,7 @@ function when(v) {
 }
 
 // Why a read failed, for the view: `auth` (the key was refused, revoked or lacks a role),
-// `missing` (no such route: an older TrueNAS, or TrueNAS 26+ without the REST API),
+// `missing` (no such route: an older TrueNAS, or TrueNAS 26.04+ without the REST API),
 // `format` (not TrueNAS's JSON) or `unreachable` (no answer, or another HTTP error).
 class ReadError extends Error {
   constructor(kind, message) { super(message); this.kind = kind; }
@@ -127,14 +136,27 @@ function latest(graph, pick) {
   }
   return null;
 }
-// CPU: the "cpu" column (all cores), else the mean of the per-core columns.
+// The columns differ by release, so read them by name, not by version.
+// CPU, 25.04 and later (truenas_cpu_usage.cpu): a "cpu" column for all cores, beside one per
+// core. 24.10 (netdata's system.cpu, asked for system|user|idle|softirq|nice|iowait): per
+// cent of all time in each state, so use is 100 − idle. Else the mean of the columns.
 const cpuOf = (legend, row) => {
-  const at = legend.indexOf('cpu');
-  if (at > 0) return num(row[at]);
+  const col = name => { const at = legend.indexOf(name); return at > 0 ? num(row[at]) : null; };
+  if (legend.indexOf('cpu') > 0) return col('cpu');
+  if (legend.indexOf('idle') > 0) { const idle = col('idle'); return idle === null ? null : 100 - idle; }
   const values = row.slice(1).map(num).filter(v => v !== null);
   return values.length ? values.reduce((s, v) => s + v, 0) / values.length : null;
 };
-const availableOf = (legend, row) => num(row[legend.indexOf('available') > 0 ? legend.indexOf('available') : 1]);
+// Memory available, in bytes. 25.04 and later (truenas_meminfo.available): an "available"
+// column in bytes. 24.10 (netdata's system.ram): free, used, cached and buffers in MiB, so
+// available is free + cached + buffers.
+const availableOf = (legend, row) => {
+  const col = name => { const at = legend.indexOf(name); return at > 0 ? num(row[at]) : null; };
+  if (legend.indexOf('available') > 0) return col('available');
+  const free = col('free');
+  if (free === null) return null;
+  return (free + (col('cached') ?? 0) + (col('buffers') ?? 0)) * MIB;
+};
 
 function parseUsage(json) {
   const graphs = list(json, 'reporting data');
@@ -142,6 +164,17 @@ function parseUsage(json) {
   const available = latest(graphs.find(g => g.name === 'memory'), availableOf);
   return {cpu: cpu === null ? null : Math.min(100, Math.max(0, cpu)), available};
 }
+
+// A pool's usable space: its root dataset's `used` and `available`, which ZFS reports net
+// of parity and reservations. Each is a ZFS property, {parsed, rawvalue, value, source}.
+const property = v => (v && typeof v === 'object' ? num(v.parsed) ?? (typeof v.rawvalue === 'string' && /^\d+$/.test(v.rawvalue) ? Number(v.rawvalue) : null) : num(v));
+function parseSpace(json) {
+  if (!json || typeof json !== 'object' || Array.isArray(json)) throw new ReadError('format', 'TrueNAS sent a dataset this widget doesn’t understand.');
+  const used = property(json.used), available = property(json.available);
+  return used === null || available === null ? null : {used, available};
+}
+// A pool name that can fill a path: never a path step or an escape.
+const poolPath = name => (typeof name === 'string' && name && !/^\.\.?$/.test(name) && !/[/\\%]/.test(name) ? encodeURIComponent(name) : '');
 
 function parseDisks(json) {
   return list(json, 'disks').slice(0, MAX_ITEMS).map(d => ({
@@ -194,6 +227,7 @@ const section = extra => Object.assign({at: 0, error: null, failures: 0, next: 0
 const state = {
   system: section({hostname: '', version: '', model: '', cores: 0, physmem: 0, uptimeSeconds: 0, product: ''}),
   pools: section({items: []}),
+  space: section({values: {}}),
   alerts: section({items: []}),
   usage: section({cpu: null, available: null}),
   disks: section({items: []}),
@@ -203,7 +237,7 @@ const state = {
 };
 const DATA = {
   system: ['hostname', 'version', 'model', 'cores', 'physmem', 'uptimeSeconds', 'product'],
-  pools: ['items'], alerts: ['items'], usage: ['cpu', 'available'], disks: ['items'],
+  pools: ['items'], space: ['values'], alerts: ['items'], usage: ['cpu', 'available'], disks: ['items'],
   temps: ['values'], apps: ['items'], tasks: ['items'],
 };
 const pick = (name, s) => Object.fromEntries(DATA[name].map(k => [k, s[k]]));
@@ -242,6 +276,23 @@ const readers = {
     state.pools.items = parsePools(await call('api/v2.0/pool'));
     return scrubbing() ? SCRUBBING : EVERY.pools;
   },
+  async space() {
+    // Only the pools TrueNAS just listed, each by its own root dataset, without children.
+    const names = state.pools.items.map(p => p.name).filter(poolPath).slice(0, MAX_POOLS);
+    const replies = await Promise.allSettled(names.map(name => call('api/v2.0/pool/dataset/id/' + poolPath(name)
+      + '?extra.retrieve_children=false&extra.properties=' + encodeURIComponent('["used","available"]'))));
+    const values = {};
+    let failure = null;
+    replies.forEach((reply, i) => {
+      const name = names[i];
+      if (reply.status === 'fulfilled') { const v = parseSpace(reply.value); if (v) values[name] = v; }
+      else if (reply.reason?.kind === 'missing') return; // exported since the pool list
+      else { failure = failure || reply.reason; if (state.space.values[name]) values[name] = state.space.values[name]; }
+    });
+    state.space.values = values;
+    if (failure) throw failure;
+    return EVERY.space;
+  },
   async alerts() {
     state.alerts.items = parseAlerts(await call('api/v2.0/alert/list'));
     return EVERY.alerts;
@@ -260,7 +311,10 @@ const readers = {
     return EVERY.disks;
   },
   async temps() {
-    state.temps.values = parseTemps(await call('api/v2.0/disk/temperatures', {name: [], include_thresholds: false}));
+    // An empty body: every release's defaults (all disks, no thresholds). 25.10 named the
+    // arguments name and include_thresholds, 24.10 and 25.04 names and options, so naming
+    // either would be refused by the other.
+    state.temps.values = parseTemps(await call('api/v2.0/disk/temperatures', {}));
     return EVERY.temps;
   },
   async apps() {
@@ -295,13 +349,18 @@ async function read(name) {
   } finally {
     s.busy = false;
     publish();
+    // Usable space follows the pool list, so read it as soon as there is one.
+    if (name === 'pools') due();
   }
 }
 
 function due() {
   if (!connection) return;
   const now = Date.now();
-  for (const name of Object.keys(state)) if (!state[name].busy && state[name].next <= now) read(name);
+  for (const name of Object.keys(state)) {
+    if (name === 'space' && !state.pools.at) continue;
+    if (!state[name].busy && state[name].next <= now) read(name);
+  }
 }
 
 // Retry: read everything now, forgetting the backoff.
