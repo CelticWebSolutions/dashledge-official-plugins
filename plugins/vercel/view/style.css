@@ -100,8 +100,11 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .state{display:flex;align-items:center;gap:calc(9px*var(--s));color:var(--tone);font-size:calc(18px*var(--s));font-weight:650;white-space:nowrap;overflow:hidden}
 .what{display:grid;gap:calc(2px*var(--s));min-width:0}
 .line{display:flex;align-items:center;gap:calc(10px*var(--s));min-width:0;white-space:nowrap}
-.line .project{font-size:calc(20px*var(--s));font-weight:680;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
-.line .branch,.line .team{color:var(--dl-sub);font-size:var(--dl-small);overflow:hidden;text-overflow:ellipsis;min-width:0}
+/* The project's name keeps its room, up to the whole line: a long branch or team name gives way first. */
+.line .project{font-size:calc(20px*var(--s));font-weight:680;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;flex:0 0 auto;max-width:100%}
+/* A deployment row leaves room beside the name for its Production or Preview tag. */
+.row:not(.project-row) .line .project{max-width:calc(100% - 6em)}
+.line .branch,.line .team{color:var(--dl-sub);font-size:var(--dl-small);overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
 .line .branch{font-family:ui-monospace,Menlo,monospace}
 .branch:empty,.team:empty,.message:empty,.creator:empty{display:none}
 .row .message{color:var(--dl-sub);font-size:var(--dl-small);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -162,10 +165,13 @@ button{font:inherit;color:inherit;touch-action:manipulation}
   .state-label{display:none}
   .card .state-label{display:inline}
   .when .took,.line .target,.line .branch{display:none}
+  .row:not(.project-row) .line .project{max-width:100%}
   .mark{display:none}
   .tabs{flex:1 1 auto}
   .tabs .tab{flex:1 1 auto;justify-content:center;padding:0 calc(6px*var(--s));font-size:calc(16px*var(--s))}
   .tab .count{display:none}
+  /* A tighter chip, so a stale age fits beside both tabs. */
+  .status,.status:has(.retry:not([hidden])){padding:0 calc(10px*var(--s));gap:calc(6px*var(--s))}
 }
 /* ---- Short: a slimmer header and cards. */
 @media (max-height:420px){
