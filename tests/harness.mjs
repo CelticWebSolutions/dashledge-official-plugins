@@ -193,6 +193,7 @@ export function loadConnector(name, {respond = () => ({status: 404}), connection
   const base = dir || pluginDir(name);
   const m = dir ? JSON.parse(readFileSync(join(dir, 'widget.json'), 'utf8')) : manifest(name);
   const hosts = m.connector?.hosts || [];
+  const storageLimit = m.connector?.storage ?? 64 * 1024;
   const allowed = url => hosts.some(h => url === h || url.startsWith(h + '/')) || connections.some(c => url.startsWith(c.address));
   const clock = fakeClock(start);
   const emitted = [], requests = [], logs = [], commands = new Map(), snmpRequests = [];
@@ -211,9 +212,19 @@ export function loadConnector(name, {respond = () => ({status: 404}), connection
       onCommand: (command, handler) => commands.set(command, handler),
       emit: data => emitted.push(JSON.parse(JSON.stringify(data))),
       leap: (connection = 0) => bridge.open(Number(connection) || 0),
+      // Like Dashledge (package_connector.rs storageSet): the whole stored object, as JSON,
+      // must fit in the manifest's connector.storage (64 KiB unless it says more), or the
+      // write is refused with that message and nothing changes.
       storage: {
         get: key => (key in storage ? JSON.parse(storage[key]) : undefined),
-        set: (key, value) => { storage[key] = JSON.stringify(value); },
+        set: (key, value) => {
+          key = String(key);
+          if (!key || key.length > 128) throw new Error('Storage keys are 1–128 characters.');
+          const next = Object.fromEntries(Object.entries(storage).map(([k, v]) => [k, JSON.parse(v)]));
+          if (value === undefined || value === null) delete next[key]; else next[key] = value;
+          if (Buffer.byteLength(JSON.stringify(next)) > storageLimit) throw new Error('Storage is limited to ' + storageLimit + ' bytes.');
+          if (value === undefined || value === null) delete storage[key]; else storage[key] = JSON.stringify(value);
+        },
       },
       ...(snmp ? {snmp: snmpHost(m, connections, snmp, snmpRequests)} : {}),
     },
