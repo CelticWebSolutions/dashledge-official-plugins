@@ -56,6 +56,27 @@
       "type": "choice",
       "dynamic": true,
       "help": "Which UniFi site this placement shows. Until you choose, it shows the console’s first site."
+    },
+    {
+      "id": "appearance",
+      "label": "Appearance",
+      "type": "choice",
+      "options": [
+        {
+          "value": "auto",
+          "label": "Automatic"
+        },
+        {
+          "value": "light",
+          "label": "Light"
+        },
+        {
+          "value": "dark",
+          "label": "Dark"
+        }
+      ],
+      "default": "auto",
+      "help": "UniFi’s light or dark look. Automatic follows Dashledge’s theme."
     }
   ],
   "connector": {

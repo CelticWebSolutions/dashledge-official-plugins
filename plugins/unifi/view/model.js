@@ -20,7 +20,11 @@
     U5G_INCORRECT_TOPOLOGY: ['Check its placement', 'warning'],
   };
 
-  const settings = values => ({site: typeof values?.site === 'string' ? values.site : ''});
+  const APPEARANCES = ['auto', 'light', 'dark'];
+  const settings = values => ({site: typeof values?.site === 'string' ? values.site : '',
+    appearance: APPEARANCES.includes(values?.appearance) ? values.appearance : 'auto'});
+  // Light or dark: the placement's choice, else Dashledge's theme, else UniFi's default, light.
+  const mode = (appearance, themeMode) => (appearance === 'light' || appearance === 'dark' ? appearance : themeMode === 'dark' ? 'dark' : 'light');
 
   // Bits per second as a reading and its unit, with one decimal below 10: 412 Mbps, 1.2 Gbps.
   // The integration API names its rates `…RateBps`, like ports' `speedMbps`, so they're read
@@ -184,22 +188,33 @@
     return {kind: 'live', label: 'Live', note: ''};
   }
 
+  // A round axis top a little over `peak`: 1, 2, 2.5 or 5 times a power of ten (in bits per
+  // second), so the chart's labels read 0, 250 and 500 Mbps rather than 0, 236 and 472.
+  function niceTop(peak) {
+    if (!(peak > 0)) return 0;
+    const want = peak * 1.08, p = 10 ** Math.floor(Math.log10(want));
+    return [1, 2, 2.5, 5, 10].map(m => m * p).find(v => v >= want);
+  }
+
   // The gateway's recent rates as SVG paths in a width × height box: the last 15 minutes,
-  // `now` at the right edge, both lines on one scale with headroom over the peak. A gap
-  // of more than 35 s between samples breaks the line. `downArea` closes the download line
-  // to the baseline for a flat fill. `peak` is the highest rate drawn, in bits per second.
+  // `now` at the right edge, on one scale whose top is niceTop of the highest rate shown.
+  // `show` is 'all', 'down' or 'up'; the hidden series draws nothing and doesn't set the
+  // scale. A gap of more than 35 s between samples breaks a line. The areas close each line
+  // to the baseline for a flat fill. `peak` and `top` are in bits per second.
   const SPAN = 15 * 60 * 1000;
-  function sparkline(history, now, width, height) {
+  function sparkline(history, now, width, height, show = 'all') {
     const samples = (Array.isArray(history) ? history : [])
       .filter(x => Array.isArray(x) && Number.isFinite(x[0]) && now - x[0] <= SPAN && x[0] <= now);
-    const empty = {down: '', up: '', downArea: '', peak: 0, count: samples.length};
+    const empty = {down: '', up: '', downArea: '', upArea: '', peak: 0, top: 0, count: samples.length};
     if (samples.length < 2) return empty;
     const val = v => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null);
-    const peak = Math.max(0, ...samples.flatMap(x => [val(x[1]) ?? 0, val(x[2]) ?? 0]));
-    const top = peak > 0 ? peak * 1.15 : 1;
+    const cols = show === 'down' ? [1] : show === 'up' ? [2] : [1, 2];
+    const peak = Math.max(0, ...samples.flatMap(x => cols.map(i => val(x[i]) ?? 0)));
+    const top = niceTop(peak) || 1;
     const X = t => +(width - ((now - t) / SPAN) * width).toFixed(1);
     const Y = v => +(height - (v / top) * height).toFixed(1);
     const path = i => {
+      if (!cols.includes(i)) return '';
       let d = '', prev = null;
       for (const x of samples) {
         const v = val(x[i]);
@@ -209,13 +224,34 @@
       }
       return d.trim();
     };
-    const down = path(1), up = path(2);
-    // The fill follows the download line from its first point to its last.
-    const pts = samples.filter(x => val(x[1]) !== null);
-    const downArea = pts.length > 1 ? 'M' + X(pts[0][0]) + ',' + height + ' ' + pts.map(x => 'L' + X(x[0]) + ',' + Y(x[1])).join(' ') + ' L' + X(pts.at(-1)[0]) + ',' + height + ' Z' : '';
-    return {down, up, downArea, peak, count: samples.length};
+    const area = i => {
+      if (!cols.includes(i)) return '';
+      const pts = samples.filter(x => val(x[i]) !== null);
+      return pts.length > 1 ? 'M' + X(pts[0][0]) + ',' + height + ' ' + pts.map(x => 'L' + X(x[0]) + ',' + Y(x[i])).join(' ') + ' L' + X(pts.at(-1)[0]) + ',' + height + ' Z' : '';
+    };
+    return {down: path(1), up: path(2), downArea: area(1), upArea: area(2), peak, top: niceTop(peak), count: samples.length};
   }
 
-  root.UnifiModel = {sparkline, SPAN, MAX_AGE, settings, rate, rateText, duration, percent, ageLabel, chooseSite, siteLabel, offer, paneState,
+  // Connected clients by type, for the ring: each type's share as an arc. Arcs run
+  // clockwise from the top with a small gap between them, in a circle of circumference 100.
+  function ring(n, gap = 1.2) {
+    const kinds = [['wireless', n.wireless || 0], ['wired', n.wired || 0], ['vpn', n.vpn || 0]].filter(k => k[1] > 0);
+    const total = kinds.reduce((a, k) => a + k[1], 0);
+    if (!total) return [];
+    const gaps = kinds.length > 1 ? gap : 0;
+    let at = 0;
+    return kinds.map(([kind, count]) => {
+      const length = Math.max(0, (count / total) * 100 - gaps);
+      const arc = {kind, count, length: +length.toFixed(2), offset: at ? +(-at).toFixed(2) : 0};
+      at += (count / total) * 100;
+      return arc;
+    });
+  }
+
+  // Access points with their WiFi clients, busiest first.
+  const busiestAps = (rows, limit = 4) => (rows || []).filter(r => r.kind === 'ap' && r.clients !== null)
+    .sort((a, b) => b.clients - a.clients || a.name.localeCompare(b.name)).slice(0, limit);
+
+  root.UnifiModel = {mode, niceTop, ring, busiestAps, sparkline, SPAN, MAX_AGE, settings, rate, rateText, duration, percent, ageLabel, chooseSite, siteLabel, offer, paneState,
     deviceRows, problems, wan, counts, summary, allClear, freshness};
 })(globalThis);

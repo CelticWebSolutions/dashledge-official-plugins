@@ -1,95 +1,102 @@
-/* UniFi Network, drawn in the look of Ubiquiti's UniFi Network application (UniFi OS, dark).
-   Sizes are reference pixels times --dl-scale, so a placement keeps its physical size at the
-   native viewport (2560 × 720 on the Edge, where --dl-scale is 4/3).
+/* UniFi Network, drawn in the look of Ubiquiti's UniFi Network dashboard (UniFi OS), light by
+   default as UniFi is, and in UniFi's dark theme. Sizes are reference pixels times
+   --dl-scale, so a placement keeps its physical size at the native viewport (2560 × 720 on
+   the Edge, where --dl-scale is 4/3).
 
-   Tokens, from the UniFi design system's CSS variables served on ui.com (the [data-theme=dark]
-   block of its stylesheets, read 2026-12-01), unless noted:
-     --u-bg        #131416  --color-neutral-00, dark: the page behind the cards
-     --u-card      #1c1e21  --color-neutral-01, dark: cards
-     --u-raised    #282b2f  --color-neutral-02, dark: wells, icon tiles, row dividers
-     --u-line      #34383d  --color-neutral-03, dark: hairline card borders
-     --u-text      #f9fafa  --color-text-1 (neutral-12), dark
-     --u-text-2    #dee0e3  --color-text-2 (neutral-10), dark
-     --u-text-3    #b7bcc2  --color-text-3 (neutral-08), dark: labels
-     --u-text-4    #737c87  --color-text-4 (neutral-06), dark: quiet labels
-     --u-brand     #006fff  UniFi blue: the brand fill (ui.com's pages use #006FFF throughout;
-                            --color-ublue-06, light, is #006eff)
-     --u-blue      #4797ff  --color-ublue-06, dark: blue as text and lines on near-black
-     --u-blue-bg   #05254d  --color-ublue-01, dark: a blue chip's ground
-     --u-aqua      #63bde3  --color-aqua-06, dark: upload, beside download's blue
-     --u-purple    #b47cde  --color-purple-06, dark: VPN clients
-     --u-green     #37be5f  --color-green-06, dark: online      (ground #124020, green-01)
-     --u-red       #ee6368  --color-red-06, dark: offline       (ground #3e1416, red-01)
-     --u-orange    #e79913  --color-orange-06, dark: attention  (ground #4a3108, orange-01)
-     radii         4 / 8 / 16 px  --radius-base, --radius-medium, --radius-large
-     type          UniFi's own "UI Sans" isn't open-licensed; its stylesheet falls back to Inter
-                   and Lato. The view uses the system's UI sans (SF on a Mac), which matches it. */
+   Tokens come from the UniFi design system's CSS variables served on ui.com (its light block
+   and its [data-theme=dark] block, read 2026-12-01), checked against a screenshot of the
+   UniFi Network dashboard, unless noted:
+                 light     dark
+     --u-bg      #f4f5f6   #131416   --color-neutral-02 light / neutral-00 dark: the page
+     --u-card    #ffffff   #1c1e21   --color-neutral-00 light / neutral-01 dark: cards
+     --u-raised  #f4f5f6   #282b2f   --color-neutral-02: wells, tiles, tracks
+     --u-line    #eeeff1   #282b2f   --color-neutral-03 light (the screenshot's #eeeeee hairline)
+                                     / neutral-02 dark: card borders and row dividers
+     --u-text    #212327   #f9fafa   --color-text-1 (neutral-12)
+     --u-text-2  #50565e   #dee0e3   --color-text-2 (neutral-10)
+     --u-text-3  #808893   #b7bcc2   --color-text-3 (neutral-08): labels
+     --u-blue    #006fff   #4797ff   --color-ublue-06; #006FFF is the screenshot's WAN1 and
+                                     "All" pills exactly, and ui.com's brand fill
+     --u-blue-bg #e5f1ff   #05254d   --color-ublue-01
+     --u-down    #1d9bf0   #44c6fd   download, always cyan-blue: UniFi's download gradient runs
+                                     #6bd2fd → #006fff (--desktop-color-download-gradient); light
+                                     takes a cyan from its middle that reads on white, dark the
+                                     cyan --color-aqua-06 (light) that reads on near-black
+     --u-up      #a354e3   #b47cde   upload, always purple: --color-purple-06; UniFi's upload
+                                     gradient runs #693594 → #a252e3
+     --u-green   #2ea34f   #37be5f   online: --color-green-07 light (green-06 #38cc65 is too
+                                     pale for text on white) / green-06 dark
+     --u-red     #f0383b   #ee6368   offline: --color-red-06
+     --u-orange  #c4871c   #e79913   attention: --color-orange-07 light / orange-06 dark
+     ring        #006fff #66a8ff #0049a8 light, #4797ff #80b7ff #0e69d8 dark: WiFi, wired, VPN in
+                 UniFi's blues (ublue-06, -04, -08 light; -06, -07, -04 dark), as its WiFi
+                 Technology ring uses shades of one blue
+     radii       8 px cards, 4 px chips (--radius-medium, --radius-base); pills fully round
+     type        UniFi's "UI Sans" isn't open-licensed; its stylesheet falls back to Inter and
+                 Lato. The view uses the system's UI sans (SF on a Mac), which matches it. */
 :root{
   --s:var(--dl-scale);
-  --u-bg:#131416;
-  --u-card:#1c1e21;
-  --u-raised:#282b2f;
-  --u-line:#34383d;
-  --u-text:#f9fafa;
-  --u-text-2:#dee0e3;
-  --u-text-3:#b7bcc2;
-  --u-text-4:#737c87;
-  --u-brand:#006fff;
-  --u-blue:#4797ff;
-  --u-blue-bg:#05254d;
-  --u-aqua:#63bde3;
-  --u-purple:#b47cde;
-  --u-green:#37be5f;
-  --u-green-bg:#124020;
-  --u-red:#ee6368;
-  --u-red-bg:#3e1416;
-  --u-orange:#e79913;
-  --u-orange-bg:#4a3108;
   --u-r:calc(8px*var(--s));
   --u-r-small:calc(4px*var(--s));
-  /* Dashledge's kit, in UniFi's colours. */
-  --dl-bg:var(--u-bg);
-  --dl-panel:var(--u-card);
-  --dl-border:var(--u-line);
-  --dl-text:var(--u-text);
-  --dl-sub:var(--u-text-3);
-  --dl-accent:var(--u-blue);
-  --dl-danger:var(--u-red);
-  --dl-font:"UI Sans",-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,Lato,"Helvetica Neue",sans-serif;
   --pad:calc(16px*var(--s));
+  --dl-font:"UI Sans",-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,Lato,"Helvetica Neue",sans-serif;
+}
+:root,[data-theme=light]{
+  --u-bg:#f4f5f6; --u-card:#fff; --u-raised:#f4f5f6; --u-line:#eeeff1; --u-line-2:#dee0e3;
+  --u-text:#212327; --u-text-2:#50565e; --u-text-3:#808893;
+  --u-blue:#006fff; --u-blue-bg:#e5f1ff; --u-press:#0058cc;
+  --u-down:#1d9bf0; --u-up:#a354e3;
+  --u-green:#2ea34f; --u-green-bg:#ebfaef; --u-red:#f0383b; --u-red-bg:#fdeced; --u-orange:#c4871c; --u-orange-bg:#fef5e7;
+  --r-wireless:#006fff; --r-wired:#66a8ff; --r-vpn:#0049a8;
+  --fill:.16; --unit-face:#e4e6e9; --unit-port:#50565e;
+  color-scheme:light;
+}
+[data-theme=dark]{
+  --u-bg:#131416; --u-card:#1c1e21; --u-raised:#282b2f; --u-line:#282b2f; --u-line-2:#34383d;
+  --u-text:#f9fafa; --u-text-2:#dee0e3; --u-text-3:#b7bcc2;
+  --u-blue:#4797ff; --u-blue-bg:#05254d; --u-press:#0e69d8;
+  --u-down:#44c6fd; --u-up:#b47cde;
+  --u-green:#37be5f; --u-green-bg:#124020; --u-red:#ee6368; --u-red-bg:#3e1416; --u-orange:#e79913; --u-orange-bg:#4a3108;
+  --r-wireless:#4797ff; --r-wired:#80b7ff; --r-vpn:#0e69d8;
+  --fill:.18; --unit-face:#34383d; --unit-port:#b7bcc2;
+  color-scheme:dark;
+}
+:root{
+  --dl-bg:var(--u-bg); --dl-panel:var(--u-card); --dl-border:var(--u-line-2); --dl-text:var(--u-text);
+  --dl-sub:var(--u-text-3); --dl-accent:var(--u-blue); --dl-danger:var(--u-red);
 }
 html,body{height:100%}
-/* A solid background: rates, the throughput line and the client split change, and in
-   Dashledge's WebKit a gradient behind changing content costs frames. */
+/* A solid background: rates, the chart and the counts change, and in Dashledge's WebKit a
+   gradient behind changing content costs frames. */
 body{overflow:hidden;background:var(--u-bg);color:var(--u-text);letter-spacing:-.005em}
-p,h2,dl,dd,figure{margin:0}
+p,h2,h3,dl,dd,figure{margin:0}
 button{font:inherit;color:inherit;touch-action:manipulation}
 .unifi{box-sizing:border-box;height:100%;padding:0 calc(14px*var(--s)) calc(14px*var(--s));display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(12px*var(--s))}
 .unifi>.whole{grid-row:2;display:grid;place-items:center;min-height:0}
-.tnum{font-variant-numeric:tabular-nums}
+.value,.tnum{font-variant-numeric:tabular-nums}
 
-/* ---- Buttons: UniFi's, with Dashledge's 44 px reach. */
-.dl-button{min-height:var(--dl-tap);min-width:var(--dl-tap);padding:0 calc(18px*var(--s));border:1px solid var(--u-line);border-radius:var(--u-r-small);background:var(--u-raised);color:var(--u-text);font-size:calc(15px*var(--s));font-weight:600}
-.dl-button.primary{background:var(--u-brand);border-color:var(--u-brand);color:#fff}
-.dl-button:active,.dl-button.edge-pressed{background:var(--u-line)}
-.dl-button.primary:active,.dl-button.primary.edge-pressed{background:#0058cc}
-.dl-button:focus-visible{outline:2px solid var(--u-blue);outline-offset:2px}
+/* ---- Buttons. */
+.dl-button{min-height:var(--dl-tap);min-width:var(--dl-tap);padding:0 calc(18px*var(--s));border:1px solid var(--u-line-2);border-radius:var(--u-r-small);background:var(--u-card);color:var(--u-text);font-size:calc(15px*var(--s));font-weight:500}
+.dl-button.primary{background:var(--u-blue);border-color:var(--u-blue);color:#fff}
+.dl-button:active,.dl-button.edge-pressed{background:var(--u-raised)}
+.dl-button.primary:active,.dl-button.primary.edge-pressed{background:var(--u-press)}
+.dl-button:focus-visible,.segments button:focus-visible{outline:2px solid var(--u-blue);outline-offset:2px}
 .actions{display:flex;gap:calc(10px*var(--s));justify-content:center;flex-wrap:wrap}
 .dl-loading{color:var(--u-text-3);font-size:calc(15px*var(--s))}
-.dl-loading::before{border-color:var(--u-raised);border-top-color:var(--u-blue)}
+.dl-loading::before{border-color:var(--u-line-2);border-top-color:var(--u-blue)}
 @media (prefers-reduced-motion:no-preference){.dl-loading::before{animation:spin 1s linear infinite}}
 @keyframes spin{to{transform:rotate(1turn)}}
 
-/* ---- The top bar: UniFi's app bar, with a hairline under it. */
-.top{display:flex;align-items:center;gap:calc(14px*var(--s));min-width:0;height:calc(56px*var(--s));margin:0 calc(-14px*var(--s));padding:0 calc(14px*var(--s)) 0 calc(18px*var(--s));border-bottom:1px solid var(--u-raised)}
+/* ---- The top bar. */
+.top{display:flex;align-items:center;gap:calc(14px*var(--s));min-width:0;height:calc(56px*var(--s));margin:0 calc(-14px*var(--s));padding:0 calc(14px*var(--s)) 0 calc(18px*var(--s));background:var(--u-card);border-bottom:1px solid var(--u-line)}
 .brand{display:flex;align-items:center;gap:calc(10px*var(--s));flex:none}
 .mark{display:block;flex:none;width:calc(30px*var(--s));height:calc(30px*var(--s));border-radius:calc(7px*var(--s))}
 .brand b{font-size:calc(19px*var(--s));font-weight:600;letter-spacing:-.01em;white-space:nowrap}
-.server{min-width:0;flex:0 1 auto;color:var(--u-text-3);font-size:calc(16px*var(--s));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.server::before{content:"/";margin-right:calc(12px*var(--s));color:var(--u-text-4)}
+.server{min-width:0;flex:0 1 auto;color:var(--u-text-2);font-size:calc(16px*var(--s));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.server::before{content:"/";margin-right:calc(12px*var(--s));color:var(--u-line-2)}
 .server:empty{display:none}
 .stats{display:flex;justify-content:flex-end;align-items:center;gap:calc(8px*var(--s));flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden}
-.stats span{display:inline-flex;align-items:center;gap:calc(7px*var(--s));height:calc(30px*var(--s));padding:0 calc(11px*var(--s));border-radius:var(--u-r-small);background:var(--u-card);color:var(--u-text-2);font-size:calc(14px*var(--s));font-weight:500;font-variant-numeric:tabular-nums}
+.stats span{display:inline-flex;align-items:center;gap:calc(7px*var(--s));height:calc(30px*var(--s));padding:0 calc(11px*var(--s));border-radius:var(--u-r-small);background:var(--u-raised);color:var(--u-text-2);font-size:calc(14px*var(--s));font-weight:500;font-variant-numeric:tabular-nums}
 .stats span::before{content:"";width:calc(7px*var(--s));height:calc(7px*var(--s));border-radius:50%;background:var(--u-green)}
 .stats [data-tone=danger]{color:var(--u-red);background:var(--u-red-bg)}
 .stats [data-tone=danger]::before{background:var(--u-red)}
@@ -97,228 +104,256 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .stats [data-tone=warning]::before{background:var(--u-orange)}
 .stats [data-tone=update]{color:var(--u-blue);background:var(--u-blue-bg)}
 .stats [data-tone=update]::before{background:var(--u-blue)}
-.stats span:first-child[data-tone=danger]{color:var(--u-text-2);background:var(--u-card)}
+.stats span:first-child[data-tone=danger]{color:var(--u-text-2);background:var(--u-raised)}
 .stats span:first-child[data-tone=danger]::before{background:var(--u-green)}
-.status{display:flex;align-items:center;gap:calc(8px*var(--s));flex:none;height:calc(32px*var(--s));padding:0 calc(12px*var(--s));box-sizing:border-box;border:1px solid var(--u-line);border-radius:999px;color:var(--u-text-3);font-size:calc(14px*var(--s));font-weight:600;white-space:nowrap}
 .stats:empty+.status{margin-left:auto}
-.status .dot{width:calc(8px*var(--s));height:calc(8px*var(--s));border-radius:50%;background:var(--u-text-4);flex:none}
+.status{display:flex;align-items:center;gap:calc(8px*var(--s));flex:none;height:calc(32px*var(--s));padding:0 calc(12px*var(--s));box-sizing:border-box;border:1px solid var(--u-line-2);border-radius:999px;color:var(--u-text-2);font-size:calc(14px*var(--s));font-weight:500;white-space:nowrap}
+.status .dot{width:calc(8px*var(--s));height:calc(8px*var(--s));border-radius:50%;background:var(--u-text-3);flex:none}
 .status-short{display:none}
-.status[data-kind=live]{color:var(--u-text-2)}
 .status[data-kind=live] .dot{background:var(--u-green)}
 .status[data-kind=loading] .dot{background:var(--u-blue)}
-.status[data-kind=stale]{color:var(--u-orange);border-color:color-mix(in srgb,var(--u-orange) 40%,transparent);cursor:pointer;height:var(--dl-tap);padding-right:0}
+.status[data-kind=stale]{color:var(--u-orange);border-color:color-mix(in srgb,var(--u-orange) 45%,transparent);cursor:pointer;height:var(--dl-tap);padding-right:0}
 .status[data-kind=stale] .dot{background:var(--u-orange)}
-.status[data-kind=problem]{color:var(--u-red);border-color:color-mix(in srgb,var(--u-red) 40%,transparent)}
+.status[data-kind=problem]{color:var(--u-red);border-color:color-mix(in srgb,var(--u-red) 45%,transparent)}
 .status[data-kind=problem] .dot{background:var(--u-red)}
-.status .retry{min-height:var(--dl-tap);margin-right:-1px;border:0;min-width:var(--dl-tap);padding:0 calc(14px*var(--s));border-radius:999px;font-size:calc(14px*var(--s))}
+.status .retry{min-height:var(--dl-tap);min-width:var(--dl-tap);margin-right:-1px;border:0;padding:0 calc(14px*var(--s));border-radius:999px;background:var(--u-blue);color:#fff;font-size:calc(14px*var(--s))}
 
-/* ---- Cards: UniFi's near-black panels with a hairline border. */
+/* ---- Cards: white (or near-black) with a hairline border and an 8 px radius. */
 .stage{display:grid;gap:calc(12px*var(--s));min-height:0;min-width:0}
-.card{box-sizing:border-box;min-width:0;min-height:0;overflow:hidden;padding:var(--pad);border:1px solid var(--u-raised);border-radius:var(--u-r);background:var(--u-card)}
-.card-head{display:flex;align-items:center;gap:calc(10px*var(--s));min-width:0;min-height:calc(24px*var(--s))}
-.title{font-size:calc(16px*var(--s));font-weight:600;color:var(--u-text);white-space:nowrap}
+.card{box-sizing:border-box;min-width:0;min-height:0;overflow:hidden;padding:var(--pad) calc(18px*var(--s));border:1px solid var(--u-line);border-radius:var(--u-r);background:var(--u-card)}
+.card-head{display:flex;align-items:center;gap:calc(10px*var(--s));min-width:0;min-height:calc(26px*var(--s))}
+.title{font-size:calc(16px*var(--s));font-weight:600;color:var(--u-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .note{color:var(--u-text-3);font-size:calc(14px*var(--s));line-height:1.35;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 .note:empty{display:none}
-.value{font-variant-numeric:tabular-nums}
+.quiet{color:var(--u-text-3);font-size:calc(14px*var(--s));align-self:center;text-align:center}
+.dn{color:var(--u-down)}
+.upl{color:var(--u-up)}
+.dn::before{content:"↓";margin-right:.1em}
+.upl::before{content:"↑";margin-right:.1em}
+.dn:empty::before,.upl:empty::before{content:none}
 
-/* ---- Internet: health, the two rates as the hero reading, the last 15 minutes, the gateway. */
-.wan{grid-area:wan;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;gap:calc(12px*var(--s))}
-.health{display:inline-flex;align-items:center;gap:calc(7px*var(--s));height:calc(26px*var(--s));padding:0 calc(10px*var(--s));border-radius:var(--u-r-small);font-size:calc(14px*var(--s));font-weight:600;white-space:nowrap;color:var(--u-text-3);background:var(--u-raised)}
-.health .dot{width:calc(7px*var(--s));height:calc(7px*var(--s));border-radius:50%;background:currentColor}
-.wan[data-kind=online] .health{color:var(--u-green);background:var(--u-green-bg)}
-.wan[data-kind=loading] .health{color:var(--u-blue);background:var(--u-blue-bg)}
-.wan[data-kind=stale] .health,.wan[data-kind=busy] .health{color:var(--u-orange);background:var(--u-orange-bg)}
-.wan[data-kind=offline] .health{color:var(--u-red);background:var(--u-red-bg)}
-.unifi:not([data-size=compact]) .via,.unifi[data-short=true] .via{display:none}
-.via{margin-left:auto;min-width:0;color:var(--u-text-3);font-size:calc(14px*var(--s));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rates{display:grid;grid-template-columns:repeat(2,minmax(0,max-content));column-gap:calc(44px*var(--s));align-items:end;min-width:0}
-.rate{display:grid;grid-template-columns:auto minmax(0,auto);grid-template-rows:auto auto;column-gap:calc(12px*var(--s));align-items:center;min-width:0}
-.rate .arrow{grid-row:1/3;display:grid;place-items:center;width:calc(40px*var(--s));height:calc(40px*var(--s));border-radius:50%;background:var(--u-blue-bg);color:var(--u-blue)}
-.rate.up .arrow{background:color-mix(in srgb,var(--u-aqua) 16%,var(--u-card));color:var(--u-aqua)}
-.rate .arrow svg{width:calc(20px*var(--s));height:calc(20px*var(--s));fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.figure{display:flex;align-items:baseline;gap:calc(6px*var(--s));white-space:nowrap;line-height:1}
+/* ---- The gateway column: a neutral device shape, its name, then label/value rows. */
+.side{grid-area:side;display:flex;flex-direction:column;gap:calc(14px*var(--s));padding:calc(18px*var(--s)) calc(20px*var(--s))}
+.unit svg{display:block;width:78%;max-height:calc(54px*var(--s));margin:calc(4px*var(--s)) auto 0}
+.unit .chassis{fill:var(--unit-face);stroke:var(--u-line-2);stroke-width:1}
+.unit .face{fill:var(--u-card);stroke:var(--u-line-2);stroke-width:1}
+.unit .ports rect{fill:var(--unit-port)}
+.unit .led{fill:var(--u-text-3)}
+.side[data-kind=online] .unit .led{fill:var(--u-blue)}
+.side[data-kind=offline] .unit .led{fill:var(--u-red)}
+.ident{display:grid;gap:calc(3px*var(--s));min-width:0}
+.gw-name{font-size:calc(17px*var(--s));font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gw-model{color:var(--u-text-3);font-size:calc(14px*var(--s));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.facts{display:grid;border-top:1px solid var(--u-line);padding-top:calc(6px*var(--s))}
+.facts>div{display:flex;align-items:center;justify-content:space-between;gap:calc(12px*var(--s));min-height:calc(34px*var(--s));min-width:0}
+.facts dt{color:var(--u-text);font-size:calc(15px*var(--s));white-space:nowrap}
+.facts dd{min-width:0;color:var(--u-text-2);font-size:calc(15px*var(--s));font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+.facts dd.health{display:flex;align-items:center;gap:calc(7px*var(--s));color:var(--u-text-3)}
+.facts .health .dot{width:calc(8px*var(--s));height:calc(8px*var(--s));border-radius:50%;background:currentColor;flex:none}
+.side[data-kind=online] dd.health{color:var(--u-green)}
+.side[data-kind=offline] dd.health{color:var(--u-red)}
+.side:is([data-kind=busy],[data-kind=stale]) dd.health{color:var(--u-orange)}
+.facts .activity dd{display:flex;gap:calc(14px*var(--s))}
+.facts .activity dd:has(.dn:empty)::after{content:"–";color:var(--u-text-3)}
+.wan-block{display:grid;gap:calc(10px*var(--s));border-top:1px solid var(--u-line);padding-top:calc(14px*var(--s))}
+.wan-block .facts{border-top:0;padding-top:0}
+.pill{justify-self:start;display:inline-grid;place-items:center;height:calc(32px*var(--s));padding:0 calc(16px*var(--s));border-radius:999px;background:var(--u-blue);color:#fff;font-size:calc(15px*var(--s));font-weight:500}
+.devices-fact>div{flex-direction:column;align-items:flex-start;justify-content:center;gap:calc(2px*var(--s));padding:calc(4px*var(--s)) 0}
+.devices-fact dd{text-align:left;max-width:100%}
+.devices-fact dd .bad{color:var(--u-red)}
+.devices-fact dd .upd{color:var(--u-blue)}
+
+/* ---- Internet Activity: ↓ cyan and ↑ purple as the hero reading, then the last 15 minutes. */
+.activity-card{grid-area:wan;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:calc(12px*var(--s))}
+.activity-card>.card-head{flex-wrap:wrap;row-gap:calc(8px*var(--s))}
+.chip{display:inline-flex;align-items:center;gap:calc(6px*var(--s));height:calc(26px*var(--s));padding:0 calc(10px*var(--s));border-radius:var(--u-r-small);font-size:calc(14px*var(--s));font-weight:500;white-space:nowrap;color:var(--u-text-3);background:var(--u-raised);flex:none}
+.chip .dot{width:calc(7px*var(--s));height:calc(7px*var(--s));border-radius:50%;background:currentColor}
+.activity-card[data-kind=online] .chip{color:var(--u-green);background:var(--u-green-bg)}
+.activity-card[data-kind=loading] .chip{color:var(--u-blue);background:var(--u-blue-bg)}
+.activity-card:is([data-kind=stale],[data-kind=busy]) .chip{color:var(--u-orange);background:var(--u-orange-bg)}
+.activity-card[data-kind=offline] .chip{color:var(--u-red);background:var(--u-red-bg)}
+/* UniFi's All / Download / Upload segments: the chosen one is a blue pill. */
+.segments{display:flex;align-items:center;gap:calc(2px*var(--s));flex:none}
+.segments button{min-height:var(--dl-tap);min-width:var(--dl-tap);padding:0 calc(14px*var(--s));border:0;border-radius:999px;background:none;color:var(--u-text-2);font-size:calc(15px*var(--s));cursor:pointer}
+.segments button[aria-pressed=true]{background:var(--u-blue);color:#fff}
+.segments button:active{background:var(--u-raised)}
+.segments button[aria-pressed=true]:active{background:var(--u-press)}
+.rates{display:flex;column-gap:calc(30px*var(--s));align-items:baseline;margin-left:auto;padding-right:calc(18px*var(--s));min-width:0;overflow:hidden}
+.rate{display:flex;align-items:baseline;gap:calc(6px*var(--s));white-space:nowrap;line-height:1;min-width:0}
+.rate .arrow{font-size:calc(28px*var(--s));font-weight:400;line-height:1}
+.rate.down{color:var(--u-down)}
+.rate.up{color:var(--u-up)}
 /* Room for "999" or "9.9", so a changing rate never moves its unit. */
-.rate .value{display:inline-block;min-width:2.65ch;text-align:right;font-size:calc(58px*var(--s));font-weight:500;letter-spacing:-.035em;color:var(--u-text)}
-.rate .unit{font-size:calc(17px*var(--s));font-weight:500;color:var(--u-text-3)}
-.rate .what{grid-column:2;color:var(--u-text-3);font-size:calc(14px*var(--s));font-weight:500;line-height:1.2;padding-top:calc(4px*var(--s))}
-.wan:is([data-kind=stale],[data-kind=busy]) .rate .value{color:var(--u-text-3)}
-.wan:is([data-kind=offline],[data-kind=none],[data-kind=loading]) .rate .value{color:var(--u-text-4)}
-.wan:is([data-kind=offline],[data-kind=none]) .rate .arrow{background:var(--u-raised);color:var(--u-text-4)}
+.rate .value{display:inline-block;min-width:2.65ch;font-size:calc(44px*var(--s));font-weight:400;letter-spacing:-.03em}
+.rate .unit{font-size:calc(18px*var(--s));font-weight:500}
+.rate .what{margin-left:calc(6px*var(--s));color:var(--u-text-3);font-size:calc(14px*var(--s))}
+.activity-card:is([data-kind=stale],[data-kind=busy]) .rate{opacity:.6}
+.activity-card[data-kind=loading] .rate .value{min-width:0;color:var(--u-text-3)}
+
+/* The chart: flat fills only (no gradient under a line that redraws each read). */
+.chart{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;column-gap:calc(10px*var(--s));row-gap:calc(6px*var(--s));min-height:0}
+.axis-y{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end;color:var(--u-text-3);font-size:calc(13px*var(--s));font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1}
+.axis-x{grid-column:2;display:flex;justify-content:space-between;color:var(--u-text-3);font-size:calc(13px*var(--s));white-space:nowrap;line-height:1}
+.plot-box{position:relative;min-height:0;margin:calc(6px*var(--s)) 0}
+.plot{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.plot .grid{fill:none;stroke:var(--u-line);stroke-width:1}
+.plot .area.down{fill:var(--u-down);opacity:var(--fill)}
+.plot .area.up{fill:var(--u-up);opacity:calc(var(--fill)*.7)}
+.plot .line{fill:none;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.plot .line.down{stroke:var(--u-down)}
+.plot .line.up{stroke:var(--u-up)}
+.waiting{position:absolute;inset:0;display:grid;place-items:center;color:var(--u-text-3);font-size:calc(14px*var(--s))}
+.chart[data-ready=true] .waiting{display:none}
+.chart[data-ready=false] .axis-y span:not(:last-child){visibility:hidden}
+.activity-card[data-kind=stale] .plot{opacity:.55}
+.unifi:not([data-size=wide]) .activity-card[data-kind=stale] .note{display:none}
 /* No gateway, or the gateway offline: the message is the reading. */
-.wan:is([data-kind=offline],[data-kind=none]){grid-template-rows:auto minmax(0,1fr) auto}
-.wan:is([data-kind=offline],[data-kind=none]) .rates{display:none}
-.wan:is([data-kind=offline],[data-kind=none]) .note{display:flex;flex-direction:column;justify-content:center;gap:calc(8px*var(--s));min-height:0;padding:calc(12px*var(--s)) calc(20px*var(--s));border-radius:var(--u-r);background:var(--u-raised);color:var(--u-text-2);font-size:calc(18px*var(--s));font-weight:500;line-height:1.35}
-.wan:is([data-kind=offline],[data-kind=none]) .note::before{content:"No internet";color:var(--u-text);font-size:calc(30px*var(--s));font-weight:600;letter-spacing:-.02em}
-.wan[data-kind=none] .note::before{content:"Not measured"}
-.wan[data-kind=offline] .note{background:var(--u-red-bg);color:color-mix(in srgb,var(--u-red) 55%,var(--u-text))}
-.wan[data-kind=offline] .note::before{color:var(--u-red)}
-.wan[data-kind=loading] .rate .value{min-width:0}
+.activity-card:is([data-kind=offline],[data-kind=none]){grid-template-rows:auto minmax(0,1fr)}
+.activity-card:is([data-kind=offline],[data-kind=none]) :is(.rates,.chart,.segments){display:none}
+.activity-card:is([data-kind=offline],[data-kind=none]) .note{display:flex;flex-direction:column;justify-content:center;gap:calc(8px*var(--s));min-height:0;padding:calc(12px*var(--s)) calc(22px*var(--s));border-radius:var(--u-r);background:var(--u-raised);color:var(--u-text-2);font-size:calc(17px*var(--s));line-height:1.35}
+.activity-card:is([data-kind=offline],[data-kind=none]) .note::before{content:"No internet";color:var(--u-text);font-size:calc(28px*var(--s));font-weight:600;letter-spacing:-.02em}
+.activity-card[data-kind=none] .note::before{content:"Not measured"}
+.activity-card[data-kind=offline] .note{background:var(--u-red-bg)}
+.activity-card[data-kind=offline] .note::before{color:var(--u-red)}
 
-/* The throughput line: flat colour only (no gradient under a line that redraws). */
-.chart{position:relative;min-height:0;border-radius:var(--u-r-small);overflow:hidden}
-.plot{position:absolute;inset:calc(22px*var(--s)) 0 calc(22px*var(--s));width:100%;height:calc(100% - 44px*var(--s));overflow:visible}
-.plot .grid{fill:none;stroke:var(--u-raised);stroke-width:1;stroke-dasharray:2 4}
-.plot .area{fill:var(--u-blue);opacity:.14}
-.plot .line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
-.plot .line.down{stroke:var(--u-blue)}
-.plot .line.up{stroke:var(--u-aqua);stroke-width:1.6}
-.chart>span{position:absolute;color:var(--u-text-4);font-size:calc(13px*var(--s));font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1}
-.chart .peak{top:0;left:0;color:var(--u-text-3)}
-.chart .legend{top:0;right:0;display:flex;align-items:center;gap:calc(6px*var(--s))}
-.chart .legend i{width:calc(10px*var(--s));height:calc(3px*var(--s));border-radius:999px;background:var(--u-blue)}
-.chart .legend i.k-up{margin-left:calc(10px*var(--s));background:var(--u-aqua)}
-.chart .span-start{bottom:0;left:0}
-.chart .span-end{bottom:0;right:0}
-.chart .waiting{inset:0;display:grid;place-items:center;color:var(--u-text-4);font-size:calc(14px*var(--s))}
-.chart[data-ready=true] .waiting,.chart[data-ready=false] :is(.peak,.legend,.span-start,.span-end){display:none}
-.wan[data-kind=stale] .plot{opacity:.5}
-.wan:is([data-kind=offline],[data-kind=none]) .chart{display:none}
+/* ---- Clients: a ring with the total in it, and a table of types beside it. Nothing on it
+   animates. */
+.clients{grid-area:clients;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:calc(10px*var(--s));container-type:inline-size}
+.ring-wrap{display:flex;align-items:center;gap:calc(22px*var(--s));min-height:0}
+.ring{position:relative;flex:none;width:calc(148px*var(--s));aspect-ratio:1;max-height:100%}
+.ring svg{display:block;width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:3.2}
+.ring .track{stroke:var(--u-raised)}
+.ring .arc.wireless{stroke:var(--r-wireless)}
+.ring .arc.wired{stroke:var(--r-wired)}
+.ring .arc.vpn{stroke:var(--r-vpn)}
+.ring-centre{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:calc(2px*var(--s));text-align:center}
+.ring-centre .value{font-size:calc(34px*var(--s));font-weight:600;line-height:1}
+.ring-centre .what{color:var(--u-text-2);font-size:calc(13px*var(--s))}
+.clients[data-stale=true] .value,.clients[data-stale=true] .t-n{color:var(--u-text-3)}
+.types{flex:1;min-width:0;border-collapse:collapse;font-size:calc(15px*var(--s))}
+.types th,.types td{padding:0;height:calc(32px*var(--s));text-align:left;white-space:nowrap}
+.types thead th{height:calc(26px*var(--s));color:var(--u-text);font-weight:600;font-size:calc(14px*var(--s))}
+.types tbody th{font-weight:400;color:var(--u-text)}
+.types tbody th i{display:inline-block;width:calc(10px*var(--s));height:calc(10px*var(--s));margin-right:calc(9px*var(--s));border-radius:50%;vertical-align:baseline}
+.kind.wireless i,.kind.wireless .fill{background:var(--r-wireless)}
+.kind.wired i,.kind.wired .fill{background:var(--r-wired)}
+.kind.vpn i,.kind.vpn .fill{background:var(--r-vpn)}
+.types .t-act{width:34%;padding:0 calc(12px*var(--s))}
+.types .bar{display:block;height:calc(6px*var(--s));border-radius:999px;background:var(--u-raised);overflow:hidden}
+.types .fill{display:block;height:100%;width:0;border-radius:999px}
+.types .t-n{text-align:right;font-variant-numeric:tabular-nums;color:var(--u-text)}
+@container (max-width:380px){.types .t-act{display:none}}
+@container (max-width:300px){.ring-wrap{flex-direction:column;align-items:center;gap:calc(10px*var(--s))}.types,.types tbody{display:flex;flex-wrap:wrap;justify-content:center;column-gap:calc(14px*var(--s));row-gap:calc(4px*var(--s))}.types thead{display:none}.types tr{display:flex;align-items:center;gap:calc(6px*var(--s))}.types th,.types td{height:auto}.types tbody th i{margin-right:calc(6px*var(--s))}}
 
-.facts{display:flex;min-width:0;border-top:1px solid var(--u-raised);padding-top:calc(12px*var(--s))}
-.facts>div{display:grid;gap:calc(3px*var(--s));min-width:0;padding:0 calc(16px*var(--s));border-left:1px solid var(--u-raised)}
-.facts>div:first-child{padding-left:0;border-left:0;flex:0 1 auto}
-.facts>div:not(:first-child){flex:none}
-.facts dt{color:var(--u-text-4);font-size:calc(13px*var(--s));font-weight:500}
-.facts dd{color:var(--u-text-2);font-size:calc(15px*var(--s));font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.wan:is([data-kind=none],[data-kind=loading]) .facts{display:none}
+/* ---- Most Active Access Points: square tiles with a blue top accent. */
+.aps{grid-area:aps;display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(12px*var(--s))}
+.tiles{display:flex;gap:calc(16px*var(--s));margin:0;padding:0;list-style:none;align-items:center;min-height:0;overflow:hidden}
+.tile{display:grid;justify-items:center;gap:calc(8px*var(--s));width:calc(96px*var(--s));flex:none;min-width:0}
+.tile .face{position:relative;display:grid;place-items:center;width:calc(72px*var(--s));height:calc(72px*var(--s));box-sizing:border-box;border:2px solid var(--u-blue);border-radius:calc(10px*var(--s));background:var(--u-card);color:var(--u-text-3)}
+.tile:not(:first-child) .face{border-color:var(--u-line-2)}
+.tile .face::before{content:"";position:absolute;top:-2px;left:50%;width:calc(26px*var(--s));height:calc(4px*var(--s));margin-left:calc(-13px*var(--s));border-radius:0 0 3px 3px;background:var(--u-blue)}
+.tile .face svg{width:calc(32px*var(--s));height:calc(32px*var(--s));fill:none;stroke:currentColor;stroke-width:1.3}
+.tile .count{position:absolute;right:calc(4px*var(--s));bottom:calc(4px*var(--s));min-width:calc(24px*var(--s));height:calc(24px*var(--s));padding:0 calc(6px*var(--s));box-sizing:border-box;border-radius:999px;background:var(--u-blue);color:#fff;font-size:calc(13px*var(--s));font-weight:600;line-height:calc(24px*var(--s));text-align:center;font-variant-numeric:tabular-nums}
+.tile .tname{max-width:100%;color:var(--u-text-2);font-size:calc(14px*var(--s));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-/* ---- Clients: the total, a WiFi / wired / VPN bar, then each kind. */
-.clients{grid-area:clients;display:grid;grid-template-rows:auto auto auto auto auto minmax(0,1fr);align-content:start;gap:calc(14px*var(--s))}
-.total{display:flex;align-items:baseline;gap:calc(8px*var(--s));white-space:nowrap;line-height:1}
-.total .value{font-size:calc(58px*var(--s));font-weight:500;letter-spacing:-.035em;min-width:1.3ch}
-.total .unit{color:var(--u-text-3);font-size:calc(15px*var(--s));font-weight:500}
-.clients[data-stale=true] .value,.clients[data-stale=true] dd{color:var(--u-text-3)}
-.split{display:flex;gap:calc(3px*var(--s));height:calc(6px*var(--s));border-radius:999px;background:var(--u-raised);overflow:hidden}
-.split i{display:block;flex:0 0 0;min-width:0;border-radius:999px}
-@media (prefers-reduced-motion:no-preference){.split i{transition:flex-grow .6s ease}}
-.split .wireless{background:var(--u-blue)}
-.split .wired{background:var(--u-text-2)}
-.split .vpn{background:var(--u-purple)}
-.kinds{display:grid;align-content:start}
-.kind{display:flex;align-items:center;justify-content:space-between;gap:calc(10px*var(--s));min-height:calc(40px*var(--s));border-top:1px solid var(--u-raised)}
-.kind dt{display:flex;align-items:center;gap:calc(10px*var(--s));color:var(--u-text-2);font-size:calc(15px*var(--s));font-weight:500;white-space:nowrap}
-.kind dt svg{width:calc(18px*var(--s));height:calc(18px*var(--s));fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
-.kind.wireless dt svg{color:var(--u-blue)}
-.kind.wired dt svg{color:var(--u-text-2)}
-.kind.vpn dt svg{color:var(--u-purple)}
-.kind dd{min-width:3ch;text-align:right;font-size:calc(19px*var(--s));font-weight:600;font-variant-numeric:tabular-nums}
-
-/* Wireless clients per access point (wide only). */
-.aps{display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(8px*var(--s));min-height:0;overflow:hidden;align-self:end}
-.sub{margin:0;color:var(--u-text-4);font-size:calc(13px*var(--s));font-weight:500}
-.ap-list{display:grid;gap:calc(10px*var(--s));margin:0;padding:0;list-style:none;align-content:start}
-.ap{display:grid;grid-template-columns:minmax(0,1fr) auto;row-gap:calc(5px*var(--s));column-gap:calc(10px*var(--s));align-items:baseline}
-.ap-name{min-width:0;color:var(--u-text-2);font-size:calc(14px*var(--s));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ap-n{color:var(--u-text);font-size:calc(14px*var(--s));font-weight:600;font-variant-numeric:tabular-nums}
-.ap .bar{grid-column:1/3;height:calc(4px*var(--s));border-radius:999px;background:var(--u-raised);overflow:hidden}
-.ap .fill{display:block;height:100%;width:0;border-radius:999px;background:var(--u-blue)}
-@media (prefers-reduced-motion:no-preference){.ap .fill{transition:width .6s ease}}
-.unifi:not([data-size=wide]) .aps{display:none}
-
-/* ---- Devices: UniFi's device table. Problems first, then gateway, switches and APs. */
-.devices{grid-area:devices;display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:calc(4px*var(--s));padding-top:calc(14px*var(--s));padding-bottom:calc(4px*var(--s));container-type:inline-size}
+/* ---- Devices: UniFi's device table. Offline and updatable first. */
+.devices{grid-area:devices;display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:calc(4px*var(--s));padding-bottom:calc(4px*var(--s));container-type:inline-size}
 .count{margin-left:auto;color:var(--u-text-3);font-size:calc(14px*var(--s));font-variant-numeric:tabular-nums;white-space:nowrap}
-.columns,.device{display:grid;grid-template-columns:minmax(0,1fr) calc(76px*var(--s)) calc(108px*var(--s)) calc(62px*var(--s)) calc(132px*var(--s));column-gap:calc(12px*var(--s));align-items:center}
-.columns{padding:calc(6px*var(--s)) 0;border-bottom:1px solid var(--u-raised);color:var(--u-text-4);font-size:calc(13px*var(--s));font-weight:500;white-space:nowrap}
-.columns .c-name{padding-left:calc(62px*var(--s))}
-.columns>:not(.c-name),.device>.num{text-align:right}
-.columns .c-status{text-align:left}
+.columns,.device{display:grid;grid-template-columns:minmax(0,1fr) calc(64px*var(--s)) calc(96px*var(--s)) calc(126px*var(--s));column-gap:calc(12px*var(--s));align-items:center}
+.columns{padding:calc(8px*var(--s)) 0 calc(6px*var(--s));border-bottom:1px solid var(--u-line);color:var(--u-text);font-size:calc(14px*var(--s));font-weight:600;white-space:nowrap}
+.columns .c-name{padding-left:calc(58px*var(--s))}
+.columns .c-clients,.columns .c-uptime,.device>.num{text-align:right}
 .devices>.dl-loading,.devices>.dl-empty,.devices>.dl-error{grid-row:2/4;align-self:center}
 .devices .dl-empty p,.devices .dl-error p{margin:0;font-size:calc(15px*var(--s))}
-.devices .dl-error p{color:var(--u-red)}
 .rows{grid-row:3;display:grid;grid-auto-rows:max-content;align-content:start;margin:0;padding:0;list-style:none;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;min-height:0}
 .rows::-webkit-scrollbar{display:none}
 .rows:focus-visible{outline:2px solid var(--u-blue);outline-offset:2px;border-radius:var(--u-r-small)}
-.device{min-height:calc(50px*var(--s));border-bottom:1px solid var(--u-raised);font-size:calc(15px*var(--s))}
+.device{min-height:calc(48px*var(--s));border-bottom:1px solid var(--u-line);font-size:calc(15px*var(--s))}
 .device:last-child{border-bottom:0}
-.device .who{display:flex;align-items:center;gap:calc(12px*var(--s));min-width:0}
+.device .who{display:flex;align-items:center;gap:calc(10px*var(--s));min-width:0}
 .device .dot{width:calc(8px*var(--s));height:calc(8px*var(--s));border-radius:50%;flex:none;background:var(--u-green)}
-.device .icon{display:grid;place-items:center;flex:none;width:calc(38px*var(--s));height:calc(38px*var(--s));border-radius:var(--u-r);background:var(--u-raised);color:var(--u-text-2)}
-.device .icon svg{width:calc(22px*var(--s));height:calc(22px*var(--s));fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
-.device .copy{display:grid;gap:calc(2px*var(--s));min-width:0}
-.device .name{font-size:calc(16px*var(--s));font-weight:500;color:var(--u-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.device .icon{display:grid;place-items:center;flex:none;width:calc(36px*var(--s));height:calc(36px*var(--s));border-radius:var(--u-r);background:var(--u-raised);color:var(--u-text-2)}
+.device .icon svg{width:calc(22px*var(--s));height:calc(22px*var(--s));fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.device .copy{display:grid;gap:calc(1px*var(--s));min-width:0}
+.device .name{font-size:calc(15px*var(--s));font-weight:500;color:var(--u-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .device .model{color:var(--u-text-3);font-size:calc(13px*var(--s));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .device .num{color:var(--u-text-2);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
-.device .num:empty::before{content:"–";color:var(--u-text-4)}
+.device .num:empty::before{content:"–";color:var(--u-text-3)}
 .device .state{display:flex;align-items:center;min-width:0}
-.device .badge{display:inline-flex;align-items:center;gap:calc(6px*var(--s));max-width:100%;box-sizing:border-box;height:calc(26px*var(--s));padding:0 calc(9px*var(--s));border-radius:var(--u-r-small);font-size:calc(13px*var(--s));font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--u-text-2)}
-.device[data-tone=ok]:not([data-flag=update]) .badge{padding-left:0}
+.device .badge{display:inline-flex;align-items:center;max-width:100%;box-sizing:border-box;height:calc(26px*var(--s));padding:0 calc(9px*var(--s));border-radius:var(--u-r-small);font-size:calc(13px*var(--s));font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--u-text-2)}
+.device[data-tone=ok]:not([data-flag=update]) .badge{padding-left:0;color:var(--u-green)}
 .device[data-tone=busy] .dot{background:var(--u-blue)}
-.device[data-tone=busy] .badge{color:var(--u-blue);background:var(--u-blue-bg)}
-.device[data-flag=update] .badge{color:var(--u-blue);background:var(--u-blue-bg)}
+.device[data-tone=busy] .badge,.device[data-flag=update] .badge{color:var(--u-blue);background:var(--u-blue-bg)}
 .device[data-flag=warning] .dot{background:var(--u-orange)}
 .device[data-flag=warning] .badge{color:var(--u-orange);background:var(--u-orange-bg)}
 .device[data-flag=offline] .dot{background:var(--u-red)}
 .device[data-flag=offline] .badge{color:var(--u-red);background:var(--u-red-bg)}
-.device[data-flag=offline] .icon{color:var(--u-text-4)}
-.device[data-flag=offline] .name{color:var(--u-text-2)}
-/* Narrower tables leave out whole columns, CPU first, then uptime, then clients. */
-@container (max-width:620px){.columns,.device{grid-template-columns:minmax(0,1fr) calc(76px*var(--s)) calc(108px*var(--s)) calc(132px*var(--s))}.c-cpu,.device .cpu{display:none}}
-@container (max-width:500px){.columns,.device{grid-template-columns:minmax(0,1fr) calc(76px*var(--s)) calc(132px*var(--s))}.c-uptime,.device .uptime{display:none}}
-@container (max-width:400px){.columns,.device{grid-template-columns:minmax(0,1fr) calc(120px*var(--s))}.c-clients,.device .clients-n{display:none}.columns{display:none}}
+.device[data-flag=offline] .icon{color:var(--u-text-3)}
+/* Narrower tables leave out whole columns: uptime, then clients, then the header. */
+@container (max-width:470px){.columns,.device{grid-template-columns:minmax(0,1fr) calc(64px*var(--s)) calc(126px*var(--s))}.c-uptime,.device .uptime{display:none}}
+@container (max-width:380px){.columns,.device{grid-template-columns:minmax(0,1fr) calc(120px*var(--s))}.columns,.device .clients-n{display:none}}
 
 /* ---- The one-line device summary for short placements. */
-.summary{grid-area:summary;display:none;align-items:center;gap:calc(10px*var(--s));min-width:0;min-height:calc(36px*var(--s));padding:0 calc(14px*var(--s));border:1px solid var(--u-raised);border-radius:var(--u-r);background:var(--u-card);font-size:calc(15px*var(--s));font-weight:500;color:var(--u-text-2)}
+.summary{grid-area:summary;display:none;align-items:center;gap:calc(10px*var(--s));min-width:0;min-height:calc(38px*var(--s));padding:0 calc(14px*var(--s));border:1px solid var(--u-line);border-radius:var(--u-r);background:var(--u-card);font-size:calc(15px*var(--s));color:var(--u-text-2)}
 .summary .dot{width:calc(8px*var(--s));height:calc(8px*var(--s));border-radius:50%;background:var(--u-green);flex:none}
 .summary[data-tone=danger] .dot{background:var(--u-red)}
 .summary[data-tone=warning] .dot{background:var(--u-orange)}
 .summary[data-tone=update] .dot{background:var(--u-blue)}
-.summary[data-tone=none] .dot{background:var(--u-text-4)}
+.summary[data-tone=none] .dot{background:var(--u-text-3)}
 .summary-text{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
-.summary-text b{font-weight:600}
+.summary-text b{font-weight:600;color:var(--u-text)}
 .summary-text .danger{color:var(--u-red)}
 .summary-text .warning{color:var(--u-orange)}
 .summary-text .update{color:var(--u-blue)}
 
-/* ---- Whole-widget states: a centred UniFi card. */
-.state-card{display:grid;justify-items:center;gap:calc(10px*var(--s));max-width:calc(460px*var(--s));box-sizing:border-box;padding:calc(28px*var(--s)) calc(32px*var(--s));border:1px solid var(--u-raised);border-radius:var(--u-r);background:var(--u-card);text-align:center}
+/* ---- Whole-widget states: a centred card. */
+.state-card{display:grid;justify-items:center;gap:calc(10px*var(--s));max-width:calc(460px*var(--s));box-sizing:border-box;padding:calc(28px*var(--s)) calc(32px*var(--s));border:1px solid var(--u-line);border-radius:var(--u-r);background:var(--u-card);text-align:center}
 .state-mark{width:calc(44px*var(--s));height:calc(44px*var(--s));border-radius:calc(10px*var(--s))}
 .state-icon{display:grid;place-items:center;width:calc(48px*var(--s));height:calc(48px*var(--s));border-radius:50%;background:var(--u-blue-bg);color:var(--u-blue)}
 .state-card.problem .state-icon{background:var(--u-red-bg);color:var(--u-red)}
 .state-icon svg{width:calc(26px*var(--s));height:calc(26px*var(--s));fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .state-title{font-size:calc(18px*var(--s));font-weight:600;color:var(--u-text)}
-.state-text{color:var(--u-text-3);font-size:calc(15px*var(--s));line-height:1.4}
+.state-text{color:var(--u-text-2);font-size:calc(15px*var(--s));line-height:1.4}
 .state-text:empty{display:none}
 .state-card .actions,.state-card>.dl-button{margin-top:calc(6px*var(--s))}
 
 /* ==== Layouts, by the placement's size in reference pixels (set by view.js). ==== */
-/* Wide (the Edge, 1500+): the internet, the clients and the device table side by side. */
-.unifi[data-size=wide] .stage{grid-template-columns:minmax(0,1.3fr) minmax(0,.58fr) minmax(0,1.62fr);grid-template-areas:"wan clients devices"}
+/* Wide (the Edge, 1500+): the gateway column; the client ring and busiest APs over the
+   internet chart; the device table. */
+.unifi[data-size=wide] .stage{grid-template-columns:calc(320px*var(--s)) minmax(0,1fr) minmax(0,1fr) minmax(0,1.32fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"side clients aps devices" "side wan wan devices"}
+.unifi[data-size=wide] .clients,.unifi[data-size=wide] .aps{height:calc(196px*var(--s))}
+.unifi[data-size=wide] .ring{width:calc(128px*var(--s))}
+.unifi[data-size=wide] .rate .what{display:none}
+.unifi[data-size=wide] .types th,.unifi[data-size=wide] .types td{height:calc(30px*var(--s))}
+.unifi[data-size=wide] .types thead th{height:calc(24px*var(--s))}
+.unifi[data-size=medium] .activity-card .rates{order:3;flex-basis:100%;margin-left:0;padding:0}
+.unifi[data-size=medium] .segments{margin-left:auto}
 
-/* Medium (1000–1500): the internet over the clients, beside the devices. */
-.unifi[data-size=medium] .stage{grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"wan devices" "clients devices"}
-.unifi[data-size=medium] .rate .value{font-size:calc(50px*var(--s))}
-.unifi[data-size=medium] :is(.stats,.server){display:none}
-.unifi:is([data-size=medium],[data-size=compact]) .clients{grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;column-gap:calc(22px*var(--s));row-gap:calc(10px*var(--s));align-items:center;padding:calc(12px*var(--s)) var(--pad)}
-.unifi:is([data-size=medium],[data-size=compact]) .clients .card-head{grid-column:1;grid-row:1}
-.unifi:is([data-size=medium],[data-size=compact]) .clients .total{grid-column:1;grid-row:2}
-.unifi:is([data-size=medium],[data-size=compact]) .clients .total .value{font-size:calc(40px*var(--s))}
-.unifi:is([data-size=medium],[data-size=compact]) .clients .split{grid-column:2;grid-row:1;align-self:center}
-.unifi:is([data-size=medium],[data-size=compact]) .clients .kinds{grid-column:2;grid-row:2;display:flex;gap:calc(22px*var(--s));flex-wrap:wrap;overflow:hidden;max-height:calc(40px*var(--s))}
-.unifi:is([data-size=medium],[data-size=compact]) .clients .kind{border-top:0;justify-content:flex-start;min-height:calc(40px*var(--s))}
-.unifi:is([data-size=medium],[data-size=compact]) .clients .note{grid-column:1/3}
+/* Medium (1000–1500): the gateway column; the chart over the ring and the devices. */
+.unifi[data-size=medium] .stage{grid-template-columns:calc(290px*var(--s)) minmax(0,.9fr) minmax(0,1.1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"side wan wan" "side clients devices"}
+.unifi:not([data-size=wide]) .aps{display:none}
+.unifi:not([data-size=wide]) :is(.stats,.server){display:none}
+.unifi[data-size=medium] .rate .value{font-size:calc(46px*var(--s))}
+.unifi[data-size=medium] .side .unit{display:none}
+.unifi[data-size=medium] .ring{width:calc(120px*var(--s))}
 
-/* Compact (under 1000): one column; the device list keeps problems first and scrolls. */
-.unifi[data-size=compact] .stage{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"wan" "clients" "devices";gap:calc(10px*var(--s))}
-.unifi[data-size=compact] :is(.stats,.server){display:none}
-.unifi[data-size=compact] .wan{grid-template-rows:auto auto calc(64px*var(--s)) auto;gap:calc(10px*var(--s));padding:calc(12px*var(--s)) var(--pad)}
-.unifi[data-size=compact] .facts{display:none}
-.unifi[data-size=compact] .rate .value{font-size:calc(46px*var(--s))}
-.unifi[data-size=compact] .rate .arrow{width:calc(34px*var(--s));height:calc(34px*var(--s))}
-.unifi[data-size=compact] .rates{column-gap:calc(28px*var(--s))}
-.unifi[data-size=compact] .chart .span-start,.unifi[data-size=compact] .chart .span-end{display:none}
-.unifi[data-size=compact] .plot{inset:calc(18px*var(--s)) 0 0;height:calc(100% - 18px*var(--s))}
-.unifi[data-size=compact] .devices{padding:calc(12px*var(--s)) var(--pad) calc(4px*var(--s))}
+/* Compact (under 1000): the chart over the ring and the devices; no gateway column. */
+.unifi[data-size=compact] .stage{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"wan wan" "clients devices";gap:calc(10px*var(--s))}
+.unifi[data-size=compact] .side,.unifi[data-size=compact] .segments{display:none}
+.unifi[data-size=compact] .card{padding:calc(12px*var(--s)) calc(14px*var(--s))}
+.unifi[data-size=compact] .rate .value{font-size:calc(40px*var(--s))}
+.unifi[data-size=compact] .rate .arrow{font-size:calc(26px*var(--s))}
+.unifi[data-size=compact] .rate .what{display:none}
+.unifi[data-size=compact] .activity-card{grid-template-rows:auto minmax(0,1fr) auto}
+.unifi[data-size=compact] .rates{column-gap:calc(26px*var(--s))}
+.unifi[data-size=compact] .axis-x span:nth-child(2),.unifi[data-size=compact] .axis-x span:nth-child(3){display:none}
+.unifi[data-size=compact] .ring{width:calc(88px*var(--s))}
+.unifi[data-size=compact] .ring-centre .value{font-size:calc(28px*var(--s))}
+.unifi[data-size=compact] .ring-centre .what{display:none}
 .unifi[data-size=compact] .device{min-height:calc(46px*var(--s))}
 .unifi[data-size=compact] .columns{display:none}
-/* The clients as one line: the total, then each kind. */
-.unifi[data-size=compact] .clients{display:flex;align-items:center;gap:calc(18px*var(--s));padding:calc(8px*var(--s)) var(--pad)}
-.unifi[data-size=compact] .clients .total .value{font-size:calc(34px*var(--s))}
-.unifi[data-size=compact] .clients .total .unit,.unifi[data-size=compact] .clients .split{display:none}
-.unifi[data-size=compact] .clients .kinds{flex:1;min-width:0;justify-content:flex-end}
-.unifi[data-size=compact] .clients .note{display:none}
-/* A narrow compact (the small split): one rate per line would squeeze, so drop the labels. */
-.unifi[data-size=compact][data-narrow=true] .rate .what,.unifi[data-size=compact][data-narrow=true] .via{display:none}
+/* Narrow: the status chip keeps its dot. */
 .unifi[data-narrow=true] .brand b{font-size:calc(17px*var(--s))}
 .unifi[data-narrow=true] .status-text{display:none}
 .unifi[data-narrow=true] .status[data-kind=stale] .status-short{display:inline;font-size:calc(13px*var(--s))}
@@ -326,28 +361,30 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .unifi[data-narrow=true] .status[data-kind=stale]{height:calc(32px*var(--s));padding-right:calc(12px*var(--s))}
 .unifi[data-narrow=true] .status{min-width:calc(32px*var(--s));justify-content:center}
 
-/* Short (a strip, 420 tall or less): the internet's rates and a one-line device summary. */
+/* Short (a strip, 420 tall or less): ↓ and ↑, the client ring, and one device line. */
 .unifi[data-short=true] .top{height:calc(48px*var(--s))}
 .unifi[data-short=true] .mark{width:calc(26px*var(--s));height:calc(26px*var(--s))}
-.unifi[data-short=true] .stage{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"wan clients" "summary summary";gap:calc(10px*var(--s))}
-.unifi[data-short=true] .devices,.unifi[data-short=true] .chart,.unifi[data-short=true] .wan:not([data-kind=offline],[data-kind=none]) .note{display:none}
-.unifi[data-short=true] .wan:is([data-kind=offline],[data-kind=none]) .note{font-size:calc(14px*var(--s));gap:calc(2px*var(--s));padding:calc(8px*var(--s)) calc(12px*var(--s))}
-.unifi[data-short=true] .wan:is([data-kind=offline],[data-kind=none]) .note::before{font-size:calc(20px*var(--s))}
+.unifi[data-short=true] .stage{grid-template-columns:minmax(0,1fr) calc(140px*var(--s));grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"wan clients" "summary summary"}
+.unifi[data-short=true] :is(.devices,.chart){display:none}
+.unifi[data-short=true] .activity-card:not([data-kind=offline],[data-kind=none]) .note{display:none}
 .unifi[data-short=true] .summary{display:flex}
-.unifi[data-short=true] .wan{grid-template-rows:auto minmax(0,1fr);align-content:stretch;padding:calc(12px*var(--s)) var(--pad)}
+.unifi[data-short=true] .activity-card{grid-template-rows:auto minmax(0,1fr)}
 .unifi[data-short=true] .rates{align-self:center}
-.unifi[data-short=true] .clients{display:grid;grid-template-columns:auto;grid-template-rows:auto minmax(0,1fr) auto;align-content:stretch;row-gap:calc(6px*var(--s))}
-.unifi[data-short=true] .clients .card-head{grid-column:1;grid-row:1}
-.unifi[data-short=true] .clients .total{grid-column:1;grid-row:2;align-self:center}
-.unifi[data-short=true] .clients .total .unit,.unifi[data-short=true] .clients .split,.unifi[data-short=true] .clients .kinds,.unifi[data-short=true] .clients .note{display:none}
-.unifi[data-short=true] .clients .total .value{font-size:calc(46px*var(--s))}
+.unifi[data-short=true] .wan-title{display:none}
+.unifi[data-short=true] .clients{grid-template-rows:minmax(0,1fr);padding:calc(8px*var(--s))}
+.unifi[data-short=true] .clients :is(.card-head,.types,.note){display:none}
+.unifi[data-short=true] .ring{width:calc(112px*var(--s))}
+.unifi[data-short=true] .ring-wrap{height:100%;justify-content:center}
+.unifi[data-short=true] .activity-card>.card-head{align-content:space-between;height:100%}
+.unifi:is([data-size=compact]) .activity-card .rates{order:3;flex-basis:100%;margin-left:0;padding:0}
+.unifi[data-short=true] .activity-card:is([data-kind=offline],[data-kind=none]) .note{font-size:calc(14px*var(--s));gap:calc(2px*var(--s));padding:calc(8px*var(--s)) calc(12px*var(--s))}
+.unifi[data-short=true] .activity-card:is([data-kind=offline],[data-kind=none]) .note::before{font-size:calc(20px*var(--s))}
 .unifi[data-short=true][data-narrow=true] .stage{grid-template-columns:minmax(0,1fr);grid-template-areas:"wan" "summary"}
 .unifi[data-short=true][data-narrow=true] .clients{display:none}
-.unifi[data-short=true][data-narrow=true] .rate .value{font-size:calc(40px*var(--s))}
-.unifi[data-short=true][data-narrow=true] .rates{column-gap:calc(18px*var(--s))}
-.unifi[data-short=true][data-narrow=true] .rate{column-gap:calc(8px*var(--s))}
-.unifi[data-short=true][data-narrow=true] .rate .arrow{width:calc(28px*var(--s));height:calc(28px*var(--s))}
-.unifi[data-short=true][data-narrow=true] .rate .arrow svg{width:calc(16px*var(--s));height:calc(16px*var(--s))}
+.unifi[data-short=true] .rate .value{font-size:calc(50px*var(--s))}
+.unifi[data-short=true][data-narrow=true] .rate .value{font-size:calc(36px*var(--s))}
+.unifi[data-short=true][data-narrow=true] .rates{column-gap:calc(16px*var(--s))}
 .unifi[data-short=true][data-narrow=true] .rate .unit{font-size:calc(14px*var(--s))}
+.unifi[data-short=true][data-narrow=true] .rate .arrow{font-size:calc(24px*var(--s))}
 .unifi[data-short=true] .state-card{padding:calc(16px*var(--s)) calc(20px*var(--s));gap:calc(6px*var(--s))}
 .unifi[data-short=true] :is(.state-icon,.state-mark){display:none}

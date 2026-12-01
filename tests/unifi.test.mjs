@@ -324,6 +324,38 @@ test('a restart days later doesn’t draw an old throughput line as if it were l
   assert.deepEqual(c.emitted[0].detail[SITE].stats[GW].history, []);
 });
 
+test('appearance follows Dashledge’s theme unless the placement chooses light or dark', () => {
+  const M = model();
+  const setting = manifest('unifi').settings.find(s => s.id === 'appearance');
+  assert.deepEqual([setting.type, setting.default, setting.options.map(o => o.value)], ['choice', 'auto', ['auto', 'light', 'dark']]);
+  assert.equal(M.settings({}).appearance, 'auto');
+  assert.equal(M.settings({appearance: 'neon'}).appearance, 'auto', 'an unknown value falls back');
+  assert.deepEqual(['auto', 'light', 'dark'].map(a => M.mode(a, 'dark')), ['dark', 'light', 'dark']);
+  assert.deepEqual(['auto', 'light', 'dark'].map(a => M.mode(a, 'light')), ['light', 'light', 'dark']);
+  assert.equal(M.mode('auto', undefined), 'light', 'UniFi’s own default is light');
+});
+
+test('the client ring, the busiest access points and the chart’s round scale', async () => {
+  const M = model();
+  const arcs = M.ring({wireless: 5, wired: 4, vpn: 1});
+  assert.deepEqual(arcs.map(a => a.kind), ['wireless', 'wired', 'vpn']);
+  assert.deepEqual(arcs.map(a => a.offset), [0, -50, -90]);
+  assert.ok(Math.abs(arcs.reduce((t, a) => t + a.length, 0) - (100 - 3 * 1.2)) < 0.05, 'arcs and gaps make the circle');
+  assert.deepEqual(M.ring({wireless: 3, wired: 0, vpn: 0}), [{kind: 'wireless', count: 3, length: 100, offset: 0}], 'one kind is a whole ring');
+  assert.deepEqual(M.ring({}), []);
+  assert.deepEqual([M.niceTop(684e6), M.niceTop(90e6), M.niceTop(0)], [1e9, 1e8, 0]);
+  assert.equal(M.niceTop(450e6), 5e8);
+  const c = start({respond: unifi()});
+  await c.settle();
+  const rows = M.deviceRows(c.last().detail[SITE], START);
+  assert.deepEqual(M.busiestAps(rows).map(r => [r.name, r.clients]), [['Living Room AP', 3], ['Upstairs AP', 2]], 'online APs only, busiest first');
+  const h = [[START - 20e3, 100e6, 10e6], [START - 10e3, 300e6, 20e6], [START, 200e6, 30e6]];
+  const up = M.sparkline(h, START, 300, 100, 'up');
+  assert.equal(up.down, '', 'upload only');
+  assert.equal(up.top, 5e7, 'scaled to upload’s own peak');
+  assert.equal(M.sparkline(h, START, 300, 100).top, 5e8);
+});
+
 test('without a connection it says so and reads nothing', async () => {
   const c = loadConnector('unifi', {connections: [], respond: unifi()});
   await c.settle();
