@@ -2,14 +2,17 @@
 
 The pull requests waiting on your review, your own open pull requests with their checks, and the GitHub Actions runs going now or failed lately, across your account and your organizations. Every row opens its page on GitHub with a tap. It connects to GitHub.com or GitHub Enterprise Server with a personal access token, which stays in Dashledge.
 
+It looks like GitHub: Primer's own colours in GitHub's light and dark themes, its bordered Boxes with a muted header, Counters, outlined Labels and the grey Draft state label, the coral UnderlineNav for tabs, branch names in GitHub's monospace style, and Octicons for pull requests, checks and runs. It follows Dashledge's light or dark appearance, or the **Appearance** setting.
+
 ## What it shows
 
-- **Header:** the mark, your account, then what needs you in figures, such as "3 to review · 1 failing · 2 running · 4 failed runs". A status chip reads **Live** while a run is going, **Up to date**, **Updated 12 min ago** with **Retry** when the data is stale, or **Rate limited** while GitHub's rate limit holds.
-- **Waiting on your review** (noticed first): how many pull requests ask for your review, as the pane's reading (**25+** when GitHub has more than the 25 it reads), then each one, newest activity first. A row shows the checks icon (passing, failing, running or none), the title, the repository, number and author, any badges (**Draft**, **Conflicts**, **Changes requested**, **Approved**, **Review required**) and how long since it changed.
+- **Header:** the plugin's mark and "GitHub / your account", as GitHub's breadcrumb, then what needs you as labels, such as **3 to review**, **1 failing**, **2 running** and **4 failed runs**. A status label reads **Live** while a run is going, **Up to date**, **Updated 12 min ago** with **Retry** when the data is stale, or **Rate limited** while GitHub's rate limit holds.
+- **Waiting on your review** (noticed first): how many pull requests ask for your review, as the pane's reading (**25+** when GitHub has more than the 25 it reads), then each one, newest activity first. A row shows the pull request icon (green when open, grey for a draft), the title with its checks after it (a green tick, a red cross or an amber dot, or nothing without checks), the repository, number and author, any labels (**Draft**, **Conflicts**, **Changes requested**, **Approved**, **Review required**) and how long since it changed.
 - **Your pull requests:** the same rows, ordered by what needs you: failing checks first, then conflicts, then changes requested, then the rest, drafts last. GitHub's "still checking" mergeability isn't shown as a conflict.
-- **Actions:** runs going now (queued, waiting and running), with how long they've been running in whole minutes, then the runs that failed in the window you chose, with when they failed and how long they took. A failure that a later run of the same workflow on the same branch fixed is left out.
+- **Actions:** runs going now (queued, waiting and running, with an amber ring that turns while one runs), with how long they've been running in whole minutes, then the runs that failed in the window you chose (a red cross), with when they failed and how long they took. Each row shows the workflow and run title, the repository, the branch in GitHub's branch-name style and who started it. The Box header counts what's running and what failed in the window. A failure that a later run of the same workflow on the same branch fixed is left out.
 - **Counts** under Actions: assigned issues and unread notifications, each opening its page on GitHub. With connections on GitHub.com and an Enterprise Server, each site gets its own pair, named by its host and opening its own pages.
 - **Tap a row** to open the pull request or run in your browser.
+- **Whole rows only:** each list's rows are sized so a whole number of them fills it, and a swipe pages by whole rows.
 - **Layout:**
   - The full Edge, or any placement 1600 pixels wide or more, shows the three panes side by side.
   - From 1000 to 1600 pixels, review requests stay, and tabs switch between your pull requests and Actions.
@@ -28,6 +31,7 @@ The pull requests waiting on your review, your own open pull requests with their
 - **Include repositories you only contribute to:** also read Actions runs from repositories where you're a collaborator but not an owner or organization member. Off by default.
 - **Show failed runs from the last:** 6 hours, 24 hours (the default), 3 days or 7 days.
 - **Show assigned issues and notifications:** the two counts under Actions. On by default.
+- **Appearance:** **Automatic** (the default) follows Dashledge's light or dark appearance; **Light** or **Dark** keeps this placement in GitHub's light or dark theme.
 - **In a small placement, show:** the pane a small placement opens on. **Whatever needs you first** (the default) opens on review requests if any, else your pull requests if one is failing or conflicting, else Actions if something is running or failed.
 
 ## Connecting
@@ -63,14 +67,22 @@ Everything is read-only, one request at a time per connection, and only while a 
 | Command `refresh` | **Retry**: reads everything now, at most every 15 seconds, never past a rate limit. |
 | `links` for `https://github.com` and the connection | Opens a pull request, run, your assigned issues or your notifications in the browser, from a tap. GitHub.com pages are on `https://github.com`; an Enterprise Server's are on its own origin. |
 | `settings` and `settings.choices` | Each placement keeps its own owners, window, counts and first pane. The owners list is offered from what GitHub reports. |
-| `ui` | Dashledge's look: its tokens, panels, rows, buttons and state styles. |
+| `ui` | Dashledge's kit: its rows, buttons and state styles, restyled in Primer's colours. |
 
 The last good pull requests, counts, and the chosen repositories' running runs and unfixed failures are stored, so a restart shows them at once, marked stale until GitHub answers. Only the fields the view shows are kept, about 15 KB per connection with typical data, far under the 512 KiB allowed. It's written only when something changed, at most once a minute, and runs of a repository no placement has asked about for 30 minutes are dropped.
 
 ## Icon
 
-The icon is an original drawing of a pull request (two branches joining), not GitHub's logo.
+The icon is an original drawing of a pull request (two branches joining), not GitHub's logo. No GitHub mark appears in the view.
+
+## Credits
+
+- Colours: GitHub's Primer design system, its functional light and dark tokens from [`@primer/primitives`](https://github.com/primer/primitives) (MIT); the Label and branch-name shapes from [Primer CSS](https://github.com/primer/css) (MIT). Each value and its source is listed at the top of `view/style.css`.
+- Icons: [Octicons](https://github.com/primer/octicons) by GitHub (MIT): pull request, draft pull request, check, x, dot, x-circle, issue and bell. The running and queued rings are this plugin's own.
+- Type: [Inter](https://rsms.me/inter/) by The Inter Project Authors, its variable Latin subset (`view/fonts/inter-var-latin.woff2`, 38 KB), under the SIL Open Font License 1.1 (`view/fonts/OFL-inter.txt`). GitHub's own Mona Sans isn't bundled; Inter stands in for Primer's system font stack.
+
+GitHub and Octicons are trademarks of GitHub, Inc. This plugin is not made by or affiliated with GitHub; it borrows only GitHub's openly licensed colours and icons.
 
 ## Changes
 
-- **1.0.0:** First release. Review requests, your pull requests with their checks, and Actions runs going or failed, from GitHub.com or Enterprise Server, each opening on GitHub with a tap.
+- **1.0.0:** First release. Review requests, your pull requests with their checks, and Actions runs going or failed, from GitHub.com or Enterprise Server, each opening on GitHub with a tap, in GitHub's own Primer look, light and dark, with an Appearance setting.

@@ -11,8 +11,17 @@
     const owners = Array.isArray(v.owners) && v.owners.length && !v.owners.includes('*') ? v.owners.filter(o => typeof o === 'string') : ['*'];
     const hours = HOURS.includes(Number(v.hours)) ? Number(v.hours) : 24;
     const first = ['auto', 'review', 'mine', 'actions'].includes(v.first) ? v.first : 'auto';
-    return {owners, contributed: v.contributed === true, hours, counts: v.counts !== false, first};
+    const appearance = v.appearance === 'light' || v.appearance === 'dark' ? v.appearance : 'auto';
+    return {owners, contributed: v.contributed === true, hours, counts: v.counts !== false, first, appearance};
   }
+
+  // Light or dark: this placement's Appearance, or Dashledge's theme when it's Automatic.
+  function mode(prefs, theme) {
+    if (prefs?.appearance === 'light' || prefs?.appearance === 'dark') return prefs.appearance;
+    return theme?.mode === 'light' ? 'light' : 'dark';
+  }
+  // What the connector is asked for: the settings that change what it reads.
+  const watched = prefs => ({owners: prefs.owners, contributed: prefs.contributed, hours: prefs.hours});
 
   // An item belongs to the placement when its owner was chosen. A choice that no longer
   // exists (a saved owner not offered now) matches nothing rather than everything.
@@ -117,6 +126,7 @@
       key: r.key, url: r.url, workflow: r.workflow,
       title: r.title || r.workflow,
       meta: [r.repo, r.branch, r.actor].filter(Boolean).join(' · '),
+      repo: r.repo || '', branch: r.branch || '', actor: r.actor || '',
       state: done ? 'failed' : running ? 'running' : 'queued',
       phase: done ? (FAILED[r.conclusion] || 'Failed') : (STATUS[r.status] || 'Running'),
       when: done ? age(now - r.createdAt) : elapsed(now - r.startedAt),
@@ -238,5 +248,5 @@
     return origin === 'https://github.com' || (accounts || []).some(a => typeof a.web === 'string' && a.web.replace(/\/$/, '') === origin);
   }
 
-  root.GitHubModel = {MAX_AGE, settings, byOwner, duration, elapsed, ago, age, checks, badges, urgency, countLabel, runsNote, reviewRows, mineRows, activeRows, failedRows, runRow, paneState, freshness, stats, firstPane, counts, offer, linkable};
+  root.GitHubModel = {MAX_AGE, settings, mode, watched, byOwner, duration, elapsed, ago, age, checks, badges, urgency, countLabel, runsNote, reviewRows, mineRows, activeRows, failedRows, runRow, paneState, freshness, stats, firstPane, counts, offer, linkable};
 })(typeof window !== 'undefined' ? window : globalThis);

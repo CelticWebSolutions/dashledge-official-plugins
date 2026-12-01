@@ -55,7 +55,7 @@ function model() {
   return Object.fromEntries(Object.entries(m).map(([k, f]) =>
     [k, typeof f === 'function' ? (...a) => JSON.parse(JSON.stringify(f(...a)) ?? 'null') : JSON.parse(JSON.stringify(f))]));
 }
-const all = {owners: ['*'], contributed: false, hours: 24, counts: true, first: 'auto'};
+const all = {owners: ['*'], contributed: false, hours: 24, counts: true, first: 'auto', appearance: 'auto'};
 
 test('the manifest: a bearer token at the API origin, GitHub pages to open, and nothing else', () => {
   const m = manifest('github');
@@ -546,4 +546,20 @@ test('the owners offered fit Dashledge’s rules for dynamic choices', async () 
   assert.ok(offered.length >= 2 && offered.length <= 64);
   for (const o of offered) assert.match(o.value, /^[A-Za-z0-9.:\/@_-]{1,128}$/);
   assert.deepEqual(offered[0], {value: 'github.com/octo-dev', label: 'octo-dev', detail: 'You'});
+});
+
+test('Appearance: Automatic follows Dashledge, Light and Dark keep theirs, and only redraws', () => {
+  const M = model();
+  const setting = manifest('github').settings.find(s => s.id === 'appearance');
+  assert.deepEqual([setting.type, setting.default, setting.options.map(o => o.value)], ['choice', 'auto', ['auto', 'light', 'dark']]);
+  assert.equal(M.settings({}).appearance, 'auto');
+  assert.equal(M.settings({appearance: 'sepia'}).appearance, 'auto', 'an unknown choice is Automatic');
+  assert.equal(M.mode(M.settings({}), {mode: 'light'}), 'light');
+  assert.equal(M.mode(M.settings({}), {mode: 'dark'}), 'dark');
+  assert.equal(M.mode(M.settings({}), undefined), 'dark', 'dark until Dashledge says otherwise');
+  assert.equal(M.mode(M.settings({appearance: 'light'}), {mode: 'dark'}), 'light');
+  assert.equal(M.mode(M.settings({appearance: 'dark'}), {mode: 'light'}), 'dark');
+  // What the connector is asked for doesn't change with the appearance or the display settings.
+  assert.deepEqual(M.watched(M.settings({appearance: 'light', counts: false, first: 'mine'})), M.watched(M.settings({})));
+  assert.deepEqual(M.watched(M.settings({hours: '72'})), {owners: ['*'], contributed: false, hours: 72});
 });

@@ -15,6 +15,7 @@
       <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="7" cy="6" r="2.2"/><circle cx="7" cy="18" r="2.2"/><circle cx="17" cy="18" r="2.2"/><path d="M7 8.2v7.6M17 15.8V11a3 3 0 0 0-3-3h-3M12.5 5.5 10.5 8l2 2.5"/></svg></span>
       <b>GitHub</b>
     </div>
+    <span class="slash" aria-hidden="true">/</span>
     <p class="server" id="server"></p>
     <div class="tabs" role="group" aria-label="Show">
       <button class="tab" id="tabReview" type="button" aria-pressed="true" data-pane="review">Review <span class="count" id="tabReviewCount"></span></button>
@@ -46,7 +47,7 @@
     </section>
 
     <section class="pane actions" id="actionsPane" aria-labelledby="actionsTitle">
-      <header class="pane-head"><h2 class="dl-caption" id="actionsTitle">Actions</h2><span class="count" id="actionsCount"></span></header>
+      <header class="pane-head"><h2 class="dl-caption" id="actionsTitle">Actions</h2><span class="labels"><span class="count running" id="actionsCount"></span><span class="count failed" id="actionsFailed"></span></span></header>
       <div class="runs" id="runs" tabindex="0">
         <p class="group" id="activeHead" hidden>Running</p>
         <ul class="dl-list rows" id="activeList" aria-label="Workflow runs going now"></ul>

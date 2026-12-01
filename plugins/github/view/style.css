@@ -1,136 +1,289 @@
-/* GitHub. Type, panels, rows, buttons and states come from Dashledge's ui kit (--dl-* tokens
-   and dl-* classes), in the same header, tabs and status chip as Radarr and Downloads. The
-   colours of its own are GitHub's check colours (passing green, failing red, running amber),
-   which say what a check or run is doing. No gradients anywhere: rows and timers change
-   while a run is going, and gradients behind changing content are expensive in Dashledge.
-   Sizes are reference pixels times --dl-scale, so a placement keeps its physical size at the
-   native viewport (2560 × 720 on the Edge). */
-:root{
+/* GitHub, in Primer: GitHub's own design system, so the widget reads like github.com.
+
+   Tokens taken, each with its source. Colours are Primer's functional tokens from
+   @primer/primitives 10.3.4 (MIT), dist/css/functional/themes/dark.css and light.css:
+                              dark        light
+   - Canvas  bgColor-default  #0d1117     #ffffff     Boxes
+   - Muted   bgColor-muted    #151b23     #f6f8fa     Box headers, pressed rows
+   - Inset   bgColor-inset    #010409     #f6f8fa     the page and header behind the Boxes
+   - Border  borderColor-default #3d444d  #d1d9e0     Box borders
+             borderColor-muted #3d444db3  #d1d9e0b3   row rules
+   - Text    fgColor-default  #f0f6fc     #1f2328
+             fgColor-muted    #9198a1     #59636e
+   - Accent  fgColor-accent   #4493f8     #0969da     loading ring
+             focus-outlineColor #1f6feb   #0969da     focus rings
+             bgColor-accent-muted #388bfd1a #ddf4ff   branch names
+   - Success fgColor-success  #3fb950     #1a7f37     passing checks, open pull requests
+             bgColor-success-emphasis #238636 #1f883d the primary button
+             button-primary-bgColor-active #2e9a40 #197935
+             bgColor-success-muted #2ea04326 #dafbe1
+   - Danger  fgColor-danger   #f85149     #d1242f     failing checks and runs
+             borderColor-danger-emphasis #da3633 #cf222e
+             bgColor-danger-muted #f851491a #ffebe9
+   - Attention fgColor-attention #d29922  #9a6700     running and queued
+             borderColor-attention-emphasis #9e6a03 #9a6700
+             bgColor-attention-muted #bb800926 #fff8c5
+   - Neutral bgColor-neutral-emphasis #656c76 #59636e  the Draft state label
+             bgColor-neutral-muted #656c7633 #818b981f Counters, pressed tabs
+   - Controls control-bgColor-rest #212830 #f6f8fa, control-bgColor-active #2a313c #e6eaef
+   - UnderlineNav underlineNav-borderColor-active #f78166 #fd8c73 (GitHub's coral tab line)
+   - Shadow  shadow-resting-small 0 1px 0 #01040966 / #1f23280a
+   - fgColor-done (merged purple) isn't used: the widget reads open pull requests only, so
+     there is no Merged or Closed state to show.
+   Shapes and type:
+   - borderRadius-medium 0.375rem (6px) for Boxes, buttons and branch names; borderRadius-full
+     for labels and counters; borderWidth-thin 1px (@primer/primitives size/border.css).
+   - Label (primer/css src/labels/mixins.scss): pill, 0 7px padding, 12px semibold, 1px border
+     in the tone's emphasis colour, text in its fg colour. StateLabel: emphasis fill with
+     fgColor-onEmphasis #ffffff.
+   - BranchName (primer/css src/branch-name/branch-name.scss): 2px 6px padding, 12px monospace,
+     fgColor-muted on bgColor-accent-muted, 6px radius.
+   - Type: Primer's fontStack-sansSerif is the system stack; Mona Sans isn't bundled, so this
+     uses Inter (rsms.me/inter, SIL OFL 1.1, fonts/OFL-inter.txt) at Primer's normal, medium and
+     semibold weights (400, 500, 600). Monospace is Primer's fontStack-monospace.
+   - Icons: Octicons (github.com/primer/octicons, MIT), drawn inline by view.js; the running
+     ring is this plugin's own. No GitHub mark anywhere: the header carries the plugin's icon.
+
+   Primer sets 12–14px type for a desk monitor; here every size is a reference pixel times
+   --dl-scale, larger, for a touch display at arm's length. Every view token is prefixed --gh-;
+   the --dl-* overrides only point Dashledge's kit classes at them. Nothing is a gradient: run
+   timers and the turning ring change while a run is going. */
+@font-face{font-family:"Inter";font-style:normal;font-weight:100 900;font-display:block;src:url("fonts/inter-var-latin.woff2") format("woff2-variations"),url("fonts/inter-var-latin.woff2") format("woff2")}
+
+/* Doubled so it wins over Dashledge's kit whichever stylesheet loads last. Dark first. */
+:root:root{
   --s:var(--dl-scale);
-  --pass:#3fb950;
-  --fail:#f85149;
-  --pending:#d29922;
-  --glass:color-mix(in srgb,var(--dl-panel) 80%,var(--dl-bg));
-  --line:color-mix(in srgb,var(--dl-text) 12%,transparent);
-  --wash:color-mix(in srgb,var(--dl-accent) 16%,transparent);
-  --warn:#f5c86a;
-  --radius-lg:calc(16px*var(--s));
-  --radius-md:calc(10px*var(--s));
+  --gh-font:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif;
+  --gh-mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  --gh-canvas:#0d1117;
+  --gh-muted-bg:#151b23;
+  --gh-inset:#010409;
+  --gh-border:#3d444d;
+  --gh-rule:#3d444db3;
+  --gh-text:#f0f6fc;
+  --gh-muted:#9198a1;
+  --gh-accent:#4493f8;
+  --gh-focus:#1f6feb;
+  --gh-accent-muted:#388bfd1a;
+  --gh-success:#3fb950;
+  --gh-success-emphasis:#238636;
+  --gh-success-pressed:#2e9a40;
+  --gh-success-muted:#2ea04326;
+  --gh-danger:#f85149;
+  --gh-danger-border:#da3633;
+  --gh-danger-muted:#f851491a;
+  --gh-attention:#d29922;
+  --gh-attention-border:#9e6a03;
+  --gh-attention-muted:#bb800926;
+  --gh-neutral-emphasis:#656c76;
+  --gh-neutral-muted:#656c7633;
+  --gh-control:#212830;
+  --gh-control-active:#2a313c;
+  --gh-tab-line:#f78166;
+  --gh-shadow:0 1px 0 #01040966;
+  --gh-on-emphasis:#ffffff;
+  --gh-radius:calc(6px*var(--s));
+  --dl-bg:var(--gh-inset);
+  --dl-panel:var(--gh-canvas);
+  --dl-text:var(--gh-text);
+  --dl-sub:var(--gh-muted);
+  --dl-accent:var(--gh-accent);
+  --dl-danger:var(--gh-danger);
+  --dl-border:var(--gh-border);
+  color-scheme:dark;
 }
+:root:root[data-mode=light]{
+  --gh-canvas:#ffffff;
+  --gh-muted-bg:#f6f8fa;
+  --gh-inset:#f6f8fa;
+  --gh-border:#d1d9e0;
+  --gh-rule:#d1d9e0b3;
+  --gh-text:#1f2328;
+  --gh-muted:#59636e;
+  --gh-accent:#0969da;
+  --gh-focus:#0969da;
+  --gh-accent-muted:#ddf4ff;
+  --gh-success:#1a7f37;
+  --gh-success-emphasis:#1f883d;
+  --gh-success-pressed:#197935;
+  --gh-success-muted:#dafbe1;
+  --gh-danger:#d1242f;
+  --gh-danger-border:#cf222e;
+  --gh-danger-muted:#ffebe9;
+  --gh-attention:#9a6700;
+  --gh-attention-border:#9a6700;
+  --gh-attention-muted:#fff8c5;
+  --gh-neutral-emphasis:#59636e;
+  --gh-neutral-muted:#818b981f;
+  --gh-control:#f6f8fa;
+  --gh-control-active:#e6eaef;
+  --gh-tab-line:#fd8c73;
+  --gh-shadow:0 1px 0 #1f23280a;
+  color-scheme:light;
+}
+
 html,body{height:100%}
-body{overflow:hidden;background:var(--dl-bg)}
-.github{box-sizing:border-box;height:100%;padding:calc(8px*var(--s)) var(--dl-gap) var(--dl-gap);display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(10px*var(--s))}
-.github>.whole{grid-row:2;align-self:center}
+body{margin:0;overflow:hidden;background:var(--gh-inset);color:var(--gh-text);font-family:var(--gh-font);-webkit-font-smoothing:antialiased}
+.github{box-sizing:border-box;height:100%;display:grid;grid-template-rows:auto minmax(0,1fr);font-family:var(--gh-font);color:var(--gh-text)}
+.github>.whole{grid-row:2;align-self:center;justify-self:center;margin:0 var(--dl-gap)}
 .whole p{margin:0;max-width:34em}
-.actions-row{display:flex;gap:var(--dl-gap);justify-content:center;flex-wrap:wrap}
+.actions-row{display:flex;gap:calc(12px*var(--s));justify-content:center;flex-wrap:wrap}
 button{font:inherit;color:inherit;touch-action:manipulation}
+p,h2,ul{margin:0}
 [hidden]{display:none!important}
 
-/* ---- Header: the mark, the account, what needs you, and a status chip. */
-.top{display:flex;align-items:center;gap:calc(14px*var(--s));min-width:0;min-height:calc(52px*var(--s))}
-.brand{display:flex;align-items:center;gap:calc(10px*var(--s));flex:none}
-.mark{display:grid;place-items:center;width:calc(36px*var(--s));height:calc(36px*var(--s));border-radius:calc(10px*var(--s));background:#f0f6fc;box-shadow:0 calc(4px*var(--s)) calc(14px*var(--s)) #0008}
-.mark svg{width:70%;height:70%;fill:none;stroke:#1f2328;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.brand b{font-size:calc(26px*var(--s));font-weight:740;letter-spacing:-.05em}
-.server{margin:0;flex:0 1 auto;min-width:0;color:var(--dl-sub);font-size:calc(19px*var(--s));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.server:empty{display:none}
-.stats{display:flex;justify-content:flex-end;gap:calc(18px*var(--s));flex:1 1 auto;min-width:0;margin:0;color:var(--dl-sub);font-size:calc(19px*var(--s));font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
-.stats span{display:inline-flex;align-items:center;gap:calc(18px*var(--s))}
-.stats span+span::before{content:"";width:calc(4px*var(--s));height:calc(4px*var(--s));border-radius:50%;background:var(--dl-sub);opacity:.6}
-.stats [data-tone=accent]{color:var(--dl-text);font-weight:600}
-.stats [data-tone=fail]{color:var(--fail);font-weight:600}
-.stats [data-tone=warn]{color:var(--warn)}
-.status{display:flex;align-items:center;justify-content:center;gap:calc(9px*var(--s));flex:none;margin-left:auto;min-width:var(--dl-tap);min-height:var(--dl-tap);padding:0 calc(16px*var(--s));box-sizing:border-box;border:1px solid var(--line);border-radius:999px;color:var(--dl-sub);font-size:calc(18px*var(--s));font-weight:620;white-space:nowrap}
-.status:has(.retry:not([hidden])){padding-right:calc(5px*var(--s))}
-.status-short{display:none}
-.status .dot{width:calc(10px*var(--s));height:calc(10px*var(--s));border-radius:50%;background:currentColor;flex:none}
-.status[data-kind=live]{color:var(--dl-accent);background:var(--wash);border-color:transparent}
-.status[data-kind=idle]{color:var(--dl-text)}
-.status[data-kind=idle] .dot{background:none;box-shadow:inset 0 0 0 calc(2px*var(--s)) var(--dl-accent)}
-.status[data-kind=stale]{color:var(--warn)}
-.status .retry{min-height:var(--dl-tap);min-width:0;padding:0 calc(12px*var(--s));border-radius:999px;font-size:calc(16px*var(--s))}
-/* The tabs show only where one pane fits at a time, and only with panes to switch. */
-.github:not([data-state=ready]) .tabs{display:none!important}
-.tabs{display:none;gap:calc(3px*var(--s));padding:calc(3px*var(--s));border:1px solid var(--line);border-radius:calc(12px*var(--s));background:var(--glass)}
-.tab{display:inline-flex;align-items:center;gap:.45em;min-height:var(--dl-tap);padding:0 calc(16px*var(--s));border:0;border-radius:calc(9px*var(--s));background:none;color:var(--dl-sub);font-size:calc(18px*var(--s));font-weight:650;white-space:nowrap;cursor:pointer}
-.tab[aria-pressed=true]{color:var(--dl-text);background:color-mix(in srgb,var(--dl-accent) 22%,var(--dl-panel))}
-.tab:focus-visible{outline:2px solid var(--dl-accent);outline-offset:-2px}
-.tab .count{color:var(--dl-accent);font-variant-numeric:tabular-nums}
-.tab .count:empty{display:none}
+/* ---- Primer buttons: default on the control surface, the primary one green. */
+.dl-button{min-height:var(--dl-tap);min-width:var(--dl-tap);padding:0 calc(18px*var(--s));border:1px solid var(--gh-border);border-radius:var(--gh-radius);background:var(--gh-control);color:var(--gh-text);font-family:var(--gh-font);font-size:calc(17px*var(--s));font-weight:500;box-shadow:var(--gh-shadow);cursor:pointer}
+.dl-button:active,.dl-button.edge-pressed{background:var(--gh-control-active)}
+.dl-button:focus-visible,.tab:focus-visible,.open:focus-visible,.count-tile:focus-visible{outline:calc(2px*var(--s)) solid var(--gh-focus);outline-offset:calc(-2px*var(--s))}
+#unset .dl-button{background:var(--gh-success-emphasis);border-color:transparent;color:var(--gh-on-emphasis)}
+#unset .dl-button:active,#unset .dl-button.edge-pressed{background:var(--gh-success-pressed)}
+.dl-loading,.dl-empty{color:var(--gh-muted);font-size:calc(18px*var(--s))}
+.dl-loading::before{border-color:var(--gh-border);border-top-color:var(--gh-accent)}
+.dl-error{color:var(--gh-text);font-size:calc(18px*var(--s))}
+.whole{display:grid;gap:calc(16px*var(--s));justify-items:center;text-align:center}
+#failed{padding:calc(20px*var(--s)) calc(28px*var(--s));border:1px solid var(--gh-danger-border);border-radius:var(--gh-radius);background:var(--gh-danger-muted)}
+#unset{padding:calc(24px*var(--s)) calc(32px*var(--s));border:1px solid var(--gh-border);border-radius:var(--gh-radius);background:var(--gh-canvas)}
 
-/* ---- The stage: review requests, your pull requests and Actions side by side on the Edge. */
-.stage{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1.2fr) minmax(0,1.1fr);gap:calc(18px*var(--s));min-height:0}
-.pane{display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(8px*var(--s));min-height:0;min-width:0;padding:calc(12px*var(--s)) calc(14px*var(--s));border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--dl-panel)}
+/* ---- Header: the plugin's mark, "GitHub / login" as GitHub's breadcrumb, what needs you, and
+   a status label, on the inset band like GitHub's global header. */
+.top{display:flex;align-items:center;gap:calc(14px*var(--s));min-width:0;min-height:calc(64px*var(--s));padding:0 calc(20px*var(--s));border-bottom:1px solid var(--gh-border);background:var(--gh-inset)}
+.brand{display:flex;align-items:center;gap:calc(12px*var(--s));flex:none}
+.mark{display:grid;place-items:center;flex:none;width:calc(34px*var(--s));height:calc(34px*var(--s));border-radius:50%;border:1px solid var(--gh-border);background:var(--gh-canvas)}
+.mark svg{width:62%;height:62%;fill:none;stroke:var(--gh-text);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.brand b{font-size:calc(20px*var(--s));font-weight:600;letter-spacing:-.01em}
+.slash{flex:none;color:var(--gh-muted);font-size:calc(22px*var(--s));font-weight:300}
+.slash:has(+ .server:empty){display:none}
+.server{margin:0;flex:0 1 auto;min-width:0;color:var(--gh-text);font-size:calc(20px*var(--s));font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.server:empty{display:none}
+.stats{display:flex;justify-content:flex-end;align-items:center;gap:calc(10px*var(--s));flex:1 1 auto;min-width:0;margin:0;color:var(--gh-muted);font-size:calc(17px*var(--s));font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+/* Each figure is a Primer Label: outlined, in the colour of what it means. */
+.stats span{display:inline-flex;align-items:center;flex:none;min-height:calc(30px*var(--s));padding:0 calc(12px*var(--s));border:1px solid var(--gh-border);border-radius:999px;box-sizing:border-box}
+.stats [data-tone=accent]{color:var(--gh-text);font-weight:600}
+.stats [data-tone=fail]{color:var(--gh-danger);border-color:var(--gh-danger-border);font-weight:600}
+.stats [data-tone=warn]{color:var(--gh-attention);border-color:var(--gh-attention-border)}
+.status{display:flex;align-items:center;justify-content:center;gap:calc(9px*var(--s));flex:none;margin-left:auto;min-width:var(--dl-tap);min-height:var(--dl-tap);padding:0 calc(16px*var(--s));box-sizing:border-box;border:1px solid var(--gh-border);border-radius:999px;background:var(--gh-canvas);color:var(--gh-muted);font-size:calc(16px*var(--s));font-weight:500;white-space:nowrap}
+.stats~.status{margin-left:0}
+.status:has(.retry:not([hidden])){padding-right:0}
+.status-short{display:none}
+.status .dot{width:calc(9px*var(--s));height:calc(9px*var(--s));border-radius:50%;background:var(--gh-muted);flex:none}
+.status[data-kind=live]{color:var(--gh-success);border-color:color-mix(in srgb,var(--gh-success) 45%,transparent);background:var(--gh-success-muted)}
+.status[data-kind=live] .dot{background:var(--gh-success)}
+.status[data-kind=idle]{color:var(--gh-text)}
+.status[data-kind=idle] .dot{background:var(--gh-success)}
+.status[data-kind=stale]{color:var(--gh-attention);border-color:var(--gh-attention-border);background:var(--gh-attention-muted)}
+.status[data-kind=stale] .dot{background:var(--gh-attention)}
+.status .retry{min-height:var(--dl-tap);margin:0;padding:0 calc(14px*var(--s));border-radius:999px;font-size:calc(15px*var(--s));box-shadow:none}
+
+/* UnderlineNav: GitHub's tabs, a coral line under the selected one, Counters beside names. */
+.github:not([data-state=ready]) .tabs{display:none!important}
+.tabs{display:none;align-items:center;gap:calc(4px*var(--s))}
+.tab{position:relative;display:inline-flex;align-items:center;gap:calc(8px*var(--s));min-height:var(--dl-tap);padding:0 calc(12px*var(--s));border:0;border-radius:var(--gh-radius);background:none;color:var(--gh-muted);font-size:calc(17px*var(--s));font-weight:500;white-space:nowrap;cursor:pointer}
+.tab:active,.tab.edge-pressed{background:var(--gh-neutral-muted)}
+.tab[aria-pressed=true]{color:var(--gh-text);font-weight:600}
+.tab[aria-pressed=true]::after{content:"";position:absolute;left:calc(8px*var(--s));right:calc(8px*var(--s));bottom:0;height:calc(3px*var(--s));border-radius:var(--gh-radius);background:var(--gh-tab-line)}
+.count{display:inline-grid;place-items:center;min-width:calc(24px*var(--s));padding:0 calc(7px*var(--s));box-sizing:border-box;border-radius:999px;background:var(--gh-neutral-muted);color:var(--gh-text);font-size:calc(14px*var(--s));font-weight:600;line-height:calc(22px*var(--s));font-variant-numeric:tabular-nums}
+.count:empty{display:none}
+
+/* ---- The stage: three Boxes side by side on the Edge. */
+.stage{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1.2fr) minmax(0,1.1fr);gap:calc(16px*var(--s));min-height:0;padding:calc(16px*var(--s)) calc(20px*var(--s)) calc(18px*var(--s))}
+.pane{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0;min-width:0;border:1px solid var(--gh-border);border-radius:var(--gh-radius);background:var(--gh-canvas);box-shadow:var(--gh-shadow);overflow:hidden}
 .pane.review{grid-template-rows:auto auto minmax(0,1fr) auto}
 .pane.actions{grid-template-rows:auto minmax(0,1fr) auto auto}
-/* Why some runs are missing stays in view under the list, not at the end of its scroll. */
 .pane.actions>.pane-note{grid-row:3}
 .pane.actions>.counts{grid-row:4}
-.pane-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--dl-gap);min-height:calc(28px*var(--s))}
-.pane-head .count{color:var(--dl-sub);font-size:var(--dl-small);font-variant-numeric:tabular-nums}
+/* Box-header: the muted band with the pane's title and a Counter. */
+.pane-head{display:flex;align-items:center;justify-content:space-between;gap:calc(12px*var(--s));min-height:calc(54px*var(--s));padding:0 calc(18px*var(--s));box-sizing:border-box;border-bottom:1px solid var(--gh-border);background:var(--gh-muted-bg)}
+.pane-head .dl-caption{margin:0;color:var(--gh-text);font-size:calc(18px*var(--s));font-weight:600;letter-spacing:0;text-transform:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* The first thing seen: how many pull requests wait on your review. */
-.lead{font-size:clamp(calc(40px*var(--s)),min(5vw,16vh),calc(96px*var(--s)));line-height:.95}
-.lead .dl-unit{font-size:.3em}
-.pane.review[data-none=true] .lead strong{color:var(--dl-sub)}
-.pane-note{margin:0;color:var(--warn);font-size:var(--dl-small)}
-.quiet{align-self:start;justify-self:start;padding:calc(12px*var(--s)) 0;place-items:start;text-align:left}
-/* A column that scrolls: its groups keep their full height (a grid here let them shrink and
-   overlap when the runs outgrew the pane). */
-.runs{display:flex;flex-direction:column;gap:calc(4px*var(--s));min-height:0;overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain;touch-action:pan-y}
+.lead{display:flex;align-items:baseline;gap:calc(14px*var(--s));margin:0;padding:calc(14px*var(--s)) calc(18px*var(--s)) calc(12px*var(--s));border-bottom:1px solid var(--gh-rule);font-size:clamp(calc(48px*var(--s)),min(5vw,15vh),calc(92px*var(--s)));font-weight:600;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--gh-text)}
+.lead strong{font-weight:600}
+.lead .dl-unit{font-size:calc(19px*var(--s));font-weight:500;letter-spacing:0;color:var(--gh-muted)}
+.pane.review[data-none=true] .lead strong{color:var(--gh-muted)}
+.pane-note{margin:0;padding:calc(10px*var(--s)) calc(18px*var(--s));border-top:1px solid var(--gh-rule);background:var(--gh-attention-muted);color:var(--gh-attention);font-size:calc(15px*var(--s))}
+.quiet{align-self:start;justify-self:stretch;padding:calc(18px*var(--s));place-items:start;text-align:left}
+.runs{display:flex;flex-direction:column;min-height:0;overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain;touch-action:pan-y}
 .runs::-webkit-scrollbar,.rows::-webkit-scrollbar{display:none}
-.runs:focus-visible{outline:2px solid var(--dl-accent);outline-offset:2px;border-radius:var(--radius-md)}
-.group{margin:calc(6px*var(--s)) 0 0;color:var(--dl-sub);font-size:var(--dl-small);font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.runs:focus-visible{outline:calc(2px*var(--s)) solid var(--gh-focus);outline-offset:calc(-2px*var(--s))}
+/* Running and failed say so on each row (its icon and words) and in the Box header's labels,
+   so the list is one run of whole rows. */
+.group{display:none}
+.pane-head .labels{display:flex;gap:calc(8px*var(--s));flex:none}
+.pane-head .count.running{color:var(--gh-attention);background:var(--gh-attention-muted)}
+.pane-head .count.failed{color:var(--gh-danger);background:var(--gh-danger-muted)}
+.pane-head .count{padding:0 calc(10px*var(--s))}
+/* Whole rows only: view.js sizes them so a whole number fills the list, and each is a snap point. */
+.pane>.rows,.runs{scroll-snap-type:y mandatory}
+.rows li{scroll-snap-align:start;height:var(--row-h,auto);box-sizing:border-box}
+.rows li>.open{height:100%;align-content:center}
+/* Room after the last row, so the last page can snap whole. */
+.pane>.rows::after,.runs::after{content:"";display:block;flex:none;height:var(--tail,0px)}
 
-/* ---- Rows: each one opens its page on GitHub, so it's a full-width button with a chevron. */
-.rows{align-content:start;gap:calc(4px*var(--s));min-height:0;scrollbar-width:none;overscroll-behavior:contain;touch-action:pan-y}
+/* ---- Rows: GitHub's Box-rows. Each opens its page on GitHub. */
+.rows{display:block;list-style:none;padding:0;min-height:0;scrollbar-width:none;overscroll-behavior:contain;touch-action:pan-y}
 .runs>*{flex:none}
 .runs .rows{overflow:visible}
-/* An empty list gives its row to the empty message, right under the pane's heading. */
 .pane>.rows:empty{display:none}
-/* A list scrolls inside its row, so a note under it never lands on a row. */
 .pane>.rows{overflow-y:auto}
 .rows li{display:block}
-.open{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-areas:"icon title aside chev" "icon meta aside chev";align-items:center;column-gap:calc(12px*var(--s));row-gap:calc(2px*var(--s));width:100%;min-height:calc(var(--dl-tap)*1.4);padding:calc(8px*var(--s)) calc(8px*var(--s)) calc(8px*var(--s)) calc(10px*var(--s));box-sizing:border-box;border:0;border-bottom:1px solid var(--line);border-radius:var(--radius-md);background:none;text-align:left;cursor:pointer}
-.open.dl-row>:last-child{color:var(--dl-sub)}
-.open:focus-visible{outline:2px solid var(--dl-accent);outline-offset:-2px}
-.open:active,.open.edge-pressed{background:color-mix(in srgb,var(--dl-accent) 18%,transparent)}
-.open .icon{grid-area:icon;display:grid;place-items:center;width:calc(28px*var(--s));height:calc(28px*var(--s))}
-.open .icon svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-.open .title{grid-area:title;min-width:0;font-weight:620;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.open .meta{grid-area:meta;display:flex;gap:calc(8px*var(--s));align-items:center;min-width:0;color:var(--dl-sub);font-size:var(--dl-small);white-space:nowrap;overflow:hidden}
-.open .meta .where{min-width:0;overflow:hidden;text-overflow:ellipsis}
-.open .aside{grid-area:aside;display:grid;justify-items:end;gap:calc(2px*var(--s));font-variant-numeric:tabular-nums;white-space:nowrap}
+.rows li .open{border-bottom:1px solid var(--gh-rule)}
+.open{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"icon head aside" "icon meta aside";align-items:center;column-gap:calc(12px*var(--s));row-gap:calc(5px*var(--s));width:100%;min-height:calc(var(--dl-tap)*1.45);margin:0;padding:calc(10px*var(--s)) calc(18px*var(--s));box-sizing:border-box;border:0;border-radius:0;background:none;color:var(--gh-text);text-align:left;cursor:pointer}
+.open:active,.open.edge-pressed{background:var(--gh-muted-bg)}
+.open .icon{grid-area:icon;align-self:start;display:grid;place-items:center;width:calc(20px*var(--s));height:calc(20px*var(--s));margin-top:calc(2px*var(--s))}
+.open svg{display:block;width:100%;height:100%}
+.open svg .fill,.count-tile svg .fill{fill:currentColor}
+.open svg .ring{fill:none;stroke:currentColor;stroke-width:1.5;opacity:.45}
+.open svg .arc{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round}
+.open .head{grid-area:head;display:flex;align-items:center;gap:calc(8px*var(--s));min-width:0}
+.open .title{min-width:0;font-size:calc(19px*var(--s));font-weight:600;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.open .checks{flex:none;display:grid;place-items:center;width:calc(18px*var(--s));height:calc(18px*var(--s))}
+.open .checks:empty{display:none}
+.open .meta{grid-area:meta;display:flex;gap:calc(8px*var(--s));align-items:center;min-width:0;color:var(--gh-muted);font-size:calc(15px*var(--s));line-height:1.35;white-space:nowrap;overflow:hidden}
+.open .meta>span{flex:none}
+.open .meta .where{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.open .meta .where:empty,.open .meta .branch:empty,.open .meta .actor:empty{display:none}
+/* BranchName: monospace on the accent wash. */
+.open .meta .branch{flex:0 1 auto;min-width:0;max-width:45%;padding:calc(1px*var(--s)) calc(7px*var(--s));border-radius:var(--gh-radius);background:var(--gh-accent-muted);color:var(--gh-muted);font-family:var(--gh-mono);font-size:calc(14px*var(--s));overflow:hidden;text-overflow:ellipsis}
+.open .meta .actor{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.open .aside{grid-area:aside;align-self:start;display:grid;justify-items:end;gap:calc(4px*var(--s));padding-top:calc(2px*var(--s));font-variant-numeric:tabular-nums;white-space:nowrap}
 /* Reserved width so a timer moving from "9 min" to "10 min" doesn't shift the title. */
-.open .when{min-width:6.5ch;text-align:right;color:var(--dl-text);font-size:calc(19px*var(--s))}
-.open .detail{color:var(--dl-sub);font-size:var(--dl-small)}
+.open .when{min-width:6ch;text-align:right;color:var(--gh-muted);font-size:calc(16px*var(--s));font-weight:500}
+.open .detail{color:var(--gh-muted);font-size:calc(14px*var(--s))}
 .open .detail:empty{display:none}
-.open .chev{grid-area:chev;width:calc(14px*var(--s));height:calc(14px*var(--s));border:solid var(--dl-sub);border-width:calc(2.5px*var(--s)) calc(2.5px*var(--s)) 0 0;transform:rotate(45deg);margin-right:calc(6px*var(--s))}
-.badge{flex:none;padding:calc(1px*var(--s)) calc(8px*var(--s));border:1px solid var(--line);border-radius:999px;font-size:calc(14px*var(--s));font-weight:650;color:var(--dl-sub)}
-.badge[data-tone=fail]{color:var(--fail);border-color:color-mix(in srgb,var(--fail) 50%,transparent)}
-.badge[data-tone=warn]{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 50%,transparent)}
-.badge[data-tone=pass]{color:var(--pass);border-color:color-mix(in srgb,var(--pass) 50%,transparent)}
-/* The check and run icons, in GitHub's colours. */
-[data-checks=pass] .icon,[data-state=pass] .icon{color:var(--pass)}
-[data-checks=fail] .icon,[data-state=failed] .icon{color:var(--fail)}
-[data-checks=pending] .icon,[data-state=running] .icon,[data-state=queued] .icon{color:var(--pending)}
-[data-checks=none] .icon{color:var(--dl-sub)}
-[data-draft=true] .title{color:var(--dl-sub)}
-[data-state=failed] .when{color:var(--fail)}
+/* Labels: pill, outlined in the tone's emphasis colour. Draft is the grey StateLabel. */
+.badge{flex:none;padding:0 calc(9px*var(--s));border:1px solid var(--gh-border);border-radius:999px;color:var(--gh-muted);font-size:calc(13px*var(--s));font-weight:600;line-height:calc(22px*var(--s))}
+.badge[data-tone=fail]{color:var(--gh-danger);border-color:var(--gh-danger-border)}
+.badge[data-tone=warn]{color:var(--gh-attention);border-color:var(--gh-attention-border)}
+.badge[data-tone=pass]{color:var(--gh-success);border-color:var(--gh-success-emphasis)}
+.badge.state{border-color:transparent;background:var(--gh-neutral-emphasis);color:var(--gh-on-emphasis)}
+/* State colours: an open pull request is green, a draft grey; checks and runs in Primer's
+   success, danger and attention. */
+.open[data-checks] .icon{color:var(--gh-success)}
+.open[data-draft=true] .icon{color:var(--gh-muted)}
+.open[data-draft=true] .title{color:var(--gh-muted)}
+.checks[data-kind=pass]{color:var(--gh-success)}
+.checks[data-kind=fail]{color:var(--gh-danger)}
+.checks[data-kind=pending]{color:var(--gh-attention)}
+[data-state=failed] .icon{color:var(--gh-danger)}
+[data-state=running] .icon,[data-state=queued] .icon{color:var(--gh-attention)}
+[data-state=failed] .when{color:var(--gh-danger)}
+[data-state=running] .detail,[data-state=queued] .detail{color:var(--gh-attention)}
 
 /* ---- Counts under Actions: assigned issues and notifications, each opening its page. */
-.counts{list-style:none;margin:0;padding:calc(6px*var(--s)) 0 0;display:grid;grid-template-columns:1fr 1fr;gap:calc(8px*var(--s));border-top:1px solid var(--line)}
+.counts{list-style:none;margin:0;padding:calc(10px*var(--s)) calc(14px*var(--s));display:grid;grid-template-columns:1fr 1fr;gap:calc(10px*var(--s));border-top:1px solid var(--gh-border);background:var(--gh-muted-bg)}
 .counts:empty{display:none}
-.count-tile{display:flex;align-items:baseline;justify-content:space-between;gap:calc(10px*var(--s));width:100%;min-height:var(--dl-tap);padding:calc(6px*var(--s)) calc(12px*var(--s));box-sizing:border-box;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--glass);cursor:pointer;text-align:left}
-.count-tile:active,.count-tile.edge-pressed{background:color-mix(in srgb,var(--dl-accent) 18%,var(--glass))}
-.count-tile:focus-visible{outline:2px solid var(--dl-accent);outline-offset:2px}
-.count-tile .what{color:var(--dl-sub);font-size:var(--dl-small);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.count-tile strong{font-size:calc(28px*var(--s));font-weight:400;font-variant-numeric:tabular-nums;min-width:3ch;text-align:right}
-.count-tile[data-note]:not([data-note=""]) strong{color:var(--dl-sub)}
-.notice{position:fixed;left:50%;bottom:var(--dl-gap);transform:translateX(-50%);max-width:80vw;margin:0;padding:calc(10px*var(--s)) calc(18px*var(--s));background:var(--dl-panel);border:1px solid var(--dl-danger);border-radius:999px;color:var(--dl-danger);box-shadow:0 calc(8px*var(--s)) calc(24px*var(--s)) #0008}
+.count-tile{display:flex;align-items:center;gap:calc(10px*var(--s));width:100%;min-height:var(--dl-tap);padding:calc(4px*var(--s)) calc(12px*var(--s));box-sizing:border-box;border:1px solid var(--gh-border);border-radius:var(--gh-radius);background:var(--gh-control);box-shadow:var(--gh-shadow);cursor:pointer;text-align:left}
+.count-tile:active,.count-tile.edge-pressed{background:var(--gh-control-active)}
+.count-tile .glyph{flex:none;display:grid;place-items:center;width:calc(18px*var(--s));height:calc(18px*var(--s));color:var(--gh-muted)}
+.count-tile .glyph svg{display:block;width:100%;height:100%}
+.count-tile .what{flex:1 1 auto;min-width:0;color:var(--gh-text);font-size:calc(16px*var(--s));font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.count-tile strong{flex:none;min-width:calc(30px*var(--s));padding:0 calc(8px*var(--s));box-sizing:border-box;border-radius:999px;background:var(--gh-neutral-muted);font-size:calc(15px*var(--s));font-weight:600;line-height:calc(24px*var(--s));text-align:center;font-variant-numeric:tabular-nums}
+.count-tile[data-note]:not([data-note=""]) strong{color:var(--gh-muted)}
+.notice{position:fixed;left:50%;bottom:var(--dl-gap);transform:translateX(-50%);max-width:80vw;margin:0;padding:calc(10px*var(--s)) calc(18px*var(--s));background:var(--gh-canvas);border:1px solid var(--gh-danger-border);border-radius:var(--gh-radius);color:var(--gh-danger);font-size:calc(16px*var(--s))}
 
 @media (prefers-reduced-motion:no-preference){
   .status[data-kind=live] .dot{animation:breathe 2.8s ease-in-out infinite}
-  [data-state=running] .icon svg{animation:spin 2.4s linear infinite}
+  [data-state=running] .icon svg{animation:spin 1.6s linear infinite}
   @keyframes breathe{50%{opacity:.45}}
   @keyframes spin{to{transform:rotate(1turn)}}
 }
@@ -138,6 +291,8 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 /* Tall enough: a long title gets a second line before it's cut. */
 @media (min-height:500px){
   .open .title{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
+  .open .head{align-items:flex-start}
+  .open .checks{margin-top:calc(3px*var(--s))}
 }
 
 /* ---- Not wide enough for three: review requests stay, tabs switch yours and Actions. */
@@ -146,30 +301,33 @@ button{font:inherit;color:inherit;touch-action:manipulation}
   #tabReview{display:none}
   .stage{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}
   .github[data-show=review] #actionsPane,.github[data-show=mine] #actionsPane,.github[data-show=actions] #minePane{display:none}
-  .server{display:none}
-  .stats span:nth-child(n+3){display:none}
+  .stats span:nth-child(n+2){display:none}
 }
 
-/* ---- One pane at a time, with tabs in the header. */
+/* ---- One pane at a time, with tabs in the header. The Box gives way to a plain list. */
 @media (max-width:999px){
   .tabs{display:flex}
-  .stats,.server{display:none}
-  .top{justify-content:space-between}
+  .stats,.server,.slash{display:none}
+  .top{justify-content:space-between;padding:0 calc(12px*var(--s));gap:calc(10px*var(--s))}
   .brand b{display:none}
-  .stage{grid-template-columns:minmax(0,1fr)}
+  .stage{grid-template-columns:minmax(0,1fr);padding:0;background:var(--gh-canvas)}
   .github[data-show=review] :is(#minePane,#actionsPane),.github[data-show=mine] :is(#reviewPane,#actionsPane),.github[data-show=actions] :is(#reviewPane,#minePane){display:none}
-  .pane{border:0;padding:0;background:none}
+  .pane{border:0;border-radius:0;box-shadow:none}
+  .pane-head{display:none}
+  .pane.review{grid-template-rows:auto minmax(0,1fr) auto}
+  .pane.actions{grid-template-rows:minmax(0,1fr) auto auto}
+  .pane.actions>.pane-note{grid-row:2}
+  .pane.actions>.counts{grid-row:3}
   .status .status-text{display:none}
   .status[data-kind=stale] .status-short{display:inline}
   .status{padding:0 calc(14px*var(--s))}
   .tabs{flex:0 1 auto;min-width:0}
   .tab{min-width:0;overflow:hidden}
-  /* The review count moves beside the caption, so the list keeps its room. */
-  .pane.review{grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:auto minmax(0,1fr)}
-  .pane.review .pane-head{grid-column:2;grid-row:1;align-self:center}
-  .lead{grid-column:1;grid-row:1;font-size:calc(52px*var(--s))}
-  .lead .dl-unit{display:none}
-  .pane.review>.rows,.pane.review>.quiet,.pane.review>.pane-note{grid-column:1/-1}
+  .open{padding:calc(8px*var(--s)) calc(14px*var(--s))}
+  .lead{padding:calc(10px*var(--s)) calc(14px*var(--s));font-size:calc(44px*var(--s))}
+  .counts{padding:calc(8px*var(--s)) calc(12px*var(--s))}
+  .quiet{padding:calc(14px*var(--s))}
+  .pane-note{padding:calc(8px*var(--s)) calc(14px*var(--s))}
 }
 @media (max-width:760px){
   .status .retry{display:none}
@@ -177,32 +335,41 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 }
 /* Very narrow: badges and the actor drop before the titles shrink. */
 @media (max-width:520px){
-  .top{gap:calc(8px*var(--s))}
-  .brand{display:none}
-  .tabs{flex:1 1 0;min-width:0}
-  .tabs .tab{flex:1 1 0;justify-content:center;padding:0 calc(6px*var(--s));font-size:calc(16px*var(--s))}
+  .top{gap:calc(6px*var(--s));padding:0 calc(8px*var(--s))}
+  .brand,.mark{display:none}
+  .tabs{flex:1 1 0;min-width:0;gap:0}
+  .tabs .tab{flex:1 1 0;justify-content:center;padding:0 calc(4px*var(--s));font-size:calc(16px*var(--s))}
   .tab .count{display:none}
-  .mark{display:none}
-  .open .meta .badge:nth-of-type(n+2){display:none}
+  .open .meta .badge:nth-of-type(n+2),.open .meta .actor{display:none}
   .open .detail{display:none}
+  .open .meta .branch{max-width:55%}
   /* A pull request's age goes before its title is cut short; a run keeps its time. */
   .open[data-checks] .aside{display:none}
   .counts{grid-template-columns:1fr}
+  .lead .dl-unit{display:none}
 }
 /* Short: a slimmer header and single-line rows. */
 @media (max-height:420px){
-  .top{min-height:calc(44px*var(--s))}
+  .top{min-height:calc(52px*var(--s))}
   .mark{width:calc(30px*var(--s));height:calc(30px*var(--s))}
-  .brand b{font-size:calc(22px*var(--s))}
-  .open{min-height:var(--dl-tap);padding:calc(4px*var(--s)) calc(6px*var(--s))}
+  .brand b{font-size:calc(18px*var(--s))}
+  .stage{padding:calc(10px*var(--s)) calc(12px*var(--s))}
+  .pane-head{min-height:calc(44px*var(--s))}
+  .open{min-height:var(--dl-tap);padding:calc(5px*var(--s)) calc(12px*var(--s));row-gap:calc(2px*var(--s))}
   .open .detail{display:none}
-  .lead{font-size:calc(52px*var(--s))}
+  .open .title{font-size:calc(17px*var(--s))}
+  .lead{font-size:calc(44px*var(--s));padding:calc(8px*var(--s)) calc(14px*var(--s))}
   /* Short: what failed comes before what's running, so it isn't below the fold. */
   #failedHead,#failedList{order:-1}
-  .pane{padding:calc(8px*var(--s)) calc(10px*var(--s))}
+}
+@media (max-height:420px) and (max-width:999px){
+  .stage{padding:0}
 }
 @media (max-height:300px){
-  .open{grid-template-areas:"icon title aside chev";grid-template-columns:auto minmax(0,1fr) auto auto}
+  .open{grid-template-areas:"icon head aside";grid-template-columns:auto minmax(0,1fr) auto;align-items:center}
+  .open .icon,.open .aside{align-self:center;margin-top:0;padding-top:0}
   .open .meta{display:none}
   .counts{display:none}
+  .lead{padding:calc(4px*var(--s)) calc(12px*var(--s));font-size:calc(36px*var(--s))}
+  .lead .dl-unit{font-size:calc(16px*var(--s))}
 }
