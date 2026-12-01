@@ -133,11 +133,23 @@
   }
   const headerSummary = items => headerStats(items).map(s => s.text).join(' · ');
 
-  // Recently added, as a shelf: newest first, of the kinds this placement lists.
-  function recentRows(items, {kinds = KINDS, all = true, now = 0} = {}) {
-    return (items || [])
-      .filter(i => kinds.includes(i.kind) || (all && !KINDS.includes(i.kind)))
-      .slice().sort((a, b) => (b.added || 0) - (a.added || 0))
+  // How many arrivals the shelf shows at most.
+  const SHELF = 40;
+
+  // Every arrival in the connector's per-kind lists ({movie, show, music, other}), however
+  // many kinds this placement shows, so the view can tell "nothing added" from "nothing of
+  // these kinds".
+  const recentCount = lists => Object.values(lists || {}).reduce((n, l) => n + (Array.isArray(l) ? l.length : 0), 0);
+
+  // Recently added, as a shelf: the lists of the kinds this placement shows, merged newest
+  // first. `all` also lets in what fits none of them, such as photos.
+  function recentRows(lists, {kinds = KINDS, all = true, now = 0} = {}) {
+    const chosen = Object.entries(lists || {}).filter(([kind, l]) => Array.isArray(l) && (kinds.includes(kind) || (all && !KINDS.includes(kind))));
+    const seen = new Set();
+    return chosen.flatMap(([, l]) => l)
+      .filter(i => i && i.id && !seen.has(i.id) && seen.add(i.id))
+      .sort((a, b) => (b.added || 0) - (a.added || 0))
+      .slice(0, SHELF)
       .map(i => ({
         key: 'r' + i.id, title: i.title, subtitle: i.subtitle || (i.year ? String(i.year) : ''),
         poster: isArt(i.poster) ? i.poster : '', backdrop: isArt(i.backdrop) ? i.backdrop : '', square: Boolean(i.square),
@@ -157,8 +169,10 @@
   }
 
   // The header's status chip: live (someone is watching), idle, stale (with when and why,
-  // and Retry) or connecting. Stale wins when either section is.
-  function freshness(data, now) {
+  // and Retry) or connecting. Stale wins when either section is, and a stopped connector
+  // wins over everything: its last data stays on screen, but nothing will refresh it.
+  function freshness(data, now, stopped = '') {
+    if (stopped) return {kind: 'stopped', label: 'Connector stopped', short: 'Stopped', note: 'The Plex connector stopped: ' + stopped, auth: false};
     const s = paneState(data?.sessions, now, MAX_AGE.sessions), r = paneState(data?.recent, now, MAX_AGE.recent);
     if (s.kind === 'loading' && r.kind === 'loading') return {kind: 'loading', label: 'Connecting', note: ''};
     const stale = [s, r].find(p => p.stale || p.kind === 'failed');
@@ -175,6 +189,45 @@
   // Which pane a small placement opens on: Now playing while someone watches.
   const firstPane = sessions => ((sessions || []).length ? 'playing' : 'recent');
 
-  root.PlexModel = {KINDS, MAX_AGE, settings, isArt, clock, left, mbps, ageLabel, addedLabel, position,
-    sessionRows, totals, headerStats, headerSummary, recentRows, paneState, freshness, firstPane};
+  // Artwork, fetched once per path and kept in a bounded cache, least recently used first
+  // out. `load(path, fresh)` resolves with a blob: URL (Dashledge.image); `revoke` frees
+  // one. A failed path is forgotten, so it is asked for again once `retryAfter` has passed,
+  // rather than failing for good. An evicted path's URL is revoked, and the next ask for it
+  // is `fresh`, so Dashledge doesn't hand back the revoked URL. The cap sits well above
+  // what one placement shows (24 sessions with two images each, and a 40-poster shelf).
+  function artCache({load, now, revoke = () => {}, max = 300, retryAfter = 2 * 60000}) {
+    const live = new Map(), failed = new Map(), evicted = new Set();
+    const bound = (set, size) => { while (set.size > size) set.delete(set.keys().next().value); };
+    function get(path) {
+      const hit = live.get(path);
+      if (hit) { live.delete(path); live.set(path, hit); return hit.promise; }
+      if (failed.has(path) && now() - failed.get(path) < retryAfter) return Promise.resolve(null);
+      failed.delete(path);
+      const fresh = evicted.delete(path);
+      const entry = {url: ''};
+      entry.promise = Promise.resolve().then(() => load(path, fresh)).then(url => {
+        if (typeof url !== 'string' || !url) throw new Error('No image');
+        // Evicted while it loaded: let it go, and ask afresh if it's wanted again.
+        if (live.get(path) !== entry) { revoke(url); evicted.add(path); bound(evicted, max); return null; }
+        entry.url = url;
+        return url;
+      }).catch(() => {
+        if (live.get(path) === entry) live.delete(path);
+        failed.set(path, now());
+        bound(failed, max);
+        return null;
+      });
+      live.set(path, entry);
+      while (live.size > max) {
+        const [old, gone] = live.entries().next().value;
+        live.delete(old);
+        if (gone.url) { revoke(gone.url); evicted.add(old); bound(evicted, max); }
+      }
+      return entry.promise;
+    }
+    return {get, size: () => live.size};
+  }
+
+  root.PlexModel = {KINDS, MAX_AGE, SHELF, settings, isArt, clock, left, mbps, ageLabel, addedLabel, position,
+    sessionRows, totals, headerStats, headerSummary, recentCount, recentRows, paneState, freshness, firstPane, artCache};
 })(globalThis);

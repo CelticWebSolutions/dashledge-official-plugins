@@ -8,7 +8,7 @@
   "icon": "icon.svg",
   "license": "MIT",
   "homepage": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/plex",
-  "minAppVersion": "0.10.0",
+  "minAppVersion": "0.28.1",
   "view": {
     "entry": "view/index.html",
     "viewport": "native",

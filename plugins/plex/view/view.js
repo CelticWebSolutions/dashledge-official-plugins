@@ -9,12 +9,14 @@
 
   let data = null, stopped = '', prefs = M.settings(D.settings.values), shown = '', chosen = false;
 
-  // ---- Artwork: one request per Plex path, cached. Only paths the manifest allows.
-  const cache = new Map();
-  function art(path) {
-    if (!cache.has(path)) cache.set(path, D.image(path).catch(() => null));
-    return cache.get(path);
-  }
+  // ---- Artwork: one request per Plex path, in a bounded cache that asks again for a
+  // poster that failed (model.js → artCache). Only paths the manifest allows.
+  const cache = M.artCache({
+    load: (path, fresh) => D.image(path, fresh ? {fresh: true} : {}),
+    revoke: url => URL.revokeObjectURL(url),
+    now: () => Date.now(),
+  });
+  const art = path => cache.get(path);
   // Show one image in its box: the box keeps its space, and its initial, until it loads.
   function paint(box, path, title) {
     const img = box.querySelector('img');
@@ -28,7 +30,9 @@
     if (!id) return;
     // Shown only once decoded, so a swipe never paints a poster that isn't ready as a dark tile.
     art(id).then(async url => {
-      if (!url || box.dataset.art !== id) return;
+      if (box.dataset.art !== id) return;
+      // Not there this time: forget it, so a later draw asks again once the cache allows.
+      if (!url) { box.dataset.art = ''; return; }
       img.src = url;
       await img.decode().catch(() => {});
       if (box.dataset.art === id) box.classList.add('loaded');
@@ -152,19 +156,23 @@
     $('recentEmpty').hidden = !ready || rows.length > 0;
     set($('recentCount'), rows.length ? rows.length + ' newest' : '');
     set($('recentEmptyText'), !prefs.kinds.length ? 'No kinds of media are chosen.'
-      : (data.recent?.items || []).length ? 'Nothing of the chosen kinds was added lately.' : 'Nothing was added to Plex lately.');
+      : M.recentCount(data.recent?.kinds) ? 'Nothing of the chosen kinds was added lately.' : 'Nothing was added to Plex lately.');
     if (ready) reconcile($('shelf'), rows, makeTile, fillTile);
   }
 
   function drawHeader(now) {
     set($('server'), data ? D.displayName(data.server?.name) || '' : '');
-    const f = M.freshness(data, now);
+    const f = M.freshness(data, now, stopped);
     const status = $('status');
-    status.dataset.kind = data?.connected === false ? 'loading' : f.kind;
-    set($('statusText'), data?.connected === false ? 'Not set up' : f.label);
+    status.dataset.kind = data?.connected === false && !stopped ? 'loading' : f.kind;
+    set($('statusText'), data?.connected === false && !stopped ? 'Not set up' : f.label);
     set($('statusShort'), f.short || '');
     status.title = f.note;
-    $('statusRetry').hidden = f.kind !== 'stale';
+    $('statusRetry').hidden = f.kind !== 'stale' && f.kind !== 'stopped';
+    // A stopped connector says why where it's always seen, over the last data it sent.
+    const notice = f.kind === 'stopped' && Boolean(data);
+    $('notice').hidden = !notice;
+    set($('noticeText'), notice ? f.note : '');
     const stats = data?.sessions?.at ? M.headerStats(data.sessions.items) : [];
     const box = $('stats');
     const key = JSON.stringify(stats);
@@ -211,8 +219,9 @@
     show('');
 
     const sessions = data.sessions?.items || [];
-    const rows = M.sessionRows(sessions, {at: data.sessions?.at, now, users: prefs.users});
-    const recent = M.recentRows(data.recent?.items, {kinds: prefs.kinds, all: prefs.all, now});
+    // Stopped: positions hold where Plex last put them, as they do when stale.
+    const rows = M.sessionRows(sessions, {at: stopped ? 0 : data.sessions?.at, now, users: prefs.users});
+    const recent = M.recentRows(data.recent?.kinds, {kinds: prefs.kinds, all: prefs.all, now});
     set($('tabPlayingCount'), rows.length ? String(rows.length) : '');
     drawPlaying(rows, recent, now);
     drawRecent(recent, now);
@@ -245,7 +254,8 @@
   window.addEventListener('resize', draw);
   // Where the chip has no room for its own Retry, the stale chip itself retries.
   $('status').addEventListener('click', event => {
-    if ($('status').dataset.kind === 'stale' && !event.target.closest('button')) retry();
+    const kind = $('status').dataset.kind;
+    if ((kind === 'stale' || kind === 'stopped') && !event.target.closest('button')) retry();
   });
   for (const tab of [$('tabPlaying'), $('tabRecent')]) tab.addEventListener('click', () => { chosen = true; select(tab.dataset.pane); });
   document.addEventListener('click', event => {
@@ -259,7 +269,7 @@
   let ticks = 0;
   setInterval(() => {
     ticks += 1;
-    const playing = (data?.sessions?.items || []).some(i => i.state === 'playing');
+    const playing = !stopped && (data?.sessions?.items || []).some(i => i.state === 'playing');
     if (playing || ticks % 60 === 0) draw();
   }, 1000);
 

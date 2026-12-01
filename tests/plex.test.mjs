@@ -16,10 +16,25 @@ const recentEmpty = sample('plex', 'recently-added-empty.json');
 const ADDRESS = 'http://plex.test:32400/';
 const connections = [{address: ADDRESS, name: '', type: ''}];
 const START = Date.UTC(2026, 10, 27, 19);
+// Plex's Recently Added hubs, one per kind: movies, TV, music and photos.
+const HUBS = {movie: 1, show: 2, music: 8, other: 13};
+const hubUrl = type => ADDRESS + 'hubs/home/recentlyAdded?type=' + type + '&count=24&X-Plex-Container-Start=0&X-Plex-Container-Size=24';
 const READS = {
   server: ADDRESS,
   sessions: ADDRESS + 'status/sessions',
-  recent: ADDRESS + 'library/recentlyAdded?X-Plex-Container-Start=0&X-Plex-Container-Size=40',
+  ...Object.fromEntries(Object.entries(HUBS).map(([kind, type]) => ['recent-' + kind, hubUrl(type)])),
+};
+const recentReads = c => c.requests.filter(r => r.url.startsWith(ADDRESS + 'hubs/home/recentlyAdded')).length;
+
+// The written recently-added.json holds every kind; each hub answers with its own kind only.
+const kindOf = type => (type === 'movie' ? 'movie' : ['show', 'season', 'episode'].includes(type) ? 'show'
+  : ['artist', 'album', 'track'].includes(type) ? 'music' : 'other');
+const KIND_BY_TYPE = Object.fromEntries(Object.entries(HUBS).map(([kind, type]) => [String(type), kind]));
+const hub = (reply, url) => {
+  const kind = KIND_BY_TYPE[new URL(url).searchParams.get('type')];
+  const c = reply.MediaContainer;
+  const items = (c.Metadata || []).filter(m => kindOf(m.type) === kind);
+  return {MediaContainer: {...c, size: items.length, ...(c.Metadata ? {Metadata: items} : {})}};
 };
 
 // Recorded replies by route. `overrides` replaces one route's reply; a function is called.
@@ -31,9 +46,13 @@ const plex = (overrides = {}) => (url, init) => {
   };
   if (route === '') return pick('server', {json: server});
   if (route === 'status/sessions') return pick('sessions', {json: sessions});
-  if (route === 'library/recentlyAdded') return pick('recent', {json: recent});
+  if (route === 'hubs/home/recentlyAdded') return pick('recent', {json: hub(recent, url)});
   return {status: 404};
 };
+
+// Every kind's arrivals, newest first, as one list, and how many there are.
+const allRecent = data => Object.values(data.recent.kinds).flat().sort((a, b) => b.added - a.added);
+const recentTotal = data => Object.values(data.recent.kinds).flat().length;
 
 const start = (options = {}) => loadConnector('plex', {connections, start: START, ...options});
 const reads = c => new Set(c.requests.map(r => r.url));
@@ -62,7 +81,7 @@ test('sessions, recently added and the server’s name arrive in one object, ask
   const seen = [];
   const c = start({respond: (url, init) => { seen.push(init.headers?.accept); return plex()(url, init); }});
   await c.settle();
-  assert.deepEqual(reads(c), new Set(Object.values(READS)), 'exactly the three read-only routes');
+  assert.deepEqual(reads(c), new Set(Object.values(READS)), 'exactly these read-only routes');
   assert.ok(c.requests.every(r => r.method === 'GET'), 'only GETs');
   assert.deepEqual([...new Set(seen)], ['application/json'], 'Plex answers XML without it');
   const data = c.last();
@@ -101,15 +120,15 @@ test('sessions, recently added and the server’s name arrive in one object, ask
   }
 
   assert.equal(data.recent.at, START);
-  assert.equal(data.recent.items.length, 8);
-  const [first, season, album, ep] = data.recent.items;
+  assert.deepEqual(Object.fromEntries(Object.entries(data.recent.kinds).map(([k, l]) => [k, l.length])), {movie: 4, show: 2, music: 1, other: 1});
+  const [first, season, album, ep] = allRecent(data);
   assert.deepEqual([first.title, first.kind, first.added], ['The Lantern Keeper', 'movie', START - 2 * 3600 * 1000]);
   assert.deepEqual([season.title, season.subtitle, season.poster], ['Harbor Lights', 'Season 2', 'library/metadata/5101/thumb/' + (START / 1000 - 5 * 3600)]);
   assert.deepEqual([album.title, album.subtitle, album.square, album.kind], ['Glass Orchard', 'The Static Bloom', true, 'music']);
   assert.deepEqual([ep.title, ep.subtitle, ep.poster.split('/')[2]], ['North of Quiet', 'S1 · E12 — Low Tide', '5200']);
-  const tidewater = data.recent.items.find(i => i.title === 'Tidewater');
+  const tidewater = data.recent.kinds.movie.find(i => i.title === 'Tidewater');
   assert.equal(tidewater.poster, '', 'an agent URL is not a path the manifest allows');
-  assert.equal(data.recent.items.find(i => i.title === 'Midnight Ferry').poster, '', 'no artwork at all');
+  assert.equal(data.recent.kinds.movie.find(i => i.title === 'Midnight Ferry').poster, '', 'no artwork at all');
 });
 
 test('nobody watching is ready and idle, not loading, and recently added still fills the space', async () => {
@@ -122,17 +141,17 @@ test('nobody watching is ready and idle, not loading, and recently added still f
   assert.deepEqual(M.freshness(data, START), {kind: 'idle', label: 'Up to date', note: ''});
   assert.equal(M.headerSummary([]), 'Nobody’s watching');
   assert.equal(M.firstPane([]), 'recent', 'a small placement opens on Recently added');
-  assert.equal(M.recentRows(data.recent.items, {now: START})[0].title, 'The Lantern Keeper', 'the idle card features the newest arrival');
+  assert.equal(M.recentRows(data.recent.kinds, {now: START})[0].title, 'The Lantern Keeper', 'the idle card features the newest arrival');
 });
 
 test('an empty library is ready, with its own message, and the view offers to change what’s shown', async () => {
   const c = start({respond: plex({recent: {json: recentEmpty}})});
   await c.settle();
   const data = c.last();
-  assert.deepEqual([data.recent.items, data.recent.at], [[], START]);
+  assert.deepEqual([recentTotal(data), data.recent.at], [0, START]);
   const M = model();
   assert.deepEqual(M.paneState(data.recent, START, M.MAX_AGE.recent), {kind: 'ready', stale: false, note: '', auth: false});
-  assert.deepEqual(M.recentRows(data.recent.items, {now: START}), []);
+  assert.deepEqual(M.recentRows(data.recent.kinds, {now: START}), []);
 });
 
 test('before the first reply the view hears it’s loading', async () => {
@@ -205,10 +224,10 @@ test('sessions are read every 5 seconds while someone watches, every 20 when idl
   assert.equal(count(), 3, 'idle: not yet');
   await c.advance(5 * 1000);
   assert.equal(count(), 4);
-  assert.equal(c.requests.filter(r => r.url === READS.recent).length, 1, 'recently added waits 10 minutes');
+  assert.equal(recentReads(c), 4, 'recently added waits 10 minutes: one read per kind');
   assert.equal(c.requests.filter(r => r.url === READS.server).length, 1, 'the server’s name waits 10 minutes');
   await c.advance(10 * 60 * 1000);
-  assert.equal(c.requests.filter(r => r.url === READS.recent).length, 2);
+  assert.equal(recentReads(c), 8);
 });
 
 test('the last good data survives a restart', async () => {
@@ -218,7 +237,7 @@ test('the last good data survives a restart', async () => {
   const after = start({respond: () => { throw new Error('offline'); }, storage, start: START + 60 * 60 * 1000});
   const shown = after.emitted[0];
   assert.equal(shown.sessions.items.length, 4, 'shown at once from storage');
-  assert.equal(shown.recent.items.length, 8);
+  assert.equal(recentTotal(shown), 8);
   assert.equal(shown.server.name, 'Basement Plex');
   assert.equal(shown.sessions.at, START);
   const M = model();
@@ -291,7 +310,7 @@ test('recently added: newest first, of the kinds chosen, with when it arrived', 
   const c = start({respond: plex()});
   await c.settle();
   const M = model();
-  const {items} = c.last().recent;
+  const items = c.last().recent.kinds;
   const all = M.recentRows(items, {...M.settings({}), now: START});
   assert.deepEqual(all.map(r => [r.title, r.subtitle, r.chip, r.fresh]), [
     ['The Lantern Keeper', '2026', '2 h ago', true],
@@ -332,16 +351,113 @@ test('the model’s clocks and labels', () => {
     ['Just now', '3 h ago', 'Yesterday', '5 days ago', '4 weeks ago', '']);
 });
 
-// Replies recorded from a real server, when present: tests/plex/recorded/{server,sessions,recently-added}.json.
+// Replies recorded from a real server, when present: tests/plex/recorded/{server,sessions}.json and
+// recently-added-{movie,show,music,other}.json, one per Recently Added hub.
 const recorded = join(root, 'tests', 'plex', 'recorded');
 test('recorded replies from a real Plex parse into rows', {skip: !existsSync(join(recorded, 'sessions.json')) && 'no recorded replies yet'}, async () => {
   const read = file => sample('plex', 'recorded/' + file);
-  const replies = {server: {json: read('server.json')}, sessions: {json: read('sessions.json')}, recent: {json: read('recently-added.json')}};
+  const replies = {server: {json: read('server.json')}, sessions: {json: read('sessions.json')}, recent: url => ({json: read('recently-added-' + KIND_BY_TYPE[new URL(url).searchParams.get('type')] + '.json')})};
   const c = start({respond: plex(replies), start: Date.now()});
   await c.settle();
   const data = c.last();
   for (const name of ['server', 'sessions', 'recent']) assert.equal(data[name].error, null, name);
   const M = model();
   for (const row of M.sessionRows(data.sessions.items, {at: data.sessions.at, now: Date.now()})) assert.ok(row.title && row.decision && row.who, JSON.stringify(row));
-  for (const row of M.recentRows(data.recent.items, {now: Date.now()})) assert.ok(row.title && row.chip, JSON.stringify(row));
+  for (const row of M.recentRows(data.recent.kinds, {now: Date.now()})) assert.ok(row.title && row.chip, JSON.stringify(row));
+});
+
+// A big TV import: the 40 newest arrivals across every library are all episodes.
+const episodes = n => Array.from({length: n}, (_, i) => ({
+  ratingKey: String(9000 + i), type: 'episode', title: 'Episode ' + (i + 1), grandparentTitle: 'Imported Show',
+  parentIndex: 1, index: i + 1, addedAt: START / 1000 - 60 * (i + 1), librarySectionTitle: 'TV Shows',
+}));
+
+test('recently added is read per kind, so a big TV import doesn’t push movies out of a Movies-only placement', async () => {
+  const flood = {MediaContainer: {size: 40, Metadata: episodes(40)}};
+  const c = start({respond: plex({recent: url => {
+    const type = new URL(url).searchParams.get('type');
+    return type === '2' ? {json: flood} : {json: hub(recent, url)};
+  }})});
+  await c.settle();
+  const data = c.last();
+  assert.equal(data.recent.kinds.show.length, 24, 'each kind is bounded');
+  assert.deepEqual(data.recent.kinds.movie.map(i => i.title), ['The Lantern Keeper', 'A Quiet Reckoning on the Far Side of an Unreasonably Long Title', 'Tidewater', 'Midnight Ferry']);
+  for (const type of Object.values(HUBS)) {
+    const asked = new URL(c.requests.find(r => r.url.includes('type=' + type + '&')).url);
+    assert.deepEqual([asked.searchParams.get('count'), asked.searchParams.get('X-Plex-Container-Size')], ['24', '24'], 'asks for no more than it keeps');
+  }
+  const M = model();
+  const movies = M.recentRows(data.recent.kinds, {...M.settings({libraries: ['movie']}), now: START});
+  assert.equal(movies.length, 4, 'every movie still shows');
+  const everything = M.recentRows(data.recent.kinds, {...M.settings({}), now: START});
+  assert.equal(everything.length, 24 + 4 + 1 + 1);
+  assert.equal(everything[0].title, 'Imported Show', 'all kinds together: newest first');
+  const many = {movie: episodes(30).map(i => ({...i, id: 'm' + i.ratingKey, added: i.addedAt * 1000})), show: episodes(30).map(i => ({...i, id: 's' + i.ratingKey, added: i.addedAt * 1000}))};
+  assert.equal(M.recentRows(many, {...M.settings({}), now: START}).length, M.SHELF, 'the shelf is bounded');
+});
+
+test('one kind failing keeps its last list and marks the section stale; a kind Plex has no hub for is empty', async () => {
+  let failing = false;
+  const c = start({respond: plex({recent: url => {
+    const type = new URL(url).searchParams.get('type');
+    if (type === '13') return {status: 404};
+    if (failing && type === '8') return {status: 500};
+    return {json: hub(recent, url)};
+  }})});
+  await c.settle();
+  let data = c.last();
+  assert.deepEqual([data.recent.kinds.other, data.recent.error], [[], null], 'no photo library: empty, not an error');
+  assert.equal(data.recent.kinds.music.length, 1);
+  failing = true;
+  await c.command('refresh', {});
+  await c.settle();
+  data = c.last();
+  assert.deepEqual(data.recent.error, {kind: 'unreachable', message: 'Plex answered HTTP 500.'});
+  assert.equal(data.recent.kinds.music.length, 1, 'the last music list stays');
+  assert.equal(data.recent.kinds.movie.length, 4);
+  const M = model();
+  assert.equal(M.paneState(data.recent, START, M.MAX_AGE.recent).stale, true);
+});
+
+test('a Plex without Recently Added hubs says so instead of showing an empty shelf', async () => {
+  const c = start({respond: plex({recent: {status: 404}})});
+  await c.settle();
+  assert.deepEqual(c.last().recent.error, {kind: 'unreachable', message: 'This Plex has no Recently Added hubs (HTTP 404). Update Plex Media Server.'});
+});
+
+test('a stopped connector wins the status chip, says why, and freezes playback', async () => {
+  const c = start({respond: plex()});
+  await c.settle();
+  const data = c.last();
+  const M = model();
+  assert.deepEqual(M.freshness(data, START, 'Script error'),
+    {kind: 'stopped', label: 'Connector stopped', short: 'Stopped', note: 'The Plex connector stopped: Script error', auth: false});
+  assert.equal(M.freshness(data, START, '').kind, 'live');
+  // The view passes at: 0 while stopped, so a playing card holds its last position.
+  const held = M.sessionRows(data.sessions.items, {at: 0, now: START + 60 * 1000});
+  assert.deepEqual(held.map(r => r.elapsed), M.sessionRows(data.sessions.items, {at: START, now: START}).map(r => r.elapsed));
+});
+
+test('artwork: a failed poster is asked for again later, and the cache is bounded', async () => {
+  const {PlexModel: M} = loadViewScript('plex', 'view/model.js');
+  let now = 0, n = 0;
+  const asked = [], revoked = [];
+  const failing = new Set(['library/metadata/1/thumb/1']);
+  const cache = M.artCache({
+    max: 3, retryAfter: 60000, now: () => now, revoke: url => revoked.push(url),
+    load: async (path, fresh) => { asked.push([path, fresh]); if (failing.has(path)) throw new Error('500'); return 'blob:' + (++n); },
+  });
+  const bad = 'library/metadata/1/thumb/1';
+  assert.equal(await cache.get(bad), null);
+  assert.equal(await cache.get(bad), null, 'not asked again at once');
+  assert.equal(asked.filter(([p]) => p === bad).length, 1);
+  failing.clear();
+  now = 61000;
+  assert.equal(await cache.get(bad), 'blob:1', 'asked again once the wait is over');
+  assert.equal(await cache.get(bad), 'blob:1', 'then cached');
+  for (const i of [2, 3, 4]) await cache.get('library/metadata/' + i + '/thumb/1');
+  assert.equal(cache.size(), 3, 'no more than the cap');
+  assert.deepEqual(revoked, ['blob:1'], 'the least recently used is let go');
+  await cache.get(bad);
+  assert.deepEqual(asked.at(-1), [bad, true], 'an evicted path is fetched fresh, not handed back revoked');
 });

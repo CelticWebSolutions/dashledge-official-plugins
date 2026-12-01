@@ -5,9 +5,12 @@
 // `Accept: application/json`. It reads three routes, all read-only:
 //   (root)                  the server's own name and version, every 10 minutes
 //   status/sessions         what's playing: every 5 seconds while something plays, else 20
-//   library/recentlyAdded   the newest 40 items, every 10 minutes
+//   hubs/home/recentlyAdded the newest 24 of each kind (movies, TV, music, photos), every
+//                           10 minutes: one read per kind, so a big TV import never pushes
+//                           the movies out of a Movies-only placement
 //
-// The view gets one object: {connected, server, sessions, recent}. Each section keeps its
+// The view gets one object: {connected, server, sessions, recent}. `recent.kinds` holds a
+// list per kind, newest first, and each placement merges the kinds it shows. Each section keeps its
 // last good data and says when it was read and why the latest read failed, if it did.
 // Nothing that could identify a viewer's network (player IPs, file paths, machine IDs,
 // plex.tv avatars) leaves this file.
@@ -16,7 +19,10 @@ const ACTIVE_EVERY = 5 * 1000;
 const IDLE_EVERY = 20 * 1000;
 const RECENT_EVERY = 10 * 60 * 1000;
 const SERVER_EVERY = 10 * 60 * 1000;
-const RECENT_SIZE = 40;
+const RECENT_SIZE = 24;
+// Plex's own Recently Added hubs, one per kind, as GET /hubs lists them (developer.plex.tv):
+// type 1 movies, 2 TV (seasons and episodes), 8 music (albums), 13 photos.
+const RECENT_KINDS = {movie: 1, show: 2, music: 8, other: 13};
 const MAX_SESSIONS = 24;
 const TICK = 1000;
 
@@ -55,7 +61,7 @@ async function get(path) {
   if (response.status === 401 || response.status === 403) {
     throw new ReadError('auth', 'Plex refused the token (HTTP ' + response.status + '). Use the server owner’s X-Plex-Token.');
   }
-  if (!response.ok) throw new ReadError('unreachable', 'Plex answered HTTP ' + response.status + '.');
+  if (!response.ok) throw Object.assign(new ReadError('unreachable', 'Plex answered HTTP ' + response.status + '.'), {status: response.status});
   const text = await response.text();
   if (/^\s*</.test(text)) {
     throw new ReadError('format', /^\s*<(\?xml|MediaContainer)/i.test(text)
@@ -194,9 +200,12 @@ function recentItem(item) {
   };
 }
 
-function parseRecent(container) {
-  return list(container.Metadata).map(recentItem).filter(i => i.id).slice(0, RECENT_SIZE);
+// One kind's hub, filed under that kind whatever each item's own type, newest first.
+function parseRecent(container, kind) {
+  return list(container.Metadata).map(recentItem).filter(i => i.id).map(i => ({...i, kind}))
+    .sort((a, b) => b.added - a.added).slice(0, RECENT_SIZE);
 }
+const noKinds = () => Object.fromEntries(Object.keys(RECENT_KINDS).map(k => [k, []]));
 
 // After `failures` failures in a row: 10 s, 30 s, 1, 2, then 5 minutes.
 const retryDelay = failures => [10, 30, 60, 120, 300][Math.min(Math.max(failures, 1), 5) - 1] * 1000;
@@ -205,7 +214,7 @@ const section = () => ({at: 0, error: null, failures: 0, next: 0, busy: false});
 const state = {
   server: Object.assign(section(), {name: '', version: '', platform: ''}),
   sessions: Object.assign(section(), {items: [], total: 0}),
-  recent: Object.assign(section(), {items: []}),
+  recent: Object.assign(section(), {kinds: noKinds()}),
 };
 
 // Shown after a restart until the first read comes back, so the view isn't blank.
@@ -213,7 +222,11 @@ const saved = dashledge.storage.get('last');
 if (saved && typeof saved === 'object') {
   if (saved.server) Object.assign(state.server, {name: str(saved.server.name, 80), version: str(saved.server.version, 40), platform: str(saved.server.platform, 40), at: num(saved.server.at) ?? 0});
   if (saved.sessions && Array.isArray(saved.sessions.items)) Object.assign(state.sessions, {items: saved.sessions.items, total: num(saved.sessions.total) ?? 0, at: num(saved.sessions.at) ?? 0});
-  if (saved.recent && Array.isArray(saved.recent.items)) Object.assign(state.recent, {items: saved.recent.items, at: num(saved.recent.at) ?? 0});
+  if (saved.recent && saved.recent.kinds && typeof saved.recent.kinds === 'object') {
+    const kinds = noKinds();
+    for (const k of Object.keys(kinds)) if (Array.isArray(saved.recent.kinds[k])) kinds[k] = saved.recent.kinds[k].slice(0, RECENT_SIZE);
+    Object.assign(state.recent, {kinds, at: num(saved.recent.at) ?? 0});
+  }
 }
 
 function snapshot() {
@@ -222,7 +235,7 @@ function snapshot() {
     connected: Boolean(connection),
     server: {name: server.name, version: server.version, platform: server.platform, at: server.at, error: server.error},
     sessions: {items: sessions.items, total: sessions.total, at: sessions.at, error: sessions.error},
-    recent: {items: recent.items, at: recent.at, error: recent.error},
+    recent: {kinds: recent.kinds, at: recent.at, error: recent.error},
   };
 }
 
@@ -233,7 +246,7 @@ function remember() {
   dashledge.storage.set('last', {
     server: {name: server.name, version: server.version, platform: server.platform, at: server.at},
     sessions: {items: sessions.items, total: sessions.total, at: sessions.at},
-    recent: {items: recent.items, at: recent.at},
+    recent: {kinds: recent.kinds, at: recent.at},
   });
 }
 
@@ -248,7 +261,24 @@ const readers = {
     return state.sessions.items.length ? ACTIVE_EVERY : IDLE_EVERY;
   },
   async recent() {
-    state.recent.items = parseRecent(await get('library/recentlyAdded?X-Plex-Container-Start=0&X-Plex-Container-Size=' + RECENT_SIZE));
+    // Each kind on its own. A kind Plex has no hub for (404: no library of that kind) is
+    // empty. Another failure keeps that kind's last list and marks the section stale; if
+    // every kind fails, the section fails.
+    const names = Object.keys(RECENT_KINDS);
+    const replies = await Promise.allSettled(names.map(kind => get('hubs/home/recentlyAdded?type=' + RECENT_KINDS[kind]
+      + '&count=' + RECENT_SIZE + '&X-Plex-Container-Start=0&X-Plex-Container-Size=' + RECENT_SIZE)));
+    const kinds = {...state.recent.kinds};
+    let failure = null, answered = 0, missing = 0;
+    replies.forEach((reply, i) => {
+      const kind = names[i];
+      if (reply.status === 'fulfilled') { kinds[kind] = parseRecent(reply.value, kind); answered += 1; }
+      else if (reply.reason?.status === 404) { kinds[kind] = []; missing += 1; }
+      else failure = failure || reply.reason;
+    });
+    if (missing === names.length) throw new ReadError('unreachable', 'This Plex has no Recently Added hubs (HTTP 404). Update Plex Media Server.');
+    if (!answered && !missing) throw failure;
+    state.recent.kinds = kinds;
+    if (failure) throw failure;
     return RECENT_EVERY;
   },
 };

@@ -11,7 +11,7 @@ Who's watching on your [Plex Media Server](https://www.plex.tv/media-server-down
   - How it streams, as a tag: **Direct Play**, **Direct Stream** or **Transcode**, with **HW** when the GPU does the work. A transcode or direct stream says why, such as "Video HEVC → H.264 · Subtitles burned in · Audio TrueHD → AAC", and the quality change, such as "4K → 1080p".
   - A progress rail with the position, the length and the time left, and the percent as the reading. Playing cards move on between reads; paused ones dim their bar.
   - Playing comes first, then buffering and paused. Up to three cards share the width, more scroll sideways.
-- **Recently added:** a shelf of the newest 40 arrivals, newest first, each with a chip saying when it arrived (**2 h ago** in the accent colour for the last day, then "Yesterday", "4 days ago"). Seasons show the show's name, episodes the show and episode, albums the artist. Albums are square.
+- **Recently added:** a shelf of up to 40 of the newest arrivals of the kinds the placement shows, newest first, each with a chip saying when it arrived (**2 h ago** in the accent colour for the last day, then "Yesterday", "4 days ago"). Seasons show the show's name, episodes the show and episode, albums the artist. Albums are square.
 - **Nobody watching:** the Now playing pane shrinks to a card featuring the newest arrival over its artwork, and Recently added takes the room.
 - **Layout:**
   - The full Edge, or any placement 1000 pixels wide or more, shows Now playing and Recently added side by side.
@@ -20,6 +20,7 @@ Who's watching on your [Plex Media Server](https://www.plex.tv/media-server-down
   - Artwork keeps its space, with the title's initial, while it loads or when Plex has none of its own.
 - **States:**
   - Connecting, and no server chosen (with **Choose a server**).
+  - The connector stopped: the last data stays, playback positions hold, the status chip reads **Stopped**, and a line above the panes says why, with **Retry**.
   - Nobody watching, and nothing recently added of the chosen kinds (with **Change what's shown**).
   - Plex unavailable, with the reason and **Retry**. A refused token also offers **Check connection**. An address that answers XML or a web page says so.
   - Stale data after a failed refresh, or after a restart until Plex answers: the last good data stays, and the status chip says how old it is.
@@ -28,12 +29,12 @@ How a stream is delivered comes from Plex's own decisions (`videoDecision`, `aud
 
 ## Settings (per placement)
 
-- **Recently added shows:** movies, TV shows, music, or all of them (the default). With all of them, photos and other libraries appear too.
+- **Recently added shows:** movies, TV shows, music, or all of them (the default). With all of them, photos appear too.
 - **Show who's watching:** on by default. Turn it off to keep Plex user names off a shared screen; the player's name still shows.
 
 ## Connecting
 
-The connection form walks you through it, with a link to Plex's guide. Dashledge 0.10.0 or later.
+The connection form walks you through it, with a link to Plex's guide. Needs **Dashledge 0.28.1 or later**: Plex answers XML unless it's asked for JSON, and the connection form's **Test** sends `Accept: application/json` only from 0.28.1. On older releases Test fails against a working server.
 
 Add a connection with your **Plex Media Server URL**, such as `http://plex.local:32400/` (the server itself, not app.plex.tv), and your **X-Plex-Token**. To find the token, sign in to Plex Web as the server's owner, open any movie or episode, choose **⋯ → Get Info → View XML**, and copy what follows `X-Plex-Token=` in the address of the page that opens. Only the owner's token can list everyone's sessions. **Test** reads `status/sessions`. The widget names the server with the name you gave the connection, else Plex's own friendly name.
 
@@ -42,8 +43,8 @@ Add a connection with your **Plex Media Server URL**, such as `http://plex.local
 | Grant | Why |
 |---|---|
 | A connection (`X-Plex-Token` header) | Reads your Plex Media Server. Dashledge adds the token to requests for that address only, so the plugin never sees it. |
-| Connector, no other hosts | It reads three routes, all read-only, each with `Accept: application/json` because Plex answers XML otherwise. The server's root gives its friendly name and version, every 10 minutes. `status/sessions` gives who is watching: every 5 seconds while someone does, else every 20. `library/recentlyAdded` gives the newest 40 items, every 10 minutes. It reaches nothing but your Plex, and keeps player addresses, file paths, device IDs, avatars and the owner's plex.tv name out of what the view gets. |
-| Command `refresh` | **Retry**: reads all three routes again now. |
+| Connector, no other hosts | It reads three kinds of route, all read-only, each with `Accept: application/json` because Plex answers XML otherwise. The server's root gives its friendly name and version, every 10 minutes. `status/sessions` gives who is watching: every 5 seconds while someone does, else every 20. `hubs/home/recentlyAdded` gives the newest 24 of each kind, every 10 minutes: one read each for movies (`type=1`), TV (`type=2`), music (`type=8`) and photos (`type=13`), Plex's own Recently Added hubs. Reading each kind on its own keeps a big TV or music import from pushing the movies out of a Movies-only placement. It reaches nothing but your Plex, and keeps player addresses, file paths, device IDs, avatars and the owner's plex.tv name out of what the view gets. |
+| Command `refresh` | **Retry**: reads everything again now. |
 | `images` for `library/metadata/*/thumb/*` and `library/metadata/*/art/*` | Posters and backdrops, from the server's own copies of each item's artwork. Artwork Plex links elsewhere, such as agent or Live TV URLs, isn't asked for. |
 | `settings` | Each placement keeps its own kinds of media and whether names show. |
 | `ui` | Dashledge's look: its tokens, panels, rows, buttons and state styles. |
@@ -54,4 +55,4 @@ The icon is an original mark in Plex's amber. It isn't Plex's logo and implies n
 
 ## Changes
 
-- **1.0.0:** First release. Now playing as cards over each item's artwork, with who is watching, Direct Play, Direct Stream or Transcode and why, bandwidth and progress, beside Recently added as a shelf of posters. Each placement chooses the kinds of media it lists and whether user names show.
+- **1.0.0:** First release. Needs Dashledge 0.28.1, whose connection Test asks Plex for JSON. Now playing as cards over each item's artwork, with who is watching, Direct Play, Direct Stream or Transcode and why, bandwidth and progress, beside Recently added as a shelf of posters. Each placement chooses the kinds of media it lists and whether user names show.
