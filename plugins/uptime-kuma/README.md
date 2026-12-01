@@ -19,7 +19,7 @@ Uptime Kuma's own app talks over Socket.IO and signs in inside that connection, 
   - how long it has been down or pending;
   - a sparkline of its recent response times (the last 40 checks), with a gap where a check failed, and the latest time in milliseconds;
   - certificate days left: amber under your threshold, red when expired or invalid.
-- **Incidents and maintenance** that a status page pins show above its monitors.
+- **Incidents and maintenance** that a status page pins show above its monitors. Uptime Kuma 1.23 sends its one pinned incident, and 2.x its list; both show.
 - **Layout:**
   - The full Edge, or any placement 1200 pixels wide or more, shows the reading beside the monitors in as many columns as fit.
   - Narrower, the reading becomes a band above the list. Then sparklines, what each monitor checks, the certificate column (unless it warns) and the header's counts drop out in turn, before any text shrinks.
@@ -43,7 +43,7 @@ The connection form in Widget Studio walks you through it. Dashledge 0.10.0 or l
 - **Metrics (API key).** Enter your **Uptime Kuma URL**, such as `http://uptime-kuma.local:3001/`. In Uptime Kuma, open **Settings → API Keys**, choose **Add API Key**, then **Generate**, and copy the key (it starts with `uk`, and it's shown only once). Uptime Kuma ignores the username with an API key, but the form needs one: any word works, such as `kuma`. A server with no API keys yet uses its normal username and password for `/metrics` instead; once you add a key, only keys work. On Uptime Kuma 3, also turn on **Settings → General → Prometheus API**.
 - **Status page (public).** Enter the same URL, without `/status/…`. Pick the page in each placement's settings.
 
-**Test** reads `api/entry-page`, which every Uptime Kuma answers with JSON. It confirms the address is Uptime Kuma, but not the key: Dashledge's Test needs a JSON route, and Uptime Kuma accepts the key only on `/metrics`, which is text. A wrong key shows in the widget as **Uptime Kuma refused the API key**, with **Check settings**.
+**Test checks only the address, not the key.** It reads `api/entry-page`, which every Uptime Kuma answers with JSON without a key, so it passes with a wrong key too. The key is checked when the widget first reads `/metrics`. Test can't check it: Dashledge's Test needs a JSON route, and Uptime Kuma accepts the key only on `/metrics`, which is text. A wrong key shows in the widget as **Uptime Kuma refused the API key**, with **Check settings**.
 
 ## What it may do
 
@@ -56,7 +56,7 @@ The connection form in Widget Studio walks you through it. Dashledge 0.10.0 or l
 | `settings` | Each placement keeps its own status page, certificate threshold and whether up monitors are listed. |
 | `ui` | Dashledge's look: its tokens, panels, rows, buttons and state styles. |
 
-One connector serves every placement on a connection. With Metrics, it keeps each monitor's last 40 response times, so the sparklines fill in over 20 minutes, and notes when a monitor's status changes, so "for 5 min" appears after the first change it sees. The last good data and those histories are stored, up to 256 KiB, so a restart shows them at once, marked stale until Uptime Kuma answers. Group monitors are left out: their members are listed instead.
+One connector serves every placement on a connection. With Metrics, it keeps each monitor's last 40 response times, so the sparklines fill in over 20 minutes, and notes when a monitor's status changes, so "for 5 min" appears after the first change it sees. The last good data and those histories are stored so a restart shows them at once, marked stale until Uptime Kuma answers. What is stored stays under 256 KiB: when it wouldn't fit, the histories go first, then monitors that are up, then the pages asked about longest ago. A refused write never fails a read. Group monitors are left out: their members are listed instead.
 
 ## Changes
 

@@ -1,0 +1,87 @@
+{
+  "config": {
+    "slug": "home",
+    "title": "Home services",
+    "description": "What runs at home, and whether it is up.",
+    "icon": "/icon.svg",
+    "autoRefreshInterval": 300,
+    "theme": "auto",
+    "published": true,
+    "showTags": false,
+    "customCSS": "body {\n  \n}\n",
+    "footerText": null,
+    "showPoweredBy": true,
+    "analyticsId": null,
+    "analyticsScriptUrl": null,
+    "analyticsType": null,
+    "showCertificateExpiry": true,
+    "showOnlyLastHeartbeat": false,
+    "rssTitle": null
+  },
+  "incident": {
+    "id": 1,
+    "style": "warning",
+    "title": "Nextcloud upgrade",
+    "content": "We are upgrading Nextcloud. Expect short outages until 22:00.",
+    "pin": true,
+    "createdDate": "2026-11-27 17:40:00",
+    "lastUpdatedDate": null
+  },
+  "publicGroupList": [
+    {
+      "id": 1,
+      "name": "Services",
+      "weight": 1,
+      "monitorList": [
+        {
+          "id": 1,
+          "name": "Home Assistant",
+          "sendUrl": 0,
+          "type": "http",
+          "certExpiryDaysRemaining": 61,
+          "validCert": true
+        },
+        {
+          "id": 2,
+          "name": "Nextcloud",
+          "sendUrl": 0,
+          "type": "http",
+          "certExpiryDaysRemaining": 9,
+          "validCert": true
+        },
+        {
+          "id": 3,
+          "name": "Plex",
+          "sendUrl": 0,
+          "type": "port",
+          "certExpiryDaysRemaining": "",
+          "validCert": false
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Network",
+      "weight": 2,
+      "monitorList": [
+        {
+          "id": 4,
+          "name": "Router",
+          "sendUrl": 0,
+          "type": "ping",
+          "certExpiryDaysRemaining": "",
+          "validCert": false
+        },
+        {
+          "id": 9,
+          "name": "DNS",
+          "sendUrl": 0,
+          "type": "dns",
+          "certExpiryDaysRemaining": "",
+          "validCert": false
+        }
+      ]
+    }
+  ],
+  "maintenanceList": []
+}

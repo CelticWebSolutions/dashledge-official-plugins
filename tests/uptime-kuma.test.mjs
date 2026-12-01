@@ -56,6 +56,7 @@ test('the manifest offers two read-only connection types and asks for nothing el
     ['status', 'none', ['api/entry-page']],
   ]);
   assert.ok(m.sources.types[0].setup.username.hint.includes('any word works'), 'the username Uptime Kuma ignores is explained');
+  assert.match(m.sources.types[0].setup.credential.hint, /Test checks only the address, not the key/, 'Test passes with a wrong key, and the form says so');
   assert.equal(m.actions, undefined, 'no actions: nothing on the server changes');
   assert.deepEqual(m.connector.commands, ['refresh', 'watch']);
   assert.equal(m.connector.hosts, undefined, 'no host besides the connection');
@@ -339,4 +340,114 @@ test('the view model reads settings and certificates forgivingly', () => {
   assert.deepEqual([M.ms(0.4), M.ms(999), M.ms(12345), M.ms(-1), M.ms(null)], ['0 ms', '999 ms', '12.3 s', '—', '—']);
   assert.deepEqual([M.percent(1), M.percent(0.99996), M.percent(0.95834), M.percent(null)], ['100%', '100%', '95.83%', '']);
   assert.equal(M.spark([5]), '', 'one point is no line');
+});
+
+test('status page: Uptime Kuma 1.23’s single `incident` is shown, and its null is none', async () => {
+  const OLD = sample('uptime-kuma', 'status-page-1.23.json');
+  const c = statusKuma({respond: kuma({page: {json: OLD}})});
+  await c.command('watch', {slug: 'home'});
+  await c.settle();
+  const page = c.last().pages.home;
+  assert.equal(page.error, null);
+  assert.deepEqual(page.incidents.map(i => [i.title, i.style, i.at]), [['Nextcloud upgrade', 'warning', Date.UTC(2026, 10, 27, 17, 40)]]);
+  const none = statusKuma({respond: kuma({page: {json: {...OLD, incident: null}}})});
+  await none.command('watch', {slug: 'home'});
+  await none.settle();
+  assert.deepEqual(none.last().pages.home.incidents, []);
+});
+
+// Dashledge refuses a storage write once the whole stored object passes the manifest's
+// `storage`, measured as its JSON in bytes. This stands in for that limit.
+function limitedStorage(limit) {
+  return new Proxy({}, {
+    set(t, key, value) {
+      const next = {...Object.fromEntries(Object.entries(t).map(([k, v]) => [k, JSON.parse(v)])), [key]: JSON.parse(value)};
+      if (Buffer.byteLength(JSON.stringify(next)) > limit) throw new Error('Storage is limited to ' + limit + ' bytes.');
+      t[key] = value;
+      return true;
+    },
+  });
+}
+const storedBytes = storage => Buffer.byteLength(JSON.stringify(Object.fromEntries(Object.entries(storage).map(([k, v]) => [k, JSON.parse(v)]))));
+const LONG = i => 'Production Kubernetes ingress for the customer-facing billing portal, region eu-central-1, replica ' + i;
+
+// A big status page: 300 monitors with long names and URLs, each with 100 heartbeats.
+function bigPage(slug) {
+  const monitorList = Array.from({length: 300}, (_, i) => ({id: i + 1, name: LONG(i), type: 'http', sendUrl: true,
+    url: 'https://billing-portal-' + i + '.eu-central-1.internal.a-rather-long-company-domain.example.com/healthz?deep=true',
+    certExpiryDaysRemaining: 40, validCert: true}));
+  const page = {config: {...PAGE.config, slug, title: 'Everything we run for ' + slug, showCertificateExpiry: true},
+    incidents: PAGE.incidents, maintenanceList: [], publicGroupList: [{id: 1, name: 'Production services in every region', monitorList}]};
+  const t = i => new Date(START - (100 - i) * 60000).toISOString().replace('T', ' ').replace('Z', '');
+  const heartbeatList = Object.fromEntries(monitorList.map(m => [String(m.id),
+    Array.from({length: 100}, (_, i) => ({status: m.id % 7 ? 1 : 0, time: t(i), msg: '', ping: 100 + ((m.id * 31 + i * 17) % 900)}))]));
+  const uptimeList = Object.fromEntries(monitorList.map(m => [m.id + '_24', 0.99731]));
+  return {page, beats: {heartbeatList, uptimeList}};
+}
+
+test('status page: what’s stored stays under the manifest’s storage with 8 big pages, and reads still succeed', async () => {
+  const limit = manifest('uptime-kuma').connector.storage;
+  const storage = limitedStorage(limit);
+  const big = new Map();
+  const respond = url => {
+    const route = url.slice(ADDRESS.length);
+    const m = route.match(/^api\/status-page\/(heartbeat\/)?([a-z0-9-]+)$/);
+    if (!m) return {status: 404};
+    if (!big.has(m[2])) big.set(m[2], bigPage(m[2]));
+    return {json: m[1] ? big.get(m[2]).beats : big.get(m[2]).page};
+  };
+  const c = statusKuma({respond, storage});
+  for (let i = 0; i < 8; i++) await c.command('watch', {slug: 'page-' + i});
+  await c.settle();
+  await c.advance(2000);
+  const pages = c.last().pages;
+  assert.equal(Object.keys(pages).length, 8);
+  for (const [slug, p] of Object.entries(pages)) {
+    assert.equal(p.error, null, slug + ' read without an error');
+    assert.equal(p.monitors.length, 300);
+  }
+  assert.ok(storage.last, 'something is stored');
+  const size = storedBytes(storage);
+  assert.ok(size <= limit, size + ' bytes stored, limit ' + limit);
+  assert.ok(Object.keys(JSON.parse(storage.last).pages).length >= 1, 'at least the latest page is stored');
+
+  const second = statusKuma({respond: () => new Promise(() => {}), storage, start: START + 60000});
+  const restored = second.emitted[0].pages;
+  const [slug] = Object.keys(restored);
+  assert.ok(slug, 'a page is restored');
+  assert.equal(restored[slug].restored, true);
+  assert.equal(restored[slug].monitors[0].status === 'down' || restored[slug].monitors[0].status === 'up', true);
+});
+
+test('metrics: what’s stored stays under the manifest’s storage with 300 long-named monitors', async () => {
+  const limit = manifest('uptime-kuma').connector.storage;
+  const lines = ['# HELP monitor_status Monitor Status (1 = UP, 0= DOWN, 2= PENDING, 3= MAINTENANCE)', '# TYPE monitor_status gauge'];
+  for (let i = 1; i <= 300; i++) {
+    const labels = `monitor_id="${i}",monitor_name="${LONG(i)}",monitor_type="http",monitor_url="https://billing-portal-${i}.eu-central-1.internal.a-rather-long-company-domain.example.com/healthz?deep=true",monitor_hostname="null",monitor_port="null"`;
+    lines.push(`monitor_status{${labels}} ${i % 9 ? 1 : 0}`, `monitor_response_time{${labels}} ${100 + i}`,
+      `monitor_cert_days_remaining{${labels}} 40`, `monitor_cert_is_valid{${labels}} 1`);
+  }
+  const storage = limitedStorage(limit);
+  const c = metricsKuma({respond: () => ({text: lines.join('\n') + '\n'}), storage});
+  await c.settle();
+  for (let i = 0; i < 40; i++) await c.advance(30000);
+  assert.equal(c.last().metrics.error, null, 'storing never fails the read');
+  assert.equal(c.last().metrics.monitors.length, 300);
+  const size = storedBytes(storage);
+  assert.ok(size <= limit, size + ' bytes stored, limit ' + limit);
+  const second = metricsKuma({respond: () => new Promise(() => {}), storage, start: START + 3600000});
+  const restored = second.emitted[0].metrics;
+  assert.equal(restored.restored, true);
+  assert.ok(restored.monitors.length > 0);
+  assert.equal(restored.monitors[0].status, 'down', 'the monitors that need attention are kept first');
+});
+
+test('a storage write Dashledge refuses leaves the read a success', async () => {
+  const storage = new Proxy({}, {set() { throw new Error('Storage is limited to 10 bytes.'); }});
+  const c = metricsKuma({respond: kuma(), storage});
+  await c.settle();
+  assert.equal(c.last().metrics.error, null);
+  await c.advance(30000);
+  assert.equal(gets(c).length, 2, 'it keeps reading every 30 seconds');
+  assert.equal(c.last().metrics.error, null);
 });

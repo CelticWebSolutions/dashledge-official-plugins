@@ -139,7 +139,9 @@ function parsePage(json) {
         certValid: showCert && days !== null ? m.validCert === true : null});
     }
   }
-  const incidents = (Array.isArray(json.incidents) ? json.incidents : []).filter(i => i && i.active !== false).slice(0, 3)
+  // Uptime Kuma 2 lists `incidents`; 1.23 sends its one pinned incident as `incident`, or null.
+  const listed = Array.isArray(json.incidents) ? json.incidents : json.incident && typeof json.incident === 'object' ? [json.incident] : [];
+  const incidents = listed.filter(i => i && i.active !== false).slice(0, 3)
     .map(i => ({title: str(i.title, 200), content: str(i.content, 600), style: str(i.style, 20), at: when(i.lastUpdatedDate) ?? when(i.createdDate)}));
   const maintenance = (Array.isArray(json.maintenanceList) ? json.maintenanceList : []).slice(0, 3)
     .map(m => ({title: str(m?.title, 200), description: str(m?.description, 600)}));
@@ -243,22 +245,81 @@ function snapshot() {
 
 const publish = () => dashledge.emit(snapshot());
 
+// What's stored must stay under the manifest's `storage` (256 KiB), or Dashledge refuses the
+// write. STORE_BUDGET leaves room to spare. When everything doesn't fit, response-time
+// histories go first, then monitors that are up, then whole pages, least recently asked first.
+const STORE_BUDGET = 240 * 1024;
+const bytes = v => unescape(encodeURIComponent(JSON.stringify(v))).length;
+const WORST = {down: 0, pending: 1, maintenance: 2, unknown: 3, up: 4};
+// The longest start of `list` whose JSON fits in `budget` bytes.
+function fitting(list, budget) {
+  const out = [];
+  let size = 2;
+  for (const item of list) {
+    const n = bytes(item) + 1;
+    if (size + n > budget) break;
+    out.push(item);
+    size += n;
+  }
+  return out;
+}
+
+function storedMetrics() {
+  const monitors = metrics.monitors.slice().sort((a, b) => (WORST[a.status] ?? 3) - (WORST[b.status] ?? 3));
+  const at = metrics.at;
+  for (const keep of [HISTORY, 10, 0]) {
+    const kept = {};
+    if (keep) for (const [key, list] of histories) kept[key] = list.slice(-keep);
+    const value = {metrics: {monitors, at}, histories: kept, changes: Object.fromEntries(changes)};
+    if (bytes(value) <= STORE_BUDGET) return value;
+  }
+  // Still too much: as many monitors as fit, worst first, with their status changes.
+  const kept = fitting(monitors, STORE_BUDGET / 2);
+  const keys = new Set(kept.map(m => m.key));
+  const changed = Object.fromEntries([...changes].filter(([key]) => keys.has(key)));
+  return {metrics: {monitors: kept, at}, histories: {}, changes: changed};
+}
+
+// One page to store: in full, else without histories, else as many monitors as fit, worst first.
+function storedPage({page, beats}, budget) {
+  const build = (monitors, keep) => {
+    const ids = new Set(monitors.map(m => String(m.id)));
+    const pick = list => Object.fromEntries(Object.entries(list).filter(([id]) => ids.has(id)));
+    const beatsOut = Object.fromEntries(Object.entries(pick(beats.beats)).map(([id, b]) => [id, {...b, history: keep ? (b.history || []).slice(-keep) : []}]));
+    return {
+      page: {at: page.at, title: page.title, description: page.description, monitors, incidents: page.incidents, maintenance: page.maintenance},
+      beats: {at: beats.at, beats: beatsOut, uptime: pick(beats.uptime)},
+    };
+  };
+  for (const keep of [HISTORY, 0]) {
+    const value = build(page.monitors, keep);
+    if (bytes(value) <= budget) return value;
+  }
+  const worst = id => WORST[beats.beats[String(id)]?.status] ?? 3;
+  const value = build(fitting(page.monitors.slice().sort((a, b) => worst(a.id) - worst(b.id)), budget / 2), 0);
+  return bytes(value) <= budget ? value : null;
+}
+
+function storedPages() {
+  const out = {};
+  let size = 20;
+  const recent = [...pages.values()].filter(e => e.page.at).sort((a, b) => b.asked - a.asked);
+  for (const entry of recent) {
+    const room = STORE_BUDGET - size;
+    const value = storedPage(entry, room);
+    if (!value) continue;
+    out[entry.slug] = value;
+    size += bytes(value) + entry.slug.length + 4;
+  }
+  return {pages: out};
+}
+
+// Storing is a convenience for the next restart: a refused write must never fail the read.
 function remember() {
-  if (type === 'metrics') {
-    dashledge.storage.set('last', {
-      metrics: {monitors: metrics.monitors, at: metrics.at},
-      histories: Object.fromEntries(histories), changes: Object.fromEntries(changes),
-    });
-  } else {
-    const out = {};
-    for (const [slug, {page, beats}] of pages) {
-      if (!page.at) continue;
-      out[slug] = {
-        page: {at: page.at, title: page.title, description: page.description, monitors: page.monitors, incidents: page.incidents, maintenance: page.maintenance},
-        beats: {at: beats.at, beats: beats.beats, uptime: beats.uptime},
-      };
-    }
-    dashledge.storage.set('last', {pages: out});
+  try {
+    dashledge.storage.set('last', type === 'metrics' ? storedMetrics() : storedPages());
+  } catch {
+    try { dashledge.storage.set('last', null); } catch { /* nothing stored */ }
   }
 }
 
