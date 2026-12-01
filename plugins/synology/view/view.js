@@ -174,7 +174,7 @@
     if (!data.storage?.at && !data.load?.at && data.problem) {
       notice.hidden = true;
       set($('unavailableText'), M.problemText(data.problem));
-      $('unavailable').querySelector('[data-fix]').hidden = false;
+      $('unavailable').querySelector('[data-fix]').hidden = data.problem.kind === 'session';
       return show('unavailable');
     }
     if (!data.storage?.at && !data.load?.at && data.storage?.error && data.load?.error) {
@@ -187,6 +187,8 @@
     show('');
     notice.hidden = !data.problem;
     if (data.problem) set($('noticeText'), M.problemText(data.problem));
+    // Placement settings can't sign in again, so a session DSM ended offers only Retry.
+    notice.querySelector('[data-fix]').hidden = data.problem?.kind === 'session';
     drawStorage(now);
     drawLoad(now);
   }

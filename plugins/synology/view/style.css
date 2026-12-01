@@ -1,9 +1,9 @@
 /* Synology DSM. Type, panels, lists, buttons and states come from Dashledge's ui kit (--dl-*
    tokens and dl-* classes), in the same design as Radarr and Downloads. Its own colour is the
-   blue of its mark and the glow behind the header; green, amber and red say how a volume or
-   drive is doing. Sizes are reference pixels times --dl-scale, so a placement keeps its
-   physical size at the native viewport (2560 × 720 on the Edge). Nothing that changes with
-   each sample sits on a gradient: the only gradients are the page's still background. */
+   blue of its mark; green, amber and red say how a volume or drive is doing. Sizes are
+   reference pixels times --dl-scale, so a placement keeps its physical size at the native
+   viewport (2560 × 720 on the Edge). No gradients anywhere: bars animate and the live dot
+   breathes, and in Dashledge's WebKit a gradient behind moving content drops the frame rate. */
 :root{
   --s:var(--dl-scale);
   --brand:#4aa3ff;
@@ -18,7 +18,7 @@
 }
 [hidden]{display:none!important}
 html,body{height:100%}
-body{overflow:hidden;background:radial-gradient(ellipse 70% 120% at 0% -55%,color-mix(in srgb,var(--brand) 15%,transparent),transparent 62%),radial-gradient(ellipse 60% 90% at 100% 130%,color-mix(in srgb,var(--dl-accent) 8%,transparent),transparent 60%),var(--dl-bg)}
+body{overflow:hidden;background:var(--dl-bg)}
 .nas{box-sizing:border-box;height:100%;padding:calc(8px*var(--s)) var(--dl-gap) var(--dl-gap);display:flex;flex-direction:column;gap:calc(10px*var(--s))}
 .nas>.whole{flex:1 1 auto;align-self:center;display:grid;place-content:center;justify-items:center}
 .dl-empty p,.dl-error p{margin:0;max-width:32em}

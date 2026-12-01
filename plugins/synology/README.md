@@ -19,8 +19,8 @@ Your Synology NAS at a glance: how full each volume is, then CPU, memory and net
   - No volumes yet.
   - The NAS unreachable, or an address that isn't DSM, with **Retry** and **Check connection**.
   - A section this account may not read: it says to add the account to the administrators group, and the other sections still show.
-  - **DSM ended the session**, as after the NAS restarts: a banner over the last good data says to press **Test** on the connection (in **Widgets → Synology DSM**), which signs in again. See *Sessions* below.
-  - **DSM refused the session right after signing in**, before anything was read: the username or password is wrong, or DSM's *Improve protection against cross-site request forgery attacks* is on (see *Sessions*).
+  - **DSM ended the session**, as after the NAS restarts: a banner over the last good data says how to recover: open **Settings → Widgets → Synology DSM** and press **Test** on the connection, which signs in again, then **Retry**. The widget can't do this itself. See *Sessions* below.
+  - **DSM refused the session right after signing in**, before anything was read: it says to check the account's username, password and group, and that DSM's CSRF protection may want a token Dashledge can't send yet (see *Known limits*).
   - **Sign-in failed**: a wrong password, or an account with 2-step verification. Reads stop for 5 minutes, or until **Retry**, so Dashledge never trips DSM's auto block.
   - Stale data after a failed refresh or a restart: the last good storage and system stay, and the chip says how old they are.
 
@@ -35,15 +35,19 @@ The connection form in Widget Studio walks you through it. Dashledge 0.10.0 or l
 
 - **DSM address:** the https address and port you open DSM at on your network, such as `https://nas.local:5001/`. Dashledge doesn't follow redirects, so use https directly rather than an http address DSM redirects, and not a QuickConnect link. If DSM uses its own self-signed certificate, export it in **Control Panel → Security → Certificate** and add it as the connection's certificate.
 - **Username and password:** a DSM user made for Dashledge in **Control Panel → User & Group**. DSM gives resource and storage readings only to administrators, so add it to the **administrators** group, then deny it every shared folder and application. Leave 2-step verification off for it: Dashledge can't answer a code.
-- **Test** signs in afresh and reads `SYNO.DSM.Info`. A wrong password fails with "Sign-in didn't start a session".
+- **Test** signs in afresh and asks for `SYNO.DSM.Info`. A wrong password fails with "Sign-in didn't start a session". DSM answers a request in a session it refuses with HTTP 200 and an error inside, so Test can't catch that case; the widget shows it instead.
 
 The widget names the NAS with the name you gave the connection, else the server name DSM reports, else the address.
 
 ### Sessions
 
-Dashledge posts DSM's sign-in form (`SYNO.API.Auth`, `format=cookie`) and keeps the `id` cookie DSM returns for this connection. DSM answers every request with HTTP 200, even when it has ended the session (errors 106, 107, 119 and 150), and Dashledge signs in again only on a 401 or 403. So when DSM forgets the session, usually because the NAS restarted, the widget says so and reads once a minute until you press **Test** on the connection in **Widgets → Synology DSM**, which signs in again. Restarting Dashledge does the same.
+Dashledge posts DSM's sign-in form (`SYNO.API.Auth`, `format=cookie`) and keeps the `id` cookie DSM returns for this connection. DSM answers every request with HTTP 200, even when it has ended the session (errors 106, 107, 119 and 150), and Dashledge signs in again only on a 401 or 403. So when DSM forgets the session, usually because the NAS restarted, the widget says so and reads once a minute until you open **Settings → Widgets → Synology DSM** and press **Test** on the connection, which signs in again. Restarting Dashledge does the same.
 
-DSM can also ask every request for a CSRF token (`SynoToken`) when **Control Panel → Security** has *Improve protection against cross-site request forgery attacks* on. Dashledge's sign-in sessions can't send one yet. If DSM refuses the session before the first reading, the widget says so and names that setting.
+### Known limits
+
+- **An ended session doesn't recover on its own.** The connector can't sign in, and Dashledge signs in again only on HTTP 401 or 403, which DSM never sends. Fixing that needs a Dashledge change: a "session expired" check on the JSON reply for `login` connections.
+- **DSM's CSRF token.** DSM can ask requests for a CSRF token (`SynoToken`). Dashledge's sign-in sessions can't send one yet. If DSM refuses the session before the first reading, the widget says so and asks you to check the account. Keep DSM's protections on; this needs SynoToken support in Dashledge.
+- **SSD life.** DSM sends an SSD's remaining life as a number, and DSM 7.2 may send `{trustable, value}`. Both are read; a value DSM marks untrustable isn't shown. Neither shape has been checked on a real NAS.
 
 ## What it may do
 

@@ -43,7 +43,7 @@
         "In Control Panel → User & Group, create a user for Dashledge and add it to administrators: DSM shares resource and storage readings only with them.",
         "Under that user’s Permissions and Applications, deny every shared folder and application. It only needs to read.",
         "Leave 2-step verification off for that user: Dashledge can’t answer a code. If Control Panel → Security → Account enforces it, exclude this user.",
-        "Enter that user’s name and password below. Test signs in to DSM and reads the model and DSM version."
+        "Enter that user’s name and password below. Test signs in to DSM and asks for its info. A wrong password fails Test. DSM answers a session it refuses with HTTP 200, so Test can’t catch that; the widget itself says if DSM refuses it."
       ],
       "link": {
         "label": "Synology’s guide to creating a user",

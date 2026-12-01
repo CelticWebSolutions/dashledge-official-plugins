@@ -149,7 +149,9 @@
     if (!section?.at) {
       if (!error) return {kind: 'loading'};
       if (error.kind === 'permission' || error.kind === 'missing') return {kind: error.kind, error: error.message};
-      return {kind: 'failed', error: error.message, fix: error.kind === 'signin' || error.kind === 'session' || error.kind === 'format'};
+      // "Check connection" opens this placement's settings, which can't sign in again, so a
+      // session DSM ended gets no such button: its message says where Test is.
+      return {kind: 'failed', error: error.message, fix: error.kind === 'signin' || error.kind === 'format'};
     }
     if (error && error.kind !== 'missing') return {kind: 'stale', error: error.message, age: section.at};
     if (section.restored || (maxAge && now - section.at > maxAge)) return {kind: 'stale', age: section.at};
@@ -228,7 +230,7 @@
   function problemText(problem) {
     if (!problem) return '';
     if (problem.kind === 'session' && problem.early) return problem.message;
-    if (problem.kind === 'session') return problem.message + ' Dashledge signs in again when you press Test on this connection in Widgets → Synology DSM.';
+    if (problem.kind === 'session') return problem.message + ' To sign in again, open Settings → Widgets → Synology DSM and press Test on this connection, then Retry here.';
     if (problem.kind === 'signin') return 'Dashledge couldn’t sign in to DSM. ' + problem.message + ' It tries again in 5 minutes, or now with Retry.';
     return problem.message || '';
   }

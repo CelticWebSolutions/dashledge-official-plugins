@@ -12,4 +12,8 @@
 | `system-network.json` | `SYNO.Core.System` `info`, `type=network` | `get_network_info` in [N4S4/synology-api](https://github.com/N4S4/synology-api) `synology_api/core_sys_info.py`; the `server_name` field is the one the plugin uses. Addresses are from the 192.0.2.0/24 documentation range. |
 | `upgrade-available.json`, `upgrade-none.json` | `SYNO.Core.Upgrade.Server` `check` | py-synologydsm-api's DSM 7 fixture `tests/api_data/dsm_7/core/const_7_core_upgrade.py`, with the version changed. |
 
+`remain_life` as `{trustable, value}`, which DSM 7.2 may send, isn't in any file: the test builds it in code from `storage.json`'s SSD row. Neither shape has been seen from a real NAS.
+
+The session-refused-at-start case reuses `error-119-session.json` for every API; DSM's real reply when its CSRF protection refuses a cookie-only session hasn't been recorded.
+
 Sign-in itself (`SYNO.API.Auth` `login` with `format=cookie`, which sets the `id` cookie) is done by Dashledge, not the connector, so it has no reply here. Its fields follow the guide's chapter 3.

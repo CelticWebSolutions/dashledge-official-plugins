@@ -149,7 +149,7 @@ test('when DSM ends the session (HTTP 200, code 119) every section waits and the
   assert.equal(d.storage.volumes.length, 2, 'the last good storage stays');
   const m = model();
   assert.equal(m.freshness(d, START + 5000).label, 'Signed out');
-  assert.match(m.problemText(d.problem), /press Test/);
+  assert.match(m.problemText(d.problem), /open Settings → Widgets → Synology DSM and press Test/);
   assert.equal(m.sectionState(d.storage, START + 5000, m.MAX_AGE.storage).kind, 'stale');
   // Slowed to once a minute while signed out.
   const n = c.requests.length;
@@ -164,14 +164,16 @@ test('when DSM ends the session (HTTP 200, code 119) every section waits and the
   assert.equal(c.last().storage.error, null);
 });
 
-test('a session DSM refuses before any read worked names the CSRF setting, not Test', async () => {
+test('a session DSM refuses before any read worked says to check the account, and never to weaken DSM', async () => {
   const c = start({respond: dsm(Object.fromEntries(['load', 'storage', 'system', 'server', 'update'].map(k => [k, {json: s('error-119-session.json')}])))});
   await c.settle();
   const d = c.last();
   assert.equal(d.problem.kind, 'session');
   assert.equal(d.problem.early, true);
   const text = model().problemText(d.problem);
-  assert.match(text, /cross-site request forgery/);
+  assert.match(text, /Check the account’s username and password/);
+  assert.match(text, /SynoToken/);
+  assert.doesNotMatch(text, /turn off|disable|switch off|untick/i);
   assert.doesNotMatch(text, /press Test/);
 });
 
@@ -313,4 +315,31 @@ test('the model: units, uptime and trend lines', () => {
   assert.ok(m.networkScale({rx: [1e6], tx: [2e6]}) > 2e6);
   assert.deepEqual(m.settings({temperature: 'f', network: 'bits'}), {temperature: 'f', network: 'bits'});
   assert.deepEqual(m.settings({}), {temperature: 'c', network: 'bytes'});
+});
+
+test('DSM codes in the 400s from a read are the API’s own errors, not a failed sign-in', async () => {
+  const c = start({respond: dsm({update: {json: {success: false, error: {code: 400}}}})});
+  await c.settle();
+  const d = c.last();
+  assert.equal(d.problem, null, 'no sign-in hold');
+  assert.equal(d.update.error.kind, 'api');
+  assert.equal(d.storage.error, null, 'the other sections still read');
+  await c.advance(6 * 1000);
+  assert.ok(c.requests.length > 6, 'reads carry on');
+});
+
+test('an SSD’s remaining life reads as a number or as DSM 7.2’s {trustable, value}', async () => {
+  const storage = s('storage.json');
+  const withLife = life => ({json: {...storage, data: {...storage.data, disks: storage.data.disks.map(d => (d.isSsd ? {...d, remain_life: life} : d))}}});
+  for (const [life, want] of [[97, 97], [{trustable: true, value: 88}, 88], [{trustable: false, value: 88}, null], [{trustable: true, value: -1}, null], [-1, null]]) {
+    const c = start({respond: dsm({storage: withLife(life)})});
+    await c.settle();
+    assert.equal(c.last().storage.disks[3].life, want, JSON.stringify(life));
+  }
+});
+
+test('a session DSM ended offers no settings button that can’t fix it', async () => {
+  const m = model();
+  const state = m.sectionState({at: null, error: {kind: 'session', message: 'x'}}, START, m.MAX_AGE.storage);
+  assert.equal(state.fix, false);
 });

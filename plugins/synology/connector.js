@@ -16,10 +16,14 @@
 // DSM answers HTTP 200 even when it refuses: {"success": false, "error": {"code": …}}. So
 // every reply's `success` is checked here.
 // - 106, 107, 119 and 150 mean DSM ended the session. Dashledge signs in again only when a
-//   server answers 401 or 403, which DSM never does, so the view asks the user to press
-//   Test on the connection, which signs in afresh. Until then reads slow to once a minute.
+//   server answers 401 or 403, which DSM never does, and this connector can't sign in
+//   itself. So the view tells the user to open Settings → Widgets → Synology DSM and press
+//   Test, which signs in afresh. Until then reads slow to once a minute. Recovering on its
+//   own needs a Dashledge change: a "session expired" JSON check for `login` auth.
 // - 105 means this account may not read that API: that section says so, the rest still work.
 // - 102–104 mean this DSM doesn't offer the API: that section is left out.
+// Sign-in itself (SYNO.API.Auth) is Dashledge's, so its error codes (400–410) never reach
+// this file: Dashledge reports a failed sign-in as a fetch error, handled in get().
 // When Dashledge's own sign-in fails (wrong password, 2-step verification), every read
 // stops for 5 minutes, or until Retry. Polling on would make Dashledge post the sign-in
 // form every 15 seconds, and DSM's auto block would soon lock this Mac out of the NAS.
@@ -67,7 +71,7 @@ const num = v => {
 class DsmError extends Error {
   constructor(kind, message, code) { super(message); this.kind = kind; this.code = code ?? null; }
 }
-const problem = error => ({kind: error?.kind || 'unreachable', code: error?.code ?? null, message: str(String(error?.message || error), 200)});
+const problem = error => ({kind: error?.kind || 'unreachable', code: error?.code ?? null, message: str(String(error?.message || error), 320)});
 
 const CODES = {
   102: ['missing', 'This DSM doesn’t offer this reading.'],
@@ -78,15 +82,8 @@ const CODES = {
   107: ['session', 'DSM ended the session: the account signed in somewhere else.'],
   119: ['session', 'DSM no longer knows the session, as after a restart.'],
   150: ['session', 'DSM ended the session: this Mac’s address changed.'],
-  400: ['signin', 'DSM refused the username or password.'],
-  401: ['signin', 'DSM says this account is disabled.'],
-  402: ['signin', 'DSM denied this account.'],
-  403: ['signin', 'This account needs 2-step verification, which Dashledge can’t answer. Use an account without it.'],
-  404: ['signin', 'This account needs 2-step verification, which Dashledge can’t answer. Use an account without it.'],
-  406: ['signin', 'DSM enforces 2-step verification for this account. Use an account without it.'],
-  407: ['signin', 'DSM blocked this Mac’s address after failed sign-ins. Unblock it in Control Panel → Security → Protection.'],
-  409: ['signin', 'This account’s password expired. Change it in DSM.'],
-  410: ['signin', 'This account’s password must be changed in DSM.'],
+  // No sign-in codes (400–410): those are SYNO.API.Auth's, which only Dashledge calls. Other
+  // APIs reuse numbers in the 400s for their own errors, which stay plain `api` errors.
 };
 function refused(code) {
   const [kind, message] = CODES[code] || ['api', 'DSM refused the request'];
@@ -206,6 +203,14 @@ function volumeName(v) {
   return match ? 'Volume ' + match[1] : path.replace(/^\//, '') || 'Volume';
 }
 
+// An SSD's remaining life in percent. DSM sends a number (-1 when it doesn't know), and
+// DSM 7.2 may send {trustable, value}; an untrustable value counts as unknown.
+function remainLife(v) {
+  const raw = v && typeof v === 'object' ? (v.trustable === false ? null : v.value) : v;
+  const n = num(raw);
+  return n !== null && n >= 0 ? Math.min(100, n) : null;
+}
+
 function shapeStorage(data) {
   const pools = new Map((Array.isArray(data.storagePools) ? data.storagePools : []).map(p => [str(p?.id, 60), p]));
   const volumes = (Array.isArray(data.volumes) ? data.volumes : []).slice(0, MAX_VOLUMES).map(v => {
@@ -223,7 +228,7 @@ function shapeStorage(data) {
     ssd: d.isSsd === true, size: num(d.size_total), temp: num(d.temp),
     status: str(d.status, 40).toLowerCase(), smart: str(d.smart_status, 40).toLowerCase(), overview: str(d.overview_status, 40).toLowerCase(),
     badSectors: d.exceed_bad_sector_thr === true, lowLife: d.below_remain_life_thr === true,
-    life: num(d.remain_life) !== null && num(d.remain_life) >= 0 ? num(d.remain_life) : null,
+    life: remainLife(d.remain_life),
   })).sort((a, b) => a.name.localeCompare(b.name, undefined, {numeric: true}));
   return {volumes, disks};
 }
@@ -325,11 +330,12 @@ async function cycle(force) {
         s.next = Date.now() + EVERY[name];
         if (name === 'load') { push(history.cpu, data.cpu.total); push(history.rx, data.network.rx); push(history.tx, data.network.tx); }
       } catch (error) {
-        // A session refused before any read worked isn't an expired one: DSM's protection
-        // against cross-site request forgery wants a SynoToken Dashledge can't send, or the
-        // sign-in only looked like it worked. Pressing Test wouldn't help, so say what would.
+        // A session refused before any read worked isn't an expired one: the sign-in only
+        // looked like it worked, or DSM wants a CSRF token (SynoToken) that Dashledge's
+        // sign-in sessions can't send yet. Say what to check; never suggest weakening DSM's
+        // protections.
         if (error.kind === 'session' && !everRead) {
-          error.message = 'DSM refused the session right after signing in (DSM error ' + error.code + '). Check the username and password. If they’re right, turn off “Improve protection against cross-site request forgery attacks” in Control Panel → Security, which Dashledge can’t answer yet.';
+          error.message = 'DSM refused the session right after signing in (DSM error ' + error.code + '). Check the account’s username and password in Settings → Widgets → Synology DSM. If they’re right, DSM’s CSRF protection may want a SynoToken, which Dashledge can’t send yet (a known limit, in the README).';
           error.early = true;
         }
         s.error = problem(error);
