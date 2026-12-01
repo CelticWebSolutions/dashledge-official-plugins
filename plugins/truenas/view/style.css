@@ -262,3 +262,8 @@ ol{padding:0;list-style:none}
 @media (max-width:480px){
   .status[data-kind=stopped] .status-short{display:none}
 }
+/* Narrow and short, one pane after another: the tabs name the side shown, so the panes'
+   captions give their room to the cards. */
+@media (max-width:640px) and (max-height:420px){
+  .stage>.pane>.pane-head{display:none}
+}
