@@ -1,0 +1,154 @@
+{
+  "apiVersion": 2,
+  "id": "plugin.dashledge.cloudflare",
+  "title": "Cloudflare",
+  "description": "Your Cloudflare zones with requests, cache rate and threats, beside your Cloudflare Tunnels. A zone or tunnel in trouble comes first.",
+  "version": "1.0.0",
+  "category": "Servers & storage",
+  "icon": "icon.svg",
+  "license": "MIT",
+  "homepage": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/cloudflare",
+  "minAppVersion": "0.20.1",
+  "view": {
+    "entry": "view/index.html",
+    "viewport": "native",
+    "theme": true
+  },
+  "sources": {
+    "min": 1,
+    "max": 1,
+    "auth": "bearer",
+    "address": "origin",
+    "test": [
+      "client/v4/zones?per_page=1"
+    ],
+    "setup": {
+      "intro": "Shows each of your Cloudflare zones with its status and traffic, and your Cloudflare Tunnels with their health. Dashledge only reads: it never purges, pauses or changes anything.",
+      "steps": [
+        "Enter Cloudflare's API address, https://api.cloudflare.com/, as the address. It's the same for every account.",
+        "In the Cloudflare dashboard, open My Profile → API Tokens and choose Create Token → Create Custom Token.",
+        "Give it read-only permissions: Zone → Zone → Read, Zone → Analytics → Read and Account → Account Settings → Read. Add Account → Cloudflare Tunnel → Read and Account → Cloudflare Pages → Read to see tunnels and Pages builds.",
+        "Under Zone Resources choose All zones (or the zones you want), create the token and paste it here. Cloudflare shows it only once."
+      ],
+      "link": {
+        "label": "Cloudflare’s guide to API tokens",
+        "url": "https://developers.cloudflare.com/fundamentals/api/get-started/create-token/"
+      },
+      "address": {
+        "label": "API address",
+        "placeholder": "https://api.cloudflare.com/",
+        "hint": "Always https://api.cloudflare.com/."
+      },
+      "credential": {
+        "label": "API token",
+        "hint": "A custom token with read permissions only."
+      },
+      "name": {
+        "label": "Name",
+        "placeholder": "Cloudflare",
+        "hint": "Left blank, the widget shows your Cloudflare account’s name."
+      }
+    }
+  },
+  "displayName": {
+    "serverField": "name"
+  },
+  "permissions": [
+    "links",
+    "settings",
+    "settings.choices",
+    "ui"
+  ],
+  "links": [
+    "https://dash.cloudflare.com",
+    "https://one.dash.cloudflare.com"
+  ],
+  "settings": [
+    {
+      "id": "accounts",
+      "label": "Accounts",
+      "type": "multi",
+      "dynamic": true,
+      "default": [
+        "*"
+      ],
+      "help": "Whose zones, tunnels and Pages projects to show."
+    },
+    {
+      "id": "zones",
+      "label": "Zones",
+      "type": "multi",
+      "dynamic": true,
+      "default": [
+        "*"
+      ],
+      "help": "Which zones to list. Problems with tunnels show whatever you choose here."
+    },
+    {
+      "id": "window",
+      "label": "Traffic over",
+      "type": "choice",
+      "options": [
+        {
+          "value": "24h",
+          "label": "The last 24 hours"
+        },
+        {
+          "value": "72h",
+          "label": "The last 3 days"
+        }
+      ],
+      "default": "24h",
+      "help": "Cloudflare's analytics lag a few minutes behind, and some plans keep less than 3 days."
+    },
+    {
+      "id": "first",
+      "label": "In a small placement, show",
+      "type": "choice",
+      "options": [
+        {
+          "value": "auto",
+          "label": "Tunnels when one is down"
+        },
+        {
+          "value": "zones",
+          "label": "Zones"
+        },
+        {
+          "value": "tunnels",
+          "label": "Tunnels"
+        }
+      ],
+      "default": "auto",
+      "help": "The other is a tap away."
+    },
+    {
+      "id": "appearance",
+      "label": "Appearance",
+      "type": "choice",
+      "options": [
+        {
+          "value": "auto",
+          "label": "Automatic"
+        },
+        {
+          "value": "light",
+          "label": "Light"
+        },
+        {
+          "value": "dark",
+          "label": "Dark"
+        }
+      ],
+      "default": "auto",
+      "help": "Cloudflare’s light or dark dashboard. Automatic follows Dashledge’s appearance."
+    }
+  ],
+  "connector": {
+    "entry": "connector.js",
+    "commands": [
+      "refresh"
+    ],
+    "storage": 262144
+  }
+}

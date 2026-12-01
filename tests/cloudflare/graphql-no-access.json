@@ -1,0 +1,27 @@
+{
+  "data": {
+    "viewer": {
+      "zones": [
+        {
+          "zoneTag": "023e105f4ecef8ad9ca31a8372d0c353",
+          "httpRequests1hGroups": null
+        }
+      ]
+    }
+  },
+  "errors": [
+    {
+      "message": "zone '023e105f4ecef8ad9ca31a8372d0c353' does not have access to the path",
+      "path": [
+        "viewer",
+        "zones",
+        0,
+        "httpRequests1hGroups"
+      ],
+      "extensions": {
+        "code": "authz",
+        "timestamp": "2026-11-27T19:00:00.000Z"
+      }
+    }
+  ]
+}

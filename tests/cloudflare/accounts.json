@@ -1,0 +1,34 @@
+{
+  "success": true,
+  "errors": [],
+  "messages": [],
+  "result": [
+    {
+      "id": "01a7362d577a6c3019a474fd6f485823",
+      "name": "Example Account",
+      "type": "standard",
+      "settings": {
+        "enforce_twofactor": false,
+        "abuse_contact_email": null
+      },
+      "created_on": "2020-01-01T00:00:00.000000Z"
+    },
+    {
+      "id": "9a7806061c88ada191ed06f989cc3dac",
+      "name": "Side Projects",
+      "type": "standard",
+      "settings": {
+        "enforce_twofactor": false,
+        "abuse_contact_email": null
+      },
+      "created_on": "2022-06-01T00:00:00.000000Z"
+    }
+  ],
+  "result_info": {
+    "page": 1,
+    "per_page": 50,
+    "count": 2,
+    "total_count": 2,
+    "total_pages": 1
+  }
+}

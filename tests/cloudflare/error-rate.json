@@ -1,0 +1,11 @@
+{
+  "success": false,
+  "errors": [
+    {
+      "code": 971,
+      "message": "Please wait and consider throttling your request speed"
+    }
+  ],
+  "messages": [],
+  "result": null
+}

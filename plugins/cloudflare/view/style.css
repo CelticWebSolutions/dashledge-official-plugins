@@ -1,0 +1,321 @@
+/* Cloudflare, in the Cloudflare dashboard's own design language: Kumo, Cloudflare's published
+   design system (github.com/cloudflare/kumo, MIT), which dash.cloudflare.com is built from.
+   Neutral surfaces in light and dark, hairline rings, pill status badges, and Cloudflare orange
+   only as the accent (the traffic chart and the loading ring).
+
+   Tokens taken, each with its source. "theme" is packages/kumo/src/styles/theme-kumo.css and
+   "binding" is packages/kumo/src/styles/kumo-binding.css, at commit 6b9c344 (2026-12-01).
+   Values are Kumo's own oklch values, light / dark.
+   - Page: --color-kumo-canvas, oklch(98.75% 0 0) / oklch(10% 0 0) (theme; neutral-25/-1000 in binding).
+   - Layer card (each pane): --color-kumo-elevated, oklch(98% 0 0) / oklch(12% 0 0), ringed with
+     --color-kumo-hairline, oklch(93.5% 0 0) / oklch(26.9% 0 0); its header text-base,
+     font-medium, text-kumo-subtle (components/layer-card/layer-card.tsx).
+   - Inner card and table: --color-kumo-base, #fff / oklch(17% 0 0), ringed with --color-kumo-line,
+     oklch(14.5% 0 0 / .1) / oklch(32% 0 0), shadow-xs in --color-kumo-shadow-drop
+     oklch(0% 0 0 / .08) / oklch(0% 0 0 / .3). Radius rounded-lg, 8px (layer-card.tsx).
+   - Table: header cells semibold with a bottom border in --color-kumo-fill, oklch(92.2% 0 0) /
+     oklch(26.9% 0 0) (components/table/table.tsx); rows divided by --color-kumo-hairline.
+   - Pressed rows: --color-kumo-fill-hover, oklch(96.5% 0 0) / oklch(37.1% 0 0) (theme).
+   - Segmented tabs: list in --color-kumo-recessed, oklch(96% 0 0) / oklch(15% 0 0), rounded-lg,
+     the selected tab on --color-kumo-base with a hairline ring (components/tabs/tabs.tsx).
+   - Text: --text-color-kumo-strong oklch(14.5% 0 0) / oklch(98.5% 0 0), -default
+     oklch(21% .006 285.885) / oklch(97% 0 0), -subtle oklch(55.6% 0 0) / oklch(70.8% 0 0),
+     -inactive oklch(87% 0 0) / oklch(43.9% 0 0) (theme).
+   - Badges, pill, font-medium, px-2 py-0.5, with a status dot (components/badge/badge.tsx):
+     success: fill --color-kumo-success-tint oklch(96.2% .043 156.7 / .57) / oklch(39.3% .096 152.3 / .2),
+       text --text-color-kumo-success oklch(43.2% .095 166.913) / oklch(90.5% .093 164.15),
+       dot --color-kumo-success oklch(59.6% .145 163.225) / oklch(76.5% .177 163.223).
+     warning: fill --color-kumo-warning-tint oklch(93.1% .107 94.6 / .2) / oklch(35.3% .079 65 / .37),
+       dot --color-kumo-warning oklch(73.9% .177 58.2) / oklch(64.5% .168 50); text, light
+       --text-color-kumo-badge-orange-subtle oklch(47% .157 37.304) (Kumo's own warning text,
+       oklch(59.7% .144 57.5), is too faint for 15px on white), dark --text-color-kumo-warning
+       oklch(75% .183 55.934).
+     danger: fill --color-kumo-danger-tint oklch(93.6% .032 17.7 / .42) / oklch(42.9% .176 28.7 / .17),
+       text --text-color-kumo-danger oklch(50.5% .213 27.518) / oklch(70.4% .191 22.216),
+       dot oklch(63.7% .237 25.331) / oklch(70.4% .191 22.216) (red-500 light; the dark text red,
+       since Kumo's dark danger fill red-600 is too dim as a dot on oklch(17%)).
+     neutral (Inactive): fill --color-kumo-badge-secondary oklch(96.5% 0 0) / oklch(26.9% 0 0),
+       text --text-color-kumo-badge-neutral-subtle oklch(26.9% 0 0) / oklch(92.2% 0 0).
+   - Primary button: --color-kumo-brand oklch(.5772 .2324 260) (Kumo's primary is blue; dark mixes
+     10% black). Focus ring: --color-kumo-focus oklch(15% 0 0) / oklch(93.5% 0 0).
+   - Cloudflare orange: --text-color-kumo-brand #f6821f (theme), the requests chart and accents;
+     #fbad41, the lighter orange of Cloudflare's brand palette, for the chart's latest hour.
+   - Type: Inter, the dashboard's typeface (kumo-docs-astro global.css --font-sans "Inter",
+     with font-feature-settings "cv02","cv03","cv04","calt" and letter-spacing -.01em). Bundled as
+     the variable Latin subset under the SIL OFL 1.1 (fonts/OFL-inter.txt). Kumo's 14px text-base
+     is drawn at 16-18px here, for a touch display at desk distance.
+   Every view token is prefixed --cf-; the --dl-* overrides only point the kit's state classes at
+   these surfaces. Sizes are reference pixels times --dl-scale. No gradients anywhere. */
+@font-face{font-family:"Inter";font-style:normal;font-weight:100 900;font-display:block;src:url("fonts/inter-var-latin.woff2") format("woff2-variations"),url("fonts/inter-var-latin.woff2") format("woff2")}
+:root:root{
+  --s:var(--dl-scale);
+  --cf-font:"Inter",-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;
+  --cf-orange:#f6821f;
+  --cf-mango:#fbad41;
+  --cf-canvas:oklch(10% 0 0);
+  --cf-elevated:oklch(12% 0 0);
+  --cf-recessed:oklch(15% 0 0);
+  --cf-base:oklch(17% 0 0);
+  --cf-fill:oklch(26.9% 0 0);
+  --cf-fill-hover:oklch(37.1% 0 0);
+  --cf-line:oklch(32% 0 0);
+  --cf-hairline:oklch(26.9% 0 0);
+  --cf-shadow:oklch(0% 0 0 / .3);
+  --cf-strong:oklch(98.5% 0 0);
+  --cf-text:oklch(97% 0 0);
+  --cf-subtle:oklch(70.8% 0 0);
+  --cf-inactive:oklch(43.9% 0 0);
+  --cf-focus:oklch(93.5% 0 0);
+  --cf-primary:color-mix(in oklch,oklch(.5772 .2324 260),black 10%);
+  --cf-ok-fill:oklch(39.3% .096 152.3 / .2);
+  --cf-ok-text:oklch(90.5% .093 164.15);
+  --cf-ok-dot:oklch(76.5% .177 163.223);
+  --cf-warn-fill:oklch(35.3% .079 65 / .37);
+  --cf-warn-text:oklch(75% .183 55.934);
+  --cf-warn-dot:oklch(64.5% .168 50);
+  --cf-bad-fill:oklch(42.9% .176 28.7 / .17);
+  --cf-bad-text:oklch(70.4% .191 22.216);
+  --cf-bad-dot:oklch(70.4% .191 22.216);
+  --cf-muted-fill:oklch(26.9% 0 0);
+  --cf-muted-text:oklch(92.2% 0 0);
+  --cf-radius:calc(8px*var(--s));
+  --dl-bg:var(--cf-canvas);
+  --dl-panel:var(--cf-base);
+  --dl-text:var(--cf-text);
+  --dl-sub:var(--cf-subtle);
+  --dl-accent:var(--cf-orange);
+  --dl-danger:var(--cf-bad-text);
+  --dl-border:var(--cf-line);
+  color-scheme:dark;
+}
+:root:root[data-mode=light]{
+  --cf-canvas:oklch(98.75% 0 0);
+  --cf-elevated:oklch(98% 0 0);
+  --cf-recessed:oklch(96% 0 0);
+  --cf-base:#fff;
+  --cf-fill:oklch(92.2% 0 0);
+  --cf-fill-hover:oklch(96.5% 0 0);
+  --cf-line:oklch(14.5% 0 0 / .1);
+  --cf-hairline:oklch(93.5% 0 0);
+  --cf-shadow:oklch(0% 0 0 / .08);
+  --cf-strong:oklch(14.5% 0 0);
+  --cf-text:oklch(21% .006 285.885);
+  --cf-subtle:oklch(55.6% 0 0);
+  --cf-inactive:oklch(87% 0 0);
+  --cf-focus:oklch(15% 0 0);
+  --cf-primary:oklch(.5772 .2324 260);
+  --cf-ok-fill:oklch(96.2% .043 156.7 / .57);
+  --cf-ok-text:oklch(43.2% .095 166.913);
+  --cf-ok-dot:oklch(59.6% .145 163.225);
+  --cf-warn-fill:oklch(93.1% .107 94.6 / .2);
+  --cf-warn-text:oklch(47% .157 37.304);
+  --cf-warn-dot:oklch(73.9% .177 58.2);
+  --cf-bad-fill:oklch(93.6% .032 17.7 / .42);
+  --cf-bad-text:oklch(50.5% .213 27.518);
+  --cf-bad-dot:oklch(63.7% .237 25.331);
+  --cf-muted-fill:oklch(96.5% 0 0);
+  --cf-muted-text:oklch(26.9% 0 0);
+  color-scheme:light;
+}
+[hidden]{display:none!important}
+html,body{height:100%}
+body.dl-surface{overflow:hidden;background:var(--cf-canvas);color:var(--cf-text);font-family:var(--cf-font);font-size:calc(17px*var(--s));letter-spacing:-.01em;font-feature-settings:"cv02","cv03","cv04","calt"}
+button{font:inherit;color:inherit;letter-spacing:inherit;touch-action:manipulation}
+.cf{box-sizing:border-box;height:100%;padding:calc(10px*var(--s)) calc(16px*var(--s)) calc(16px*var(--s));display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(12px*var(--s))}
+
+/* ---- Buttons and whole-widget states, as Kumo's secondary and primary buttons. */
+.dl-button{min-height:var(--dl-tap);min-width:var(--dl-tap);padding:0 calc(16px*var(--s));border:0;border-radius:var(--cf-radius);background:var(--cf-base);box-shadow:0 0 0 1px var(--cf-line),0 1px 2px var(--cf-shadow);color:var(--cf-text);font-size:calc(16px*var(--s));font-weight:500;cursor:pointer}
+.dl-button:active,.dl-button.edge-pressed{background:var(--cf-fill-hover)}
+.dl-button.primary{background:var(--cf-primary);box-shadow:none;color:#fff}
+.dl-button:focus-visible,.tab:focus-visible,.row:focus-visible{outline:2px solid var(--cf-focus);outline-offset:-2px}
+.dl-loading,.dl-empty,.dl-error{color:var(--cf-subtle);font-size:calc(17px*var(--s))}
+.dl-error{color:var(--cf-bad-text)}
+.dl-loading::before{border-color:var(--cf-hairline);border-top-color:var(--cf-orange)}
+.dl-empty p,.dl-error p{margin:0;max-width:30em;line-height:1.4}
+.actions{display:flex;gap:calc(10px*var(--s));justify-content:center;flex-wrap:wrap}
+.cf>.whole{grid-row:2;align-self:center;justify-self:center}
+
+/* ---- Header: Cloudflare / account, problems and traffic in figures, the status badge. */
+.top{display:flex;align-items:center;gap:calc(16px*var(--s));min-width:0;min-height:calc(50px*var(--s))}
+.crumbs{display:flex;align-items:baseline;gap:calc(10px*var(--s));min-width:0;max-width:40%;flex:0 0 auto;margin:0;font-size:calc(21px*var(--s));white-space:nowrap}
+.product{flex:none;color:var(--cf-strong);font-weight:650;letter-spacing:-.02em}
+.slash{flex:none;color:var(--cf-inactive);font-weight:300}
+.server{min-width:0;color:var(--cf-subtle);font-weight:500;overflow:hidden;text-overflow:ellipsis}
+.server:empty{display:none}
+.crumbs:has(.server:empty) .slash{display:none}
+/* Figures that don't fit wrap onto a hidden second line, so the problems, listed first, stay. */
+.stats{display:flex;flex-wrap:wrap;align-content:flex-start;justify-content:flex-end;height:1.4em;line-height:1.4;column-gap:calc(16px*var(--s));row-gap:2em;flex:1 1 auto;min-width:0;margin:0;color:var(--cf-subtle);font-size:calc(17px*var(--s));font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+.stats span{display:inline-flex;align-items:center;gap:calc(16px*var(--s))}
+.stats span+span::before{content:"";width:1px;height:1em;background:var(--cf-line)}
+.stats [data-tone]{font-weight:600}
+.stats [data-tone=warning]{color:var(--cf-warn-text)}
+.stats [data-tone=failed]{color:var(--cf-bad-text)}
+.status{display:flex;align-items:center;gap:calc(8px*var(--s));flex:none;min-height:var(--dl-tap);padding:0 calc(14px*var(--s));box-sizing:border-box;border-radius:999px;background:var(--cf-base);box-shadow:inset 0 0 0 1px var(--cf-line);color:var(--cf-text);font-size:calc(16px*var(--s));font-weight:500;white-space:nowrap}
+.status:has(.retry:not([hidden])){padding-right:0}
+.status-short{display:none}
+.status .dot{width:calc(8px*var(--s));height:calc(8px*var(--s));border-radius:50%;background:var(--cf-subtle);flex:none}
+.status[data-kind=idle] .dot{background:var(--cf-ok-dot)}
+.status[data-kind=stale]{background:var(--cf-warn-fill);color:var(--cf-warn-text)}
+.status[data-kind=stale] .dot{background:var(--cf-warn-dot)}
+/* A refused token is an error, not just old data. */
+.status[data-kind=stale][data-auth=true]{background:var(--cf-bad-fill);color:var(--cf-bad-text)}
+.status[data-kind=stale][data-auth=true] .dot{background:var(--cf-bad-dot)}
+.status .retry{min-height:var(--dl-tap);min-width:var(--dl-tap);padding:0 calc(14px*var(--s));border-radius:999px;font-size:calc(15px*var(--s))}
+.cf:not([data-state=ready]) .tabs{display:none!important}
+/* Kumo's segmented tabs, shown only where one pane fits at a time. */
+.tabs{display:none;gap:calc(2px*var(--s));padding:calc(3px*var(--s));border-radius:var(--cf-radius);background:var(--cf-recessed);box-shadow:inset 0 0 0 1px var(--cf-hairline)}
+.tab{display:inline-flex;align-items:center;justify-content:center;gap:.4em;min-height:var(--dl-tap);padding:0 calc(16px*var(--s));border:0;border-radius:calc(6px*var(--s));background:none;color:var(--cf-subtle);font-size:calc(16px*var(--s));font-weight:500;white-space:nowrap;cursor:pointer}
+.tab[aria-pressed=true]{color:var(--cf-strong);background:var(--cf-base);box-shadow:0 0 0 1px var(--cf-line),0 1px 2px var(--cf-shadow)}
+.tab .count{min-width:1.5em;padding:0 .35em;box-sizing:border-box;border-radius:999px;background:var(--cf-muted-fill);color:var(--cf-muted-text);font-size:calc(14px*var(--s));line-height:1.5;font-variant-numeric:tabular-nums;text-align:center}
+.tab[data-alert=true] .count{background:var(--cf-bad-fill);color:var(--cf-bad-text)}
+.tab .count:empty{display:none}
+
+/* ---- The stage: zones beside tunnels; on the full Edge, the Analytics overview first. */
+.stage{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:calc(12px*var(--s));min-height:0}
+.overview{display:none!important}
+/* Each pane is a Kumo layer card: an elevated tray with its title, holding a base card. */
+.pane{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:0;min-width:0;padding:0 calc(5px*var(--s)) calc(5px*var(--s));border-radius:calc(10px*var(--s));background:var(--cf-elevated);box-shadow:inset 0 0 0 1px var(--cf-hairline)}
+.pane-head{display:flex;align-items:baseline;justify-content:space-between;gap:calc(12px*var(--s));min-width:0;padding:calc(11px*var(--s)) calc(12px*var(--s)) calc(10px*var(--s))}
+.pane-head h2{margin:0;color:var(--cf-subtle);font-size:calc(17px*var(--s));font-weight:500;letter-spacing:-.01em}
+.pane-head .count{min-width:0;color:var(--cf-subtle);font-size:calc(15px*var(--s));font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card{min-height:0;min-width:0;border-radius:var(--cf-radius);background:var(--cf-base);box-shadow:0 0 0 1px var(--cf-line),0 1px 2px var(--cf-shadow);overflow:hidden}
+.note{margin:0;padding:calc(8px*var(--s)) calc(8px*var(--s)) calc(3px*var(--s));color:var(--cf-subtle);font-size:calc(15px*var(--s));line-height:1.35}
+
+/* ---- Tables: a header row, then rows that each open their dashboard page. */
+.table{display:grid;grid-template-rows:auto minmax(0,1fr);container-type:inline-size}
+.table>.dl-loading,.table>.dl-empty,.table>.dl-error{grid-row:2;align-self:center}
+.thead,.row{display:flex;align-items:center;gap:calc(14px*var(--s));padding:0 calc(10px*var(--s)) 0 calc(16px*var(--s))}
+.thead{min-height:calc(40px*var(--s));border-bottom:1px solid var(--cf-fill);color:var(--cf-text);font-size:calc(15px*var(--s));font-weight:600;white-space:nowrap}
+.rows{list-style:none;margin:0;padding:0;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-y;scroll-snap-type:y mandatory;display:grid;grid-template-columns:minmax(0,1fr);align-content:start}
+.rows::-webkit-scrollbar{display:none}
+.rows::after{content:"";height:var(--tail,0px)}
+.rows:not([style*="--tail"])::after{display:none}
+.item{min-width:0;height:var(--row-h,auto);scroll-snap-align:start}
+.row{box-sizing:border-box;width:100%;height:100%;min-height:max(var(--dl-tap),calc(62px*var(--s)));border:0;border-bottom:1px solid var(--cf-hairline);background:var(--cf-base);text-align:left;cursor:pointer}
+.row:active,.row.edge-pressed{background:var(--cf-fill-hover)}
+.row:disabled{cursor:default}
+.row:disabled .chev{visibility:hidden}
+.c-name{flex:1 1 auto;min-width:0}
+.c-status{flex:none;width:calc(124px*var(--s));display:flex}
+.c-num{flex:none;text-align:right}
+.c-req{width:calc(96px*var(--s))}
+.c-cached{width:calc(78px*var(--s))}
+.c-threats{width:calc(78px*var(--s))}
+.c-bytes{width:calc(96px*var(--s))}
+.c-chev{flex:none;width:calc(24px*var(--s));display:flex;justify-content:center;color:var(--cf-subtle)}
+.who{display:grid;gap:calc(2px*var(--s))}
+.who .name{color:var(--cf-strong);font-size:calc(18px*var(--s));font-weight:600;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who .sub{color:var(--cf-subtle);font-size:calc(15px*var(--s));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-tone=warning] .who .sub{color:var(--cf-warn-text)}
+[data-tone=failed] .who .sub{color:var(--cf-bad-text)}
+.chev{width:calc(22px*var(--s));height:calc(22px*var(--s));fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* Kumo badges: a pill in the status's tint, with its dot. */
+.badge{display:inline-flex;align-items:center;gap:calc(7px*var(--s));max-width:100%;box-sizing:border-box;padding:calc(3px*var(--s)) calc(11px*var(--s)) calc(3px*var(--s)) calc(9px*var(--s));border-radius:999px;font-size:calc(15px*var(--s));font-weight:500;line-height:1.35;white-space:nowrap}
+.blabel{overflow:hidden;text-overflow:ellipsis}
+.bdot{flex:none;width:calc(7px*var(--s));height:calc(7px*var(--s));border-radius:50%}
+[data-tone=ok] .badge{background:var(--cf-ok-fill);color:var(--cf-ok-text)}
+[data-tone=ok] .bdot{background:var(--cf-ok-dot)}
+[data-tone=warning] .badge{background:var(--cf-warn-fill);color:var(--cf-warn-text)}
+[data-tone=warning] .bdot{background:var(--cf-warn-dot)}
+[data-tone=failed] .badge{background:var(--cf-bad-fill);color:var(--cf-bad-text)}
+[data-tone=failed] .bdot{background:var(--cf-bad-dot)}
+[data-tone=muted] .badge{background:var(--cf-muted-fill);color:var(--cf-muted-text)}
+[data-tone=muted] .bdot{background:none;box-shadow:inset 0 0 0 calc(1.5px*var(--s)) currentColor}
+
+/* Zone readings: requests is the reading; each keeps its width so a changing number never
+   moves its neighbours. Units show only where the header row is left out. */
+.c-num{display:grid;justify-items:end;line-height:1.1;font-variant-numeric:tabular-nums}
+.c-num strong{color:var(--cf-text);font-size:calc(18px*var(--s));font-weight:450;white-space:nowrap}
+.c-req strong{color:var(--cf-strong);font-size:calc(21px*var(--s));font-weight:600;letter-spacing:-.02em}
+.unit{display:none;color:var(--cf-subtle);font-size:calc(13px*var(--s))}
+.thead .c-num{display:block}
+.zone{position:relative;--nums:390px}
+/* A zone without traffic says why across its reading columns, which stay in place. */
+.missing{display:none;position:absolute;top:50%;right:calc(48px*var(--s));transform:translateY(-50%);max-width:calc(var(--nums)*var(--s));color:var(--cf-subtle);font-size:calc(15px*var(--s));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.zone:not([data-traffic=ready]) .missing{display:block}
+
+/* Columns leave the zone table whole, least looked-at first, so names keep their room. */
+@container (max-width:900px){ .c-bytes{display:none!important} .zone{--nums:280px} }
+@container (max-width:740px){ .c-threats{display:none!important} .zone{--nums:188px} }
+@container (max-width:600px){
+  .c-cached{display:none!important}
+  /* No room to say why: the zone's status line does, and its reading shows a dash. */
+  .zone .missing{display:none!important}
+  .zone:not([data-traffic=ready]) .c-req strong:empty::before{content:"–";color:var(--cf-subtle);font-weight:400}
+  .thead{display:none}
+  .rows{grid-row:1 / -1}
+  .unit{display:block}
+}
+@container (max-width:430px){
+  .row{gap:calc(10px*var(--s));padding-left:calc(12px*var(--s));padding-right:calc(6px*var(--s))}
+  .c-status{width:auto}
+  /* A healthy zone needs no badge; a zone in trouble shows its badge in place of readings. */
+  .zone[data-tone=ok] .c-status{display:none}
+  .zone:not([data-tone=ok]) .c-num,.zone .missing{display:none!important}
+  .c-req{width:calc(80px*var(--s))}
+}
+
+/* ---- The Analytics overview, on the full Edge only. */
+.ov-card{display:grid;grid-template-rows:auto minmax(0,1fr)}
+.kpis{display:grid;grid-template-columns:1fr 1fr;margin:0;border-bottom:1px solid var(--cf-hairline)}
+.kpi{min-width:0;padding:calc(14px*var(--s)) calc(18px*var(--s)) calc(15px*var(--s))}
+.kpi:nth-child(odd){border-right:1px solid var(--cf-hairline)}
+.kpi:nth-child(-n+2){border-bottom:1px solid var(--cf-hairline)}
+.kpi dt{color:var(--cf-subtle);font-size:calc(15px*var(--s));font-weight:500;white-space:nowrap}
+.kpi dd{margin:calc(4px*var(--s)) 0 0;color:var(--cf-strong);font-size:calc(34px*var(--s));font-weight:600;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chart{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:calc(8px*var(--s));min-height:0;margin:0;padding:calc(12px*var(--s)) calc(18px*var(--s)) calc(12px*var(--s))}
+.chart figcaption,.axis{display:flex;justify-content:space-between;gap:calc(10px*var(--s));color:var(--cf-subtle);font-size:calc(15px*var(--s));font-weight:500;white-space:nowrap}
+.chart figcaption>:first-child{color:var(--cf-text)}
+.peak{font-variant-numeric:tabular-nums}
+.chart svg{display:block;width:100%;height:100%;min-height:0;border-bottom:1px solid var(--cf-fill)}
+.chart path{fill:var(--cf-orange)}
+.axis{margin:0;font-size:calc(14px*var(--s));font-weight:400}
+.ov-state{grid-row:1 / -1;align-self:center;margin:0;padding:calc(16px*var(--s));color:var(--cf-subtle);text-align:center;line-height:1.4}
+
+/* ---- The full Edge: the Analytics overview, zones and tunnels side by side. */
+@media (min-width:1800px){
+  .stage{grid-template-columns:minmax(0,.78fr) minmax(0,1.62fr) minmax(0,1fr)}
+  .overview{display:grid!important}
+  /* The overview has the traffic, so the header keeps to the problems and the zone count. */
+  .stats [data-traffic]{display:none}
+}
+/* ---- One pane at a time where both don't fit, with Kumo's segmented tabs in the header. */
+@media (max-width:999px){
+  .tabs{display:flex;flex:0 1 auto;min-width:0}
+  .stats{display:none}
+  .top{justify-content:space-between}
+  .stage{grid-template-columns:minmax(0,1fr)}
+  .cf[data-show=zones] #tunnelsPane,.cf[data-show=tunnels] #zonesPane{display:none}
+  /* The tabs name the pane, so it's the card alone. */
+  .pane{grid-template-rows:minmax(0,1fr) auto;padding:0;background:none;box-shadow:none}
+  .pane-head{display:none}
+  .status .status-text{display:none}
+  .status[data-kind=stale] .status-short{display:inline}
+  .tab{min-width:0;overflow:hidden}
+  .crumbs .slash,.crumbs .server{display:none}
+}
+@media (max-width:760px){
+  .status .retry{display:none}
+  .status:has(.retry:not([hidden])){padding:0 calc(14px*var(--s));cursor:pointer}
+  .crumbs{display:none}
+}
+@media (max-width:480px){
+  .cf{padding-left:calc(12px*var(--s));padding-right:calc(12px*var(--s))}
+  .top{gap:calc(8px*var(--s))}
+  .tabs{flex:1 1 auto}
+  .tabs .tab{flex:1 1 auto;padding:0 calc(8px*var(--s));font-size:calc(15px*var(--s))}
+  .status{padding:0 calc(12px*var(--s))}
+  /* One line of note, so the rows keep the room; the status badge's tooltip has it all. */
+  .note{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+/* Short: a slimmer header and rows. */
+@media (max-height:420px){
+  .cf{padding-top:calc(8px*var(--s));gap:calc(8px*var(--s))}
+  .top{min-height:var(--dl-tap)}
+  .row{min-height:max(var(--dl-tap),calc(54px*var(--s)))}
+  .who .name{font-size:calc(17px*var(--s))}
+  .c-req strong{font-size:calc(19px*var(--s))}
+  .unit{display:none!important}
+  .note{padding-top:calc(5px*var(--s))}
+}

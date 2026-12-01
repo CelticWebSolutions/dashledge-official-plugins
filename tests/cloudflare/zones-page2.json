@@ -1,0 +1,116 @@
+{
+  "success": true,
+  "errors": [],
+  "messages": [],
+  "result": [
+    {
+      "id": "7d9f3b2e4a5c6b7d8e9f0a1b2c3d4e5f",
+      "name": "old.example.dev",
+      "status": "moved",
+      "paused": false,
+      "type": "full",
+      "development_mode": 0,
+      "name_servers": [
+        "bob.ns.cloudflare.com",
+        "lola.ns.cloudflare.com"
+      ],
+      "original_name_servers": [
+        "ns1.example-registrar.com"
+      ],
+      "original_registrar": null,
+      "original_dnshost": null,
+      "created_on": "2024-03-04T10:00:00.000000Z",
+      "modified_on": "2026-11-01T08:00:00.000000Z",
+      "activated_on": null,
+      "account": {
+        "id": "9a7806061c88ada191ed06f989cc3dac",
+        "name": "Side Projects"
+      },
+      "owner": {
+        "id": null,
+        "type": "user",
+        "email": null
+      },
+      "permissions": [
+        "#zone:read",
+        "#analytics:read"
+      ],
+      "plan": {
+        "id": "0feeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "name": "Free Website",
+        "price": 0,
+        "currency": "USD",
+        "frequency": "",
+        "is_subscribed": true,
+        "can_subscribe": false,
+        "legacy_id": "free",
+        "legacy_discount": false,
+        "externally_managed": false
+      },
+      "meta": {
+        "step": 2,
+        "custom_certificate_quota": 0,
+        "page_rule_quota": 3,
+        "phishing_detected": false
+      }
+    },
+    {
+      "id": "9e0a4c3f5b6d7c8e9f0a1b2c3d4e5f6a",
+      "name": "new.example.io",
+      "status": "pending",
+      "paused": false,
+      "type": "full",
+      "development_mode": 0,
+      "name_servers": [
+        "bob.ns.cloudflare.com",
+        "lola.ns.cloudflare.com"
+      ],
+      "original_name_servers": [
+        "ns1.example-registrar.com"
+      ],
+      "original_registrar": null,
+      "original_dnshost": null,
+      "created_on": "2024-03-04T10:00:00.000000Z",
+      "modified_on": "2026-11-01T08:00:00.000000Z",
+      "activated_on": null,
+      "account": {
+        "id": "01a7362d577a6c3019a474fd6f485823",
+        "name": "Example Account"
+      },
+      "owner": {
+        "id": null,
+        "type": "user",
+        "email": null
+      },
+      "permissions": [
+        "#zone:read",
+        "#analytics:read"
+      ],
+      "plan": {
+        "id": "0feeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "name": "Free Website",
+        "price": 0,
+        "currency": "USD",
+        "frequency": "",
+        "is_subscribed": true,
+        "can_subscribe": false,
+        "legacy_id": "free",
+        "legacy_discount": false,
+        "externally_managed": false
+      },
+      "meta": {
+        "step": 2,
+        "custom_certificate_quota": 0,
+        "page_rule_quota": 3,
+        "phishing_detected": false
+      }
+    }
+  ],
+  "result_info": {
+    "page": 2,
+    "per_page": 3,
+    "count": 2,
+    "total_count": 5,
+    "total_pages": 2
+  }
+}

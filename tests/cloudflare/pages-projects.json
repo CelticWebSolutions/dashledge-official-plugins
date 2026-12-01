@@ -1,0 +1,130 @@
+{
+  "success": true,
+  "errors": [],
+  "messages": [],
+  "result": [
+    {
+      "id": "7b162ea7-7367-4d67-bcde-1160995d5009",
+      "name": "docs-site",
+      "subdomain": "docs-site.pages.dev",
+      "domains": [
+        "docs-site.pages.dev"
+      ],
+      "production_branch": "main",
+      "created_on": "2025-01-10T12:00:00Z",
+      "source": {
+        "type": "github",
+        "config": {
+          "owner": "example",
+          "repo_name": "docs-site",
+          "production_branch": "main",
+          "deployments_enabled": true
+        }
+      },
+      "build_config": {
+        "build_command": "npm run build",
+        "destination_dir": "dist",
+        "root_dir": ""
+      },
+      "latest_deployment": {
+        "id": "f64788e9-fccd-4d4a-a28a-cb84f88f6009",
+        "short_id": "f64788e9",
+        "project_name": "docs-site",
+        "environment": "production",
+        "url": "https://f64788e9.docs-site.pages.dev",
+        "created_on": "2026-11-27T16:00:00Z",
+        "modified_on": "2026-11-27T16:03:00Z",
+        "aliases": null,
+        "latest_stage": {
+          "name": "build",
+          "started_on": "2026-11-27T16:01:00Z",
+          "ended_on": "2026-11-27T16:03:00Z",
+          "status": "failure"
+        },
+        "deployment_trigger": {
+          "type": "github:push",
+          "metadata": {
+            "branch": "main",
+            "commit_hash": "ad9ccd918a81025731e10e40267e11273a263421",
+            "commit_message": "Update site",
+            "commit_dirty": false
+          }
+        },
+        "stages": [],
+        "build_config": {},
+        "source": {},
+        "env_vars": {
+          "SECRET_LOOKING": {
+            "type": "secret_text",
+            "value": ""
+          }
+        }
+      }
+    },
+    {
+      "id": "7b162ea7-7367-4d67-bcde-1160995d5007",
+      "name": "landing",
+      "subdomain": "landing.pages.dev",
+      "domains": [
+        "landing.pages.dev"
+      ],
+      "production_branch": "main",
+      "created_on": "2025-01-10T12:00:00Z",
+      "source": {
+        "type": "github",
+        "config": {
+          "owner": "example",
+          "repo_name": "landing",
+          "production_branch": "main",
+          "deployments_enabled": true
+        }
+      },
+      "build_config": {
+        "build_command": "npm run build",
+        "destination_dir": "dist",
+        "root_dir": ""
+      },
+      "latest_deployment": {
+        "id": "f64788e9-fccd-4d4a-a28a-cb84f88f6007",
+        "short_id": "f64788e9",
+        "project_name": "landing",
+        "environment": "production",
+        "url": "https://f64788e9.landing.pages.dev",
+        "created_on": "2026-11-27T16:00:00Z",
+        "modified_on": "2026-11-27T16:03:00Z",
+        "aliases": null,
+        "latest_stage": {
+          "name": "deploy",
+          "started_on": "2026-11-27T16:01:00Z",
+          "ended_on": "2026-11-27T16:03:00Z",
+          "status": "success"
+        },
+        "deployment_trigger": {
+          "type": "github:push",
+          "metadata": {
+            "branch": "main",
+            "commit_hash": "ad9ccd918a81025731e10e40267e11273a263421",
+            "commit_message": "Update site",
+            "commit_dirty": false
+          }
+        },
+        "stages": [],
+        "build_config": {},
+        "source": {},
+        "env_vars": {
+          "SECRET_LOOKING": {
+            "type": "secret_text",
+            "value": ""
+          }
+        }
+      }
+    }
+  ],
+  "result_info": {
+    "page": 1,
+    "per_page": 10,
+    "count": 2,
+    "total_count": 2,
+    "total_pages": 1
+  }
+}

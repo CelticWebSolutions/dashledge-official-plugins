@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en" data-mode="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cloudflare</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="model.js"></script>
+<script defer src="view.js"></script>
+</head>
+<body class="dl-surface">
+<main class="cf" id="main" data-show="zones">
+  <header class="top">
+    <p class="crumbs"><b class="product">Cloudflare</b><span class="slash" aria-hidden="true">/</span><span class="server" id="server"></span></p>
+    <div class="tabs" role="group" aria-label="Show">
+      <button class="tab" id="tabZones" type="button" aria-pressed="true" data-pane="zones">Zones <span class="count" id="tabZonesCount"></span></button>
+      <button class="tab" id="tabTunnels" type="button" aria-pressed="false" data-pane="tunnels">Tunnels <span class="count" id="tabTunnelsCount"></span></button>
+    </div>
+    <p class="stats" id="stats" aria-live="polite"></p>
+    <div class="status" id="status" data-kind="loading" role="status">
+      <span class="dot" aria-hidden="true"></span><span class="status-text" id="statusText">Connecting</span><span class="status-short" id="statusShort"></span>
+      <button class="dl-button retry" id="statusRetry" type="button" data-retry hidden>Retry</button>
+    </div>
+  </header>
+
+  <div class="stage" id="stage" hidden>
+    <section class="pane overview" id="overviewPane" aria-labelledby="overviewTitle">
+      <header class="pane-head"><h2 id="overviewTitle">Analytics</h2><span class="count" id="overviewRange"></span></header>
+      <div class="card ov-card">
+        <dl class="kpis" id="kpis">
+          <div class="kpi"><dt>Total requests</dt><dd id="kpiRequests"></dd></div>
+          <div class="kpi"><dt>Percent cached</dt><dd id="kpiCached"></dd></div>
+          <div class="kpi"><dt>Threats</dt><dd id="kpiThreats"></dd></div>
+          <div class="kpi"><dt>Data served</dt><dd id="kpiServed"></dd></div>
+        </dl>
+        <figure class="chart" id="chart">
+          <figcaption><span>Requests per hour</span><span class="peak" id="chartPeak"></span></figcaption>
+          <svg viewBox="0 0 240 100" preserveAspectRatio="none" aria-hidden="true"><path id="chartPath"/></svg>
+          <p class="axis"><span id="chartFrom"></span><span>Now</span></p>
+        </figure>
+        <p class="ov-state" id="overviewState" hidden></p>
+      </div>
+    </section>
+
+    <section class="pane zones" id="zonesPane" aria-labelledby="zonesTitle">
+      <header class="pane-head"><h2 id="zonesTitle">Zones</h2><span class="count" id="zonesCount"></span></header>
+      <div class="card table" id="zonesCard">
+        <div class="thead" aria-hidden="true">
+          <span class="c-name">Zone</span><span class="c-status">Status</span><span class="c-num c-req">Requests</span><span class="c-num c-cached">Cached</span><span class="c-num c-threats">Threats</span><span class="c-num c-bytes">Served</span><span class="c-chev"></span>
+        </div>
+        <ul class="rows" id="zoneList" aria-label="Zones"></ul>
+        <p class="dl-loading" id="zonesLoading" role="status">Loading your zones…</p>
+        <div class="dl-empty" id="zonesEmpty" hidden>
+          <p id="zonesEmptyText"></p>
+          <button class="dl-button" type="button" id="zonesEmptyAction" data-settings>Change what’s shown</button>
+        </div>
+        <div class="dl-error" id="zonesFailed" role="alert" hidden>
+          <p id="zonesFailedText"></p>
+          <div class="actions"><button class="dl-button" type="button" data-retry>Retry</button><button class="dl-button" type="button" data-fix hidden>Check connection</button></div>
+        </div>
+      </div>
+      <p class="note" id="trafficNote" hidden></p>
+    </section>
+
+    <section class="pane tunnels" id="tunnelsPane" aria-labelledby="tunnelsTitle">
+      <header class="pane-head"><h2 id="tunnelsTitle">Tunnels</h2><span class="count" id="tunnelsCount"></span></header>
+      <div class="card table" id="tunnelsCard">
+        <div class="thead" aria-hidden="true"><span class="c-name">Name</span><span class="c-status">Status</span><span class="c-chev"></span></div>
+        <ul class="rows" id="tunnelList" aria-label="Tunnels and Pages"></ul>
+        <p class="dl-loading" id="tunnelsLoading" role="status">Loading tunnels…</p>
+        <div class="dl-empty" id="tunnelsEmpty" hidden><p id="tunnelsEmptyText"></p></div>
+        <div class="dl-empty" id="tunnelsDenied" hidden>
+          <p>To see tunnels, give the API token Account → Cloudflare Tunnel → Read.</p>
+          <button class="dl-button" type="button" data-fix>Check connection</button>
+        </div>
+        <div class="dl-error" id="tunnelsFailed" role="alert" hidden>
+          <p id="tunnelsFailedText"></p>
+          <div class="actions"><button class="dl-button" type="button" data-retry>Retry</button></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <p class="dl-loading whole" id="loading" role="status">Connecting to Cloudflare…</p>
+  <div class="dl-empty whole" id="unconnected" hidden>
+    <p>Connect a Cloudflare API token to this widget.</p>
+    <button class="dl-button primary" type="button" data-settings>Choose a connection</button>
+  </div>
+  <div class="dl-error whole" id="unavailable" role="alert" hidden>
+    <p id="unavailableText"></p>
+    <div class="actions"><button class="dl-button" type="button" data-retry>Retry</button><button class="dl-button" type="button" data-fix hidden>Check connection</button></div>
+  </div>
+  <div class="dl-error whole" id="stopped" role="alert" hidden>
+    <p id="stoppedText"></p>
+    <button class="dl-button" type="button" data-retry>Retry</button>
+  </div>
+</main>
+</body>
+</html>
