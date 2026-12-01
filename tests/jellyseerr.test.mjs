@@ -140,6 +140,26 @@ test('titles: one lookup each, a bad poster path is dropped, a missing one falls
   assert.equal(gets(c).filter(u => u.endsWith('api/v1/movie/999999')).length, 2, 'the miss is tried again after 10 minutes');
 });
 
+test('backdrops: a TMDB-shaped path is kept beside the poster, any other shape is dropped', async () => {
+  const c = start({respond: seerr({detail: url => {
+    const [, type, id] = url.match(/api\/v1\/(movie|tv)\/(\d+)$/);
+    const d = details[type + '/' + id];
+    if (!d) return {status: 404};
+    return {json: id === '550' ? {...d, backdropPath: '../../etc/passwd'} : id === '13' ? {...d, backdropPath: null} : d};
+  }})});
+  await c.settle();
+  const r = c.last().requests;
+  assert.equal(r.pending.find(i => i.id === 43).backdrop, '/backdrop27205.jpg');
+  assert.equal(r.pending.find(i => i.id === 41).backdrop, '', 'a path outside TMDB’s shape is dropped');
+  for (const item of [...r.pending, ...r.recent]) assert.ok(item.backdrop === '' || /^\/[A-Za-z0-9_-]+\.jpg$/.test(item.backdrop));
+  const M = model();
+  const rows = M.pendingRows(r.pending, START);
+  assert.equal(rows.find(x => x.id === 43).backdrop, 'https://image.tmdb.org/t/p/w300/backdrop27205.jpg');
+  assert.equal(rows.find(x => x.id === 41).backdrop, '');
+  const images = manifest('jellyseerr').images;
+  for (const row of [...rows, ...M.recentRows(r.recent, START)]) if (row.backdrop) assert.ok(images.some(p => fits(p, row.backdrop)), 'declared: ' + row.backdrop);
+});
+
 test('the title cache survives a restart and forgets what nobody has listed for 30 days', async () => {
   const storage = {};
   const before = start({respond: seerr(), storage});
@@ -381,8 +401,8 @@ test('the model: rows, statuses, seasons, 4K and posters on the declared pattern
     ['Forrest Gump', 'Declined', 'declined', 'by jordan · 7 h ago'],
     ['The Dark Knight', 'Processing', 'processing', 'by alex · 23 h ago'],
     ['Pulp Fiction', 'Failed', 'failed', 'by sam · yesterday'],
-    ['Stranger Things', 'Partly available', 'available', 'by alex · 2 days ago'],
-    ['Movie (TMDB 999999)', 'Removed', 'gone', 'by sam · Oct 12'],
+    ['Stranger Things', 'Partially Available', 'available', 'by alex · 2 days ago'],
+    ['Movie (TMDB 999999)', 'Deleted', 'gone', 'by sam · Oct 12'],
   ]);
   assert.equal(M.recentRows(r.recent, START)[5].kind, 'Series · Seasons 1, 2, 4');
   assert.deepEqual(M.statusOf({status: 'approved', media: 'pending'}), {label: 'Approved', tone: 'approved'});

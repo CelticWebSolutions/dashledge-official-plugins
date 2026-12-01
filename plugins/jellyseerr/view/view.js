@@ -1,7 +1,8 @@
 // Jellyseerr view. It runs in a sandboxed frame and reaches Dashledge only through
 // window.Dashledge. The connector reads the server and emits {server, requests, acting}.
-// This view draws the waiting requests as cards with Approve and Decline, the recent ones
-// as a list with their status, and the counts in the header.
+// This view draws the waiting requests as Jellyseerr's request cards, with Approve and
+// Decline, the recent ones as its request rows with their status badge, and the counts in
+// the header. Cards and rows are sized so only whole ones show at rest; more scroll by page.
 (function () {
   const M = window.JellyseerrModel;
   const D = window.Dashledge;
@@ -11,23 +12,24 @@
   const errors = new Map();   // request id -> the reason its last change failed
   let noticeTimer = 0;
 
-  // ---- Posters: one request per URL, cached. TMDB serves them; Dashledge fetches them.
+  // ---- Artwork: one request per URL, cached. TMDB serves it; Dashledge fetches it.
   const cache = new Map();
-  function poster(url) {
+  function image(url) {
     if (!cache.has(url)) cache.set(url, D.image(url).catch(() => null));
     return cache.get(url);
   }
-  // Show a poster in its box: the box keeps its space, and the title's initial, until it loads.
+  // Show artwork in its box: the box keeps its space (and a poster its title's initial)
+  // until it loads. No fade: the card's backdrop sits under a static gradient.
   function paint(box, url, title) {
     const img = box.querySelector('img');
-    set(box.querySelector('.ph'), (title || '?').trim().charAt(0).toUpperCase());
+    const ph = box.querySelector('.ph');
+    if (ph) set(ph, (title || '?').trim().charAt(0).toUpperCase());
     if (box.dataset.art === url) return;
     box.dataset.art = url;
     box.classList.remove('loaded');
     img.removeAttribute('src');
     if (!url) return;
-    // Shown only once decoded, so a scroll never paints a poster that isn't ready.
-    poster(url).then(async src => {
+    image(url).then(async src => {
       if (!src || box.dataset.art !== url) return;
       img.src = src;
       await img.decode().catch(() => {});
@@ -35,7 +37,7 @@
     });
   }
 
-  // ---- Keyed reuse, so a refresh never rebuilds posters or loses the scroll position.
+  // ---- Keyed reuse, so a refresh never rebuilds artwork or loses the scroll position.
   function reconcile(list, rows, make, fill) {
     const existing = new Map([...list.children].map(el => [el.dataset.key, el]));
     rows.forEach((row, i) => {
@@ -47,27 +49,31 @@
     for (const el of existing.values()) el.remove();
   }
   function set(el, text) { if (el.textContent !== text) el.textContent = text; }
+  // Static markup only: server text goes in afterwards with textContent.
   const html = markup => { const t = document.createElement('template'); t.innerHTML = markup.trim(); return t.content.firstChild; };
+  // Heroicons (MIT), as Jellyseerr's buttons use them.
+  const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12.75l6 6 9-13.5"/></svg>';
+  const XMARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18L18 6M6 6l12 12"/></svg>';
 
-  // ---- Pending cards, with Approve and Decline. Decline asks first: the first tap turns
-  // the pair into "Decline" and "Keep", and it goes back on its own after a few seconds.
+  // ---- Pending cards: Jellyseerr's request card. Decline asks first: the first tap turns
+  // the pair into "Keep" and "Yes, decline", and it goes back on its own after a few seconds.
   const CONFIRM_FOR = 6000;
   const makeCard = () => {
     const card = html(`
       <article class="card">
-        <div class="film">
-          <div class="sleeve"><span class="ph"></span><img alt=""></div>
-          <div class="copy">
-            <p class="eyebrow"><span class="kind"></span><span class="k4" hidden>4K</span></p>
-            <h3 class="title"></h3>
-            <p class="meta"><span class="year"></span></p>
-            <p class="who"><b></b> <span class="ago"></span></p>
-            <p class="note" role="alert"></p>
-          </div>
+        <div class="backdrop" aria-hidden="true"><img alt=""></div>
+        <div class="copy">
+          <p class="year"></p>
+          <h3 class="title"></h3>
+          <p class="field who"><span class="avatar" aria-hidden="true"></span><b></b><span class="ago"></span></p>
+          <p class="field seasons"><span class="field-name">Seasons</span><span class="list"></span></p>
+          <p class="field stat"><span class="field-name">Status</span><span class="badge" data-tone="pending"></span></p>
+          <p class="note" role="alert"></p>
         </div>
+        <div class="sleeve"><span class="ph"></span><img alt=""></div>
         <div class="answer">
-          <button class="dl-button approve" type="button" data-act="approve">Approve</button>
-          <button class="dl-button decline" type="button" data-act="decline">Decline</button>
+          <button class="btn approve" type="button" data-act="approve">${CHECK}<span></span></button>
+          <button class="btn decline" type="button" data-act="decline">${XMARK}<span></span></button>
         </div>
       </article>`);
     card.querySelector('.answer').addEventListener('click', event => {
@@ -79,16 +85,27 @@
   function fillCard(card, row) {
     card.dataset.id = String(row.id);
     card.dataset.busy = row.busy;
+    paint(card.querySelector('.backdrop'), row.backdrop, '');
     paint(card.querySelector('.sleeve'), row.poster, row.title);
-    set(card.querySelector('.kind'), row.kind);
-    card.querySelector('.k4').hidden = !row.is4k;
+    set(card.querySelector('.year'), row.year || row.type);
     set(card.querySelector('.title'), row.title);
     card.querySelector('.title').dataset.named = String(row.named);
-    set(card.querySelector('.year'), row.year);
+    set(card.querySelector('.who .avatar'), row.by.charAt(0).toUpperCase());
     set(card.querySelector('.who b'), row.by);
-    set(card.querySelector('.ago'), row.ago ? 'asked ' + row.ago : '');
+    set(card.querySelector('.who .ago'), row.ago);
+    const seasons = card.querySelector('.seasons');
+    seasons.hidden = !row.seasons.length;
+    set(seasons.querySelector('.field-name'), row.seasons.length === 1 ? 'Season' : 'Seasons');
+    const list = seasons.querySelector('.list');
+    const badges = row.seasons.length > 5 ? [...row.seasons.slice(0, 4), '+' + (row.seasons.length - 4)] : row.seasons;
+    if (list.dataset.v !== badges.join(',')) {
+      list.dataset.v = badges.join(',');
+      list.replaceChildren(...badges.map(n => { const b = document.createElement('span'); b.className = 'badge'; b.dataset.tone = 'approved'; b.textContent = n; return b; }));
+    }
+    set(card.querySelector('.stat .badge'), row.badge);
     set(card.querySelector('.note'), errors.get(row.id) || '');
     card.querySelector('.answer').hidden = !prefs.actions;
+    card.dataset.actions = String(prefs.actions);
     labelButtons(card, row);
     card.setAttribute('aria-label', [row.title, row.year, row.kind, row.is4k ? '4K' : '', 'requested by ' + row.by, row.ago].filter(Boolean).join(', '));
   }
@@ -96,8 +113,8 @@
     const approve = card.querySelector('.approve'), decline = card.querySelector('.decline');
     const confirming = card.dataset.confirm === 'true';
     approve.disabled = decline.disabled = Boolean(row.busy);
-    set(approve, row.busy === 'approve' ? 'Approving…' : confirming ? 'Keep' : 'Approve');
-    set(decline, row.busy === 'decline' ? 'Declining…' : confirming ? 'Yes, decline' : 'Decline');
+    set(approve.querySelector('span'), row.busy === 'approve' ? 'Approving…' : confirming ? 'Keep' : 'Approve');
+    set(decline.querySelector('span'), row.busy === 'decline' ? 'Declining…' : confirming ? 'Yes, decline' : 'Decline');
     approve.dataset.role = confirming ? 'cancel' : 'approve';
     decline.dataset.role = confirming ? 'confirm' : 'decline';
     approve.setAttribute('aria-label', confirming ? 'Keep ' + row.title + ' waiting' : 'Approve ' + row.title);
@@ -135,25 +152,30 @@
     noticeTimer = setTimeout(() => set($('notice'), ''), 6000);
   }
 
-  // ---- Recent rows.
+  // ---- Recent rows: Jellyseerr's request list item, backdrop strip and all.
   const makeRow = () => html(`
-    <li class="dl-row item">
+    <li class="item">
+      <span class="backdrop" aria-hidden="true"><img alt=""></span>
       <span class="thumb"><span class="ph"></span><img alt=""></span>
       <span class="text">
-        <span class="name"><b></b> <span class="year"></span></span>
-        <span class="line"><span class="kind"></span><span class="k4" hidden>4K</span><span class="by"></span></span>
+        <span class="year"></span>
+        <span class="name"></span>
+        <span class="line"><span class="kind"></span><span class="by"></span></span>
       </span>
-      <span class="pill"></span>
+      <span class="side"><span class="badge"></span><span class="when"></span></span>
     </li>`);
   function fillRow(el, row) {
-    el.dataset.tone = row.tone;
+    paint(el.querySelector('.backdrop'), row.backdrop, '');
     paint(el.querySelector('.thumb'), row.poster, row.title);
-    set(el.querySelector('.name b'), row.title);
-    set(el.querySelector('.year'), row.year);
+    set(el.querySelector('.year'), row.year || row.type || '');
+    set(el.querySelector('.name'), row.title);
+    el.querySelector('.name').dataset.named = String(row.named);
     set(el.querySelector('.kind'), row.kind);
-    el.querySelector('.k4').hidden = !row.is4k;
-    set(el.querySelector('.by'), row.line);
-    set(el.querySelector('.pill'), row.status);
+    set(el.querySelector('.by'), row.by ? 'by ' + row.by : '');
+    const badge = el.querySelector('.badge');
+    badge.dataset.tone = row.tone;
+    set(badge, row.badge);
+    set(el.querySelector('.when'), row.when);
     el.setAttribute('aria-label', [row.title, row.year, row.kind, row.is4k ? '4K' : '', row.status, row.line].filter(Boolean).join(', '));
   }
 
@@ -165,7 +187,7 @@
     const status = $('status');
     status.dataset.kind = data?.connected === false ? 'loading' : f.kind;
     set($('statusText'), data?.connected === false ? 'Not set up' : f.label);
-    set($('statusShort'), f.short || '');
+    set($('statusShort'), f.kind === 'waiting' ? String(M.pendingCount(data)) : f.short || '');
     status.title = f.note;
     $('statusRetry').hidden = f.kind !== 'stale';
 
@@ -178,7 +200,7 @@
         cell.dataset.id = r.id;
         const dt = document.createElement('dt'), dd = document.createElement('dd');
         dt.textContent = r.label;
-        cell.append(dt, dd);
+        cell.append(dd, dt);
         box.append(cell);
       }
     }
@@ -198,6 +220,51 @@
     $('main').dataset.show = pane;
     $('tabPending').setAttribute('aria-pressed', String(pane === 'pending'));
     $('tabRecent').setAttribute('aria-pressed', String(pane === 'recent'));
+    fit();
+  }
+
+  // ---- Whole cards and rows: as many as fit at their least size share the box exactly,
+  // so at rest none is cut. More scroll a card or row at a time, snapping whole.
+  function fit() {
+    const main = $('main');
+    const s = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dl-scale')) || 1;
+    const W = innerWidth, H = innerHeight;
+    main.dataset.flow = W < 1000 && W / H <= 4 / 3 ? 'col' : 'row';
+    const gap = parseFloat(getComputedStyle(main).getPropertyValue('--gap-px')) || 16 * s;
+    const cards = $('pendingCards');
+    if (cards.clientWidth && cards.children.length) {
+      if (main.dataset.flow === 'row') {
+        const min = (H <= 300 ? 300 : 360) * s;
+        const n = Math.max(1, Math.min(cards.children.length, Math.floor((cards.clientWidth + gap) / (min + gap))));
+        cards.style.setProperty('--card-w', Math.floor(((cards.clientWidth - (n - 1) * gap) / n) * 100) / 100 + 'px');
+        cards.style.removeProperty('--card-h');
+      } else {
+        const min = 250 * s;
+        const n = Math.max(1, Math.min(cards.children.length, Math.floor((cards.clientHeight + gap) / (min + gap))));
+        cards.style.setProperty('--card-h', Math.floor(((cards.clientHeight - (n - 1) * gap) / n) * 100) / 100 + 'px');
+        cards.style.removeProperty('--card-w');
+      }
+    }
+    // Season badges keep one line: those past the edge give way to a "+N" badge.
+    for (const list of cards.querySelectorAll('.seasons .list')) {
+      const items = [...list.children];
+      items.forEach(b => { b.hidden = false; if (b.dataset.more) b.remove(); });
+      const all = [...list.children];
+      const fits = () => list.scrollHeight <= list.clientHeight + 1;
+      if (fits()) continue;
+      const more = document.createElement('span');
+      more.className = 'badge'; more.dataset.tone = 'approved'; more.dataset.more = 'true';
+      list.append(more);
+      let hidden = 0;
+      for (let i = all.length - 1; i > 0 && !fits(); i--) { all[i].hidden = true; hidden++; more.textContent = '+' + hidden; }
+      if (!fits()) more.remove();
+    }
+    const rows = $('recentRows');
+    if (rows.clientHeight && rows.children.length) {
+      const rgap = 10 * s, min = (H <= 300 ? 70 : 88) * s;
+      const n = Math.max(1, Math.floor((rows.clientHeight + rgap) / (min + rgap)));
+      rows.style.setProperty('--row-h', Math.floor(((rows.clientHeight - (n - 1) * rgap) / n) * 100) / 100 + 'px');
+    }
   }
 
   function draw() {
@@ -212,6 +279,7 @@
     const s = M.paneState(data.requests, now);
     if (s.kind === 'loading') return show('loading');
     if (s.kind === 'failed') {
+      set($('unavailableHead'), s.auth ? 'The API key was refused' : 'Can’t reach ' + M.productName(data.product));
       set($('unavailableText'), s.error);
       $('unavailable').querySelector('[data-fix]').hidden = !s.auth;
       return show('unavailable');
@@ -224,10 +292,9 @@
     cards.hidden = !pending.length;
     $('pendingEmpty').hidden = pending.length > 0;
     $('main').dataset.pending = pending.length ? 'some' : 'none';
-    const more = M.pendingCount(data) - pending.length;
-    set($('pendingTitle'), 'Waiting for approval' + (more > 0 ? ' · ' + more + ' more in ' + M.productName(data.product) : ''));
-    // Up to three cards share the width; more scroll sideways, with the next one peeking.
-    cards.style.setProperty('--cols', String(pending.length <= 3 ? Math.max(pending.length, 1) : 2.6));
+    const total = M.pendingCount(data);
+    const more = total - pending.length;
+    set($('pendingMore'), pending.length ? (more > 0 ? total + ' · ' + more + ' more in ' + M.productName(data.product) : String(total)) : '');
     reconcile(cards, pending, makeCard, fillCard);
     for (const id of errors.keys()) if (!pending.some(r => r.id === id)) errors.delete(id);
 
@@ -239,6 +306,7 @@
     // and then stays where the user puts it.
     if (!chosen) { select(M.firstPane(prefs.first, data.requests.pending)); chosen = true; }
     else if (!shown) select('pending');
+    fit();
   }
 
   async function retry() {
@@ -260,6 +328,7 @@
   });
 
   window.addEventListener('resize', draw);
+  if (document.fonts) document.fonts.ready.then(fit);
   // Where the chip has no room for its own Retry, the stale chip itself retries.
   $('status').addEventListener('click', event => {
     if ($('status').dataset.kind === 'stale' && !event.target.closest('button')) retry();

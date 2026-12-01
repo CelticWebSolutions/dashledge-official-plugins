@@ -17,8 +17,12 @@
 
   const productName = product => PRODUCTS[product] || PRODUCTS.jellyseerr;
 
-  // The TMDB poster for a path the connector kept, or '' for none.
+  // The TMDB poster (or backdrop, at the same width) for a path the connector kept, or '' for none.
   const posterUrl = path => (typeof path === 'string' && POSTER.test(path) ? POSTER_BASE + path : '');
+
+  // The season numbers as Jellyseerr's badges show them: "Specials" for season 0.
+  const seasonBadges = item => (item.type === 'tv' && Array.isArray(item.seasons) ? item.seasons : [])
+    .filter(n => Number.isInteger(n) && n >= 0).slice(0, 12).map(n => (n === 0 ? 'Specials' : String(n)));
 
   function ageLabel(at, now) {
     if (!at) return '';
@@ -67,10 +71,10 @@
     if (item.status === 'pending') return is('Pending', 'pending');
     if (item.status === 'declined') return is('Declined', 'declined');
     if (item.status === 'failed') return is('Failed', 'failed');
-    if (item.media === 'deleted') return is('Removed', 'gone');
+    if (item.media === 'deleted') return is('Deleted', 'gone');
     if (item.media === 'blocklisted') return is('Blocklisted', 'gone');
     if (item.media === 'available' || item.status === 'completed') return is('Available', 'available');
-    if (item.media === 'partial') return is('Partly available', 'available');
+    if (item.media === 'partial') return is('Partially Available', 'available');
     if (item.media === 'processing') return is('Processing', 'processing');
     if (item.status === 'approved') return is('Approved', 'approved');
     return is('Requested', 'approved');
@@ -86,7 +90,8 @@
   function pendingRows(items, now, acting = {}) {
     return (items || []).filter(i => i && i.id).map(item => ({
       key: 'p' + item.id, id: item.id, title: titleOf(item), named: Boolean(item.title), year: item.year ? String(item.year) : '',
-      poster: posterUrl(item.poster), kind: kindLine(item), is4k: item.is4k === true,
+      poster: posterUrl(item.poster), backdrop: posterUrl(item.backdrop), kind: kindLine(item), is4k: item.is4k === true,
+      type: typeLabel(item), seasons: seasonBadges(item), badge: (item.is4k === true ? '4K ' : '') + 'Pending',
       by: item.by || 'Someone', ago: since(item.created, now),
       busy: acting[item.id] || '',
     }));
@@ -98,8 +103,9 @@
       const s = statusOf(item);
       return {
         key: 'r' + item.id, id: item.id, title: titleOf(item), named: Boolean(item.title), year: item.year ? String(item.year) : '',
-        poster: posterUrl(item.poster), kind: kindLine(item), is4k: item.is4k === true,
-        status: s.label, tone: s.tone,
+        poster: posterUrl(item.poster), backdrop: posterUrl(item.backdrop), kind: kindLine(item), is4k: item.is4k === true,
+        status: s.label, badge: (item.is4k === true ? '4K ' : '') + s.label, tone: s.tone, by: item.by || '',
+        when: since(item.updated || item.created, now),
         line: [item.by ? 'by ' + item.by : '', since(item.updated || item.created, now)].filter(Boolean).join(' · '),
       };
     });
@@ -155,5 +161,5 @@
   }
 
   root.JellyseerrModel = {POSTER_BASE, MAX_AGE, settings, productName, posterUrl, ageLabel, since, seasonsLabel, statusOf, kindLine,
-    pendingRows, recentRows, countReadings, paneState, freshness, pendingCount, firstPane};
+    seasonBadges, pendingRows, recentRows, countReadings, paneState, freshness, pendingCount, firstPane};
 })(globalThis);

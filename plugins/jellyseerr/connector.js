@@ -85,7 +85,7 @@ function person(user) {
 const ISO = /^\d{4}-\d{2}-\d{2}T[\d:.]+Z?$/;
 const when = v => (typeof v === 'string' && ISO.test(v) ? v.slice(0, 30) : '');
 
-// What the view needs about one request. The title, year and poster join in from `titles`.
+// What the view needs about one request. The title, year, poster and backdrop join in from `titles`.
 function requestItem(r) {
   const media = r.media && typeof r.media === 'object' ? r.media : {};
   const type = r.type === 'tv' || media.mediaType === 'tv' ? 'tv' : 'movie';
@@ -123,8 +123,8 @@ function parseCounts(json) {
   return c;
 }
 
-// ---- Titles: one lookup per movie or show, kept across restarts. A poster path is kept
-// only in TMDB's own shape ("/abc123.jpg"), so the view can only ask for a TMDB poster.
+// ---- Titles: one lookup per movie or show, kept across restarts. A poster or backdrop path
+// is kept only in TMDB's own shape ("/abc123.jpg"), so the view can only ask TMDB for it.
 const POSTER = /^\/[A-Za-z0-9_-]{1,80}\.(?:jpg|jpeg|png|webp)$/;
 const year = v => (typeof v === 'string' && /^\d{4}/.test(v) ? Number(v.slice(0, 4)) : 0);
 const titleKey = item => item.type + ':' + item.tmdbId;
@@ -136,7 +136,7 @@ const misses = new Map();
   if (saved && typeof saved === 'object') {
     for (const [key, t] of Object.entries(saved)) {
       if (!/^(movie|tv):\d+$/.test(key) || !t || typeof t !== 'object') continue;
-      titles.set(key, {title: str(t.title, 200), year: int(t.year) ?? 0, poster: POSTER.test(t.poster) ? t.poster : '', at: num(t.at) ?? 0, seen: num(t.seen) ?? 0});
+      titles.set(key, {title: str(t.title, 200), year: int(t.year) ?? 0, poster: POSTER.test(t.poster) ? t.poster : '', backdrop: POSTER.test(t.backdrop) ? t.backdrop : '', at: num(t.at) ?? 0, seen: num(t.seen) ?? 0});
     }
   }
 }
@@ -145,8 +145,8 @@ function parseTitle(type, json) {
   if (!json || typeof json !== 'object') throw new ReadError('format', 'No title.');
   const title = str(type === 'tv' ? json.name || json.originalName : json.title || json.originalTitle, 200);
   if (!title) throw new ReadError('format', 'No title.');
-  const poster = typeof json.posterPath === 'string' && POSTER.test(json.posterPath) ? json.posterPath : '';
-  return {title, year: year(type === 'tv' ? json.firstAirDate : json.releaseDate), poster};
+  const path = v => (typeof v === 'string' && POSTER.test(v) ? v : '');
+  return {title, year: year(type === 'tv' ? json.firstAirDate : json.releaseDate), poster: path(json.posterPath), backdrop: path(json.backdropPath)};
 }
 
 // Forget titles nobody has listed for 30 days, and the oldest past the cap.
@@ -197,7 +197,7 @@ async function joinTitles(items) {
 
 const withTitle = item => {
   const t = titles.get(titleKey(item));
-  return {...item, title: t?.title || '', year: t?.year || 0, poster: t?.poster || ''};
+  return {...item, title: t?.title || '', year: t?.year || 0, poster: t?.poster || '', backdrop: t?.backdrop || ''};
 };
 
 // ---- State: each section keeps its last good data and says when it was read and why the
