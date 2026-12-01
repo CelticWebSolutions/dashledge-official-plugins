@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Jellyseerr</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="model.js"></script>
+<script defer src="view.js"></script>
+</head>
+<body class="dl-surface">
+<main class="seerr" id="main" data-show="pending" data-flow="row">
+  <header class="top">
+    <div class="brand">
+      <img class="mark" src="mark.svg" alt="">
+      <b id="product">Jellyseerr</b>
+    </div>
+    <p class="server" id="server"></p>
+    <div class="tabs" role="group" aria-label="Show">
+      <button class="tab" id="tabPending" type="button" aria-pressed="true" data-pane="pending">Pending <span class="count" id="tabPendingCount"></span></button>
+      <button class="tab" id="tabRecent" type="button" aria-pressed="false" data-pane="recent">Recent</button>
+    </div>
+    <dl class="counts" id="counts" aria-label="Requests"></dl>
+    <div class="status" id="status" data-kind="loading" role="status">
+      <span class="dot" aria-hidden="true"></span><span class="status-text" id="statusText">Connecting</span><span class="status-short" id="statusShort"></span>
+      <button class="retry" id="statusRetry" type="button" data-retry hidden>Retry</button>
+    </div>
+  </header>
+
+  <div class="stage" id="stage" hidden>
+    <section class="pane pending" id="pendingPane" aria-labelledby="pendingTitle">
+      <header class="pane-head">
+        <h2 class="pane-title" id="pendingTitle">Pending Requests</h2>
+        <span class="more" id="pendingMore"></span>
+        <p class="notice" id="notice" role="status" aria-live="polite"></p>
+      </header>
+      <div class="cards" id="pendingCards" tabindex="0" aria-label="Requests waiting for approval"></div>
+      <div class="empty" id="pendingEmpty" hidden>
+        <span class="empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4.5 12.75l6 6 9-13.5"/></svg></span>
+        <p class="big">Nothing waiting</p>
+        <p id="pendingEmptyText">Every request has an answer.</p>
+      </div>
+    </section>
+
+    <section class="pane recent" id="recentPane" aria-labelledby="recentTitle">
+      <header class="pane-head"><h2 class="pane-title" id="recentTitle">Recent Requests</h2></header>
+      <ol class="rows" id="recentRows" tabindex="0" aria-label="Recent requests"></ol>
+      <div class="empty" id="recentEmpty" hidden><p>No requests have been answered yet.</p></div>
+    </section>
+  </div>
+
+  <div class="whole state" id="loading" role="status"><span class="spinner" aria-hidden="true"></span><p>Connecting…</p></div>
+  <div class="whole state" id="unconnected" hidden>
+    <p class="big">No server chosen</p>
+    <p>Choose a Jellyseerr or Overseerr server for this widget.</p>
+    <button class="btn primary" type="button" data-settings>Choose a server</button>
+  </div>
+  <div class="whole state error" id="unavailable" role="alert" hidden>
+    <p class="big" id="unavailableHead">Can’t reach the server</p>
+    <p id="unavailableText"></p>
+    <div class="actions"><button class="btn primary" type="button" data-retry>Retry</button><button class="btn" type="button" data-fix hidden>Check connection</button></div>
+  </div>
+  <div class="whole state error" id="stopped" role="alert" hidden>
+    <p class="big">The widget stopped</p>
+    <p id="stoppedText"></p>
+    <button class="btn primary" type="button" data-retry>Retry</button>
+  </div>
+</main>
+</body>
+</html>
