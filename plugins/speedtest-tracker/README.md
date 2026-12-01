@@ -76,6 +76,8 @@ The view bundles two open-licensed typefaces, both under the SIL Open Font Licen
 - [Oswald](https://github.com/googlefonts/OswaldFont) Light, for the readings: only the digits, the point, the comma and dashes (`view/fonts/oswald-300-digits.woff2`, 1.6 KB). Licence: `view/fonts/OFL-oswald.txt`.
 - [Inter](https://github.com/rsms/inter) 400 and 600, Latin subset, for labels. Licence: `view/fonts/OFL-inter.txt`.
 
+Speedtest is a trademark of Ookla, LLC. This plugin is not made by or affiliated with Ookla or the Speedtest Tracker project; it borrows only Speedtest's colours and visual style, with no Ookla logo or artwork.
+
 ## Changes
 
 - **1.0.0:** First release. The latest download, upload and ping, with jitter, packet loss and server, beside a chart of the last 24 hours or 7 days. It marks results below your expected speeds, or Speedtest Tracker's own thresholds, and tells a failed, running, overdue or unreachable test apart. It can also run a test on request.
