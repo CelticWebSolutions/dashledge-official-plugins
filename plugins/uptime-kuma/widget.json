@@ -47,7 +47,7 @@
           },
           "credential": {
             "label": "API key",
-            "hint": "Starts with uk, such as uk1_…. Test checks only the address, not the key: Uptime Kuma checks the key when the widget first reads."
+            "hint": "Starts with uk (such as uk1_…). Test checks only the address, not the key: Uptime Kuma checks the key when the widget first reads."
           }
         }
       },
