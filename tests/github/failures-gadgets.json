@@ -1,0 +1,323 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+    "etag": "W/\"etag-4\"",
+    "x-ratelimit-limit": "5000",
+    "x-ratelimit-remaining": "4822",
+    "x-ratelimit-reset": "1796015891",
+    "x-ratelimit-resource": "core",
+    "x-ratelimit-used": "178"
+  },
+  "json": {
+    "total_count": 9,
+    "workflow_runs": [
+      {
+        "id": 46353911405,
+        "name": "CI",
+        "display_title": "Refactor the queue worker",
+        "head_branch": "feature/branch-4",
+        "head_sha": "0000000700000007000000070000000700000007",
+        "path": ".github/workflows/ci.yml",
+        "run_number": 58,
+        "run_attempt": 1,
+        "event": "pull_request_target",
+        "status": "completed",
+        "conclusion": "failure",
+        "workflow_id": 434950840,
+        "html_url": "https://github.com/octo-dev/gadgets/actions/runs/46353911405",
+        "created_at": "2026-11-30T04:32:32Z",
+        "updated_at": "2026-11-30T04:32:42Z",
+        "run_started_at": "2026-11-30T04:32:32Z",
+        "actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "triggering_actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "repository": {
+          "id": 9005,
+          "name": "gadgets",
+          "full_name": "octo-dev/gadgets",
+          "owner": {
+            "login": "octo-dev"
+          }
+        }
+      },
+      {
+        "id": 46335580630,
+        "name": "CI",
+        "display_title": "Change-29",
+        "head_branch": "feature/branch-25",
+        "head_sha": "0000001f0000001f0000001f0000001f0000001f",
+        "path": ".github/workflows/ci.yml",
+        "run_number": 37,
+        "run_attempt": 1,
+        "event": "pull_request_target",
+        "status": "completed",
+        "conclusion": "failure",
+        "workflow_id": 434950840,
+        "html_url": "https://github.com/octo-dev/gadgets/actions/runs/46335580630",
+        "created_at": "2026-11-30T01:33:27Z",
+        "updated_at": "2026-11-30T01:33:37Z",
+        "run_started_at": "2026-11-30T01:33:27Z",
+        "actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "triggering_actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "repository": {
+          "id": 9005,
+          "name": "gadgets",
+          "full_name": "octo-dev/gadgets",
+          "owner": {
+            "login": "octo-dev"
+          }
+        }
+      },
+      {
+        "id": 46332836815,
+        "name": "CI",
+        "display_title": "Change-30",
+        "head_branch": "feature/branch-26",
+        "head_sha": "0000002000000020000000200000002000000020",
+        "path": ".github/workflows/ci.yml",
+        "run_number": 34,
+        "run_attempt": 1,
+        "event": "pull_request_target",
+        "status": "completed",
+        "conclusion": "failure",
+        "workflow_id": 434950840,
+        "html_url": "https://github.com/octo-dev/gadgets/actions/runs/46332836815",
+        "created_at": "2026-11-30T01:06:15Z",
+        "updated_at": "2026-11-30T01:06:27Z",
+        "run_started_at": "2026-11-30T01:06:15Z",
+        "actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "triggering_actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "repository": {
+          "id": 9005,
+          "name": "gadgets",
+          "full_name": "octo-dev/gadgets",
+          "owner": {
+            "login": "octo-dev"
+          }
+        }
+      },
+      {
+        "id": 46322505764,
+        "name": "CI",
+        "display_title": "Change-31",
+        "head_branch": "feature/branch-27",
+        "head_sha": "0000002100000021000000210000002100000021",
+        "path": ".github/workflows/ci.yml",
+        "run_number": 23,
+        "run_attempt": 1,
+        "event": "pull_request_target",
+        "status": "completed",
+        "conclusion": "failure",
+        "workflow_id": 434950840,
+        "html_url": "https://github.com/octo-dev/gadgets/actions/runs/46322505764",
+        "created_at": "2026-11-29T23:17:30Z",
+        "updated_at": "2026-11-29T23:17:40Z",
+        "run_started_at": "2026-11-29T23:17:30Z",
+        "actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "triggering_actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "repository": {
+          "id": 9005,
+          "name": "gadgets",
+          "full_name": "octo-dev/gadgets",
+          "owner": {
+            "login": "octo-dev"
+          }
+        }
+      },
+      {
+        "id": 46318860127,
+        "name": "CI",
+        "display_title": "Change-32",
+        "head_branch": "feature/branch-28",
+        "head_sha": "0000002200000022000000220000002200000022",
+        "path": ".github/workflows/ci.yml",
+        "run_number": 22,
+        "run_attempt": 1,
+        "event": "pull_request_target",
+        "status": "completed",
+        "conclusion": "failure",
+        "workflow_id": 434950840,
+        "html_url": "https://github.com/octo-dev/gadgets/actions/runs/46318860127",
+        "created_at": "2026-11-29T22:37:53Z",
+        "updated_at": "2026-11-29T22:38:06Z",
+        "run_started_at": "2026-11-29T22:37:53Z",
+        "actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "triggering_actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "repository": {
+          "id": 9005,
+          "name": "gadgets",
+          "full_name": "octo-dev/gadgets",
+          "owner": {
+            "login": "octo-dev"
+          }
+        }
+      },
+      {
+        "id": 46312411545,
+        "name": "CI",
+        "display_title": "Change-33",
+        "head_branch": "feature/branch-29",
+        "head_sha": "0000002300000023000000230000002300000023",
+        "path": ".github/workflows/ci.yml",
+        "run_number": 18,
+        "run_attempt": 1,
+        "event": "pull_request_target",
+        "status": "completed",
+        "conclusion": "failure",
+        "workflow_id": 434950840,
+        "html_url": "https://github.com/octo-dev/gadgets/actions/runs/46312411545",
+        "created_at": "2026-11-29T21:29:23Z",
+        "updated_at": "2026-11-29T21:29:35Z",
+        "run_started_at": "2026-11-29T21:29:23Z",
+        "actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "triggering_actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "repository": {
+          "id": 9005,
+          "name": "gadgets",
+          "full_name": "octo-dev/gadgets",
+          "owner": {
+            "login": "octo-dev"
+          }
+        }
+      },
+      {
+        "id": 46310111541,
+        "name": "Tests",
+        "display_title": "Change-34",
+        "head_branch": "feature/branch-30",
+        "head_sha": "0000002400000024000000240000002400000024",
+        "path": ".github/workflows/tests.yml",
+        "run_number": 1,
+        "run_attempt": 1,
+        "event": "pull_request",
+        "status": "completed",
+        "conclusion": "failure",
+        "workflow_id": 434972944,
+        "html_url": "https://github.com/octo-dev/gadgets/actions/runs/46310111541",
+        "created_at": "2026-11-29T21:05:01Z",
+        "updated_at": "2026-11-29T21:07:53Z",
+        "run_started_at": "2026-11-29T21:05:01Z",
+        "actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "triggering_actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "repository": {
+          "id": 9005,
+          "name": "gadgets",
+          "full_name": "octo-dev/gadgets",
+          "owner": {
+            "login": "octo-dev"
+          }
+        }
+      },
+      {
+        "id": 46309469645,
+        "name": "CI",
+        "display_title": "Change-35",
+        "head_branch": "feature/branch-31",
+        "head_sha": "0000002500000025000000250000002500000025",
+        "path": ".github/workflows/ci.yml",
+        "run_number": 4,
+        "run_attempt": 1,
+        "event": "pull_request_target",
+        "status": "completed",
+        "conclusion": "failure",
+        "workflow_id": 434950840,
+        "html_url": "https://github.com/octo-dev/gadgets/actions/runs/46309469645",
+        "created_at": "2026-11-29T20:58:19Z",
+        "updated_at": "2026-11-29T20:58:29Z",
+        "run_started_at": "2026-11-29T20:58:19Z",
+        "actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "triggering_actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "repository": {
+          "id": 9005,
+          "name": "gadgets",
+          "full_name": "octo-dev/gadgets",
+          "owner": {
+            "login": "octo-dev"
+          }
+        }
+      },
+      {
+        "id": 46307126377,
+        "name": "CI",
+        "display_title": "Change-36",
+        "head_branch": "feature/branch-32",
+        "head_sha": "0000002600000026000000260000002600000026",
+        "path": ".github/workflows/ci.yml",
+        "run_number": 1,
+        "run_attempt": 1,
+        "event": "pull_request_target",
+        "status": "completed",
+        "conclusion": "failure",
+        "workflow_id": 434950840,
+        "html_url": "https://github.com/octo-dev/gadgets/actions/runs/46307126377",
+        "created_at": "2026-11-29T20:32:58Z",
+        "updated_at": "2026-11-29T20:33:07Z",
+        "run_started_at": "2026-11-29T20:32:58Z",
+        "actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "triggering_actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "repository": {
+          "id": 9005,
+          "name": "gadgets",
+          "full_name": "octo-dev/gadgets",
+          "owner": {
+            "login": "octo-dev"
+          }
+        }
+      }
+    ]
+  }
+}

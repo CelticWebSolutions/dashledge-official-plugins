@@ -1,0 +1,16 @@
+{
+  "status": 403,
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+    "x-ratelimit-limit": "5000",
+    "x-ratelimit-remaining": "0",
+    "x-ratelimit-reset": "1796015891",
+    "x-ratelimit-used": "5000",
+    "x-ratelimit-resource": "core"
+  },
+  "json": {
+    "message": "API rate limit exceeded for user ID 9001. If you reach out to GitHub Support for help, please include the request ID.",
+    "documentation_url": "https://docs.github.com/rest/overview/rate-limits-for-the-rest-api",
+    "status": "403"
+  }
+}

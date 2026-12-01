@@ -1,0 +1,51 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+    "etag": "W/\"etag-5\"",
+    "x-ratelimit-limit": "5000",
+    "x-ratelimit-remaining": "4820",
+    "x-ratelimit-reset": "1796015891",
+    "x-ratelimit-resource": "core",
+    "x-ratelimit-used": "180"
+  },
+  "json": {
+    "total_count": 1,
+    "workflow_runs": [
+      {
+        "id": 46155045100,
+        "name": "Deploy preview",
+        "display_title": "Change-37",
+        "head_branch": "feature/branch-33",
+        "head_sha": "0000002700000027000000270000002700000027",
+        "path": ".github/workflows/deploy-preview.yml",
+        "run_number": 21,
+        "run_attempt": 1,
+        "event": "pull_request",
+        "status": "completed",
+        "conclusion": "failure",
+        "workflow_id": 433064088,
+        "html_url": "https://github.com/octo-dev/widgets/actions/runs/46155045100",
+        "created_at": "2026-11-28T14:30:53Z",
+        "updated_at": "2026-11-28T14:31:36Z",
+        "run_started_at": "2026-11-28T14:30:53Z",
+        "actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "triggering_actor": {
+          "login": "octo-dev",
+          "type": "User"
+        },
+        "repository": {
+          "id": 9004,
+          "name": "widgets",
+          "full_name": "octo-dev/widgets",
+          "owner": {
+            "login": "octo-dev"
+          }
+        }
+      }
+    ]
+  }
+}

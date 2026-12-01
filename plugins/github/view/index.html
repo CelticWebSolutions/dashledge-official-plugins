@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GitHub</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="model.js"></script>
+<script defer src="view.js"></script>
+</head>
+<body class="dl-surface">
+<main class="github" id="main" data-show="review">
+  <header class="top">
+    <div class="brand">
+      <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="7" cy="6" r="2.2"/><circle cx="7" cy="18" r="2.2"/><circle cx="17" cy="18" r="2.2"/><path d="M7 8.2v7.6M17 15.8V11a3 3 0 0 0-3-3h-3M12.5 5.5 10.5 8l2 2.5"/></svg></span>
+      <b>GitHub</b>
+    </div>
+    <span class="slash" aria-hidden="true">/</span>
+    <p class="server" id="server"></p>
+    <div class="tabs" role="group" aria-label="Show">
+      <button class="tab" id="tabReview" type="button" aria-pressed="true" data-pane="review">Review <span class="count" id="tabReviewCount"></span></button>
+      <button class="tab" id="tabMine" type="button" aria-pressed="false" data-pane="mine">Yours <span class="count" id="tabMineCount"></span></button>
+      <button class="tab" id="tabActions" type="button" aria-pressed="false" data-pane="actions">Actions <span class="count" id="tabActionsCount"></span></button>
+    </div>
+    <p class="stats" id="stats" aria-live="polite"></p>
+    <div class="status" id="status" data-kind="loading" role="status">
+      <span class="dot" aria-hidden="true"></span><span class="status-text" id="statusText">Connecting</span><span class="status-short" id="statusShort"></span>
+      <button class="dl-button retry" id="statusRetry" type="button" data-retry hidden>Retry</button>
+    </div>
+  </header>
+
+  <div class="stage" id="stage" hidden>
+    <section class="pane review" id="reviewPane" aria-labelledby="reviewTitle">
+      <header class="pane-head">
+        <h2 class="dl-caption" id="reviewTitle">Waiting on your review</h2>
+      </header>
+      <p class="dl-reading lead" id="reviewReading"><strong id="reviewCount">0</strong><span class="dl-unit" id="reviewUnit">to review</span></p>
+      <ul class="dl-list rows" id="reviewList" aria-label="Pull requests waiting on your review"></ul>
+      <p class="dl-empty quiet" id="reviewEmpty" hidden>Nobody is waiting on you.</p>
+      <p class="pane-note" id="reviewNote" hidden></p>
+    </section>
+
+    <section class="pane mine" id="minePane" aria-labelledby="mineTitle">
+      <header class="pane-head"><h2 class="dl-caption" id="mineTitle">Your pull requests</h2><span class="count" id="mineCount"></span></header>
+      <ul class="dl-list rows" id="mineList" aria-label="Your open pull requests"></ul>
+      <p class="dl-empty quiet" id="mineEmpty" hidden>You have no open pull requests.</p>
+    </section>
+
+    <section class="pane actions" id="actionsPane" aria-labelledby="actionsTitle">
+      <header class="pane-head"><h2 class="dl-caption" id="actionsTitle">Actions</h2><span class="labels"><span class="count running" id="actionsCount"></span><span class="count failed" id="actionsFailed"></span></span></header>
+      <div class="runs" id="runs" tabindex="0">
+        <p class="group" id="activeHead" hidden>Running</p>
+        <ul class="dl-list rows" id="activeList" aria-label="Workflow runs going now"></ul>
+        <p class="group" id="failedHead" hidden></p>
+        <ul class="dl-list rows" id="failedList" aria-label="Workflow runs that failed lately"></ul>
+        <div class="dl-loading quiet" id="runsLoading" hidden>Reading your repositories’ runs…</div>
+        <p class="dl-empty quiet" id="runsEmpty" hidden></p>
+      </div>
+      <p class="pane-note" id="runsNote" hidden></p>
+      <ul class="counts" id="counts" aria-label="Counts"></ul>
+    </section>
+  </div>
+
+  <p class="dl-loading whole" id="loading" role="status">Connecting to GitHub…</p>
+  <div class="dl-empty whole" id="unset" hidden>
+    <p>Add a GitHub connection to see your pull requests and Actions runs.</p>
+    <div class="actions-row"><button class="dl-button" type="button" data-settings>Choose a connection</button></div>
+  </div>
+  <div class="dl-error whole" id="failed" role="alert" hidden>
+    <p id="failedText"></p>
+    <div class="actions-row"><button class="dl-button" type="button" data-retry>Retry</button><button class="dl-button" type="button" data-settings id="failedFix">Check connection</button></div>
+  </div>
+  <p class="notice" id="notice" role="alert" hidden></p>
+</main>
+</body>
+</html>
