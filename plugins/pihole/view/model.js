@@ -102,6 +102,23 @@
     return grouped(g.domains) + ' domains on blocklists' + age;
   }
 
+  // Pi-hole's four summary tiles: total queries, queries blocked, percentage blocked and
+  // domains on lists, each with the line its own dashboard shows under it.
+  function tiles(summary, now) {
+    const v = summary?.value;
+    if (!v) return null;
+    const active = v.clients?.active;
+    const g = v.gravity;
+    return {
+      total: grouped(v.total), blocked: grouped(v.blocked), percent: percent(v.percent),
+      domains: g?.domains ? grouped(g.domains) : '–',
+      totalFoot: typeof active === 'number' ? grouped(active) + (active === 1 ? ' active client' : ' active clients') : 'Last 24 hours',
+      blockedFoot: 'Last 24 hours',
+      percentFoot: 'Of all queries',
+      domainsFoot: g?.updated ? 'Lists updated ' + ageLabel(g.updated * 1000, now) : 'On your blocklists',
+    };
+  }
+
   // Bars for the chart: each bucket's allowed and blocked share of the busiest bucket.
   function bars(points) {
     const list = Array.isArray(points) ? points : [];
@@ -171,5 +188,5 @@
     return 'ready';
   }
 
-  root.PiholeModel = {MAX_AGE, settings, grouped, compact, percent, clock, ageLabel, blocking, controls, readings, gravity, bars, list, problem, freshness, screen};
+  root.PiholeModel = {MAX_AGE, settings, grouped, compact, percent, clock, ageLabel, blocking, controls, readings, gravity, tiles, bars, list, problem, freshness, screen};
 })(typeof window === 'undefined' ? globalThis : window);

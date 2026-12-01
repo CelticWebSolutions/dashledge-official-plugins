@@ -82,6 +82,9 @@ test('the main reply: blocking, the summary, the chart and both lists, read one 
   assert.deepEqual(M.blocking(d.blocking, START), {kind: 'on', word: 'On', detail: 'Blocking ads and trackers', left: null});
   assert.deepEqual(M.readings(d.summary), {total: '48,213', blocked: '9,187', percent: '19.1', totalShort: '48.2K', blockedShort: '9,187', clients: '14 clients'});
   assert.equal(M.gravity(d.summary, START), '187,342 domains on blocklists · lists updated 3 days ago');
+  assert.deepEqual(M.tiles(d.summary, START), {total: '48,213', blocked: '9,187', percent: '19.1', domains: '187,342',
+    totalFoot: '14 active clients', blockedFoot: 'Last 24 hours', percentFoot: 'Of all queries', domainsFoot: 'Lists updated 3 days ago'});
+  assert.equal(M.tiles(null, START), null);
   assert.deepEqual(M.controls(d.blocking, prefs, null).map(b => b.label), ['Pause 5 min', 'Pause 30 min']);
   const chart = M.bars(d.history.points);
   assert.equal(chart.bars.length, 144);
