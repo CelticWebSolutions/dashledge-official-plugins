@@ -1,0 +1,112 @@
+{
+  "apiVersion": 2,
+  "id": "plugin.dashledge.tailscale",
+  "title": "Tailscale",
+  "description": "Your tailnet's devices, online first, flagging keys about to expire, updates, exit nodes, routes and devices gone quiet.",
+  "version": "1.0.0",
+  "category": "Servers & storage",
+  "icon": "icon.svg",
+  "license": "MIT",
+  "homepage": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/tailscale",
+  "minAppVersion": "0.10.0",
+  "view": {
+    "entry": "view/index.html",
+    "viewport": "native",
+    "theme": true
+  },
+  "sources": {
+    "min": 1,
+    "max": 1,
+    "auth": "bearer",
+    "address": "origin",
+    "test": [
+      "api/v2/tailnet/-/devices?fields=default"
+    ],
+    "setup": {
+      "intro": "Shows every device in your tailnet: which are online, and which need attention, such as a key about to expire or an update waiting.",
+      "steps": [
+        "Enter the Tailscale API's address, https://api.tailscale.com/, as it's shown here.",
+        "In the Tailscale admin console, open Settings → Keys and choose Generate access token. Only a tailnet Owner, Admin, IT admin or Network admin can.",
+        "Give it a description, choose how many days it lasts (1 to 90), choose Generate access token, and copy it. Tailscale shows it only once.",
+        "The token reads the devices its owner can see in the admin console. When it expires, generate a new one and paste it here."
+      ],
+      "link": {
+        "label": "Tailscale API access tokens",
+        "url": "https://tailscale.com/docs/reference/tailscale-api"
+      },
+      "address": {
+        "label": "API address",
+        "placeholder": "https://api.tailscale.com/",
+        "hint": "Always https://api.tailscale.com/ for Tailscale's own control server."
+      },
+      "credential": {
+        "label": "API access token",
+        "placeholder": "tskey-api-…",
+        "hint": "Starts with tskey-api-. It expires after the 1 to 90 days you chose."
+      }
+    }
+  },
+  "displayName": {
+    "serverField": "tailnet"
+  },
+  "permissions": [
+    "settings",
+    "ui"
+  ],
+  "settings": [
+    {
+      "id": "expiryDays",
+      "label": "Warn about keys expiring within",
+      "type": "number",
+      "min": 1,
+      "max": 90,
+      "step": 1,
+      "default": 14,
+      "help": "Days. A device whose node key expires sooner is flagged."
+    },
+    {
+      "id": "quietDays",
+      "label": "Flag devices not seen for",
+      "type": "number",
+      "min": 1,
+      "max": 365,
+      "step": 1,
+      "default": 30,
+      "help": "Days. An offline device last seen longer ago is flagged."
+    },
+    {
+      "id": "appearance",
+      "label": "Appearance",
+      "type": "choice",
+      "options": [
+        {
+          "value": "auto",
+          "label": "Automatic"
+        },
+        {
+          "value": "light",
+          "label": "Light"
+        },
+        {
+          "value": "dark",
+          "label": "Dark"
+        }
+      ],
+      "default": "auto",
+      "help": "Tailscale’s light or dark admin console. Automatic follows Dashledge’s theme."
+    },
+    {
+      "id": "shared",
+      "label": "Show devices shared in from other tailnets",
+      "type": "toggle",
+      "default": true
+    }
+  ],
+  "connector": {
+    "entry": "connector.js",
+    "commands": [
+      "refresh"
+    ],
+    "storage": 262144
+  }
+}

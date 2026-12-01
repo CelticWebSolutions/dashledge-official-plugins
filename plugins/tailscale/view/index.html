@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tailscale</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="model.js"></script>
+<script defer src="view.js"></script>
+</head>
+<body class="dl-surface">
+<main class="ts" id="main" data-show="attention" data-state="loading">
+  <header class="top">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#242424"/><path d="M32 32 18 20M32 32 46 20M32 32 18 44M32 32 46 44M18 20h28M18 44h28M18 20v24M46 20v24" stroke="#f4f4f2" stroke-width="2.6" stroke-linecap="round" opacity=".55" fill="none"/><g fill="#f4f4f2"><circle cx="18" cy="20" r="5"/><circle cx="46" cy="20" r="5"/><circle cx="18" cy="44" r="5"/><circle cx="46" cy="44" r="5" opacity=".45"/><circle cx="32" cy="32" r="6.5"/></g></svg>
+      <b class="word">Tailscale</b>
+      <span class="crumb" aria-hidden="true">Machines</span>
+    </div>
+    <p class="server" id="server"></p>
+    <div class="tabs" role="group" aria-label="Show">
+      <button class="tab" id="tabAttention" type="button" aria-pressed="true" data-pane="attention">Attention <span class="count" id="tabAttentionCount"></span></button>
+      <button class="tab" id="tabAll" type="button" aria-pressed="false" data-pane="all">Machines <span class="count" id="tabAllCount"></span></button>
+    </div>
+    <div class="status" id="status" data-kind="loading" role="status">
+      <span class="dot" aria-hidden="true"></span><span class="status-text" id="statusText">Connecting</span><span class="status-short" id="statusShort"></span>
+      <button class="dl-button retry" id="statusRetry" type="button" data-retry hidden>Retry</button>
+    </div>
+  </header>
+
+  <div class="stage" id="stage" hidden>
+    <section class="hero" aria-labelledby="tailnet">
+      <p class="eyebrow">Tailnet</p>
+      <h1 class="tailnet" id="tailnet"></h1>
+      <div class="reading-box">
+        <p class="reading" id="reading"><strong id="onlineCount">0</strong><span class="of" id="ofCount"></span></p>
+        <p class="reading-label" id="onlineUnit">connected</p>
+      </div>
+      <div class="field" id="field" aria-hidden="true"></div>
+      <ul class="figures" id="figures" aria-live="polite">
+        <li data-kind="offline"><span class="swatch" aria-hidden="true"></span><span><b id="offlineCount">0</b> offline</span></li>
+        <li data-kind="attention"><span class="swatch" aria-hidden="true"></span><span><b id="attentionCount">0</b> <span id="attentionWord">need attention</span></span></li>
+      </ul>
+    </section>
+
+    <section class="pane card attention" id="attentionPane" aria-labelledby="attentionTitle">
+      <header class="pane-head"><h2 id="attentionTitle">Needs attention</h2><span class="pane-count" id="attentionPaneCount"></span></header>
+      <ol class="devices" id="attentionList" aria-label="Machines that need attention"></ol>
+      <div class="calm" id="attentionEmpty" hidden>
+        <span class="calm-dot" aria-hidden="true"></span>
+        <div><p class="calm-title">All clear</p><p class="calm-text" id="attentionEmptyText">Nothing needs attention.</p></div>
+      </div>
+    </section>
+
+    <section class="pane card all" id="allPane" aria-labelledby="allTitle">
+      <header class="pane-head"><h2 id="allTitle">Machines</h2><span class="pane-count" id="allCount"></span></header>
+      <div class="thead" aria-hidden="true"><span>Machine</span><span class="th-ip">Address</span><span class="th-os">OS</span><span class="th-seen">Last seen</span></div>
+      <ol class="devices table" id="allList" aria-label="All machines"></ol>
+      <div class="state-card inline" id="allEmpty" hidden>
+        <p class="state-title" id="allEmptyTitle">No machines yet</p>
+        <p class="state-text" id="allEmptyText">Machines appear here once they join this tailnet.</p>
+        <button class="dl-button" type="button" data-settings id="allEmptyButton" hidden>Show shared machines</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="state-card whole" id="loading" role="status">
+    <span class="spinner" aria-hidden="true"></span>
+    <p class="state-text">Connecting to Tailscale…</p>
+  </div>
+  <div class="state-card whole" id="unconnected" hidden>
+    <p class="state-title">Connect your tailnet</p>
+    <p class="state-text">Add a Tailscale API access token to see its machines.</p>
+    <button class="dl-button primary" type="button" data-settings>Connect Tailscale</button>
+  </div>
+  <div class="state-card whole problem" id="unavailable" role="alert" hidden>
+    <p class="state-title" id="unavailableTitle">Tailscale is unavailable</p>
+    <p class="state-text" id="unavailableText"></p>
+    <div class="actions"><button class="dl-button primary" type="button" data-fix hidden>Check connection</button><button class="dl-button" type="button" data-retry>Retry</button></div>
+  </div>
+  <div class="state-card whole problem" id="stopped" role="alert" hidden>
+    <p class="state-title">The connector stopped</p>
+    <p class="state-text" id="stoppedText"></p>
+    <button class="dl-button" type="button" data-retry>Retry</button>
+  </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,344 @@
+/* Tailscale, dressed as the Machines page of Tailscale's admin console: calm, neutral,
+   typographic, with colour kept for status. Sizes are reference pixels times --dl-scale, so
+   a placement keeps its physical size at the native viewport (2560 × 720 on the Edge). The
+   data changes once a minute at most; nothing animates but the loading spinner, which sits
+   on flat colour.
+
+   Tokens taken from Tailscale (sources):
+   - Palette: the warm grays, green, blue, yellow, orange and red ramps of Tailscale's own
+     web client, tailscale/tailscale client/web/src/index.css (BSD-3-Clause):
+       gray  0 #faf9f8 · 100 #f7f5f4 · 200 #eeebea · 300 #dad6d5 · 400 #afacab · 500 #706e6d
+             600 #444342 · 700 #2e2d2d · 800 #232222 · 900 #1f1e1e
+       green 200 #33c27f · 300 #1ea672 · 400 #09825d     blue 100 #adc7fc · 500 #4b70cc · 600 #3f5db3
+       yellow 50 #f8e5b9 · 100 #efc078 · 300 #d97917 · 600 #762b0b
+       red   50 #ffd3cf · 100 #ffb1ab · 300 #e46c63 · 400 #d04841 · 600 #940821
+     Ink #181717 is the near-black of tailscale.com's inverted bands and logo.
+   - Text roles: text-base gray-800, text-muted gray-500, border-base gray-200, app
+     background gray-100 (same file). The dark theme inverts the ramp.
+   - Badges: client/web/src/ui/badge.tsx — status badges are rounded-full, font-medium,
+     colour-50 fill with colour-600 text; tags are rounded-sm "tag:name" (acl-tag.tsx).
+   - Type: Inter (client/web tailwind.config.js), bundled as Tailscale's own Inter.var.latin
+     subset, SIL OFL 1.1 (fonts/OFL-inter.txt). Mono: the console's SF Mono stack.
+   - Light mode is the console's own: white cards on gray-100 with gray-300 edges; dark
+     inverts the ramp. A placement's Appearance setting picks one, or follows Dashledge.
+   - Radii: cards 12px (rounded-lg), inputs and buttons 6px (rounded-md), tags 2px. */
+@font-face{font-family:"Inter";font-weight:100 900;font-style:normal;font-display:block;src:url("fonts/inter-var-latin.woff2") format("woff2-variations"),url("fonts/inter-var-latin.woff2") format("woff2")}
+:root{
+  --s:var(--dl-scale);
+  --font:"Inter",-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+  /* Dark: Dashledge's default. */
+  --bg:#181717;
+  --card:#1f1e1e;
+  --raise:#232222;
+  --line:#2e2d2d;
+  --line-strong:#444342;
+  --fg:#f7f5f4;
+  --muted:#afacab;
+  --faint:#8a8786;
+  --online:#33c27f;
+  --online-text:#33c27f;
+  --edge:#2e2d2d;
+  --offline:#5c5a59;
+  --primary:#85aaf5;
+  --focus:#5a82de;
+  --b-gray-bg:#2e2d2d;   --b-gray-fg:#dad6d5;
+  --b-red-bg:#4a1d1c;    --b-red-fg:#ffb1ab;
+  --b-yellow-bg:#3e2a12; --b-yellow-fg:#efc078;
+  --b-blue-bg:#1e2a4a;   --b-blue-fg:#adc7fc;
+  --b-green-bg:#123527;  --b-green-fg:#85d996;
+  --attn-yellow:#e5993e;
+  --attn-red:#e46c63;
+  --r-card:calc(12px*var(--s));
+  --r-md:calc(6px*var(--s));
+  --pad:calc(20px*var(--s));
+}
+:root[data-mode=light]{
+  --bg:#f7f5f4;
+  --card:#ffffff;
+  --raise:#faf9f8;
+  --line:#eeebea;
+  --line-strong:#dad6d5;
+  --fg:#232222;
+  --muted:#706e6d;
+  --faint:#8a8786;
+  --online:#1ea672;
+  --online-text:#09825d;
+  --edge:#dad6d5;
+  --offline:#b2aead;
+  --primary:#3f5db3;
+  --focus:#4b70cc;
+  --b-gray-bg:#eeebea;   --b-gray-fg:#444342;
+  --b-red-bg:#ffd3cf;    --b-red-fg:#940821;
+  --b-yellow-bg:#f8e5b9; --b-yellow-fg:#762b0b;
+  --b-blue-bg:#cedefd;   --b-blue-fg:#3f5db3;
+  --b-green-bg:#cbf4c9;  --b-green-fg:#0d4b3b;
+  --attn-yellow:#d97917;
+  --attn-red:#d04841;
+}
+html,body{height:100%}
+body.dl-surface{overflow:hidden;background:var(--bg);color:var(--fg);font-family:var(--font);font-feature-settings:"cv11","ss01";letter-spacing:-.005em}
+button{font:inherit;color:inherit;touch-action:manipulation}
+p,h1,h2{margin:0}
+.ts{box-sizing:border-box;height:100%;padding:calc(10px*var(--s)) var(--pad) var(--pad);display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(14px*var(--s))}
+.ts>.whole{grid-row:2;align-self:center;justify-self:center}
+.dl-button{min-height:var(--dl-tap);padding:0 calc(18px*var(--s));border:1px solid var(--line-strong);border-radius:var(--r-md);background:var(--raise);color:var(--fg);font-size:calc(17px*var(--s));font-weight:550}
+.dl-button.primary{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+.dl-button:focus-visible,.tab:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.dl-button:active,.dl-button.edge-pressed{background:var(--line)}
+.dl-button.primary:active,.dl-button.primary.edge-pressed{background:var(--muted);border-color:var(--muted)}
+
+/* ---- Header: the console's top bar. Mark, Tailscale / Machines, and the status. */
+.top{display:flex;align-items:center;gap:calc(14px*var(--s));min-width:0;min-height:calc(52px*var(--s));border-bottom:1px solid var(--edge);padding-bottom:calc(10px*var(--s))}
+.brand{display:flex;align-items:center;gap:calc(12px*var(--s));flex:none}
+.mark{display:block;flex:none;width:calc(34px*var(--s));height:calc(34px*var(--s))}
+.word{font-size:calc(22px*var(--s));font-weight:650;letter-spacing:-.02em}
+.crumb{display:flex;align-items:center;gap:calc(12px*var(--s));color:var(--muted);font-size:calc(20px*var(--s));font-weight:500}
+.crumb::before{content:"";width:1px;height:calc(22px*var(--s));background:var(--line-strong);transform:skewX(-18deg)}
+.server{display:none;margin:0;min-width:0;flex:1 1 auto;color:var(--muted);font-size:calc(19px*var(--s));font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.status{display:flex;align-items:center;gap:calc(9px*var(--s));flex:none;margin-left:auto;min-height:var(--dl-tap);padding:0 calc(4px*var(--s));box-sizing:border-box;color:var(--muted);font-size:calc(17px*var(--s));font-weight:500;white-space:nowrap}
+.status-short{display:none}
+.status .dot{width:calc(9px*var(--s));height:calc(9px*var(--s));border-radius:50%;background:var(--offline);flex:none}
+.status[data-kind=live] .dot{background:var(--online)}
+.status[data-kind=stale]{padding:0 calc(5px*var(--s)) 0 calc(14px*var(--s));border-radius:999px;background:var(--b-yellow-bg);color:var(--b-yellow-fg)}
+.status[data-kind=stale] .dot{background:var(--attn-yellow)}
+.status[data-kind=stale][data-fix=true]{background:var(--b-red-bg);color:var(--b-red-fg)}
+.status[data-kind=stale][data-fix=true] .dot{background:var(--attn-red)}
+.status .retry{min-height:var(--dl-tap);min-width:var(--dl-tap);padding:0 calc(16px*var(--s));border-radius:999px;border:0;background:color-mix(in srgb,currentColor 16%,transparent);color:inherit;font-size:calc(16px*var(--s))}
+.status[data-kind=stale]:has(.retry:not([hidden])){padding-right:0}
+
+/* Tabs: the console's underlined navigation. Only where one list fits at a time, and
+   only with the lists: never over a whole-widget state. */
+.ts:not([data-state=ready]) .tabs{display:none!important}
+.tabs{display:none;align-self:stretch;gap:calc(4px*var(--s));margin-bottom:calc(-11px*var(--s))}
+.tab{display:inline-flex;align-items:center;gap:.4em;min-height:var(--dl-tap);padding:0 calc(12px*var(--s));border:0;border-bottom:calc(2px*var(--s)) solid transparent;border-radius:0;background:none;color:var(--muted);font-size:calc(18px*var(--s));font-weight:550;white-space:nowrap;cursor:pointer}
+.tab[aria-pressed=true]{color:var(--fg);border-bottom-color:var(--fg)}
+.tab .count{display:inline-grid;place-items:center;min-width:1.5em;padding:0 .4em;box-sizing:border-box;border-radius:999px;background:var(--b-gray-bg);color:var(--b-gray-fg);font-size:.8em;line-height:1.5;font-variant-numeric:tabular-nums}
+#tabAttention .count{background:var(--b-yellow-bg);color:var(--b-yellow-fg)}
+.tab .count:empty{display:none}
+
+/* ---- The stage: the tailnet hero, what needs attention, then every machine. */
+.stage{display:grid;grid-template-columns:calc(400px*var(--s)) minmax(0,.95fr) minmax(0,2fr);gap:calc(22px*var(--s));min-height:0}
+.ts[data-calm=true] .stage{grid-template-columns:calc(400px*var(--s)) minmax(0,.62fr) minmax(0,2.4fr)}
+
+/* The hero: the tailnet's name, machines connected out of all, and a dot per machine. */
+.hero{display:flex;flex-direction:column;gap:calc(6px*var(--s));min-width:0;min-height:0;padding-top:calc(6px*var(--s))}
+.eyebrow{color:var(--muted);font-size:calc(14px*var(--s));font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.tailnet{font-size:calc(30px*var(--s));font-weight:650;letter-spacing:-.025em;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.reading-box{margin-top:calc(14px*var(--s))}
+.reading{display:flex;align-items:baseline;font-size:calc(112px*var(--s));line-height:.95;font-weight:640;letter-spacing:-.045em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.reading .of{color:var(--faint);font-weight:420;letter-spacing:-.03em}
+.reading-label{margin-top:calc(6px*var(--s));color:var(--muted);font-size:calc(19px*var(--s));font-weight:500}
+.field{--dot:calc(14px*var(--s));--dot-gap:calc(10px*var(--s));display:flex;flex-wrap:wrap;gap:var(--dot-gap);margin-top:calc(22px*var(--s));padding:calc(4px*var(--s));max-height:calc(5*var(--dot) + 4*var(--dot-gap) + 8px*var(--s));overflow:hidden}
+.field[data-size=large]{--dot:calc(24px*var(--s));--dot-gap:calc(13px*var(--s))}
+.field[data-size=medium]{--dot:calc(18px*var(--s));--dot-gap:calc(11px*var(--s))}
+.field i{display:block;flex:none;width:var(--dot);height:var(--dot);border-radius:50%;background:var(--offline);box-sizing:border-box}
+.field i[data-status=online]{background:var(--online)}
+.field i[data-status=unknown]{background:none;border:calc(2px*var(--s)) solid var(--offline)}
+.field:empty{display:none}
+.figures{display:grid;gap:calc(8px*var(--s));margin:calc(24px*var(--s)) 0 0;padding:0;list-style:none;font-size:calc(19px*var(--s));color:var(--muted);font-variant-numeric:tabular-nums}
+.figures li{display:flex;align-items:center;gap:calc(10px*var(--s));min-width:0;white-space:nowrap}
+.figures b{color:var(--fg);font-weight:650}
+.figures .swatch{flex:none;width:calc(10px*var(--s));height:calc(10px*var(--s));border-radius:50%;background:var(--offline)}
+.figures [data-kind=attention] .swatch{background:none;box-shadow:inset 0 0 0 calc(2px*var(--s)) var(--online)}
+.figures [data-kind=attention][data-some=true] .swatch{background:var(--attn-yellow);box-shadow:none}
+.figures [data-kind=attention][data-tone=danger] .swatch{background:var(--attn-red)}
+.figures [data-kind=attention][data-some=true]{color:var(--b-yellow-fg)}
+.figures [data-kind=attention][data-tone=danger]{color:var(--b-red-fg)}
+.figures [data-kind=attention][data-some=true] b{color:inherit}
+
+/* Cards: the console's white panels, inverted. */
+.card{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0;min-width:0;background:var(--card);border:1px solid var(--edge);border-radius:var(--r-card);overflow:hidden}
+.pane-head{display:flex;align-items:center;gap:calc(10px*var(--s));min-height:calc(50px*var(--s));padding:0 var(--pad);border-bottom:1px solid var(--line)}
+.pane-head h2{font-size:calc(19px*var(--s));font-weight:650;letter-spacing:-.01em;white-space:nowrap}
+.pane-count{display:inline-grid;place-items:center;min-width:1.7em;padding:0 .5em;box-sizing:border-box;border-radius:999px;background:var(--b-gray-bg);color:var(--b-gray-fg);font-size:calc(15px*var(--s));font-weight:600;line-height:1.6;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pane-count:empty{display:none}
+.attention .pane-count{background:var(--b-yellow-bg);color:var(--b-yellow-fg)}
+.all{grid-template-rows:auto auto minmax(0,1fr)}
+.all>.state-card{grid-row:2/4}
+
+/* Lists. */
+.devices{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;grid-auto-rows:max-content;margin:0;padding:0;list-style:none;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-y;min-height:0}
+.devices::-webkit-scrollbar{display:none}
+/* Scrolling rests on a row's top, and view.js ends the list on a whole row. */
+.card>.devices{position:relative;scroll-snap-type:y mandatory}
+.devices>.device{scroll-snap-align:start}
+.device{display:grid;column-gap:calc(16px*var(--s));row-gap:calc(4px*var(--s));align-items:center;min-height:calc(66px*var(--s));padding:calc(12px*var(--s)) var(--pad);border-bottom:1px solid var(--line);box-sizing:border-box;font-variant-numeric:tabular-nums}
+.device:last-child{border-bottom:0}
+.who{display:grid;gap:calc(4px*var(--s));min-width:0}
+.name{display:flex;align-items:center;gap:calc(10px*var(--s));min-width:0;font-size:calc(20px*var(--s));font-weight:600;letter-spacing:-.012em;line-height:1.25}
+.name-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.device[data-status=offline] .name-text{color:color-mix(in srgb,var(--fg) 82%,var(--muted))}
+.state{display:none;flex:none;width:calc(9px*var(--s));height:calc(9px*var(--s));border-radius:50%;background:var(--offline)}
+.device[data-status=online] .state{background:var(--online)}
+.device[data-status=unknown] .state{background:none;box-shadow:inset 0 0 0 calc(2px*var(--s)) var(--offline)}
+.owner{display:flex;align-items:center;gap:0;min-width:0;color:var(--muted);font-size:calc(16px*var(--s));line-height:1.3;white-space:nowrap;overflow:hidden}
+.user{min-width:0;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
+.user:empty,.os-inline{display:none}
+.tags{display:flex;gap:calc(5px*var(--s));margin-left:calc(8px*var(--s));flex:0 1000 auto;min-width:0;overflow:hidden}
+.tags:empty{display:none}
+.tag{display:inline-flex;align-items:center;flex:none;padding:calc(1px*var(--s)) calc(6px*var(--s));border-radius:calc(3px*var(--s));background:var(--b-gray-bg);color:var(--muted);font-size:calc(14px*var(--s));line-height:1.45}
+.tag b{color:var(--fg);font-weight:600}
+.flags{display:flex;flex-wrap:wrap;gap:calc(6px*var(--s));margin:calc(3px*var(--s)) 0 0;padding:0;list-style:none;min-width:0}
+.flags:empty{display:none}
+.badge{display:inline-flex;align-items:center;min-height:calc(26px*var(--s));padding:0 calc(10px*var(--s));border-radius:999px;box-sizing:border-box;max-width:100%;font-size:calc(14px*var(--s));font-weight:550;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--b-gray-bg);color:var(--b-gray-fg)}
+.badge[data-color=red]{background:var(--b-red-bg);color:var(--b-red-fg)}
+.badge[data-color=yellow]{background:var(--b-yellow-bg);color:var(--b-yellow-fg)}
+.badge[data-color=blue]{background:var(--b-blue-bg);color:var(--b-blue-fg)}
+.ip{margin:0;font-family:var(--mono);font-size:calc(17px*var(--s));color:var(--fg);white-space:nowrap;letter-spacing:0}
+.os{display:grid;gap:calc(2px*var(--s));margin:0;font-size:calc(17px*var(--s));white-space:nowrap;min-width:0}
+.os-name{overflow:hidden;text-overflow:ellipsis}
+.ver{font-family:var(--mono);font-size:calc(14px*var(--s));color:var(--muted)}
+.ver:empty{display:none}
+.seen{display:flex;align-items:center;gap:calc(8px*var(--s));margin:0;color:var(--muted);font-size:calc(17px*var(--s));white-space:nowrap}
+.seen-dot{flex:none;width:calc(9px*var(--s));height:calc(9px*var(--s));border-radius:50%;background:var(--offline)}
+.device[data-status=online] .seen{color:var(--fg)}
+.device[data-status=online] .seen-dot{background:var(--online)}
+.device[data-status=unknown] .seen-dot{background:none;box-shadow:inset 0 0 0 calc(2px*var(--s)) var(--offline)}
+
+/* The table: Machine | Address | OS | Last seen, as on the console's Machines page. */
+.thead{display:grid;column-gap:calc(16px*var(--s));align-items:center;min-height:calc(36px*var(--s));padding:0 var(--pad);border-bottom:1px solid var(--line);color:var(--muted);font-size:calc(13px*var(--s));font-weight:600;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.all[data-cols=full] .thead,.all[data-cols=full] .device{grid-template-columns:minmax(0,1fr) calc(178px*var(--s)) calc(130px*var(--s)) calc(168px*var(--s))}
+.all[data-cols=full] .device>.who{grid-column:1}
+.all[data-cols=mid] .thead,.all[data-cols=mid] .device{grid-template-columns:minmax(0,1fr) calc(178px*var(--s)) calc(150px*var(--s))}
+.all[data-cols=mid] .th-os,.all[data-cols=mid] .device .os{display:none}
+.all[data-cols=mid] .os-inline:not(:empty){display:inline;flex:none;color:var(--fg)}
+.all[data-cols=mid] .os-inline:not(:empty)+.user:not(:empty)::before{content:"\00a0·\00a0";color:var(--muted)}
+.all .device{align-items:start}
+.all .device>.ip,.all .device>.os,.all .device>.seen{padding-top:calc(2px*var(--s))}
+/* Narrow: no header; the address sits right of the name, last seen under it. */
+.all[data-cols=narrow] .thead{display:none}
+.all[data-cols=narrow] .device,.attention .device{grid-template-columns:minmax(0,1fr) auto;align-items:start}
+.all[data-cols=narrow] .device>.who,.attention .device>.who{grid-row:1/3;grid-column:1}
+.all[data-cols=narrow] .device>.ip,.attention .device>.ip{grid-row:1;grid-column:2;text-align:right;padding-top:calc(2px*var(--s))}
+.all[data-cols=narrow] .device>.os,.attention .device>.os{display:none}
+.all[data-cols=narrow] .device>.seen,.attention .device>.seen{grid-row:2;grid-column:2;justify-self:end;font-size:calc(15px*var(--s))}
+.all[data-cols=narrow] .os-inline:not(:empty),.attention .os-inline:not(:empty){display:inline;flex:none}
+.all[data-cols=narrow] .os-inline:not(:empty)+.user:not(:empty)::before,.attention .os-inline:not(:empty)+.user:not(:empty)::before{content:"\00a0·\00a0"}
+.attention .name .state{display:block}
+.attention .seen-dot{display:none}
+.attention .device[data-status=online] .seen{color:var(--online-text)}
+
+/* All clear: the console's empty-state calm. */
+.calm{display:flex;align-items:flex-start;gap:calc(14px*var(--s));padding:var(--pad)}
+.calm-dot{flex:none;width:calc(12px*var(--s));height:calc(12px*var(--s));margin-top:calc(6px*var(--s));border-radius:50%;background:var(--online)}
+.calm-title{font-size:calc(20px*var(--s));font-weight:600}
+.calm-text{margin-top:calc(4px*var(--s));color:var(--muted);font-size:calc(17px*var(--s));line-height:1.4}
+
+/* Whole-widget states: one centred card in the console's voice. */
+.state-card{display:grid;justify-items:center;gap:calc(10px*var(--s));max-width:calc(620px*var(--s));padding:calc(28px*var(--s)) calc(32px*var(--s));box-sizing:border-box;text-align:center}
+.state-card.whole{background:var(--card);border:1px solid var(--edge);border-radius:var(--r-card)}
+.state-card.inline{align-self:center;justify-self:center}
+.state-title{font-size:calc(22px*var(--s));font-weight:650;letter-spacing:-.015em}
+.state-text{color:var(--muted);font-size:calc(17px*var(--s));line-height:1.45}
+.problem .state-title{color:var(--b-red-fg)}
+.state-card .actions{display:flex;gap:calc(10px*var(--s));justify-content:center;flex-wrap:wrap;margin-top:calc(6px*var(--s))}
+.state-card>.dl-button{margin-top:calc(6px*var(--s))}
+#loading{background:none;border:0}
+.spinner{width:calc(30px*var(--s));height:calc(30px*var(--s));border-radius:50%;border:calc(3px*var(--s)) solid var(--line);border-top-color:var(--muted);animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){.spinner{animation:none;border-top-color:var(--line-strong)}}
+
+/* ---- Featured: narrower hero. */
+@media (max-width:1400px){
+  .stage{grid-template-columns:calc(300px*var(--s)) minmax(0,1fr) minmax(0,1.35fr);gap:calc(16px*var(--s))}
+  .ts[data-calm=true] .stage{grid-template-columns:calc(300px*var(--s)) minmax(0,.7fr) minmax(0,1.6fr)}
+  .reading{font-size:calc(92px*var(--s))}
+  .tailnet{font-size:calc(25px*var(--s))}
+  .crumb{display:none}
+  .server{display:block;padding-left:calc(14px*var(--s));border-left:1px solid var(--line-strong)}
+  .hero .eyebrow,.hero .tailnet{display:none}
+  .reading-box{margin-top:0}
+}
+
+/* ---- One list at a time where both don't fit, with tabs in the header. The counts
+   stay above the list as a strip. */
+@media (max-width:999px){
+  .ts{padding:calc(6px*var(--s)) calc(14px*var(--s)) calc(14px*var(--s));gap:calc(10px*var(--s))}
+  .top{padding-bottom:0;min-height:calc(50px*var(--s))}
+  .tabs{display:flex;flex:0 1 auto;min-width:0;margin-bottom:-1px}
+  .tab{min-width:0;overflow:hidden}
+  .word,.crumb,.server{display:none}
+  .stage,.ts[data-calm=true] .stage{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:calc(10px*var(--s))}
+  .hero{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:calc(20px*var(--s));row-gap:0;padding-top:0}
+  .hero .eyebrow,.field{display:none}
+  .hero .tailnet{display:block;grid-column:1/3;font-size:calc(19px*var(--s));font-weight:600;color:var(--muted)}
+  .reading-box{grid-column:1;margin:0}
+  .reading{font-size:calc(64px*var(--s))}
+  .reading-label{font-size:calc(15px*var(--s));margin-top:calc(2px*var(--s))}
+  .figures{grid-column:2;margin:0;padding:0;gap:calc(6px*var(--s));font-size:calc(18px*var(--s))}
+  .ts[data-show=attention] #allPane,.ts[data-show=all] #attentionPane{display:none}
+  .pane-head{display:none}
+  .card{grid-template-rows:minmax(0,1fr)}
+  .all{grid-template-rows:minmax(0,1fr)}
+  .all>.state-card{grid-row:1}
+  .all .thead{display:none}
+  .device{padding:calc(10px*var(--s)) calc(16px*var(--s));min-height:calc(60px*var(--s))}
+  .status .status-text{display:none}
+  .status[data-kind=stale] .status-short{display:inline}
+  .status[data-kind=live]{min-width:var(--dl-tap);justify-content:center}
+}
+@media (max-width:999px){
+  .ts:not([data-state=ready]) .server{display:block;padding-left:0;border:0;color:var(--fg);font-size:calc(18px*var(--s));font-weight:600}
+}
+@media (min-width:481px) and (max-width:760px){
+  .ts[data-state=ready] .status:has(.retry[data-fix]:not([hidden])) .status-short{display:none}
+}
+@media (max-width:999px){
+  .ts:not([data-state=ready]) .top:has(.server:empty) .word{display:block}
+}
+@media (max-width:760px){
+  .status .retry:not([data-fix]){display:none}
+  /* Beside the tabs, the button alone names the fix; over a whole-widget state the card
+     below offers it, so the chip keeps only its label. */
+  .ts:not([data-state=ready]) .status .retry{display:none}
+  .ts:not([data-state=ready]) .status[data-kind=stale]{padding:0 calc(14px*var(--s))}
+  .status[data-kind=stale]:has(.retry:not([hidden])){padding:0 calc(14px*var(--s));cursor:pointer}
+  .status[data-kind=stale]:has(.retry[data-fix]:not([hidden])){padding:0 0 0 calc(14px*var(--s))}
+}
+/* Narrow: the owner line goes, the address moves under the name. */
+@media (max-width:480px){
+  .mark{display:none}
+  .tabs{flex:1 1 auto}
+  .tabs .tab{flex:1 1 auto;justify-content:center;padding:0 calc(6px*var(--s));font-size:calc(16px*var(--s))}
+  .status,.status[data-kind=stale]{gap:calc(6px*var(--s));padding:0 calc(10px*var(--s));font-size:calc(15px*var(--s))}
+  .ts[data-state=ready] .status .retry{display:none}
+  .owner{display:none}
+  .attention .device>.ip,.all[data-cols=narrow] .device>.ip{font-size:calc(15px*var(--s))}
+  .reading{font-size:calc(54px*var(--s))}
+  .figures{font-size:calc(16px*var(--s))}
+  .hero .tailnet{display:none}
+}
+/* Short: no tabs, so the strip shows the counts and what needs attention. */
+@media (max-height:420px){
+  .tabs{display:none!important}
+  .server{display:block;padding-left:0;border:0;font-size:calc(18px*var(--s));color:var(--fg);font-weight:600}
+  .word{display:none}
+  .hero .tailnet{display:none}
+  .top{min-height:calc(46px*var(--s))}
+  .mark{display:block;width:calc(28px*var(--s));height:calc(28px*var(--s))}
+  .reading{font-size:calc(52px*var(--s))}
+  .reading-label{display:none}
+  .device{min-height:var(--dl-tap);padding:calc(8px*var(--s)) calc(14px*var(--s))}
+  .owner{display:none}
+  .badge{min-height:calc(24px*var(--s));font-size:calc(13px*var(--s))}
+  .flags .badge:nth-child(n+2){display:none}
+  .devices{overflow:hidden}
+  .devices .device[data-fits=false]{display:none!important}
+  /* One line per machine: status, name, its most serious flag, and its address. */
+  .card{align-self:start;max-height:100%}
+  .devices .device,.attention .device,.all[data-cols] .device{display:flex;align-items:center;gap:calc(12px*var(--s));min-height:var(--dl-tap);padding:calc(4px*var(--s)) calc(14px*var(--s))}
+  .device .who{display:flex;align-items:center;gap:calc(10px*var(--s));flex:1 1 auto;min-width:0}
+  .device .name{flex:0 1 auto;min-width:calc(80px*var(--s))}
+  .device .name .state{display:block}
+  .device .flags{flex:0 0 auto;max-width:62%;flex-wrap:nowrap;margin:0;min-width:0}
+  .device .badge{flex:0 1 auto;min-width:0}
+  .device>.seen,.device>.os{display:none!important}
+  .device>.ip{flex:none;padding:0!important;font-size:calc(15px*var(--s))!important}
+  .state-card{padding:calc(14px*var(--s)) calc(18px*var(--s));gap:calc(6px*var(--s))}
+  .state-title{font-size:calc(18px*var(--s))}
+  .state-text{font-size:calc(15px*var(--s))}
+}
+@media (max-height:420px) and (max-width:480px){
+  .device>.ip{display:none}
+}
