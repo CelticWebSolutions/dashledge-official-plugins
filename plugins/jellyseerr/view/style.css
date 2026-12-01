@@ -73,19 +73,19 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 /* ---- Pending cards: the poster, what was asked for and by whom, then the answer. */
 .cards{--min-card:calc(340px*var(--s));display:grid;grid-auto-flow:column;grid-auto-columns:max(min(100%,var(--min-card)),calc((100% - (var(--cols,1) - 1)*var(--dl-gap))/var(--cols,1)));gap:var(--dl-gap);overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;touch-action:pan-x;min-height:0}
 .card{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto;min-width:0;min-height:0;margin:0;overflow:hidden;border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--dl-panel);box-shadow:0 calc(8px*var(--s)) calc(24px*var(--s)) #0006,inset 0 1px 0 var(--line);scroll-snap-align:start}
-.film{display:grid;grid-template-columns:minmax(0,43fr) minmax(0,57fr);gap:calc(18px*var(--s));min-height:0;padding:calc(16px*var(--s)) calc(18px*var(--s)) calc(8px*var(--s))}
+.film{display:grid;grid-template-columns:minmax(0,43fr) minmax(0,57fr);grid-template-rows:minmax(0,1fr);gap:calc(18px*var(--s));min-height:0;overflow:hidden;padding:calc(16px*var(--s)) calc(18px*var(--s)) calc(8px*var(--s))}
 .sleeve{container-type:size;min-width:0;min-height:0;display:grid;align-items:center;justify-items:start}
 .sleeve>*{grid-area:1/1}
 .sleeve img,.sleeve .ph{width:min(100cqw,calc(100cqh*2/3));aspect-ratio:2/3;height:auto;border-radius:var(--radius-md)}
 .sleeve img{object-fit:cover;opacity:0;box-shadow:0 calc(8px*var(--s)) calc(22px*var(--s)) #000a;transition:opacity .4s ease}
 .sleeve.loaded img{opacity:1}
 .ph{display:grid;place-items:center;background:var(--dl-border);color:var(--dl-sub);font-size:calc(34px*var(--s));font-weight:700;border:1px solid var(--line);box-sizing:border-box}
-.copy{display:grid;align-content:center;gap:calc(8px*var(--s));min-width:0}
+.copy{display:grid;align-content:center;gap:calc(8px*var(--s));min-width:0;min-height:0;overflow:hidden}
 .copy p,.copy h3{margin:0}
 .eyebrow{display:flex;align-items:center;gap:calc(10px*var(--s));min-width:0;font-size:var(--dl-small);font-weight:750;letter-spacing:.12em;text-transform:uppercase;color:var(--dl-accent)}
 .eyebrow .kind{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .k4{flex:none;padding:calc(1px*var(--s)) calc(8px*var(--s));border-radius:calc(6px*var(--s));background:var(--brand);color:#15123a;font-size:calc(14px*var(--s));font-weight:800;letter-spacing:.04em;line-height:1.35}
-.title{font-size:clamp(calc(22px*var(--s)),min(2.1vw,8vh),calc(42px*var(--s)));font-weight:700;letter-spacing:-.04em;line-height:1.05;text-wrap:balance;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
+.title{font-size:clamp(calc(22px*var(--s)),min(2.1vw,8vh),calc(42px*var(--s)));font-weight:700;letter-spacing:-.04em;line-height:1.05;text-wrap:balance;overflow-wrap:anywhere;hyphens:auto;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
 .title[data-named=false]{color:var(--dl-sub);font-weight:500}
 .meta{color:var(--dl-sub);font-size:calc(19px*var(--s));font-variant-numeric:tabular-nums}
 .meta:empty,.note:empty{display:none}
@@ -107,9 +107,9 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 /* ---- Recent: one row per request, newest change first, its status at the end. */
 .rows{align-content:start;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;min-height:0;scroll-snap-type:y proximity}
 .item{gap:calc(14px*var(--s));padding:calc(8px*var(--s)) calc(4px*var(--s));scroll-snap-align:start}
-.thumb{position:relative;flex:none;width:calc(52px*var(--s));aspect-ratio:2/3;border-radius:calc(7px*var(--s));overflow:hidden}
+.thumb{position:relative;flex:none;align-self:center;height:calc(56px*var(--s));aspect-ratio:2/3;border-radius:calc(7px*var(--s));overflow:hidden}
 .thumb>*{position:absolute;inset:0}
-.thumb .ph{font-size:calc(22px*var(--s));border-radius:inherit}
+.thumb .ph{font-size:calc(18px*var(--s));border-radius:inherit}
 .thumb img{width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .4s ease}
 .thumb.loaded img{opacity:1}
 .text{display:grid;gap:calc(3px*var(--s));flex:1 1 auto;min-width:0}
@@ -119,7 +119,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .line{display:flex;align-items:center;gap:calc(8px*var(--s));color:var(--dl-sub);font-size:var(--dl-small);white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}
 .line .by{overflow:hidden;text-overflow:ellipsis}
 .line .kind::after{content:"·";margin-left:calc(8px*var(--s))}
-.line .k4{font-size:calc(12px*var(--s))}
+.line .k4{font-size:calc(14px*var(--s))}
 .dl-row>.pill{flex:none;min-width:calc(118px*var(--s));box-sizing:border-box;padding:calc(5px*var(--s)) calc(12px*var(--s));border-radius:999px;border:1px solid currentColor;font-size:calc(15px*var(--s));font-weight:700;text-align:center;white-space:nowrap;color:var(--dl-sub)}
 .item[data-tone=available]>.pill{color:var(--ok)}
 .item[data-tone=processing]>.pill{color:var(--info)}
@@ -195,4 +195,8 @@ button{font:inherit;color:inherit;touch-action:manipulation}
   .answer .dl-button{min-height:var(--dl-tap)}
   .cards{--min-card:calc(300px*var(--s))}
   .cell dd{font-size:calc(24px*var(--s))}
+}
+/* A strip: the year steps aside so the title and who asked keep clear of the buttons. */
+@media (max-height:300px){
+  .meta{display:none}
 }
