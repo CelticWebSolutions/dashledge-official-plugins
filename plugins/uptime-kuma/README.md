@@ -26,7 +26,7 @@ It keeps Uptime Kuma's identity (its green, red, orange and blue heartbeat colou
 - **Incidents and maintenance** that a status page pins show above its monitors. Uptime Kuma 1.23 sends its one pinned incident, and 2.x its list; both show.
 - **Layout:**
   - The full Edge, or any placement 1200 pixels wide or more, shows the reading beside the monitors in as many columns as fit.
-  - Narrower, the reading becomes a band above the list, and the heartbeat bar shows fewer checks. Then the header's counts, the certificate column (unless it warns) and, in a small split, the heartbeat bar and the response time drop out in turn, before any text shrinks. In a short placement each row is one line, and its pill shows the status word.
+  - Narrower, the reading becomes a band above the list, and the heartbeat bar shows fewer checks. In a strip or small split, the header goes and the status chip sits in the reading's corner. Then the header's counts, the certificate column (unless it warns) and, in a small split, the heartbeat bar and the response time drop out in turn, before any text shrinks. In a short placement each row is one line, and its pill shows the status word.
   - With **List monitors that are up** off and nothing wrong, the calm reading fills the placement.
 - **States:**
   - Connecting; no server chosen (**Choose a server**); a status page connection with no page chosen, or an invalid slug (**Choose a status page**).

@@ -199,6 +199,8 @@
     set($('listEmpty'), !s.monitors.length
       ? (s.type === 'status' ? 'This status page lists no monitors.' : 'Uptime Kuma reports no active monitors.')
       : 'Every monitor is up.');
+    // The reading card keeps room for the status chip where the chip sits in its corner.
+    $('main').style.setProperty('--chip-w', Math.ceil($('status').getBoundingClientRect().width) + 'px');
     fitRows(rows.map(r => r.key).join());
   }
 
