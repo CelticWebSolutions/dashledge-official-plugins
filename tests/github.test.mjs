@@ -23,6 +23,8 @@ function github(o = {}, base = API, rest = base) {
     if (path === 'user') return pick('user', S('user'));
     if (path.startsWith('user/orgs')) return pick('orgs', S('orgs'));
     if (path.startsWith('user/repos')) return pick('repos', path.includes('collaborator') ? {json: [...S('repos').json, ...S('repos-collaborator').json]} : S('repos'));
+    const org = path.match(/^orgs\/([^/]+)\/repos\?/);
+    if (org) return pick('orgRepos', {json: S('repos').json.filter(r => r.owner.login === org[1])});
     if (path.startsWith('notifications')) return pick('notifications', S('notifications'));
     const m = path.match(/^repos\/([^/]+\/[^/]+)\/actions\/runs\?(.*)$/);
     if (m) {
@@ -65,7 +67,7 @@ test('the manifest: a bearer token at the API origin, GitHub pages to open, and 
   assert.deepEqual(m.permissions, ['links', 'settings', 'settings.choices', 'ui']);
   assert.equal(m.connector.hosts, undefined, 'no host besides the connections');
   assert.deepEqual(m.connector.commands, ['refresh', 'watch']);
-  assert.equal(m.minAppVersion, '0.20.0');
+  assert.equal(m.minAppVersion, '0.20.1', 'the first Dashledge with links');
 });
 
 test('nothing is read until a view watches', async () => {
@@ -255,11 +257,15 @@ test('the last good data survives a restart, marked stale until GitHub answers',
   const storage = {};
   const before = start({storage});
   await before.watch();
-  const later = START + 2 * 60 * 60 * 1000;
+  // Storage is written at most once a minute: let the trailing write land.
+  await before.advance(61 * 1000); await before.drain();
+  const later = before.clock.now + 2 * 60 * 60 * 1000;
   const after = start({storage, start: later, respond: () => { throw new Error('offline'); }});
   const shown = after.emitted[0];
   assert.equal(shown.prs.review.length, 4, 'shown at once from storage');
-  assert.equal(shown.runs.failed.length, before.last().runs.failed.length);
+  const unfixed = d => d.runs.failed.filter(r => !r.fixed).map(r => r.key).sort();
+  assert.deepEqual(unfixed(shown), unfixed(before.last()), 'the failures the view shows');
+  assert.equal(shown.runs.active.length, before.last().runs.active.length);
   assert.equal(shown.account.login, 'octo-dev');
   const M = model();
   const pane = M.paneState(shown.prs, later, M.MAX_AGE.prs);
@@ -267,6 +273,148 @@ test('the last good data survives a restart, marked stale until GitHub answers',
   await after.watch();
   assert.equal(after.last().prs.review.length, 4, 'a failed read after the restart keeps them');
   assert.equal(after.last().prs.error.kind, 'unreachable');
+});
+
+test('a placement that names an owner reads that owner’s repositories, however many newer ones others have', async () => {
+  // 30 newer octo-dev repositories fill user/repos, so octo-org's never appear in it.
+  const crowd = Array.from({length: 30}, (_, i) => Object.assign({}, S('repos').json[0], {
+    id: 9000 + i, name: 'busy-' + i, full_name: 'octo-dev/busy-' + i, pushed_at: new Date(START - i * 60e3).toISOString()}));
+  const c = start({respond: github({repos: {json: crowd}})});
+  await c.watch({owners: ['github.com/octo-org']});
+  assert.ok(reads(c, 'orgs/octo-org/repos?sort=pushed&per_page=30').length === 1, 'the organization’s own list');
+  assert.equal(reads(c, 'affiliation=owner&').length + reads(c, 'affiliation=owner,').length, 1, 'only the general list: octo-dev wasn’t named');
+  const runRepos = new Set(reads(c, '/actions/runs').map(r => r.url.split('/repos/')[1].split('/actions')[0]));
+  assert.deepEqual([...runRepos].sort(), ['octo-org/api-server', 'octo-org/gizmos']);
+  assert.equal(c.last().runs.repos, 2);
+  assert.ok(c.last().owners.some(o => o.value === 'github.com/octo-org'), 'the owner stays on offer');
+
+  // Naming yourself reads your own repositories; changing the choice re-reads at once.
+  await c.command('watch', {id: 'p1', owners: ['github.com/octo-org', 'github.com/octo-dev'], hours: 24});
+  await c.drain();
+  assert.equal(reads(c, 'user/repos?sort=pushed&per_page=30&affiliation=owner').filter(r => !r.url.includes(',')).length, 1);
+  // An organization the token can’t read is a note, not a failed pane.
+  const d = start({respond: github({orgRepos: {status: 403, headers: {'x-github-sso': 'required; url=https://github.com/orgs/octo-org/sso'}, json: {message: 'Resource protected by organization SAML enforcement.'}}})});
+  await d.watch({owners: ['github.com/octo-org', 'github.com/octo-dev']});
+  assert.equal(d.last().runs.error, null);
+  assert.deepEqual(d.last().runs.problems.map(p => [p.repo, p.kind]), [['octo-org', 'sso']]);
+  assert.match(model().runsNote(d.last().runs), /^octo-org: needs the token authorized for single sign-on$/);
+});
+
+test('one repository failing is a note; the pane fails only when every one does', async () => {
+  const M = model();
+  const c = start({respond: github({runs: url => (url.includes('/gizmos/') ? {status: 500, json: {}} : github()(url))})});
+  await c.watch();
+  const runs = c.last().runs;
+  assert.equal(runs.error, null, 'the others were read');
+  assert.equal(runs.at, START, 'when the readable ones were read');
+  assert.deepEqual(runs.problems.map(p => [p.repo, p.kind]), [['octo-org/gizmos', 'unreachable']]);
+  assert.equal(M.runsNote(runs), 'octo-org/gizmos: GitHub answered HTTP 500.');
+  assert.equal(M.paneState(runs, START, M.MAX_AGE.runs).stale, false);
+  assert.equal(M.freshness(c.last(), START).kind, 'live', 'the header isn’t stale for one repository');
+
+  const d = start({respond: github({runs: {status: 500, json: {}}, failures: {status: 500, json: {}}})});
+  await d.watch();
+  assert.equal(d.last().runs.error.kind, 'unreachable');
+  assert.equal(M.paneState(d.last().runs, START, M.MAX_AGE.runs).kind, 'failed');
+
+  // A successful failures read doesn’t hide a failing latest read.
+  const e = start({respond: github({runs: url => (url.includes('/gadgets/') ? {status: 502, json: {}} : github()(url))})});
+  await e.watch();
+  assert.ok(e.last().runs.problems.some(p => p.repo === 'octo-dev/gadgets'));
+});
+
+test('an SSO-protected or forbidden repository is asked again in an hour, not a minute', async () => {
+  const sso = {status: 403, headers: {'x-github-sso': 'required; url=https://github.com/orgs/octo-org/sso'}, json: {message: 'Resource protected by organization SAML enforcement.'}};
+  const c = start({respond: github({runs: url => (url.includes('/gizmos/') ? sso : github()(url)), failures: url => (url.includes('/gizmos/') ? sso : github()(url))})});
+  await c.watch();
+  assert.deepEqual(c.last().runs.problems.map(p => p.kind), ['sso']);
+  const gizmos = () => reads(c, 'repos/octo-org/gizmos/actions/runs').length;
+  const n = gizmos();
+  // The placement stays on screen, renewing its watch every two minutes.
+  const wait = async minutes => { for (let i = 0; i < minutes; i += 2) { await c.advance(2 * 60 * 1000); await c.watch(); } };
+  await wait(30);
+  assert.equal(gizmos(), n, 'nothing for half an hour');
+  await wait(32);
+  assert.ok(gizmos() > n, 'asked again after an hour');
+});
+
+test('stored data stays small with four accounts, and is written only when it changes', async () => {
+  const storage = {};
+  const four = Array.from({length: 4}, () => ({address: API, name: '', type: 'github'}));
+  const c = start({connections: four, storage, respond: github({runs: () => S('runs-widgets'), failures: () => S('failures-gizmos')})});
+  await c.command('watch', {id: 'p', owners: ['*'], hours: 168});
+  await c.drain();
+  await c.advance(61 * 1000); await c.drain();
+  // Every repository full of failures and runs going: the most it can store.
+  const bytes = Buffer.byteLength(storage.last);
+  assert.ok(bytes < 512 * 1024 / 2, 'four busy accounts in under half the 512 KiB: ' + bytes);
+  const saved = JSON.parse(storage.last);
+  for (const a of Object.values(saved)) assert.ok(a.runs.length <= 10, 'only the chosen repositories');
+
+  // Unchanged replies write nothing; the times alone don’t count as a change.
+  let writes = 0;
+  const counting = {};
+  Object.defineProperty(counting, 'last', {get: () => storage.last, set: v => { writes++; storage.last = v; }, enumerable: true});
+  const d = start({storage: counting, respond: github()});
+  await d.watch();
+  await d.advance(61 * 1000); await d.drain();
+  const settled = writes;
+  await d.advance(5 * 60 * 1000); await d.drain();
+  const requests = d.requests.length;
+  for (let i = 0; i < 5; i++) { await d.advance(60 * 1000); await d.watch(); }
+  assert.ok(d.requests.length > requests + 10, 'it kept reading');
+  assert.equal(writes, settled, 'nothing changed, so nothing was written');
+});
+
+test('runs of a repository nobody asks about any more are dropped from memory and storage', async () => {
+  const storage = {};
+  const c = start({storage});
+  await c.watch();
+  await c.advance(61 * 1000); await c.drain();
+  const repos = () => JSON.parse(storage.last)[Object.keys(JSON.parse(storage.last))[0]].runs.map(([r]) => r);
+  assert.ok(repos().includes('octo-dev/gadgets'));
+  await c.command('watch', {id: 'p1', owners: ['github.com/octo-org'], hours: 24});
+  await c.drain();
+  for (let i = 0; i < 4; i++) { await c.advance(2 * 60 * 1000); await c.command('watch', {id: 'p1', owners: ['github.com/octo-org'], hours: 24}); }
+  await c.advance(61 * 1000); await c.drain();
+  assert.deepEqual(repos().sort(), ['octo-org/api-server', 'octo-org/gizmos'], 'storage keeps the chosen repositories');
+  for (let i = 0; i < 16; i++) { await c.advance(2 * 60 * 1000); await c.command('watch', {id: 'p1', owners: ['github.com/octo-org'], hours: 24}); }
+  await c.drain();
+  // Snapshot still has only the chosen; the connector forgot the rest (restored state is gone too).
+  const restart = start({storage, respond: () => new Promise(() => {})});
+  assert.ok(restart.last().runs.active.every(r => r.repo.startsWith('octo-org/')));
+});
+
+test('lists GitHub cut at 25 count with a +', async () => {
+  const big = JSON.parse(JSON.stringify(S('graphql-review')));
+  big.json.data.review.issueCount = 40;
+  const c = start({respond: github({graphql: big})});
+  await c.watch();
+  const M = model();
+  assert.equal(c.last().prs.reviewMore, true);
+  assert.equal(c.last().prs.mineMore, false);
+  const review = M.reviewRows(c.last().prs.review, all, START);
+  assert.equal(M.countLabel(review.length, c.last().prs.reviewMore), '4+');
+  assert.equal(M.stats({review, mine: [], active: [], failed: []}, {review: true})[0].text, '4+ to review');
+  assert.equal(M.countLabel(25, false), '25');
+  assert.equal(M.countLabel(0, true), '0');
+});
+
+test('counts link each site’s own pages when connections span GitHub.com and a server', async () => {
+  const conn = [{address: API, name: '', type: 'github'}, {address: GHES, name: '', type: 'enterprise'}];
+  const rewrite = reply => JSON.parse(JSON.stringify(reply).replaceAll('https://github.com/', GHES));
+  const cloud = github(), server = github({}, GHES, GHES + 'api/v3/');
+  const c = start({connections: conn, respond: (url, init) => (url.startsWith(GHES) ? rewrite(server(url, init)) : cloud(url, init))});
+  await c.watch();
+  const M = model();
+  const tiles = M.counts(c.last().counts, c.last().counts.web);
+  assert.deepEqual(tiles.map(t => [t.label, t.value, t.url]), [
+    ['Assigned issues · github.com', '3', 'https://github.com/issues/assigned'], ['Notifications · github.com', '12', 'https://github.com/notifications'],
+    ['Assigned issues · github.example.com', '3', GHES + 'issues/assigned'], ['Notifications · github.example.com', '12', GHES + 'notifications']]);
+  // Two GitHub.com tokens share github.com’s pages: one unlabelled pair.
+  const two = start({connections: [one[0], {address: API, name: 'Org', type: 'github'}]});
+  await two.watch();
+  assert.deepEqual(M.counts(two.last().counts, two.last().counts.web).map(t => t.label), ['Assigned issues', 'Notifications']);
 });
 
 test('no connection: nothing read, and the view offers to choose one', async () => {

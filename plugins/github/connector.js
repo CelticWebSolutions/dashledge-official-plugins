@@ -6,7 +6,10 @@
 // https://api.github.com/. Everything here only reads:
 //   POST graphql            the pull request searches (a GraphQL query, never a mutation)
 //   GET  user, user/orgs    who the token is, and its organizations, every 30 minutes
-//   GET  user/repos         the most recently pushed repositories, every 10 minutes
+//   GET  user/repos         the most recently pushed repositories, every 10 minutes; when a
+//                           placement names owners, also user/repos?affiliation=owner (you)
+//                           and orgs/{org}/repos (each organization), so newer repositories
+//                           elsewhere can't crowd the chosen owners out
 //   GET  repos/…/actions/runs   each repository's latest runs (30 s while one runs, else
 //                           3 min) and its failures in the window asked for (every 5 min)
 //   GET  notifications      how many are unread, no more often than GitHub's X-Poll-Interval
@@ -24,6 +27,12 @@ const EVERY = {account: 30 * MINUTE, prs: MINUTE, repos: 10 * MINUTE, runsActive
 const LEASE = 5 * MINUTE;
 const REPO_LIMIT = 10;          // the most recently pushed repositories whose runs are read
 const REPOS_PAGE = 30;
+const OWNER_READS = 8;          // owners read by name per connection, per repositories read
+const FORGET = 30 * MINUTE;     // runs of a repository nobody has asked about for this long go
+const STORE_EVERY = MINUTE;     // storage is written at most this often, and only on a change,
+const STORE_HEARTBEAT = 15 * MINUTE; // or this often to keep the stored times honest
+const STORE_FAILURES = 10;      // unfixed failures kept per repository in storage
+const STORE_ACTIVE = 5;         // runs going kept per repository in storage
 const RUNS_PAGE = 20;
 const SEARCH_FIRST = 25;
 const LOW_REMAINING = 100;      // below this, only pull requests are read until the reset
@@ -57,9 +66,9 @@ const accounts = (dashledge.connections || []).map((connection, i) => Object.ass
   i, address: connection.address, type: str(connection.type, 40),
   login: '', orgs: [], sso: [], hold: 0, low: false, busy: false,
   account: section(), prs: Object.assign(section(), {review: [], mine: [], assigned: null}),
-  repos: Object.assign(section(), {list: [], contributed: false}),
+  repos: Object.assign(section(), {list: [], named: [], owners: '', notes: [], contributed: false}),
   notifications: Object.assign(section(), {count: null, more: false, unavailable: '', poll: EVERY.notifications}),
-  runs: new Map(),               // full name → {latest, failures, latestAt, failuresAt, error, nextLatest, nextFailures}
+  runs: new Map(),               // full name → {latest, failures, latestAt, failuresAt, latestError, failuresError, …}
   cache: new Map(),              // url → {etag, json}
 }));
 
@@ -80,6 +89,9 @@ function wanted(now = Date.now()) {
 // An owner as a view's setting names it: host and login, so two servers' "octo-org" differ.
 const ownerKey = (a, owner) => a.host + '/' + owner;
 const ownerWanted = (w, a, owner) => w.owners === '*' || w.owners.has(ownerKey(a, owner));
+// The owners a watch names on this connection's host, or null for all of them.
+const namedOwners = (w, a) => (w.owners === '*' ? null : [...w.owners].filter(k => k.startsWith(a.host + '/')).map(k => login(k.slice(a.host.length + 1))).filter(Boolean).sort());
+const ownersKey = (w, a) => (w.owners === '*' ? '*' : namedOwners(w, a).join(','));
 
 // ---- Requests ----------------------------------------------------------------------------
 
@@ -281,33 +293,67 @@ const readers = {
   },
   async repos(a, w) {
     const affiliation = 'owner,organization_member' + (w.contributed ? ',collaborator' : '');
-    const {json} = await get(a, 'user/repos?sort=pushed&per_page=' + REPOS_PAGE + '&affiliation=' + affiliation);
-    if (!Array.isArray(json)) throw new ReadError('format', 'GitHub sent repositories this widget doesn’t understand.');
-    a.repos.list = json.filter(r => r && repoName(r.full_name) && r.archived !== true && r.disabled !== true)
-      .map(r => ({repo: r.full_name, owner: login(r.owner?.login) || r.full_name.split('/')[0], pushedAt: time(r.pushed_at)}))
-      .sort((x, y) => y.pushedAt - x.pushedAt);
-    a.repos.contributed = w.contributed;
+    // The general list: what the owners setting offers, and the repositories of owners that
+    // aren't read by name (those you only contribute to).
+    const list = repoList((await get(a, 'user/repos?sort=pushed&per_page=' + REPOS_PAGE + '&affiliation=' + affiliation)).json);
+    // Owners a placement chose by name get their own newest repositories, so 30 newer ones of
+    // other owners can't leave the chosen ones without runs.
+    const named = [], notes = [];
+    for (const owner of (namedOwners(w, a) || []).slice(0, OWNER_READS)) {
+      const path = owner === a.login ? 'user/repos?sort=pushed&per_page=' + REPOS_PAGE + '&affiliation=owner'
+        : a.orgs.includes(owner) ? 'orgs/' + owner + '/repos?sort=pushed&per_page=' + REPOS_PAGE : '';
+      if (!path) continue;
+      try {
+        named.push(...repoList((await get(a, path)).json));
+      } catch (error) {
+        // One organization behind SSO, or gone, is a note; the connection itself is fine.
+        if (error.kind === 'rate' || error.kind === 'unreachable' || error.kind === 'auth') throw error;
+        notes.push({repo: owner, kind: error.kind, message: problem(error).message});
+      }
+    }
+    Object.assign(a.repos, {list, named, notes, contributed: w.contributed, owners: ownersKey(w, a)});
     return EVERY.repos;
   },
 };
 
+function repoList(json) {
+  if (!Array.isArray(json)) throw new ReadError('format', 'GitHub sent repositories this widget doesn’t understand.');
+  return json.filter(r => r && repoName(r.full_name) && r.archived !== true && r.disabled !== true)
+    .map(r => ({repo: r.full_name, owner: login(r.owner?.login) || r.full_name.split('/')[0], pushedAt: time(r.pushed_at)}))
+    .sort((x, y) => y.pushedAt - x.pushedAt);
+}
+
 // The repositories whose runs are read: the most recently pushed of the owners asked for.
-const chosen = (a, w) => a.repos.list.filter(r => ownerWanted(w, a, r.owner)).slice(0, REPO_LIMIT).map(r => r.repo);
+function chosen(a, w) {
+  const seen = new Set(), out = [];
+  for (const r of [...a.repos.named, ...a.repos.list].sort((x, y) => y.pushedAt - x.pushedAt)) {
+    if (seen.has(r.repo) || !ownerWanted(w, a, r.owner)) continue;
+    seen.add(r.repo);
+    out.push(r.repo);
+    if (out.length >= REPO_LIMIT) break;
+  }
+  return out;
+}
 const runState = (a, repo) => {
-  if (!a.runs.has(repo)) a.runs.set(repo, {latest: [], failures: [], latestAt: 0, failuresAt: 0, error: null, failuresSince: '', nextLatest: 0, nextFailures: 0, fails: 0});
+  if (!a.runs.has(repo)) {
+    a.runs.set(repo, {latest: [], failures: [], latestAt: 0, failuresAt: 0, latestError: null, failuresError: null,
+      failuresSince: '', nextLatest: 0, nextFailures: 0, fails: 0, asked: Date.now()});
+  }
   return a.runs.get(repo);
 };
+// A repository that's gone, can't be read, or needs SSO is asked again in an hour, not a minute.
+const repoDelay = (error, fails) => (['missing', 'forbidden', 'sso'].includes(error.kind) ? HOUR : retryDelay(fails));
 
 async function readLatest(a, repo) {
   const s = runState(a, repo);
   try {
     s.latest = runs(a, (await get(a, 'repos/' + repo + '/actions/runs?per_page=' + RUNS_PAGE)).json);
-    Object.assign(s, {latestAt: Date.now(), error: null, fails: 0});
+    Object.assign(s, {latestAt: Date.now(), latestError: null, fails: 0});
     s.nextLatest = Date.now() + (s.latest.some(r => ACTIVE.has(r.status)) ? EVERY.runsActive : EVERY.runsIdle);
   } catch (error) {
     s.fails += 1;
-    s.error = problem(error);
-    s.nextLatest = Date.now() + (error.kind === 'missing' || error.kind === 'forbidden' ? HOUR : retryDelay(s.fails));
+    s.latestError = problem(error);
+    s.nextLatest = Date.now() + repoDelay(error, s.fails);
   }
 }
 async function readFailures(a, repo, w) {
@@ -315,11 +361,11 @@ async function readFailures(a, repo, w) {
   const day = since(w.hours, Date.now());
   try {
     const list = runs(a, (await get(a, 'repos/' + repo + '/actions/runs?status=failure&created=%3E%3D' + day + '&per_page=' + RUNS_PAGE)).json);
-    Object.assign(s, {failures: list, failuresAt: Date.now(), failuresSince: day, error: null, fails: 0, nextFailures: Date.now() + EVERY.failures});
+    Object.assign(s, {failures: list, failuresAt: Date.now(), failuresSince: day, failuresError: null, fails: 0, nextFailures: Date.now() + EVERY.failures});
   } catch (error) {
     s.fails += 1;
-    s.error = problem(error);
-    s.nextFailures = Date.now() + (error.kind === 'missing' || error.kind === 'forbidden' ? HOUR : retryDelay(s.fails));
+    s.failuresError = problem(error);
+    s.nextFailures = Date.now() + repoDelay(error, s.fails);
   }
 }
 
@@ -354,15 +400,23 @@ function nextJob(a, w, now) {
   if (a.notifications.next <= now) return () => read(a, 'notifications', w);
   if (a.repos.next <= now) return () => read(a, 'repos', w);
   if (!a.repos.at) return null;
-  for (const repo of chosen(a, w)) {
+  const repos = chosen(a, w);
+  for (const repo of repos) runState(a, repo).asked = now;
+  for (const repo of repos) {
     const s = runState(a, repo);
     if (s.nextLatest <= now) return () => readLatest(a, repo);
   }
-  for (const repo of chosen(a, w)) {
+  for (const repo of repos) {
     const s = runState(a, repo);
     if (s.nextFailures <= now) return () => readFailures(a, repo, w);
   }
   return null;
+}
+
+// Runs of repositories no placement has asked about for a while are dropped, so neither
+// memory nor storage keeps every repository ever chosen.
+function prune(a, now) {
+  for (const [repo, s] of a.runs) if (now - (s.asked || 0) >= FORGET) a.runs.delete(repo);
 }
 
 function due() {
@@ -371,6 +425,7 @@ function due() {
   if (!w.watching) return;
   for (const a of accounts) {
     if (a.busy) continue;
+    prune(a, now);
     const job = nextJob(a, w, now);
     if (!job) continue;
     a.busy = true;
@@ -397,29 +452,51 @@ function merged(key, lists) {
   return [...seen.values()];
 }
 
+// A failed run as it counts: failure, timed out or couldn't start.
+const failedRun = r => r.conclusion === 'failure' || r.conclusion === 'timed_out' || r.conclusion === 'startup_failure';
+
 function snapshot() {
   const w = wanted();
   const now = Date.now();
   const active = [], failed = [];
-  const ats = [];
-  let runsError = null;
+  // Per repository: when its runs were read, and why not. One failing repository is a note;
+  // the pane fails only when every repository does.
+  const good = [], read = [], problems = [];
+  let listError = null;
   for (const a of accounts) {
     const repos = a.repos.at ? chosen(a, w) : [...a.runs.keys()];
     for (const repo of repos) {
       const s = a.runs.get(repo);
       if (!s) continue;
-      if (s.latestAt) ats.push(s.latestAt);
-      if (s.error && !runsError) runsError = s.error;
+      const error = s.latestError || s.failuresError;
+      if (s.latestAt) read.push(s.latestAt);
+      if (s.latestAt && !s.latestError) good.push(s.latestAt);
+      if (error) problems.push({repo, kind: error.kind, message: error.message});
+      else if (!s.latestAt && !s.failuresAt) continue;
       for (const r of s.latest) if (ACTIVE.has(r.status)) active.push(r);
-      const fails = merged('id', [s.failures, s.latest.filter(r => r.conclusion === 'failure' || r.conclusion === 'timed_out' || r.conclusion === 'startup_failure')]);
+      const fails = merged('id', [s.failures, s.latest.filter(failedRun)]);
       for (const r of fails) failed.push(Object.assign({}, r, {fixed: fixed(r, s.latest)}));
     }
-    if (a.repos.error && !runsError) runsError = a.repos.error;
+    for (const note of a.repos.notes) problems.push(note);
+    if (a.repos.error && !listError) listError = a.repos.error;
   }
+  const tried = good.length + problems.filter(p => p.repo.includes('/')).length;
+  const allFailed = !good.length && problems.some(p => p.repo.includes('/'));
+  const runsError = allFailed ? problems.find(p => p.repo.includes('/')) : !tried && listError ? listError : null;
   const first = accounts.find(a => a.prs.at) || null;
   const prsAt = accounts.filter(a => a.prs.at).reduce((m, a) => Math.min(m, a.prs.at), Infinity);
   const prsError = accounts.map(a => a.prs.error).find(Boolean) || null;
   const notified = accounts.filter(a => a.notifications.count !== null);
+  // Counts per site: two GitHub.com tokens share github.com's pages; an Enterprise Server has its own.
+  const sites = [];
+  for (const a of accounts) {
+    let site = sites.find(x => x.web === a.web);
+    if (!site) sites.push(site = {web: a.web, host: a.host, assigned: null, notifications: null, more: false, unavailable: ''});
+    if (a.prs.at) site.assigned = (site.assigned || 0) + (a.prs.assigned || 0);
+    if (a.notifications.count !== null) site.notifications = (site.notifications || 0) + a.notifications.count;
+    site.more = site.more || a.notifications.more;
+    site.unavailable = site.unavailable || a.notifications.unavailable;
+  }
   return {
     connected: accounts.length > 0,
     watching: w.watching,
@@ -434,6 +511,9 @@ function snapshot() {
       mine: merged('key', accounts.map(a => a.prs.mine)).sort((x, y) => y.updatedAt - x.updatedAt),
       reviewTotal: accounts.reduce((n, a) => n + (a.prs.reviewTotal || 0), 0),
       mineTotal: accounts.reduce((n, a) => n + (a.prs.mineTotal || 0), 0),
+      // GitHub has more than the 25 a search reads (for some account): the counts get a "+".
+      reviewMore: accounts.some(a => (a.prs.reviewTotal || 0) > a.prs.review.length),
+      mineMore: accounts.some(a => (a.prs.mineTotal || 0) > a.prs.mine.length),
       at: prsAt === Infinity ? 0 : prsAt, error: prsError, sso: accounts.some(a => a.sso.length > 0),
     },
     counts: {
@@ -442,11 +522,16 @@ function snapshot() {
       more: notified.some(a => a.notifications.more),
       unavailable: accounts.map(a => a.notifications.unavailable).find(Boolean) || '',
       web: accounts[0]?.web || 'https://github.com/',
+      sites,
     },
     runs: {
       active: merged('key', [active]).sort((x, y) => y.startedAt - x.startedAt),
       failed: merged('key', [failed]).sort((x, y) => y.createdAt - x.createdAt),
-      at: ats.length ? Math.min(...ats) : 0, error: runsError, hours: w.hours, repos: accounts.reduce((n, a) => n + (a.repos.at ? chosen(a, w).length : 0), 0),
+      // When the runs were read: the oldest of the repositories read well, else of any.
+      at: good.length ? Math.min(...good) : read.length ? Math.min(...read) : 0,
+      error: runsError ? {kind: runsError.kind, message: runsError.message} : null,
+      problems: runsError ? [] : problems.slice(0, 10),
+      hours: w.hours, repos: accounts.reduce((n, a) => n + (a.repos.at ? chosen(a, w).length : 0), 0),
     },
   };
 }
@@ -460,7 +545,7 @@ function owners() {
     const where = a.kind === 'github' ? '' : ' on ' + a.host;
     add(a.login, 'You' + where);
     for (const o of a.orgs) add(o, 'Organization' + where);
-    for (const r of a.repos.list) add(r.owner, (r.owner === a.login ? 'You' : 'Owner') + where);
+    for (const r of [...a.repos.list, ...a.repos.named]) add(r.owner, (r.owner === a.login ? 'You' : 'Owner') + where);
   }
   return [...out.values()].slice(0, 64);
 }
@@ -469,19 +554,66 @@ const publish = () => dashledge.emit(snapshot());
 
 // ---- Storage: the last good data, shown at once after a restart, marked stale ----------
 
+// Only what a restart shows: the chosen repositories' running runs and unfixed failures, in
+// fewer fields. Four connections stay far under the 512
+// KiB the manifest allows. It's written only when something changed, at most once a minute.
 const storeKey = a => a.i + '|' + a.address + '|' + a.type;
-function remember() {
+const STORED_PR = ['url', 'number', 'title', 'repo', 'owner', 'author', 'draft', 'mergeable', 'review', 'checks', 'branch', 'createdAt', 'updatedAt'];
+const STORED_RUN = ['url', 'id', 'repo', 'owner', 'workflow', 'workflowId', 'title', 'branch', 'actor', 'status', 'conclusion', 'attempt', 'createdAt', 'startedAt', 'updatedAt'];
+const pick = (o, keys) => Object.fromEntries(keys.map(k => [k, o[k]]));
+const unpick = (a, o) => Object.assign({}, o, {key: o.url, ownerKey: ownerKey(a, o.owner), account: a.i});
+function storedRuns(s) {
+  // A failure a later run fixed isn't shown, so it isn't kept either.
+  const failures = merged('id', [s.failures, s.latest.filter(failedRun)]).filter(f => !fixed(f, s.latest))
+    .sort((x, y) => y.createdAt - x.createdAt).slice(0, STORE_FAILURES);
+  // One list: restored, it's the latest runs, and its failed ones are the failures.
+  return merged('id', [s.latest.filter(r => ACTIVE.has(r.status)).slice(0, STORE_ACTIVE), failures])
+    .map(r => Object.assign(pick(r, STORED_RUN), {title: str(r.title, 120)}));
+}
+function stored() {
+  const w = wanted();
   const saved = {};
   for (const a of accounts) {
+    const repos = a.repos.at && w.watching ? chosen(a, w) : [...a.runs.keys()].slice(0, REPO_LIMIT);
     saved[storeKey(a)] = {
       login: a.login, orgs: a.orgs,
-      prs: {review: a.prs.review, mine: a.prs.mine, reviewTotal: a.prs.reviewTotal, mineTotal: a.prs.mineTotal, assigned: a.prs.assigned, at: a.prs.at},
+      prs: {review: a.prs.review.map(p => pick(p, STORED_PR)), mine: a.prs.mine.map(p => pick(p, STORED_PR)),
+        reviewTotal: a.prs.reviewTotal, mineTotal: a.prs.mineTotal, assigned: a.prs.assigned, at: a.prs.at},
       notifications: {count: a.notifications.count, more: a.notifications.more, at: a.notifications.at},
-      repos: {list: a.repos.list.slice(0, REPOS_PAGE)},
-      runs: [...a.runs].slice(0, REPO_LIMIT * 2).map(([repo, s]) => [repo, {latest: s.latest.slice(0, RUNS_PAGE), failures: s.failures.slice(0, RUNS_PAGE), latestAt: s.latestAt, failuresAt: s.failuresAt}]),
+      repos: {list: [...a.repos.named, ...a.repos.list].slice(0, REPOS_PAGE).map(r => [r.repo, r.pushedAt])},
+      runs: repos.filter(repo => a.runs.has(repo)).map(repo => {
+        const s = a.runs.get(repo);
+        return [repo, {runs: storedRuns(s), latestAt: s.latestAt, failuresAt: s.failuresAt}];
+      }),
     };
   }
-  try { dashledge.storage.set('last', saved); } catch (error) { console.warn('storage: ' + str(String(error?.message || error), 120)); }
+  return saved;
+}
+// What changed, leaving out when things were read: a 304 alone writes nothing.
+const TIMES = new Set(['at', 'latestAt', 'failuresAt']);
+let storedText = '', storedAt = -Infinity, storeTimer = 0;
+function remember() {
+  const now = Date.now();
+  let value, text;
+  try {
+    value = stored();
+    text = JSON.stringify(value, (k, v) => (TIMES.has(k) ? undefined : v));
+  } catch (error) {
+    console.warn('storage: ' + str(String(error?.message || error), 120));
+    return;
+  }
+  if (text === storedText && now - storedAt < STORE_HEARTBEAT) return;
+  if (now - storedAt < STORE_EVERY) {
+    if (!storeTimer) storeTimer = setTimeout(() => { storeTimer = 0; remember(); }, storedAt + STORE_EVERY - now);
+    return;
+  }
+  try {
+    dashledge.storage.set('last', value);
+    storedText = text;
+    storedAt = now;
+  } catch (error) {
+    console.warn('storage: ' + str(String(error?.message || error), 120));
+  }
 }
 function restore() {
   let saved;
@@ -492,14 +624,19 @@ function restore() {
     if (!s || typeof s !== 'object') continue;
     a.login = login(s.login);
     a.orgs = Array.isArray(s.orgs) ? s.orgs.map(login).filter(Boolean) : [];
+    const prs = list => list.filter(p => p && typeof p.url === 'string' && repoName(p.repo)).map(p => unpick(a, p));
     if (s.prs && Array.isArray(s.prs.review) && Array.isArray(s.prs.mine)) {
-      Object.assign(a.prs, {review: s.prs.review, mine: s.prs.mine, reviewTotal: s.prs.reviewTotal || 0, mineTotal: s.prs.mineTotal || 0, assigned: Number.isInteger(s.prs.assigned) ? s.prs.assigned : null, at: Number(s.prs.at) || 0});
+      Object.assign(a.prs, {review: prs(s.prs.review), mine: prs(s.prs.mine), reviewTotal: s.prs.reviewTotal || 0, mineTotal: s.prs.mineTotal || 0, assigned: Number.isInteger(s.prs.assigned) ? s.prs.assigned : null, at: Number(s.prs.at) || 0});
     }
     if (s.notifications && Number.isInteger(s.notifications.count)) Object.assign(a.notifications, {count: s.notifications.count, more: Boolean(s.notifications.more), at: Number(s.notifications.at) || 0});
-    if (s.repos && Array.isArray(s.repos.list)) a.repos.list = s.repos.list.filter(r => r && repoName(r.repo));
-    if (Array.isArray(s.runs)) for (const [repo, r] of s.runs) {
+    if (s.repos && Array.isArray(s.repos.list)) {
+      a.repos.list = s.repos.list.filter(r => Array.isArray(r) && repoName(r[0])).map(([repo, pushedAt]) => ({repo, owner: repo.split('/')[0], pushedAt: Number(pushedAt) || 0}));
+    }
+    const runList = list => (Array.isArray(list) ? list : []).filter(r => r && typeof r.url === 'string' && repoName(r.repo)).map(r => unpick(a, r));
+    if (Array.isArray(s.runs)) for (const [repo, r] of s.runs.slice(0, REPO_LIMIT * 2)) {
       if (!repoName(repo) || !r) continue;
-      Object.assign(runState(a, repo), {latest: Array.isArray(r.latest) ? r.latest : [], failures: Array.isArray(r.failures) ? r.failures : [], latestAt: Number(r.latestAt) || 0, failuresAt: Number(r.failuresAt) || 0});
+      const list = runList(r.runs);
+      Object.assign(runState(a, repo), {latest: list, failures: list.filter(failedRun), latestAt: Number(r.latestAt) || 0, failuresAt: Number(r.failuresAt) || 0});
     }
   }
 }
@@ -519,7 +656,8 @@ dashledge.onCommand('watch', (args = {}) => {
   const next = wanted();
   // A wider failure window, or repositories you only contribute to, are read at once.
   for (const a of accounts) {
-    if (next.contributed !== a.repos.contributed && a.repos.at) a.repos.next = 0;
+    // Repositories you only contribute to, or a different choice of owners, are read at once.
+    if ((next.contributed !== a.repos.contributed || ownersKey(next, a) !== a.repos.owners) && a.repos.at) a.repos.next = 0;
     if (next.hours > old.hours) for (const s of a.runs.values()) s.nextFailures = 0;
   }
   if (args.refresh) refresh();

@@ -170,11 +170,15 @@
   }
   const until = ms => (ms <= MINUTE ? 'in under a minute' : 'in ' + Math.ceil(ms / MINUTE) + ' min');
 
-  // The header's figures: what needs you, then what's moving.
-  function stats(rows) {
+  // A list's count, "25+" when GitHub has more than the widget read.
+  const countLabel = (n, more) => String(n) + (more && n > 0 ? '+' : '');
+
+  // The header's figures: what needs you, then what's moving. `more` is {review} from the
+  // connector: GitHub has more review requests than it read.
+  function stats(rows, more) {
     const out = [];
     const failing = rows.mine.filter(r => r.checks === 'fail').length;
-    out.push({text: plural(rows.review.length, 'to review', 'to review'), tone: rows.review.length ? 'accent' : ''});
+    out.push({text: countLabel(rows.review.length, more?.review) + ' to review', tone: rows.review.length ? 'accent' : ''});
     if (failing) out.push({text: failing + ' failing', tone: 'fail'});
     if (rows.active.length) out.push({text: rows.active.length + ' running', tone: ''});
     if (rows.failed.length) out.push({text: plural(rows.failed.length, 'failed run', 'failed runs'), tone: 'warn'});
@@ -191,14 +195,32 @@
     return 'mine';
   }
 
-  // Counts under Actions: "12" or "50+", with the page each opens.
+  // Counts under Actions: "12" or "50+", with the page each opens. With connections on
+  // several sites (GitHub.com and an Enterprise Server), each site gets its own pair, named
+  // by its host and opening that site's pages.
   function counts(c, web) {
     if (!c) return [];
-    const base = typeof web === 'string' && /^https:\/\//.test(web) ? web.replace(/\/?$/, '/') : 'https://github.com/';
-    return [
-      {key: 'assigned', label: 'Assigned issues', value: c.assigned === null || c.assigned === undefined ? '–' : String(c.assigned), url: base + 'issues/assigned', note: ''},
-      {key: 'notifications', label: 'Notifications', value: c.notifications === null || c.notifications === undefined ? '–' : c.notifications + (c.more ? '+' : ''), url: base + 'notifications', note: c.unavailable || ''},
-    ];
+    const pair = (x, site, host) => {
+      const base = typeof site === 'string' && /^https:\/\//.test(site) ? site.replace(/\/?$/, '/') : 'https://github.com/';
+      const suffix = host ? ' · ' + host : '';
+      return [
+        {key: 'assigned' + suffix, label: 'Assigned issues' + suffix, value: x.assigned === null || x.assigned === undefined ? '–' : String(x.assigned), url: base + 'issues/assigned', note: ''},
+        {key: 'notifications' + suffix, label: 'Notifications' + suffix, value: x.notifications === null || x.notifications === undefined ? '–' : x.notifications + (x.more ? '+' : ''), url: base + 'notifications', note: x.unavailable || ''},
+      ];
+    };
+    const sites = Array.isArray(c.sites) ? c.sites.filter(x => x && typeof x.web === 'string') : [];
+    if (sites.length > 1) return sites.flatMap(x => pair(x, x.web, String(x.host || '').slice(0, 60)));
+    return pair(c, web ?? c.web, '');
+  }
+
+  // Repositories whose runs couldn't be read, while others could: a note under Actions.
+  function runsNote(runs) {
+    const list = Array.isArray(runs?.problems) ? runs.problems : [];
+    if (!list.length) return '';
+    const first = list[0];
+    const name = String(first.repo || '');
+    const what = first.kind === 'sso' ? 'needs the token authorized for single sign-on' : first.message || 'couldn’t be read';
+    return (list.length === 1 ? name + ': ' + what : list.length + ' couldn’t be read, such as ' + name + ': ' + what);
   }
 
   // Options for the owners setting, as the connector found them.
@@ -215,5 +237,5 @@
     return origin === 'https://github.com' || (accounts || []).some(a => typeof a.web === 'string' && a.web.replace(/\/$/, '') === origin);
   }
 
-  root.GitHubModel = {MAX_AGE, settings, byOwner, duration, elapsed, ago, age, checks, badges, urgency, reviewRows, mineRows, activeRows, failedRows, runRow, paneState, freshness, stats, firstPane, counts, offer, linkable};
+  root.GitHubModel = {MAX_AGE, settings, byOwner, duration, elapsed, ago, age, checks, badges, urgency, countLabel, runsNote, reviewRows, mineRows, activeRows, failedRows, runRow, paneState, freshness, stats, firstPane, counts, offer, linkable};
 })(typeof window !== 'undefined' ? window : globalThis);

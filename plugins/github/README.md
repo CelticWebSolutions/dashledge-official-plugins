@@ -5,10 +5,10 @@ The pull requests waiting on your review, your own open pull requests with their
 ## What it shows
 
 - **Header:** the mark, your account, then what needs you in figures, such as "3 to review · 1 failing · 2 running · 4 failed runs". A status chip reads **Live** while a run is going, **Up to date**, **Updated 12 min ago** with **Retry** when the data is stale, or **Rate limited** while GitHub's rate limit holds.
-- **Waiting on your review** (noticed first): how many pull requests ask for your review, as the pane's reading, then each one, newest activity first. A row shows the checks icon (passing, failing, running or none), the title, the repository, number and author, any badges (**Draft**, **Conflicts**, **Changes requested**, **Approved**, **Review required**) and how long since it changed.
+- **Waiting on your review** (noticed first): how many pull requests ask for your review, as the pane's reading (**25+** when GitHub has more than the 25 it reads), then each one, newest activity first. A row shows the checks icon (passing, failing, running or none), the title, the repository, number and author, any badges (**Draft**, **Conflicts**, **Changes requested**, **Approved**, **Review required**) and how long since it changed.
 - **Your pull requests:** the same rows, ordered by what needs you: failing checks first, then conflicts, then changes requested, then the rest, drafts last. GitHub's "still checking" mergeability isn't shown as a conflict.
 - **Actions:** runs going now (queued, waiting and running), with how long they've been running in whole minutes, then the runs that failed in the window you chose, with when they failed and how long they took. A failure that a later run of the same workflow on the same branch fixed is left out.
-- **Counts** under Actions: assigned issues and unread notifications, each opening its page on GitHub.
+- **Counts** under Actions: assigned issues and unread notifications, each opening its page on GitHub. With connections on GitHub.com and an Enterprise Server, each site gets its own pair, named by its host and opening its own pages.
 - **Tap a row** to open the pull request or run in your browser.
 - **Layout:**
   - The full Edge, or any placement 1600 pixels wide or more, shows the three panes side by side.
@@ -20,6 +20,7 @@ The pull requests waiting on your review, your own open pull requests with their
   - GitHub unavailable or the token refused, with **Retry** and **Check connection**.
   - Stale data after a failed refresh, or after a restart until GitHub answers: the last good data stays, and the chip says how old it is.
   - An organization that needs the token authorized for SAML single sign-on: its pull requests are missing, and a note says so.
+  - A repository whose runs can't be read while others can: a note under Actions names it, and the rest stay current. A repository that's gone, forbidden or behind SSO is asked again hourly. Actions fails only when no repository can be read.
 
 ## Settings (per placement)
 
@@ -31,7 +32,7 @@ The pull requests waiting on your review, your own open pull requests with their
 
 ## Connecting
 
-Add a connection in Widget Studio. The form explains it, with a link to GitHub's guide. Dashledge 0.20.0 or later.
+Add a connection in Widget Studio. The form explains it, with a link to GitHub's guide. Dashledge 0.20.1 or later, the first with links.
 
 - **GitHub.com:** leave the address as `https://api.github.com/`. **Test** reads `user`.
   - **A classic token covers you and every organization.** Create it at **Settings → Developer settings → Personal access tokens → Tokens (classic)** with `repo` and `read:org`. `workflow` isn't needed: it only lets a token change workflow files, and this widget only reads. If an organization uses SAML single sign-on, choose **Configure SSO** beside the token and authorize it for that organization.
@@ -46,7 +47,7 @@ Everything is read-only, one request at a time per connection, and only while a 
 
 - **Pull requests:** one GraphQL query every minute (`search` for `review-requested:@me`, `author:@me` and the count of `assignee:@me` issues, with each pull request's checks rollup, mergeability and review decision). It costs about one point of GitHub's 5,000 an hour.
 - **Account:** `user` and `user/orgs` every 30 minutes.
-- **Repositories:** `user/repos?sort=pushed` every 10 minutes. Runs are read for the 10 most recently pushed repositories of the owners asked for.
+- **Repositories:** `user/repos?sort=pushed` every 10 minutes. When a placement names owners, also `user/repos?affiliation=owner` for you and `orgs/{org}/repos?sort=pushed` for each named organization (up to 8 per connection), so newer repositories of other owners can't crowd them out. Runs are read for the 10 most recently pushed repositories of the owners asked for.
 - **Runs:** each of those repositories' latest 20 runs, every 30 seconds while one of its runs is going, else every 3 minutes. Its failures since the start of the window's first day, every 5 minutes.
 - **Notifications:** `notifications` no more often than GitHub's `X-Poll-Interval` (a minute).
 - Every REST read sends the last reply's ETag, so an unchanged reply is a `304`, which doesn't count against the rate limit.
@@ -64,7 +65,7 @@ Everything is read-only, one request at a time per connection, and only while a 
 | `settings` and `settings.choices` | Each placement keeps its own owners, window, counts and first pane. The owners list is offered from what GitHub reports. |
 | `ui` | Dashledge's look: its tokens, panels, rows, buttons and state styles. |
 
-The last good pull requests, runs and counts are stored, up to 512 KiB, so a restart shows them at once, marked stale until GitHub answers. With nothing to read it stores nothing more.
+The last good pull requests, counts, and the chosen repositories' running runs and unfixed failures are stored, so a restart shows them at once, marked stale until GitHub answers. Only the fields the view shows are kept, about 15 KB per connection with typical data, far under the 512 KiB allowed. It's written only when something changed, at most once a minute, and runs of a repository no placement has asked about for 30 minutes are dropped.
 
 ## Icon
 

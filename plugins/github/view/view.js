@@ -226,7 +226,7 @@
 
     // Header figures.
     const stats = $('stats');
-    const want = M.stats(rows);
+    const want = M.stats(rows, {review: data.prs.reviewMore});
     const key = JSON.stringify(want);
     if (stats.dataset.key !== key) {
       stats.dataset.key = key;
@@ -234,19 +234,19 @@
     }
 
     // Review requests: the count is the reading.
-    set($('reviewCount'), String(rows.review.length));
+    set($('reviewCount'), M.countLabel(rows.review.length, data.prs.reviewMore));
     $('reviewPane').dataset.none = String(rows.review.length === 0);
     reconcile($('reviewList'), rows.review, fillPr);
     $('reviewEmpty').hidden = rows.review.length > 0;
     const note = data.prs.sso ? 'An organization needs this token authorized for single sign-on, so its pull requests are missing.' : pr.stale ? pr.note : '';
     set($('reviewNote'), note);
     $('reviewNote').hidden = !note;
-    set($('tabReviewCount'), rows.review.length ? String(rows.review.length) : '');
+    set($('tabReviewCount'), rows.review.length ? M.countLabel(rows.review.length, data.prs.reviewMore) : '');
 
     // Yours.
     reconcile($('mineList'), rows.mine, fillPr);
     $('mineEmpty').hidden = rows.mine.length > 0;
-    set($('mineCount'), rows.mine.length ? String(rows.mine.length) : '');
+    set($('mineCount'), rows.mine.length ? M.countLabel(rows.mine.length, data.prs.mineMore) : '');
     const failing = rows.mine.filter(r => r.checks === 'fail').length;
     set($('tabMineCount'), failing ? String(failing) : '');
 
@@ -261,7 +261,7 @@
     const nothing = runs.kind !== 'loading' && rows.active.length === 0 && rows.failed.length === 0;
     $('runsEmpty').hidden = !nothing;
     if (nothing) set($('runsEmpty'), runs.kind === 'failed' ? runs.error : data.runs.repos ? 'Nothing running, and nothing failed lately.' : 'No repositories to watch yet.');
-    const runNote = runs.kind === 'ready' && runs.stale ? runs.note : '';
+    const runNote = runs.kind === 'ready' && runs.stale ? runs.note : runs.kind === 'ready' ? M.runsNote(data.runs) : '';
     set($('runsNote'), runNote);
     $('runsNote').hidden = !runNote;
     set($('actionsCount'), rows.active.length ? rows.active.length + ' running' : '');
