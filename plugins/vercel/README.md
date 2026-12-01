@@ -4,19 +4,18 @@ Your [Vercel](https://vercel.com) deployments as they build and land, with failu
 
 ## What it shows
 
-- **Header:** a drawn triangle mark, "Vercel" and the account's name. Then the figures, such as "1 building · 1 production failing · 6 projects", or "Production healthy". A status chip reads **Building** while something builds (with a breathing dot), **Up to date**, or **Updated 12 min ago** with **Retry** when the data is stale. When one team refuses the token while others work, the chip says so ("1 team refused the token", or **Team refused** where space is tight) with **Check connection**, and its tooltip names the team. A refused token reads **Token refused**, never Offline.
-- **Deployments**, noticed first:
-  - **Building now:** a card for each deployment that's building, queued or initializing, on any target. Its reading is the build's time so far, ticking each second. It also shows the project, Production or Preview, the commit's first line, the branch and who deployed it. Up to three cards share the width.
-  - **Recent:** the latest 30 production deployments, newest first, or production and preview with the **Recent deployments** setting. Each row shows the state (Ready, Error, Canceled), the project, Production or Preview, the branch, the commit message, who deployed it, how long ago, and how long the build took.
-  - A failed deployment is flagged in red across its row, with Vercel's error in place of the commit line.
-- **Projects:** each project with its latest production deployment's state, age, branch and commit. Failing projects come first, then building ones, then the most recently deployed. The deployments list is read more often than projects, so a newer production deployment from it replaces the project's own record.
-- **Domains:** when any domain's DNS is misconfigured or it isn't verified, a box above the projects lists it.
-- **Tap a row or card** to open the deployment's page in Vercel's dashboard (`https://vercel.com/<team>/<project>/<id>`) in your browser. When Vercel sends no dashboard link and one can't be built, it opens the deployment itself (`https://<deployment>.vercel.app`).
+It's drawn in Geist, Vercel's design system: Geist and Geist Mono type, a pure black page, Geist's gray scale and hairline borders, and Geist's status dots (Ready, Building with a gentle pulse, Error, Queued and Canceled).
+
+- **Header:** the triangle, a slash and the account's name, like Vercel's breadcrumb. Then the figures as badges, such as "1 building" and "1 production failing", or "Production healthy". A status chip reads **Building** while something builds, **Up to date**, or **Updated 12 min ago** with **Retry** when the data is stale. When one team refuses the token while others work, the chip says so ("1 team refused the token", or **Team refused** where space is tight) with **Check connection**, and its tooltip names the team. A refused token reads **Token refused**, never Offline.
+- **Production**, the project cards: each project as on Vercel's dashboard, with its production domain, the state of its live production deployment, the commit message, how long ago, the branch and the short commit SHA. A build in progress on any branch shows at the foot of its card, with its time so far ticking each second. Failing projects come first, then projects with a build, then the most recently deployed. The deployments list is read more often than projects, so a newer production deployment from it replaces the project's own record. A failed production shows Vercel's error in red.
+- **Deployments**, as Vercel's list: what's building or queued first, then the latest 30 production deployments, newest first, or production and preview with the **Recent deployments** setting. Each row shows the project with a **Production** badge or Preview, the status dot and its label with how long the build took (or has taken so far, in mono), the branch and the commit with its short SHA, and how long ago and who deployed it. A failed deployment is flagged in red, with Vercel's error in place of the commit message.
+- **Domains:** when any domain's DNS is misconfigured or it isn't verified, a note above the project cards lists it.
+- **Tap a card or row** to open the deployment's page in Vercel's dashboard (`https://vercel.com/<team>/<project>/<id>`) in your browser. When Vercel sends no dashboard link and one can't be built, it opens the deployment itself (`https://<deployment>.vercel.app`). The production domain is shown as text only.
 - **Layout:**
-  - The full Edge, or any placement 1000 pixels wide or more, shows deployments and projects side by side. Narrower than the full Edge, rows drop who deployed.
-  - A smaller placement shows one pane, with the other a tap away on the tabs. It opens on deployments, or on projects when production is failing and nothing builds.
-  - A very narrow placement keeps each state's dot, and drops the build time, target and branch. A short one slims the header and drops commit lines.
-- **States:** connecting; no connection (**Connect Vercel**); nothing to show for the placement's choices (**Change what's shown**); Vercel unavailable, with the reason and **Retry** (a refused token also offers **Check connection**); a rate limit, retried after two minutes; and stale data after a failed refresh or a restart, with its age.
+  - The full Edge, or any placement 1000 pixels wide or more, shows the project cards and the deployments side by side. A narrower pane drops the commit and who deployed from each row.
+  - A smaller placement shows one pane, with the other a tap away on the tabs. It opens on **Overview**: builds and failures first, then production's health. **Deployments** is the list.
+  - A very narrow placement drops the build time and the mark, and its status chip keeps only its coloured dot beside the tabs. A short one slims the header and drops commit lines, except a failure's reason.
+- **States:** connecting; no connection (**Connect Vercel**); nothing to show for the placement's choices (**Change what's shown**); Vercel unavailable, with the reason and **Retry** (a refused token offers **Check connection** first); a rate limit, retried after two minutes; and stale data after a failed refresh or a restart, with its age.
 
 ## Settings (per placement)
 
@@ -40,7 +39,7 @@ Vercel's tokens can't be made read-only. This widget sends only GET requests. **
 | Grant | Why |
 |---|---|
 | A connection (bearer token) | Reads Vercel's API at `https://api.vercel.com`. Dashledge adds the token as `Authorization: Bearer …` to requests for that address only, so the plugin never sees it. |
-| Connector, no other hosts | Every request is a GET. `v2/user` and `v2/teams` find your name and teams, every 10 minutes. `v6/deployments` reads each team's latest 40 deployments every 10 seconds while one builds or waits, else every 60 seconds. `v10/projects` reads projects with their production deployment every 5 minutes. `v5/domains` and `v6/domains/<name>/config` check up to 20 domains every 30 minutes. A team that refuses the token is skipped without failing the others. It never creates, redeploys, promotes or cancels anything. |
+| Connector, no other hosts | Every request is a GET. `v2/user` and `v2/teams` find your name and teams, every 10 minutes. `v6/deployments` reads each team's latest 40 deployments every 10 seconds while one builds or waits, else every 60 seconds. `v10/projects` reads projects with their production deployment and production domains every 5 minutes. `v5/domains` and `v6/domains/<name>/config` check up to 20 domains every 30 minutes. A team that refuses the token is skipped without failing the others. It never creates, redeploys, promotes or cancels anything. |
 | Command `refresh` | **Retry** and **Check now**: reads everything again now. |
 | `links` for `https://vercel.com` and `https://*.vercel.app` | A tapped row opens its deployment in Vercel's dashboard, or the deployment itself, in your browser. |
 | `settings` | Each placement keeps its own teams, projects and recent deployments choice. |
@@ -60,9 +59,11 @@ Each list is one page from Vercel, so a large account shows only part of it:
 
 For a bigger account, create a token scoped to the teams you want here.
 
-## Mark
+## Mark and type
 
-The header and icon draw a plain triangle and a status dot, in Vercel's black and white. They aren't Vercel's logo file, and imply no endorsement.
+The header and icon draw a plain triangle, in Vercel's black and white. They aren't Vercel's logo file, and imply no endorsement.
+
+The view bundles Geist and Geist Mono (Latin, variable weight, about 60 KB together) in `view/fonts/`, under the SIL Open Font License 1.1 (`view/fonts/OFL-geist.txt`, from [vercel/geist-font](https://github.com/vercel/geist-font)). Views have no network, so the fonts ship with the plugin.
 
 ## Changes
 

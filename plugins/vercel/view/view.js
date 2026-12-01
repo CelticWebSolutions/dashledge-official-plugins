@@ -1,14 +1,14 @@
 // Vercel view. It runs in a sandboxed frame and reaches Dashledge only through
 // window.Dashledge. The connector reads Vercel and emits {account, scopes, deployments,
 // projects, domains}. This view filters them by its placement's teams and projects, draws
-// what's building as cards with a live timer, recent deployments and projects as rows, and
-// opens a row's deployment in the browser when it's tapped.
+// each project's production as a Geist project card (with any build in progress and its live
+// timer), deployments as Vercel's list, and opens a deployment in the browser when it's tapped.
 (function () {
   const M = window.VercelModel;
   const D = window.Dashledge;
   const $ = id => document.getElementById(id);
 
-  let data = null, stopped = '', prefs = M.settings(D.settings.values), chosen = false;
+  let data = null, stopped = '', prefs = M.settings(D.settings.values);
   const offered = {teams: '', projects: ''};
 
   function set(el, text) { if (el.textContent !== text) el.textContent = text; }
@@ -35,70 +35,77 @@
     button.setAttribute('aria-label', label + (url ? ', opens in the browser' : ''));
   }
 
-  // ---- Building now: one card per deployment that builds or waits, its time so far as the reading.
-  const makeCard = () => html(`
-    <button class="card" type="button">
-      <span class="card-top"><span class="badge"><i class="dot"></i><span class="state-label"></span></span><span class="target"></span></span>
-      <span class="reading"></span>
-      <span class="project"></span>
-      <span class="message"></span>
-      <span class="foot"><span class="branch"></span><span class="creator"></span></span>
-    </button>`);
-  function fillCard(card, row) {
-    card.dataset.tone = row.tone;
-    card.dataset.target = row.target;
-    set(card.querySelector('.state-label'), row.label);
-    set(card.querySelector('.target'), row.targetLabel);
-    set(card.querySelector('.reading'), row.duration || (row.state === 'BUILDING' ? '0s' : 'Waiting'));
-    set(card.querySelector('.project'), row.project);
-    set(card.querySelector('.message'), row.message);
-    set(card.querySelector('.branch'), row.branch);
-    set(card.querySelector('.creator'), row.creator ? 'by ' + row.creator : '');
-    linkTo(card, row.link, [row.project, row.label, row.targetLabel, row.duration].filter(Boolean).join(', '));
-  }
+  const BRANCH = '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="4.5" cy="3.5" r="1.75"/><circle cx="4.5" cy="12.5" r="1.75"/><circle cx="11.5" cy="5" r="1.75"/><path d="M4.5 5.25v5.5M11.5 6.75c0 3-7 2.25-7 4"/></svg>';
+  const COMMIT = '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.75"/><path d="M1 8h4.25M10.75 8H15"/></svg>';
 
-  // ---- Recent deployments.
+  // ---- Deployments, as Vercel's list: the project and its environment, the status with how
+  // long the build took (or has taken so far), the branch and commit, and when and who.
   const makeRow = () => html(`
-    <li class="item"><button class="dl-row row" type="button">
-      <span class="state"><i class="dot"></i><span class="state-label"></span></span>
-      <span class="what">
-        <span class="line"><b class="project"></b><span class="target"></span><span class="branch"></span></span>
-        <span class="message"></span>
+    <li class="item"><button class="row" type="button">
+      <span class="c-what"><b class="project"></b><span class="env"></span></span>
+      <span class="c-state"><span class="st"><i class="dot"></i><span class="state-label"></span></span><span class="took"></span></span>
+      <span class="c-src">
+        <span class="src-line branch-line">${BRANCH}<span class="branch"></span></span>
+        <span class="src-line commit-line">${COMMIT}<span class="sha"></span><span class="message"></span></span>
       </span>
-      <span class="who"><span class="creator"></span></span>
-      <span class="when"><span class="age"></span><span class="took"></span></span>
+      <span class="c-when"><span class="age"></span><span class="creator"></span></span>
       ${CHEVRON}
     </button></li>`);
   function fillRow(li, row) {
     li.dataset.tone = row.tone;
     li.dataset.target = row.target;
+    li.dataset.active = String(row.active);
     set(li.querySelector('.state-label'), row.label);
+    set(li.querySelector('.took'), row.duration || (row.active ? 'Waiting' : ''));
     set(li.querySelector('.project'), row.project);
-    set(li.querySelector('.target'), row.targetLabel);
+    set(li.querySelector('.env'), row.targetLabel);
     set(li.querySelector('.branch'), row.branch);
+    set(li.querySelector('.sha'), row.sha);
     set(li.querySelector('.message'), row.failed && row.error ? row.error : row.message);
-    set(li.querySelector('.creator'), row.creator);
+    set(li.querySelector('.creator'), row.creator ? 'by ' + row.creator : '');
     set(li.querySelector('.age'), row.age);
-    set(li.querySelector('.took'), row.duration);
-    linkTo(li, row.link, [row.project, row.label, row.targetLabel, row.branch, row.age].filter(Boolean).join(', '));
+    li.querySelector('.branch-line').hidden = !row.branch;
+    linkTo(li, row.link, [row.project, row.targetLabel, row.label, row.duration, row.branch, row.age].filter(Boolean).join(', '));
   }
 
-  // ---- Projects and their production state.
-  const makeProject = () => html(`
-    <li class="item"><button class="dl-row row project-row" type="button">
-      <span class="state"><i class="dot"></i><span class="state-label"></span></span>
-      <span class="what"><span class="line"><b class="project"></b><span class="team"></span></span><span class="message"></span></span>
-      <span class="when"><span class="age"></span></span>
-      ${CHEVRON}
+  // ---- Projects as Vercel's project cards: name and production domain, production's state,
+  // its latest commit and branch, and any build in progress with its time so far.
+  const makeCard = () => html(`
+    <li class="item"><button class="card" type="button">
+      <span class="card-head">
+        <span class="avatar" aria-hidden="true"></span>
+        <span class="ident"><b class="project"></b><span class="domain"></span></span>
+        <span class="pstate"><i class="dot"></i><span class="state-label"></span></span>
+      </span>
+      <span class="commit">
+        <span class="message"></span>
+        <span class="meta"><span class="age"></span><span class="on">on</span>${BRANCH}<span class="branch"></span><span class="sha"></span></span>
+      </span>
+      <span class="build"><i class="dot"></i><span class="build-label"></span><span class="build-env"></span><span class="build-time"></span></span>
     </button></li>`);
-  function fillProject(li, row, teams) {
+  function fillCard(li, row, teams) {
     li.dataset.tone = row.tone;
-    set(li.querySelector('.state-label'), row.label);
+    const b = row.building;
+    li.dataset.building = b ? b.tone : '';
+    set(li.querySelector('.avatar'), (row.name.match(/[a-z0-9]/i)?.[0] || '·').toUpperCase());
     set(li.querySelector('.project'), row.name);
-    set(li.querySelector('.team'), teams > 1 ? row.team : '');
-    set(li.querySelector('.message'), row.detail);
+    set(li.querySelector('.domain'), row.domain || (teams > 1 ? row.team : ''));
+    set(li.querySelector('.state-label'), row.label);
+    set(li.querySelector('.message'), row.message || (row.state ? '' : 'Nothing deployed to production yet'));
     set(li.querySelector('.age'), row.age);
-    linkTo(li, row.link, [row.name, 'production ' + row.label, row.age].filter(Boolean).join(', '));
+    li.querySelector('.on').hidden = !(row.age && row.branch);
+    li.querySelector('.meta .ico').style.display = row.branch ? '' : 'none';
+    set(li.querySelector('.branch'), row.branch);
+    set(li.querySelector('.sha'), row.sha);
+    const build = li.querySelector('.build');
+    build.hidden = !b;
+    build.dataset.tone = b ? b.tone : '';
+    if (b) {
+      set(li.querySelector('.build-label'), b.label);
+      set(li.querySelector('.build-env'), b.targetLabel);
+      set(li.querySelector('.build-time'), b.duration || (b.state === 'BUILDING' ? '0s' : 'Waiting'));
+    }
+    linkTo(li, row.link, [row.name, row.domain, 'production ' + row.label, row.age, b ? b.label + ' ' + b.targetLabel + ' ' + b.duration : ''].filter(Boolean).join(', '));
   }
 
   const makeDomain = () => html('<li class="dl-row domain"><span class="name"></span><span class="problem"></span></li>');
@@ -126,10 +133,10 @@
     paneFailure('deployments', s);
     if (s.kind !== 'ready') return;
     $('main').dataset.building = String(rows.active.length > 0);
-    $('now').style.setProperty('--cols', String(Math.min(Math.max(rows.active.length, 1), 3)));
-    reconcile($('now'), rows.active, makeCard, fillCard);
+    reconcile($('now'), rows.active, makeRow, fillRow);
     reconcile($('recent'), rows.recent, makeRow, fillRow);
     const none = !rows.active.length && !rows.recent.length;
+    $('table').hidden = none;
     $('deploymentsEmpty').hidden = !none;
     set($('deploymentsEmptyText'), filtered() ? 'No deployments for the teams and projects this placement shows.'
       : prefs.targets === 'production' ? 'No production deployments yet.' : 'No deployments yet.');
@@ -141,12 +148,13 @@
     paneFailure('projects', s);
     if (s.kind !== 'ready') return;
     const teams = (data.scopes || []).filter(x => !prefs.teams || prefs.teams.includes(x.id)).length;
-    reconcile($('projectList'), projects, makeProject, (li, row) => fillProject(li, row, teams));
+    reconcile($('projectList'), projects, makeCard, (li, row) => fillCard(li, row, teams));
     $('domains').hidden = !domains.length;
     reconcile($('domainList'), domains, makeDomain, fillDomain);
     $('projectsEmpty').hidden = projects.length > 0;
     set($('projectsEmptyText'), filtered() ? 'No projects match this placement’s teams and projects.' : 'No projects yet.');
     set($('projectsCount'), projects.length ? projects.length + (projects.length === 1 ? ' project' : ' projects') : '');
+    $('main').dataset.projectBuilding = String(projects.some(p => p.building));
   }
 
   function drawHeader(now, stats) {
@@ -185,8 +193,8 @@
 
   function select(pane) {
     $('main').dataset.show = pane;
+    $('tabOverview').setAttribute('aria-pressed', String(pane === 'overview'));
     $('tabDeployments').setAttribute('aria-pressed', String(pane === 'deployments'));
-    $('tabProjects').setAttribute('aria-pressed', String(pane === 'projects'));
   }
 
   // Offer the teams and projects found to this placement's settings, when they change.
@@ -206,7 +214,7 @@
     const now = Date.now();
     if (stopped && !data) {
       drawHeader(now, []);
-      set($('stoppedText'), 'The Vercel connector stopped: ' + stopped);
+      set($('stoppedText'), stopped);
       return show('stopped');
     }
     if (!data) { drawHeader(now, []); return show('loading'); }
@@ -217,8 +225,13 @@
     if ((d.kind === 'failed' && p.kind === 'failed') || (account && !data.accountState.at && d.kind === 'loading')) {
       drawHeader(now, []);
       const error = account && !data.accountState.at ? {message: account.message, auth: account.kind === 'auth'} : {message: d.error, auth: d.auth};
+      set($('unavailableTitle'), error.auth ? 'Token refused' : 'Vercel is unavailable');
       set($('unavailableText'), error.message);
-      $('unavailable').querySelector('[data-fix]').hidden = !error.auth;
+      const fix = $('unavailable').querySelector('[data-fix]'), again = $('unavailable').querySelector('[data-retry]');
+      fix.hidden = !error.auth;
+      // A refused token is fixed in its connection: that's the primary action then.
+      fix.classList.toggle('primary', Boolean(error.auth));
+      again.classList.toggle('primary', !error.auth);
       return show('unavailable');
     }
     show('');
@@ -228,14 +241,10 @@
     const domains = M.domainRows(data.domains?.items, {prefs, scopes});
     drawHeader(now, data.deployments?.at || data.projects?.at ? M.stats(rows, projects) : []);
     set($('tabDeploymentsCount'), rows.active.length ? String(rows.active.length) : '');
-    set($('tabProjectsCount'), projects.some(x => x.tone === 'error') || domains.length ? '!' : '');
+    set($('tabOverviewCount'), projects.some(x => x.tone === 'error') || domains.length ? '!' : '');
     drawDeployments(rows, now);
     drawProjects(projects, domains, now);
-    // A small placement opens on deployments, or on projects when one is failing and nothing builds.
-    if (!chosen && data.deployments?.at && data.projects?.at) {
-      select(!rows.active.length && projects.some(x => x.tone === 'error') ? 'projects' : 'deployments');
-      chosen = true;
-    }
+    // A small placement opens on the overview: builds and failures first, then production's health.
     offer();
   }
 
@@ -258,7 +267,7 @@
     if ($('status').dataset.kind !== 'stale' || event.target.closest('button')) return;
     if ($('status').dataset.auth === 'true') D.settings.open(); else retry();
   });
-  for (const tab of [$('tabDeployments'), $('tabProjects')]) tab.addEventListener('click', () => { chosen = true; select(tab.dataset.pane); });
+  for (const tab of [$('tabOverview'), $('tabDeployments')]) tab.addEventListener('click', () => select(tab.dataset.pane));
   document.addEventListener('click', event => {
     const target = event.target.closest('button');
     if (!target) return;
@@ -268,7 +277,7 @@
     if (target.hasAttribute('data-settings') || target.hasAttribute('data-fix')) D.settings.open();
   });
   // A build's timer ticks every second; otherwise "5m ago" and "Updated" stay true each minute.
-  setInterval(() => { if ($('main').dataset.building === 'true') draw(); }, 1000);
+  setInterval(() => { if ($('main').dataset.building === 'true' || $('main').dataset.projectBuilding === 'true') draw(); }, 1000);
   setInterval(draw, 60 * 1000);
 
   draw();

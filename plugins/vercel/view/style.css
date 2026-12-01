@@ -1,196 +1,316 @@
-/* Vercel. Type, panels, buttons and states come from Dashledge's ui kit (--dl-* tokens and
-   dl-* classes). Deployment states keep the colours Vercel's dashboard uses for them (ready
-   green, error red, building amber, queued and canceled grey), since they identify the
-   state. Sizes are reference pixels times --dl-scale, so a placement keeps its physical size
-   at the native viewport (2560 × 720 on the Edge). No gradients: build timers redraw every
-   second, and the page stays flat behind them. */
+/* Vercel, in Geist: Vercel's own design system, so the widget reads like its dashboard.
+
+   Tokens taken (dark theme), each with its source:
+   - Type: Geist and Geist Mono, variable 100–900, Latin subset, bundled under the SIL OFL 1.1
+     (fonts/OFL-geist.txt; github.com/vercel/geist-font). Headings 600 with tight tracking,
+     labels 500, copy 400, as vercel.com/geist/typography's heading/label/copy scales.
+   - Background: --ds-background-200 #000 for the page, --ds-background-100 #0a0a0a for cards
+     and tables (vercel.com/geist/colors, computed --ds-*-value, dark theme).
+   - Grays: --ds-gray-100 #1a1a1a, -200 #1f1f1f, -400 #2e2e2e, -500 #454545, -700 #8f8f8f,
+     -900 #a1a1a1 (secondary text), -1000 #ededed (primary text). Same source.
+   - Hairlines: --ds-gray-alpha-400 #ffffff24 (borders), -alpha-200 #ffffff17 (row rules),
+     -alpha-100 #ffffff0f (hover and press). Same source.
+   - Status dots, 10 px, from vercel.com/geist/status-dot's StatusDot: Ready --geist-cyan
+     #50e3c2, Building --geist-warning #f5a623 (animated while building or queued), Error
+     --geist-error #ff0000, Queued and Canceled --accents-2 #333.
+   - Badges, from vercel.com/geist/badge: pill radius, weight 500, 24 px tall at 12 px type (here
+     no smaller than 13 px × scale); "Production" is blue-subtle (Geist's informational/production
+     colour): fill --ds-blue-200 hsl(214 59% 15%), text --ds-blue-900 hsl(210 100% 66%).
+   - Text in state colours: --ds-red-900 hsl(358 100% 69%), --ds-amber-900 hsl(39 90% 50%),
+     with fills --ds-red-100 hsl(357 37% 12%) and --ds-amber-100 hsl(35 100% 8%).
+   - Focus ring: --ds-blue-700 hsl(212 100% 48%). Radii: 12 px cards and tables, 6 px controls.
+
+   Sizes are reference pixels times --dl-scale (--px-scale), so a placement keeps its physical
+   size at the native viewport (2560 × 720 on the Edge). Everything is flat: build timers and the
+   pulsing dots redraw every second, so nothing behind them is a gradient. */
+@font-face{font-family:"Geist";src:url("fonts/geist.woff2") format("woff2");font-weight:100 900;font-display:block}
+@font-face{font-family:"Geist Mono";src:url("fonts/geist-mono.woff2") format("woff2");font-weight:100 900;font-display:block}
+
 :root{
   --s:var(--dl-scale);
-  --ready:#50e3a4;
-  --error:var(--dl-danger);
-  --building:#f5c86a;
-  --idle:var(--dl-sub);
-  --line:color-mix(in srgb,var(--dl-text) 12%,transparent);
-  --glass:color-mix(in srgb,var(--dl-bg) 72%,transparent);
-  --wash:color-mix(in srgb,var(--dl-accent) 16%,transparent);
-  --warn:#f5c86a;
-  --radius-lg:calc(16px*var(--s));
+  --bg:#000;
+  --surface:#0a0a0a;
+  --gray-100:#1a1a1a;
+  --gray-200:#1f1f1f;
+  --gray-400:#2e2e2e;
+  --gray-500:#454545;
+  --gray-700:#8f8f8f;
+  --gray-900:#a1a1a1;
+  --gray-1000:#ededed;
+  --line:#ffffff24;
+  --rule:#ffffff17;
+  --press:#ffffff0f;
+  --ready:#50e3c2;
+  --building:#f5a623;
+  --error:#ff0000;
+  --idle:#333;
+  --red-text:hsl(358 100% 69%);
+  --red-fill:hsl(357 37% 12%);
+  --amber-text:hsl(39 90% 50%);
+  --amber-fill:hsl(35 100% 8%);
+  --blue-fill:hsl(214 59% 15%);
+  --blue-text:hsl(210 100% 66%);
+  --focus:hsl(212 100% 48%);
+  --sans:"Geist",-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;
+  --mono:"Geist Mono",ui-monospace,Menlo,monospace;
+  /* Dashledge's kit, retuned to Geist: no orange, black page, gray hairlines. */
+  --dl-bg:var(--bg);
+  --dl-panel:var(--surface);
+  --dl-border:var(--line);
+  --dl-accent:var(--focus);
+  --dl-text:var(--gray-1000);
+  --dl-sub:var(--gray-900);
+  --dl-danger:var(--red-text);
+  --dl-font:var(--sans);
+  --radius:calc(12px*var(--s));
+  --radius-sm:calc(6px*var(--s));
+  --t-body:calc(18px*var(--s));
+  --t-small:calc(16px*var(--s));
+  --t-tiny:calc(14px*var(--s));
 }
 html,body{height:100%}
-body{overflow:hidden;background:var(--dl-bg)}
-.vercel{box-sizing:border-box;height:100%;padding:calc(8px*var(--s)) var(--dl-gap) var(--dl-gap);display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(10px*var(--s))}
-.vercel>.whole{grid-row:2;align-self:center}
-.dl-empty p,.dl-error p{margin:0;max-width:32em}
-.actions{display:flex;gap:var(--dl-gap);justify-content:center;flex-wrap:wrap}
+body{overflow:hidden;background:var(--bg);color:var(--gray-1000);font-family:var(--sans);font-size:var(--t-body);-webkit-font-smoothing:antialiased;font-feature-settings:"ss01" 0}
 button{font:inherit;color:inherit;touch-action:manipulation}
+[hidden]{display:none!important}
+.vercel{box-sizing:border-box;height:100%;padding:0 calc(24px*var(--s)) calc(20px*var(--s));display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(16px*var(--s))}
 
-/* ---- Header: the mark, the account, the figures and a live status chip. */
-.top{display:flex;align-items:center;gap:calc(14px*var(--s));min-width:0;min-height:calc(52px*var(--s))}
-.brand{display:flex;align-items:center;gap:calc(10px*var(--s));flex:none}
-.mark{display:block;flex:none;width:calc(30px*var(--s));height:calc(30px*var(--s));fill:var(--dl-text)}
-.brand b{font-size:calc(26px*var(--s));font-weight:740;letter-spacing:-.05em}
-.server{margin:0;min-width:0;flex:0 1 auto;padding-left:calc(14px*var(--s));border-left:1px solid var(--line);color:var(--dl-sub);font-size:calc(19px*var(--s));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* ---- Buttons, Geist style: 6 px radius, hairline, white primary. */
+.dl-button{min-height:var(--dl-tap);padding:0 calc(16px*var(--s));border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface);color:var(--gray-1000);font-size:var(--t-small);font-weight:500;cursor:pointer}
+.dl-button:active,.dl-button.edge-pressed{background:var(--gray-200)}
+.dl-button.primary{background:var(--gray-1000);color:#000;border-color:var(--gray-1000)}
+.dl-button.primary:active,.dl-button.primary.edge-pressed{background:#cfcfcf}
+.dl-button:focus-visible,.row:focus-visible,.card:focus-visible,.tab:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.actions{display:flex;gap:calc(10px*var(--s));justify-content:center;flex-wrap:wrap}
+
+/* ---- Header: the triangle, a slash and the account, like Vercel's breadcrumb; figures; status. */
+.top{display:flex;align-items:center;gap:calc(20px*var(--s));min-width:0;height:calc(76px*var(--s));border-bottom:1px solid var(--rule);margin:0 calc(-24px*var(--s));padding:0 calc(24px*var(--s))}
+.brand{display:flex;align-items:center;gap:calc(4px*var(--s));flex:0 1 auto;min-width:0}
+.mark{display:block;flex:none;width:calc(28px*var(--s));height:calc(28px*var(--s));fill:var(--gray-1000)}
+.slash{flex:none;width:calc(30px*var(--s));height:calc(30px*var(--s));fill:none;stroke:var(--gray-500);stroke-width:1.5;stroke-linecap:round}
+.server{margin:0;min-width:0;color:var(--gray-1000);font-size:calc(20px*var(--s));font-weight:500;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .server:empty{display:none}
-.stats{display:flex;justify-content:flex-end;gap:calc(18px*var(--s));flex:1 1 auto;min-width:0;margin:0;color:var(--dl-sub);font-size:calc(19px*var(--s));font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
-.stats span{display:inline-flex;align-items:center;gap:calc(18px*var(--s))}
-.stats span+span::before{content:"";width:calc(4px*var(--s));height:calc(4px*var(--s));border-radius:50%;background:var(--dl-sub);opacity:.6}
-.stats span:first-child{color:var(--dl-text);font-weight:600}
-.stats [data-tone=building]{color:var(--building)}
-.stats [data-tone=error]{color:var(--error)}
-.status{display:flex;align-items:center;gap:calc(9px*var(--s));flex:none;min-height:var(--dl-tap);padding:0 calc(16px*var(--s));box-sizing:border-box;border:1px solid var(--line);border-radius:999px;color:var(--dl-sub);font-size:calc(18px*var(--s));font-weight:620;white-space:nowrap}
-.status:has(.retry:not([hidden])){padding-right:calc(5px*var(--s))}
+.brand:has(.server:empty) .slash{display:none}
+.stats{display:flex;justify-content:flex-end;align-items:center;gap:calc(10px*var(--s));flex:1 1 auto;min-width:0;margin:0;font-size:var(--t-small);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+.stats span{display:inline-flex;align-items:center;min-height:calc(30px*var(--s));padding:0 calc(12px*var(--s));border-radius:999px;background:var(--gray-100);color:var(--gray-900);font-weight:500}
+.stats [data-tone=ready]{gap:calc(8px*var(--s));color:var(--gray-1000)}
+.stats [data-tone=ready]::before{content:"";width:calc(8px*var(--s));height:calc(8px*var(--s));border-radius:50%;background:var(--ready)}
+.stats [data-tone=building]{background:var(--amber-fill);color:var(--amber-text)}
+.stats [data-tone=error]{background:var(--red-fill);color:var(--red-text)}
+.status{display:flex;align-items:center;justify-content:center;gap:calc(10px*var(--s));flex:none;min-height:var(--dl-tap);min-width:var(--dl-tap);padding:0 calc(16px*var(--s));box-sizing:border-box;border:1px solid var(--line);border-radius:999px;color:var(--gray-1000);font-size:var(--t-small);font-weight:500;white-space:nowrap}
+.status:has(.retry:not([hidden])){padding-right:calc(4px*var(--s))}
 .status-short{display:none}
-.status .dot{width:calc(10px*var(--s));height:calc(10px*var(--s));border-radius:50%;background:currentColor;flex:none}
-.status[data-kind=live]{color:var(--building);background:color-mix(in srgb,var(--building) 14%,transparent);border-color:transparent}
-.status[data-kind=idle]{color:var(--dl-text)}
-.status[data-kind=idle] .dot{background:none;box-shadow:inset 0 0 0 calc(2px*var(--s)) var(--dl-accent)}
-.status[data-kind=stale]{color:var(--warn)}
-/* A refused token is an error, not just old data. */
-.status[data-kind=stale][data-auth=true]{color:var(--dl-danger)}
-/* Over a whole-widget state (connecting, an error) there are no panes to choose between. */
+.status .dot{width:calc(10px*var(--s));height:calc(10px*var(--s));border-radius:50%;background:var(--gray-500);flex:none}
+.status[data-kind=idle] .dot{background:var(--ready)}
+.status[data-kind=live] .dot{background:var(--building)}
+.status[data-kind=stale]{color:var(--amber-text);border-color:hsl(35 100% 22%)}
+.status[data-kind=stale] .dot{background:var(--building)}
+.status[data-kind=stale][data-auth=true]{color:var(--red-text);border-color:hsl(358 60% 30%)}
+.status[data-kind=stale][data-auth=true] .dot{background:var(--error)}
+.status .retry{min-height:var(--dl-tap);margin:-1px 0;min-width:var(--dl-tap);padding:0 calc(12px*var(--s));border-radius:999px;font-size:calc(15px*var(--s))}
+.tabs{display:none;gap:calc(2px*var(--s));padding:calc(3px*var(--s));border:1px solid var(--line);border-radius:calc(9px*var(--s));background:var(--surface)}
 .vercel:not([data-state=ready]) .tabs{display:none!important}
-.status .retry{min-height:var(--dl-tap);min-width:0;padding:0 calc(12px*var(--s));border-radius:999px;font-size:calc(16px*var(--s))}
-.tabs{display:none;gap:calc(3px*var(--s));padding:calc(3px*var(--s));border:1px solid var(--line);border-radius:calc(12px*var(--s));background:var(--glass)}
-.tab{display:inline-flex;align-items:center;gap:.45em;min-height:var(--dl-tap);padding:0 calc(16px*var(--s));border:0;border-radius:calc(9px*var(--s));background:none;color:var(--dl-sub);font-size:calc(18px*var(--s));font-weight:650;white-space:nowrap;cursor:pointer}
-.tab[aria-pressed=true]{color:var(--dl-text);background:color-mix(in srgb,var(--dl-accent) 22%,var(--dl-panel))}
-.tab:focus-visible{outline:2px solid var(--dl-accent);outline-offset:-2px}
-.tab .count{color:var(--dl-accent);font-variant-numeric:tabular-nums}
+.tab{display:inline-flex;align-items:center;gap:.4em;min-height:var(--dl-tap);padding:0 calc(14px*var(--s));border:0;border-radius:var(--radius-sm);background:none;color:var(--gray-900);font-size:var(--t-small);font-weight:500;white-space:nowrap;cursor:pointer}
+.tab[aria-pressed=true]{color:var(--gray-1000);background:var(--gray-200)}
+.tab .count{min-width:1.3em;padding:0 .35em;border-radius:999px;background:var(--amber-fill);color:var(--amber-text);font-size:calc(14px*var(--s));text-align:center;font-variant-numeric:tabular-nums}
+#tabOverviewCount{background:var(--red-fill);color:var(--red-text)}
 .tab .count:empty{display:none}
 
-/* ---- The stage: deployments, then projects beside them. */
-.stage{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:calc(18px*var(--s));min-height:0}
-.pane{display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(8px*var(--s));min-height:0;min-width:0}
-.pane-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--dl-gap);min-height:calc(30px*var(--s))}
-.pane-head .count{color:var(--dl-sub);font-size:var(--dl-small);font-variant-numeric:tabular-nums}
+/* ---- Stage: production's project cards (the hero) beside the deployments list. */
+.stage{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:calc(28px*var(--s));min-height:0}
+.pane{display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(12px*var(--s));min-height:0;min-width:0;container-type:inline-size}
+.pane-head{display:flex;align-items:baseline;justify-content:space-between;gap:calc(12px*var(--s))}
+.pane-head h2{margin:0;font-size:calc(22px*var(--s));font-weight:600;letter-spacing:-.025em}
+.pane-head .count{color:var(--gray-900);font-size:var(--t-small);font-variant-numeric:tabular-nums}
 .pane>.dl-loading,.pane>.dl-error,.pane>.scroll{grid-row:2}
 .pane>.dl-loading,.pane>.dl-error{align-self:center}
-.scroll{min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-y;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:calc(12px*var(--s))}
+.scroll{min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-y;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:calc(14px*var(--s))}
 .scroll::-webkit-scrollbar{display:none}
-.scroll:focus-visible{outline:2px solid var(--dl-accent);outline-offset:2px;border-radius:var(--radius-lg)}
-.dl-list.rows{overflow:visible}
+.scroll:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:var(--radius)}
+ol,ul{margin:0;padding:0;list-style:none}
+.item{display:block;min-width:0}
 
-/* State colours, shared by cards and rows. */
+/* ---- Status dots, Geist's StatusDot: 10 px; building and queued breathe. */
 [data-tone=ready]{--tone:var(--ready)}
 [data-tone=error]{--tone:var(--error)}
 [data-tone=building]{--tone:var(--building)}
 [data-tone=queued],[data-tone=canceled],[data-tone=none]{--tone:var(--idle)}
-.dot{display:inline-block;flex:none;width:calc(11px*var(--s));height:calc(11px*var(--s));border-radius:50%;background:var(--tone,var(--idle))}
-
-/* ---- Building now: cards share the width up to three; the elapsed time is the reading. */
-.now{display:grid;grid-template-columns:repeat(var(--cols,1),minmax(0,1fr));gap:var(--dl-gap)}
-.now:empty{display:none}
-.card{display:grid;gap:calc(6px*var(--s));align-content:start;text-align:left;min-width:0;min-height:calc(180px*var(--s));padding:calc(14px*var(--s)) calc(18px*var(--s));box-sizing:border-box;border:1px solid color-mix(in srgb,var(--tone) 45%,var(--line));border-radius:var(--radius-lg);background:color-mix(in srgb,var(--tone) 9%,var(--dl-panel));cursor:pointer}
-.card:focus-visible{outline:2px solid var(--dl-accent);outline-offset:2px}
-.card:active,.card.edge-pressed{background:color-mix(in srgb,var(--tone) 18%,var(--dl-panel))}
-.card>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.card-top{display:flex;align-items:center;justify-content:space-between;gap:var(--dl-gap)}
-.badge{display:inline-flex;align-items:center;gap:calc(8px*var(--s));color:var(--tone);font-size:var(--dl-small);font-weight:750;letter-spacing:.12em;text-transform:uppercase}
-.reading{font-size:clamp(calc(40px*var(--s)),min(4vw,11vh),calc(76px*var(--s)));font-weight:300;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums;min-height:1em}
-.card .project{font-size:calc(26px*var(--s));font-weight:700;letter-spacing:-.03em}
-.card .message{color:var(--dl-sub);font-size:calc(18px*var(--s))}
-.foot{display:flex;gap:calc(14px*var(--s));color:var(--dl-sub);font-size:var(--dl-small)}
-.foot .branch{color:var(--dl-text);font-family:ui-monospace,Menlo,monospace;overflow:hidden;text-overflow:ellipsis}
-.target{flex:none;padding:calc(2px*var(--s)) calc(9px*var(--s));border-radius:999px;border:1px solid var(--line);color:var(--dl-sub);font-size:calc(14px*var(--s));font-weight:650;letter-spacing:.02em}
-[data-target=production] .target{color:var(--dl-text);border-color:color-mix(in srgb,var(--dl-text) 30%,transparent)}
-
-/* ---- Rows: a state column, what deployed, who, when and how long, and a chevron. */
-.item{display:block}
-.row{box-sizing:border-box;width:100%;min-height:calc(var(--dl-tap)*1.45);padding:calc(6px*var(--s)) calc(4px*var(--s)) calc(6px*var(--s)) calc(10px*var(--s));display:grid;grid-template-columns:calc(150px*var(--s)) minmax(0,1fr) minmax(0,calc(150px*var(--s))) calc(110px*var(--s)) calc(20px*var(--s));align-items:center;gap:var(--dl-gap);border:0;border-bottom:1px solid var(--line);background:none;text-align:left;cursor:pointer;border-radius:calc(8px*var(--s))}
-.row:focus-visible{outline:2px solid var(--dl-accent);outline-offset:-2px}
-.row:active,.row.edge-pressed{background:color-mix(in srgb,var(--dl-text) 7%,transparent)}
-.row:disabled{cursor:default}
+.dot{display:inline-block;flex:none;width:calc(10px*var(--s));height:calc(10px*var(--s));border-radius:50%;background:var(--tone,var(--idle))}
+.ico{flex:none;width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.chev{flex:none;width:calc(18px*var(--s));height:calc(18px*var(--s));fill:none;stroke:var(--gray-500);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.row:disabled,.card:disabled{cursor:default}
 .row:disabled .chev{visibility:hidden}
-.dl-row.row>:last-child{color:var(--dl-sub)}
-.state{display:flex;align-items:center;gap:calc(9px*var(--s));color:var(--tone);font-size:calc(18px*var(--s));font-weight:650;white-space:nowrap;overflow:hidden}
-.what{display:grid;gap:calc(2px*var(--s));min-width:0}
-.line{display:flex;align-items:center;gap:calc(10px*var(--s));min-width:0;white-space:nowrap}
-/* The project's name keeps its room, up to the whole line: a long branch or team name gives way first. */
-.line .project{font-size:calc(20px*var(--s));font-weight:680;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;flex:0 0 auto;max-width:100%}
-/* A deployment row leaves room beside the name for its Production or Preview tag. */
-.row:not(.project-row) .line .project{max-width:calc(100% - 6em)}
-.line .branch,.line .team{color:var(--dl-sub);font-size:var(--dl-small);overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
-.line .branch{font-family:ui-monospace,Menlo,monospace}
-.branch:empty,.team:empty,.message:empty,.creator:empty{display:none}
-.row .message{color:var(--dl-sub);font-size:var(--dl-small);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.who{color:var(--dl-sub);font-size:var(--dl-small);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.when{display:grid;justify-items:end;font-size:var(--dl-small);font-variant-numeric:tabular-nums;white-space:nowrap}
-.when .age{color:var(--dl-text)}
-.when .took{color:var(--dl-sub)}
-.chev{width:calc(20px*var(--s));height:calc(20px*var(--s));fill:none;stroke:var(--dl-sub);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-/* A failed deployment is flagged across its row, and its reason replaces the commit line. */
-.item[data-tone=error] .row{background:color-mix(in srgb,var(--error) 9%,transparent);box-shadow:inset calc(4px*var(--s)) 0 0 var(--error)}
-.item[data-tone=error] .message{color:var(--error)}
-.item[data-tone=canceled] .project{color:var(--dl-sub)}
-.project-row{grid-template-columns:calc(150px*var(--s)) minmax(0,1fr) calc(90px*var(--s)) calc(20px*var(--s))}
 
-/* ---- Domains that need attention, above the projects. */
-.domains{display:grid;gap:calc(4px*var(--s));padding:calc(10px*var(--s)) calc(14px*var(--s));border:1px solid color-mix(in srgb,var(--warn) 45%,var(--line));border-radius:var(--radius-lg);background:color-mix(in srgb,var(--warn) 7%,var(--dl-panel))}
-.domains .dl-caption{color:var(--warn)}
-.domain{font-size:calc(19px*var(--s))}
-.domain .problem{color:var(--warn)!important;font-size:var(--dl-small)}
-.domain:last-child{border-bottom:0}
+/* ---- Project cards. */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(290px*var(--s)),1fr));gap:calc(12px*var(--s))}
+.card{box-sizing:border-box;width:100%;height:100%;display:grid;grid-template-rows:auto 1fr auto;gap:calc(12px*var(--s));padding:calc(16px*var(--s)) calc(18px*var(--s));border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);text-align:left;cursor:pointer;min-width:0}
+.card:active,.card.edge-pressed{background:var(--gray-100)}
+.card-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:calc(14px*var(--s));min-width:0}
+.avatar{display:grid;place-items:center;width:calc(36px*var(--s));height:calc(36px*var(--s));border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--gray-1000);font-size:calc(17px*var(--s));font-weight:600}
+.ident{display:grid;min-width:0;gap:calc(1px*var(--s))}
+.ident .project{font-size:calc(20px*var(--s));font-weight:600;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.domain{color:var(--gray-900);font-size:var(--t-small);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.domain:empty{display:none}
+.pstate{display:inline-flex;align-items:center;gap:calc(8px*var(--s));color:var(--gray-1000);font-size:var(--t-small);font-weight:500;white-space:nowrap}
+.commit{display:grid;align-content:end;gap:calc(4px*var(--s));min-width:0}
+.commit .message{font-size:calc(17px*var(--s));color:var(--gray-1000);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.commit .message:empty{display:none}
+.meta{display:flex;align-items:center;gap:calc(6px*var(--s));min-width:0;color:var(--gray-900);font-size:calc(15px*var(--s));white-space:nowrap;overflow:hidden}
+.meta .branch{color:var(--gray-1000);font-weight:500;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.meta .sha,.c-src .sha{font-family:var(--mono);font-size:.94em;color:var(--gray-900)}
+.meta .sha{flex:none}
+.meta .sha:not(:empty)::before{content:"·";margin-right:calc(6px*var(--s));font-family:var(--sans);color:var(--gray-500)}
+.meta .sha:empty,.meta .age:empty{display:none}
+/* Production failing: Geist's red, flat. */
+.item[data-tone=error] .card{border-color:hsl(358 70% 30%)}
+.item[data-tone=error] .pstate{color:var(--red-text)}
+.item[data-tone=error] .commit .message{color:var(--red-text)}
+/* A build in progress, on any target: its own strip with the time so far. */
+.build{display:flex;align-items:center;gap:calc(10px*var(--s));min-width:0;margin:0 calc(-18px*var(--s)) calc(-16px*var(--s));padding:calc(10px*var(--s)) calc(18px*var(--s));border-top:1px solid var(--rule);border-radius:0 0 var(--radius) var(--radius);background:var(--amber-fill);color:var(--amber-text);font-size:var(--t-small);font-weight:500;white-space:nowrap}
+.build[data-tone=queued]{background:var(--gray-100);color:var(--gray-900)}
+.build[data-tone=queued] .dot{background:var(--gray-500)}
+.build-env{color:var(--gray-900);overflow:hidden;text-overflow:ellipsis;min-width:0}
+.build-env::before{content:"·";margin-right:calc(10px*var(--s));color:var(--gray-500)}
+.build-time{margin-left:auto;font-family:var(--mono);font-variant-numeric:tabular-nums;color:var(--gray-1000);min-width:5.5ch;text-align:right}
+
+/* ---- Domains that need attention, a Geist warning note above the cards. */
+.domains{display:grid;gap:calc(4px*var(--s));padding:calc(12px*var(--s)) calc(16px*var(--s));border:1px solid hsl(35 100% 20%);border-radius:var(--radius);background:var(--amber-fill)}
+.domains h3{margin:0;color:var(--amber-text);font-size:var(--t-small);font-weight:600}
+.domain-list li{display:flex;justify-content:space-between;gap:calc(12px*var(--s));min-height:calc(32px*var(--s));align-items:center;font-size:var(--t-small)}
+.domain-list .name{color:var(--gray-1000);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.domain-list .problem{color:var(--amber-text);white-space:nowrap}
+
+/* ---- The deployments table: one hairline-bordered surface, rows ruled like Vercel's list. */
+.table{border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);overflow:hidden}
+.rows .item+.item .row,#now:not(:empty)+#recent .item:first-child .row{border-top:1px solid var(--rule)}
+.row{box-sizing:border-box;width:100%;min-height:calc(76px*var(--s));padding:calc(12px*var(--s)) calc(14px*var(--s)) calc(12px*var(--s)) calc(20px*var(--s));display:grid;grid-template-columns:minmax(0,1.05fr) calc(150px*var(--s)) minmax(0,1.5fr) calc(170px*var(--s)) calc(18px*var(--s));align-items:center;gap:calc(18px*var(--s));border:0;background:none;text-align:left;cursor:pointer}
+.row:active,.row.edge-pressed{background:var(--press)}
+.c-what,.c-state,.c-src,.c-when{display:grid;gap:calc(4px*var(--s));min-width:0}
+.c-what .project{font-size:calc(18px*var(--s));font-weight:600;letter-spacing:-.015em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.env{justify-self:start;color:var(--gray-900);font-size:calc(15px*var(--s));white-space:nowrap}
+[data-target=production] .env{display:inline-flex;align-items:center;min-height:calc(24px*var(--s));padding:0 calc(10px*var(--s));border-radius:999px;background:var(--blue-fill);color:var(--blue-text);font-size:calc(14px*var(--s));font-weight:500}
+.st{display:inline-flex;align-items:center;gap:calc(9px*var(--s));font-size:calc(17px*var(--s));font-weight:500;white-space:nowrap}
+.took{color:var(--gray-900);font-family:var(--mono);font-size:calc(15px*var(--s));font-variant-numeric:tabular-nums;white-space:nowrap}
+.took:empty{display:none}
+.src-line{display:flex;align-items:center;gap:calc(8px*var(--s));min-width:0;white-space:nowrap;overflow:hidden}
+.branch-line{font-size:calc(17px*var(--s));font-weight:500;color:var(--gray-1000)}
+.branch-line .branch{overflow:hidden;text-overflow:ellipsis}
+.commit-line{color:var(--gray-900);font-size:calc(15px*var(--s))}
+.commit-line .ico{color:var(--gray-700)}
+.commit-line .message{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.c-src .sha:empty{display:none}
+.c-when{justify-items:end;text-align:right;font-size:calc(16px*var(--s));white-space:nowrap}
+.c-when .age{color:var(--gray-1000);font-variant-numeric:tabular-nums}
+.c-when .creator{color:var(--gray-900);font-size:calc(15px*var(--s));overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.c-when .creator:empty{display:none}
+/* What's building leads the list, its timer ticking in mono. */
+.item[data-active=true] .row{background:color-mix(in srgb,var(--building) 6%,var(--surface))}
+.item[data-active=true] .took{color:var(--amber-text)}
+/* A failed deployment: the reason in red in place of the commit, on a red-tinted row. */
+.item[data-tone=error] .row{background:var(--red-fill)}
+.item[data-tone=error] .st,.item[data-tone=error] .commit-line .message{color:var(--red-text)}
+.item[data-tone=canceled] .c-what .project{color:var(--gray-900)}
+
+/* ---- Whole-widget states: centred, with the triangle or a mark, a title and the action. */
+.whole{grid-row:2;align-self:center;justify-self:center}
+.state-panel{display:grid;justify-items:center;gap:calc(12px*var(--s));max-width:calc(560px*var(--s));padding:var(--dl-gap);text-align:center}
+.state-panel p{margin:0}
+.state-title{font-size:calc(26px*var(--s));font-weight:600;letter-spacing:-.03em}
+.state-text{color:var(--gray-900);font-size:var(--t-body);max-width:32em}
+.state-panel .dl-button{margin-top:calc(8px*var(--s))}
+.state-mark{width:calc(44px*var(--s));height:calc(44px*var(--s));fill:var(--gray-1000)}
+.state-icon{display:grid;place-items:center;width:calc(44px*var(--s));height:calc(44px*var(--s));border-radius:50%;background:var(--red-fill);color:var(--red-text);font-size:calc(22px*var(--s));font-weight:700}
+.spinner{width:calc(28px*var(--s));height:calc(28px*var(--s));border-radius:50%;border:calc(3px*var(--s)) solid var(--gray-200);border-top-color:var(--gray-1000)}
+.dl-loading{color:var(--gray-900);font-size:var(--t-small)}
+.dl-loading::before{border-color:var(--gray-200);border-top-color:var(--gray-1000)}
+.dl-empty,.dl-error{gap:calc(12px*var(--s));padding:calc(28px*var(--s)) var(--dl-gap);border:1px dashed var(--line);border-radius:var(--radius);color:var(--gray-900);font-size:var(--t-small)}
+.dl-error{color:var(--red-text)}
+.dl-empty p,.dl-error p{margin:0;max-width:32em}
 
 @media (prefers-reduced-motion:no-preference){
-  [data-tone=building] .dot,.status[data-kind=live] .dot{animation:breathe 1.6s ease-in-out infinite}
-  @keyframes breathe{50%{opacity:.4}}
+  [data-tone=building] .dot,[data-tone=queued]>.dot,.item[data-active=true] .dot,.build .dot,.status[data-kind=live] .dot{animation:breathe 1.4s ease-in-out infinite}
+  .spinner,.dl-loading::before{animation:spin .9s linear infinite}
+  @keyframes breathe{50%{opacity:.35}}
+  @keyframes spin{to{transform:rotate(1turn)}}
 }
 
-/* ---- Narrower than the full stage: drop who deployed before shrinking the rows. */
-@media (max-width:1700px){
-  .row{grid-template-columns:calc(140px*var(--s)) minmax(0,1fr) calc(100px*var(--s)) calc(20px*var(--s))}
-  .row .who{display:none}
+/* ---- The deployments table in a narrower pane: the commit gives way, the branch moves under
+   the project, and who deployed drops. */
+@container (max-width:1100px){
+  .row{grid-template-columns:minmax(0,1fr) calc(130px*var(--s)) calc(96px*var(--s)) calc(18px*var(--s));gap:calc(14px*var(--s));min-height:calc(68px*var(--s))}
+  .c-src{display:none}
+  .c-when .creator{display:none}
 }
-/* ---- One pane at a time, with tabs in the header. */
+@container (max-width:460px){
+  .row{grid-template-columns:minmax(0,1fr) auto calc(16px*var(--s));padding-left:calc(14px*var(--s));gap:calc(12px*var(--s))}
+  .c-when{display:none}
+  .c-state{justify-items:end}
+  .took{display:none}
+  .env{font-size:calc(14px*var(--s))}
+}
+/* Cards in a narrow pane: smaller name, and the commit message gives way first when short. */
+@container (max-width:460px){
+  .card{padding:calc(14px*var(--s)) calc(16px*var(--s));gap:calc(12px*var(--s))}
+  .build{margin:0 calc(-16px*var(--s)) calc(-14px*var(--s));padding:calc(10px*var(--s)) calc(16px*var(--s))}
+  .avatar{display:none}
+  .card-head{grid-template-columns:minmax(0,1fr) auto}
+  .meta .sha{display:none}
+}
+
+/* ---- Narrower than the Edge's full stage: the header keeps only the account and the status. */
+@media (max-width:1700px){
+  .stats span:not([data-tone]){display:none}
+}
+/* ---- One pane at a time, with tabs: Overview (builds, failures, production) or Deployments. */
 @media (max-width:999px){
-  .tabs{display:flex}
-  .server,.stats{display:none}
+  .vercel{padding:0 calc(16px*var(--s)) calc(14px*var(--s));gap:calc(12px*var(--s))}
+  .top{height:calc(64px*var(--s));gap:calc(12px*var(--s));margin:0 calc(-16px*var(--s));padding:0 calc(16px*var(--s))}
+  .tabs{display:flex;flex:0 1 auto;min-width:0}
+  .tab{min-width:0;overflow:hidden}
+  .server,.slash,.stats{display:none!important}
   .top{justify-content:space-between}
-  .brand b{display:none}
   .stage{grid-template-columns:minmax(0,1fr)}
-  .vercel[data-show=deployments] #projectsPane,.vercel[data-show=projects] #deploymentsPane{display:none}
+  .vercel[data-show=overview] #deploymentsPane,.vercel[data-show=deployments] #projectsPane{display:none}
   .pane{grid-template-rows:minmax(0,1fr)}
   .pane-head{display:none}
   .pane>*{grid-row:1!important}
   .status .status-text{display:none}
   .status[data-kind=stale] .status-short{display:inline}
   .status{padding:0 calc(14px*var(--s))}
-  .tabs{flex:0 1 auto;min-width:0}
-  .tab{min-width:0;overflow:hidden}
+  .cards{grid-template-columns:repeat(auto-fill,minmax(calc(280px*var(--s)),1fr));gap:calc(10px*var(--s))}
 }
 @media (max-width:760px){
   .status .retry{display:none}
-  .status:has(.retry:not([hidden])){padding:0 calc(12px*var(--s));cursor:pointer}
-  .now{grid-template-columns:minmax(0,1fr)}
-  .card{min-height:0}
+  .status:has(.retry:not([hidden])){padding:0 calc(14px*var(--s));cursor:pointer}
 }
-/* ---- Very narrow: the state keeps only its dot, and the build time drops. */
+/* ---- Very narrow: the mark gives way to the tabs, and the chip to its words. */
 @media (max-width:520px){
-  .row,.project-row{grid-template-columns:calc(14px*var(--s)) minmax(0,1fr) auto calc(16px*var(--s))}
-  .state-label{display:none}
-  .card .state-label{display:inline}
-  .when .took,.line .target,.line .branch{display:none}
-  .row:not(.project-row) .line .project{max-width:100%}
-  .mark{display:none}
-  .tabs{flex:1 1 auto}
-  .tabs .tab{flex:1 1 auto;justify-content:center;padding:0 calc(6px*var(--s));font-size:calc(16px*var(--s))}
-  .tab .count{display:none}
-  /* A tighter chip, so a stale age fits beside both tabs. */
-  .status,.status:has(.retry:not([hidden])){padding:0 calc(10px*var(--s));gap:calc(6px*var(--s))}
-  /* A stale chip's words and colour say enough here; its dot gives way to them. */
-  .status[data-kind=stale] .dot{display:none}
-  .status .status-short{font-size:calc(16px*var(--s))}
-  /* The mark is already hidden: drop its empty box and gap too. */
   .brand{display:none}
+  .tabs{flex:1 1 auto}
+  .tabs .tab{flex:1 1 auto;justify-content:center;padding:0 calc(8px*var(--s))}
+  .tab .count{display:none}
+  .status,.status:has(.retry:not([hidden])){padding:0 calc(12px*var(--s));gap:calc(8px*var(--s))}
+  .status[data-kind=stale] .dot{display:none}
   .status{margin-left:auto}
+  .vercel:not([data-state=ready]) .brand{display:flex}
+  /* Beside both tabs the chip keeps only its coloured dot; its words are in its tooltip, and a tap acts. */
+  .vercel[data-state=ready] .status .status-short{display:none}
+  .vercel[data-state=ready] .status[data-kind=stale] .dot{display:inline-block}
 }
-/* ---- Short: a slimmer header and cards. */
+/* ---- Short: a slimmer header, and the cards drop the commit line. */
 @media (max-height:420px){
-  .top{min-height:calc(44px*var(--s))}
-  .pane-head{display:none}
-  .pane{grid-template-rows:minmax(0,1fr)}
-  .pane>*{grid-row:1!important}
-  .card{min-height:0;padding:calc(10px*var(--s)) calc(14px*var(--s))}
-  .card .message{display:none}
-  .row{min-height:var(--dl-tap)}
-  .row .message{display:none}
+  .top{height:calc(58px*var(--s))}
+  .card{gap:calc(10px*var(--s));padding:calc(12px*var(--s)) calc(16px*var(--s))}
+  .build{margin:0 calc(-16px*var(--s)) calc(-12px*var(--s));padding:calc(8px*var(--s)) calc(16px*var(--s))}
+  .commit .message{display:none}
+  .item[data-tone=error] .commit .message{display:block}
+  .avatar{width:calc(34px*var(--s));height:calc(34px*var(--s))}
+  .row{min-height:calc(58px*var(--s));padding-top:calc(8px*var(--s));padding-bottom:calc(8px*var(--s))}
+  .c-what{grid-template-columns:auto auto;justify-content:start;align-items:center;column-gap:calc(10px*var(--s))}
+  .c-state{display:flex;align-items:center;gap:calc(10px*var(--s))}
+  .state-panel{gap:calc(8px*var(--s))}
+  .state-icon,.state-mark,.spinner{display:none}
+  .state-title{font-size:calc(22px*var(--s))}
+  .state-text{font-size:var(--t-small)}
+  .state-panel .dl-button{margin-top:0}
+  .vercel:not([data-state=ready]) .top{border-bottom:0}
 }

@@ -87,8 +87,8 @@
     return {active: active.map(d => deploymentRow(d, {now, scopes})), recent: recent.map(d => deploymentRow(d, {now, scopes}))};
   }
 
-  // Projects with their latest production deployment: the newer of the project's own record
-  // and the deployments list, which is read more often. Failing projects come first, then
+  // Projects with their latest finished production deployment: the newer of the project's own
+  // record and the deployments list, which is read more often. A build in progress rides along. Failing projects come first, then
   // building ones, then the most recently deployed.
   function projectRows(projects, deployments, {now, prefs, scopes}) {
     const newest = new Map(), building = new Map();
@@ -97,15 +97,19 @@
         const known = building.get(d.projectId);
         if (!known || d.created > known.created) building.set(d.projectId, d);
       }
-      if (d.target !== 'production') continue;
+      // Production's live state is its newest finished deployment; a build shows on its own.
+      if (d.target !== 'production' || ACTIVE.includes(d.state)) continue;
       const known = newest.get(d.projectId);
       if (!known || d.created > known.created) newest.set(d.projectId, d);
     }
     const rank = {error: 0, building: 1, queued: 1};
+    // Failing first, then anything building (production or a preview), then the rest.
+    const order = row => rank[row.tone] ?? (row.building ? 1 : 2);
     return (projects || []).filter(p => included(p, prefs)).map(p => {
       const listed = newest.get(p.id);
       const own = p.production ? {...p.production, project: p.name, projectId: p.id, scope: p.scope, target: 'production'} : null;
-      const latest = listed && (!own || listed.created >= own.created) ? listed : own;
+      const ownDone = own && !ACTIVE.includes(own.state) ? own : null;
+      const latest = (listed && (!ownDone || listed.created >= ownDone.created) ? listed : ownDone) || own;
       const row = latest ? deploymentRow({...latest, project: p.name}, {now, scopes}) : null;
       const scope = (scopes || []).find(s => s.id === p.scope);
       return {
@@ -118,7 +122,7 @@
         building: building.has(p.id) ? deploymentRow({...building.get(p.id), project: p.name}, {now, scopes}) : null,
         link: row ? row.link : '', created: latest?.created || 0,
       };
-    }).sort((a, b) => (rank[a.tone] ?? 2) - (rank[b.tone] ?? 2) || b.created - a.created || a.name.localeCompare(b.name));
+    }).sort((a, b) => order(a) - order(b) || b.created - a.created || a.name.localeCompare(b.name));
   }
 
   function domainRows(items, {prefs, scopes}) {
@@ -134,7 +138,7 @@
     if (rows.active.length) out.push({text: rows.active.length + ' building', tone: 'building'});
     const failing = projects.filter(p => p.tone === 'error').length;
     if (failing) out.push({text: failing + (failing === 1 ? ' production failing' : ' productions failing'), tone: 'error'});
-    if (!rows.active.length && !failing && projects.length) out.push({text: 'Production healthy', tone: ''});
+    if (!rows.active.length && !failing && projects.length) out.push({text: 'Production healthy', tone: 'ready'});
     if (projects.length) out.push({text: projects.length + (projects.length === 1 ? ' project' : ' projects'), tone: ''});
     return out;
   }

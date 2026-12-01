@@ -433,4 +433,12 @@ test('a project shows its build in progress, on any target, with the time so far
   assert.equal(storefront.tone, 'ready', 'a preview build leaves production’s state alone');
   assert.deepEqual([storefront.building.label, storefront.building.targetLabel, storefront.building.duration], ['Building', 'Preview', '1m 29s']);
   assert.equal(rows.find(r => r.name === 'docs-site').building, null);
+  // A production build leaves the live production showing beside it, and sorts the project ahead.
+  json.deployments.unshift(derived('BUILDING', {project: {name: 'docs-site', id: 'prj_test0002'}, created: START - 30 * 1000}));
+  const c2 = start({respond: vercel({deployments: (url, team) => (team === TEAM ? {json} : empty.deployments)})});
+  await c2.settle();
+  const two = M.projectRows(c2.last().projects.items, c2.last().deployments.items, {now: START, prefs: ALL, scopes: c2.last().scopes});
+  const docs = two.find(r => r.name === 'docs-site');
+  assert.deepEqual([docs.tone, docs.label, docs.building.label, docs.building.targetLabel], ['ready', 'Ready', 'Building', 'Production']);
+  assert.deepEqual(two.slice(0, 2).map(r => r.name).sort(), ['docs-site', 'storefront'], 'projects with a build come first');
 });
