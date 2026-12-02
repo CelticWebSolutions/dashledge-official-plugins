@@ -37,7 +37,7 @@ Needs Dashledge 0.13.0 or later, for Players to follow.
 
 ## Where the data comes from
 
-A free, keyless public scoreboard for each tour, at `site.api.espn.com`. Deuce reads nothing else.
+A free, keyless public scoreboard for each tour, at the one host in the grants table below. Deuce reads nothing else.
 
 - **Surface.** The feed doesn't say which surface a tournament is played on. Deuce keeps a fixed table of the 2026 calendar's clay, grass and indoor events, by the feed's tournament id. A tournament not in the table shows as a hard court. `scripts/deuce/calendar.mjs` lists the year's tournaments to keep the table current.
 - **Point score and server.** No reply recorded so far has carried them. Deuce reads them only when the feed sends them, and shows nothing in their place otherwise.
