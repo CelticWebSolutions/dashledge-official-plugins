@@ -387,11 +387,11 @@ test('the org’s metrics are offered by name, known ones first, and each picked
     {query: 'avg:checkout.payment.latency{env:prod}', label: 'Payment latency'},
     {query: 'avg:x{*}', label: 'X'}]);
   assert.equal(M.metricQuery('a.b', '{evil} } x'), 'avg:a.b{evilx}', 'tags can’t break out of the scope');
-  // A placement watches all its graphs at once, and no more than five.
-  const answer = await c.command('watch', {metrics: M.metricList(prefs).map(m => m.query).concat(['avg:a{*}', 'avg:b{*}'])});
-  assert.equal(Object.keys(answer.metrics).length, 5);
+  // A placement watches all its graphs at once, and no more than eight.
+  const answer = await c.command('watch', {metrics: M.metricList(prefs).map(m => m.query).concat(['avg:a{*}', 'avg:b{*}', 'avg:c{*}', 'avg:d{*}', 'avg:e{*}', 'avg:f{*}'])});
+  assert.equal(Object.keys(answer.metrics).length, 8);
   await c.settle();
-  assert.equal(Object.keys(c.last().metrics).length, 5);
+  assert.equal(Object.keys(c.last().metrics).length, 8);
 });
 
 test('a token without metrics_read still graphs a custom query', async () => {
@@ -404,13 +404,19 @@ test('a token without metrics_read still graphs a custom query', async () => {
   assert.equal(c.last().metrics['avg:system.cpu.user{*}'].error, null);
 });
 
-test('picking every metric graphs the first four the list offers', async () => {
+test('picking every metric graphs the first eight the list offers, a page at a time', async () => {
   const c = start({respond: datadog()});
   await c.settle();
   const M = model();
   const prefs = M.settings({metrics: ['*']});
   assert.deepEqual(prefs.metrics, ['*']);
-  assert.deepEqual(M.metricList(prefs, c.last().available.names).map(m => m.label), ['CPU user', 'Load', 'Memory usable', 'APM requests']);
+  assert.deepEqual(M.metricList(prefs, c.last().available.names).map(m => m.label),
+    ['CPU user', 'Load', 'Memory usable', 'APM requests', 'APM errors', 'APM latency', 'Load balancer requests', 'Load balancer 5xx']);
+  // Eight graphs: four pages of two on the overview, two of four on the Metrics view.
+  assert.deepEqual(M.graphPage(8, 2, 3), {page: 3, pages: 4, from: 6, to: 8});
+  assert.deepEqual(M.graphPage(7, 4, 1), {page: 1, pages: 2, from: 4, to: 7});
+  assert.deepEqual(M.graphPage(7, 4, 9), {page: 1, pages: 2, from: 4, to: 7}, 'clamped');
+  assert.deepEqual(M.graphPage(0, 4, 0), {page: 0, pages: 1, from: 0, to: 0});
   assert.deepEqual(M.metricList(prefs, []), [], 'nothing until the list arrives');
   assert.equal(M.sidePanes('wide', prefs, false).metric, true);
 });

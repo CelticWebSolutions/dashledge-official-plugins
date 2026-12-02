@@ -65,14 +65,20 @@
     for (const n of [...have].filter(n => !RECIPE.has(n) && !VARIANT.test(n)).sort()) add(n, n);
     return out;
   }
-  // The graphs a placement shows: its picked metrics, then its custom query. Four at most.
+  // The graphs a placement shows: its picked metrics, then its custom query. Eight at most.
   function metricList(prefs, available = []) {
-    // Every metric picked: the first four the list offers, so the common ones.
-    const names = prefs.metrics.includes('*') ? metricOffers(available, []).slice(0, 4).map(o => o.value) : prefs.metrics;
+    // Every metric picked: the first eight the list offers, so the common ones.
+    const names = prefs.metrics.includes('*') ? metricOffers(available, []).slice(0, 8).map(o => o.value) : prefs.metrics;
     const list = names.map(name => ({query: metricQuery(name, prefs.metricTags), label: metricLabel(name)}));
     if (prefs.metric) list.push({query: prefs.metric, label: prefs.metricLabel || ''});
     const seen = new Set();
-    return list.filter(m => !seen.has(m.query) && seen.add(m.query)).slice(0, 4);
+    return list.filter(m => !seen.has(m.query) && seen.add(m.query)).slice(0, 8);
+  }
+  // Which graphs a page shows, `per` at a time, with the page clamped to the ones there are.
+  function graphPage(count, per, page) {
+    const pages = Math.max(1, Math.ceil(count / Math.max(1, per)));
+    const at = Math.min(Math.max(0, page | 0), pages - 1);
+    return {page: at, pages, from: at * per, to: Math.min(count, (at + 1) * per)};
   }
 
   function settings(values) {
@@ -84,7 +90,7 @@
       metric: text(v.metric, 300),
       metricLabel: text(v.metricLabel, 40),
       // ["*"] is every option: the view fills it from the org's metrics (metricList).
-      metrics: Array.isArray(v.metrics) ? (v.metrics.includes('*') ? ['*'] : v.metrics.filter(n => typeof n === 'string' && /^[A-Za-z0-9_.]{1,128}$/.test(n)).slice(0, 4)) : [],
+      metrics: Array.isArray(v.metrics) ? (v.metrics.includes('*') ? ['*'] : v.metrics.filter(n => typeof n === 'string' && /^[A-Za-z0-9_.]{1,128}$/.test(n)).slice(0, 8)) : [],
       metricTags: text(v.metricTags, 120),
       show,
       appearance: ['light', 'dark'].includes(v.appearance) ? v.appearance : 'auto',
@@ -357,5 +363,5 @@
   }
 
   root.DatadogModel = {LOOKS, SHOW, MAX_AGE, LABEL, settings, mode, appOrigin, siteName, links, since, ago, sectionState,
-    shownTags, monitorRows, counts, overall, incidentRows, sloRows, percent, reading, sparkline, ticks, short, trend, metricQuery, metricLabel, metricOffers, metricList, RECIPES, change, kind, sidePanes, layout, hexGrid, hexFit};
+    shownTags, monitorRows, counts, overall, incidentRows, sloRows, percent, reading, sparkline, ticks, short, trend, metricQuery, metricLabel, metricOffers, metricList, graphPage, RECIPES, change, kind, sidePanes, layout, hexGrid, hexFit};
 })(typeof window === 'undefined' ? globalThis : window);

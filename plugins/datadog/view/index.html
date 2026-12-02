@@ -72,7 +72,17 @@
 
       <aside class="side" id="side">
         <!-- Timeseries widgets, one per graph (view.js builds them) -->
-        <div class="metric metric-grid" id="metricPane" role="group" aria-label="Metrics" hidden></div>
+        <section class="metric group" id="metricArea" aria-labelledby="metricGroupTitle" hidden>
+          <header class="group-head">
+            <h2 id="metricGroupTitle">Metrics</h2><span class="group-range" id="metricRange"></span>
+            <div class="pager" id="pager">
+              <button class="page-button" type="button" data-step="-1" aria-label="Previous metrics"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg></button>
+              <span class="dots" id="pageDots"></span>
+              <button class="page-button" type="button" data-step="1" aria-label="Next metrics"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg></button>
+            </div>
+          </header>
+          <div class="metric-grid" id="metricPane" role="group" aria-label="Metrics"></div>
+        </section>
 
         <!-- SLO List widget -->
         <section class="pane widget slos" id="slosPane" aria-labelledby="slosTitle">

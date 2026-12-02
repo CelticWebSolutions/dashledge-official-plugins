@@ -15,6 +15,15 @@
   // The rail's view on the full Edge. A view can't store anything, so it isn't remembered:
   // two minutes after the last tap it returns to the dashboard.
   let page = 'overview', pageTimer = 0;
+  // The graphs' page, which turns on its own every 20 seconds until someone touches the pager.
+  let graphAt = 0, graphPaused = 0;
+  const ROTATE = 20 * 1000, PAUSE = 2 * 60 * 1000;
+  function turn(step, touched) {
+    graphAt += step;
+    if (touched) graphPaused = Date.now();
+    draw();
+  }
+  setInterval(() => { if (Date.now() - graphPaused > PAUSE && !document.hidden) turn(1, false); }, ROTATE);
   function choose(next) {
     page = next;
     clearTimeout(pageTimer);
@@ -351,7 +360,16 @@
     // What the side column shows: what the placement asked for, less what has no room.
     const showing = M.sidePanes(layout, prefs, (data.incidents?.items || []).length > 0);
     main.dataset.showMetric = String(showing.metric);
-    const graphStates = showing.metric ? drawGraphs(allGraphs.slice(0, room), now) : [];
+    // A page of graphs, with the pager when there are more than fit.
+    const pages = Math.max(1, Math.ceil(allGraphs.length / room));
+    graphAt = ((graphAt % pages) + pages) % pages;
+    const shown = M.graphPage(allGraphs.length, room, graphAt);
+    $('pager').hidden = shown.pages < 2;
+    set($('metricRange'), allGraphs.length > room ? (shown.from + 1) + (shown.to - shown.from > 1 ? '–' + shown.to : '') + ' of ' + allGraphs.length : '');
+    const dots = $('pageDots');
+    if (dots.childElementCount !== shown.pages) dots.replaceChildren(...Array.from({length: shown.pages}, (_, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'dot-button'; b.dataset.goto = String(i); b.setAttribute('aria-label', 'Metrics page ' + (i + 1)); b.append(document.createElement('i')); return b; }));
+    [...dots.children].forEach((b, i) => b.setAttribute('aria-current', String(i === shown.page)));
+    const graphStates = showing.metric ? drawGraphs(allGraphs.slice(shown.from, shown.to), now) : [];
     drawHeader(now, [mon, showing.incidents ? inc : null, showing.slos ? slo : null, ...graphStates].filter(Boolean));
     offer();
 
@@ -416,7 +434,7 @@
     set($('worst'), worst ? worst.label + ' · ' + worst.name + (worst.since ? ' · ' + worst.since : '') : '');
 
     // Side: metric, incidents, SLOs. Each is left out when hidden or when there's no room.
-    $('metricPane').hidden = !showing.metric;
+    $('metricArea').hidden = !showing.metric;
     $('incidentsPane').hidden = !showing.incidents;
     if (showing.incidents) {
       const list = M.incidentRows(data.incidents, {now, app});
@@ -474,6 +492,8 @@
     // Straight from the tap: Dashledge opens a page only right after one.
     if (target.dataset.link) { D.openLink(target.dataset.link).catch(() => {}); return; }
     if (target.dataset.page) { choose(target.dataset.page); return; }
+    if (target.dataset.step) { turn(Number(target.dataset.step), true); return; }
+    if (target.dataset.goto) { graphAt = Number(target.dataset.goto); graphPaused = Date.now(); draw(); return; }
     if (target.hasAttribute('data-retry')) retry();
     if (target.hasAttribute('data-settings') || target.hasAttribute('data-fix')) D.settings.open();
   });

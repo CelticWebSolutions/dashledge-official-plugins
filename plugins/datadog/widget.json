@@ -112,7 +112,7 @@
       "type": "multi",
       "dynamic": true,
       "default": [],
-      "help": "Up to four metrics your org reported in the last day. Picking more, or all, graphs the first four. Needs metrics_read and timeseries_query."
+      "help": "Up to eight metrics your org reported in the last day. Picking more, or all, graphs the first eight. Needs metrics_read and timeseries_query."
     },
     {
       "id": "metricTags",
