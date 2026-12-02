@@ -1,6 +1,6 @@
 # Lights Out
 
-Formula 1 on the XENEON EDGE, in the look of F1's timing graphics: a countdown to the next session, the weekend's schedule, a timing tower of the latest results and both championships. It uses ESPN's and Jolpica's free data. There's nothing to connect and no key to enter.
+Formula 1 on the XENEON EDGE, in the look of F1's timing graphics: a countdown to the next session, the weekend's schedule, a timing tower of the latest results and both championships. It uses free public data: a sports feed for the sessions and Jolpica for results and standings. There's nothing to connect and no key to enter.
 
 ## What it shows
 
@@ -9,22 +9,22 @@ Formula 1 on the XENEON EDGE, in the look of F1's timing graphics: a countdown t
 - **Standings.** Every driver and every team, with their points and a bar in the team's colour.
 - **Between races and out of season.** The next race, its circuit and how many days away it is, with the calendar ahead. When the next season's calendar isn't published yet, it says so.
 - **Layout.** The full Edge shows the rail and three panes side by side. A smaller placement shows one view at a time, with the others a tap away; the smallest shows only the countdown.
-- **States.** Loading, ESPN or Jolpica unavailable (with **Retry**), and stale data, which stays up with its age.
+- **States.** Loading, a data source unavailable (with **Retry**), and stale data, which stays up with its age.
 
 ## Settings
 
 Each placement has its own:
 
 - **Appearance**: Automatic (the default) follows Dashledge's appearance. Dark is F1's broadcast look and Light is its website's.
-- **Show where to watch**: the channel or service ESPN lists for each session. ESPN lists US coverage only, so outside the US it may not match yours.
+- **Show where to watch**: the channel or service the sessions feed lists for each session. It lists US coverage only, so outside the US it may not match yours.
 - **Hide results until tapped**: for watching a session later. Results and standings stay covered until you tap them.
 
 ## Being a good guest
 
-ESPN's scoreboard API is free, keyless and undocumented. Jolpica, the community successor to the Ergast F1 API, is free and asks clients to stay under 4 requests a second and 500 an hour. Lights Out keeps its requests small:
+The sessions feed is a free, keyless public sports feed. Jolpica, the community successor to the Ergast F1 API, is free and asks clients to stay under 4 requests a second and 500 an hour. Lights Out keeps its requests small:
 
 - With no Lights Out on any page, it makes no requests at all. Every placement shares the same requests.
-- **ESPN** (sessions and where to watch): every 30 seconds while a session is live, every 2 minutes in the hour before one, every 15 minutes on a race weekend, every 6 hours otherwise and daily out of season.
+- **The sessions feed** (sessions and where to watch): every 30 seconds while a session is live, every 2 minutes in the hour before one, every 15 minutes on a race weekend, every 6 hours otherwise and daily out of season.
 - **Jolpica** (calendar, results and standings): the calendar daily, results and standings after each session ends, then every 30 minutes until the times are published, and every 6 hours otherwise.
 - Every wait gets up to 20 % random jitter. Failures back off, and a `Retry-After` reply is honoured.
 
@@ -32,12 +32,12 @@ ESPN's scoreboard API is free, keyless and undocumented. Jolpica, the community 
 
 | Grant | Why |
 | --- | --- |
-| Connector host `https://site.api.espn.com` | ESPN's F1 scoreboard: the weekend's sessions, whether one is live, and where each is on. |
+| Connector host `https://site.api.espn.com` | The sessions feed's F1 scoreboard: the weekend's sessions, whether one is live, and where each is on. |
 | Connector host `https://api.jolpi.ca` | Jolpica's F1 data: the season's calendar, race and qualifying results, and driver and team standings. |
 | Connector host `https://a.espncdn.com` | Where the Formula 1 logo below comes from. |
 | Command `watch` | Each placement tells the connector it's on screen, so it asks for data only while one is. |
 | Command `refresh` | **Retry** after a source fails: reads it again now. |
-| `images` | The Formula 1 logo ESPN serves with its F1 data (`a.espncdn.com/i/teamlogos/leagues/500/`). Lights Out doesn't ship it. |
+| `images` | The Formula 1 logo the sessions feed serves with its F1 data (`a.espncdn.com/i/teamlogos/leagues/500/`). Lights Out doesn't ship it. |
 | `settings` | Each placement keeps its own appearance, where-to-watch and spoiler choices. |
 | `ui` | Dashledge's sizing tokens, behind the F1 look. |
 
@@ -45,11 +45,11 @@ ESPN's scoreboard API is free, keyless and undocumented. Jolpica, the community 
 
 - The look follows Formula 1's timing graphics and website: F1 red, carbon black and warm white surfaces, team colours on every row and a chequered accent. Team colours are those OpenF1 publishes for the season.
 - The type is [Titillium Web](https://fonts.google.com/specimen/Titillium+Web), under the SIL Open Font License (`view/fonts/OFL-titillium-web.txt`). Formula 1 used it before its own typeface.
-- Data from [ESPN](https://www.espn.com/f1/) and [Jolpica](https://github.com/jolpica/jolpica-f1).
+- Data from a free public sports feed and [Jolpica](https://github.com/jolpica/jolpica-f1).
 
 ## Not affiliated
 
-Lights Out is not made by, endorsed by or affiliated with Formula 1, the FIA, Formula One Management or any team. F1, FORMULA 1 and the F1 logo are trademarks of Formula One Licensing B.V. The logo shown is the one ESPN serves with its F1 data.
+Lights Out is not made by, endorsed by or affiliated with Formula 1, the FIA, Formula One Management or any team. F1, FORMULA 1 and the F1 logo are trademarks of Formula One Licensing B.V. The logo shown is the one the sessions feed serves with its F1 data.
 
 ## Changes
 

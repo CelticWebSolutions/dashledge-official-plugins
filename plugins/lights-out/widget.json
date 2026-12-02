@@ -46,7 +46,7 @@
       "label": "Show where to watch",
       "type": "toggle",
       "default": true,
-      "help": "The channel or service ESPN lists for each session. ESPN lists US coverage only."
+      "help": "The channel or service the sessions feed lists for each session. It lists US coverage only."
     },
     {
       "id": "spoilers",

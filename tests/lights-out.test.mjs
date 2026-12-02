@@ -290,7 +290,7 @@ test('ESPN failing leaves Jolpica’s data in place and says which source failed
   const c = load({respond: (url, init) => (url.startsWith(ESPN) ? {status: 503} : jolpica()(url, init))});
   await watch(c);
   await c.advance(10_000);
-  assert.equal(c.last().errors.espn, 'ESPN answered 503');
+  assert.equal(c.last().errors.espn, 'The sessions feed answered 503');
   assert.equal(c.last().errors.jolpica, undefined);
   assert.equal(c.last().weekend, null);
   assert.equal(c.last().drivers.rows.length, 25);

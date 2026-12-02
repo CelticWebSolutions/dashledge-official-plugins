@@ -198,7 +198,7 @@ async function pollEspn() {
   // Wait a moment for Jolpica's calendar, which says which weekend to ask for.
   if (!S.cal && !S.errors.jolpica && (S.espnWaits = (S.espnWaits || 0) + 1) <= 3) return 5000;
   const url = espnURL(now);
-  const w = weekend(await getJSON(url, 'ESPN'));
+  const w = weekend(await getJSON(url, 'The sessions feed'));
   S.espn = {at: Date.now(), url, data: w};
   save('espn', S.espn);
   return espnInterval(w, Date.now());
@@ -345,7 +345,7 @@ function pruneTried() {
 }
 
 const POLLERS = {jolpica: pollJolpica, espn: pollEspn};
-const NAMES = {jolpica: 'Jolpica', espn: 'ESPN'};
+const NAMES = {jolpica: 'Jolpica', espn: 'The sessions feed'};
 
 async function poll(source) {
   S.timers[source] = 0;

@@ -173,8 +173,8 @@
           <div style="display:flex;align-items:center;gap:calc(16*var(--u));margin:calc(14*var(--u)) 0"><span class="live-badge" style="font-size:calc(28*var(--u))">Live</span>
             <span style="font-size:calc(40*var(--u));font-weight:900">${esc(s.detail || 'Under way')}</span></div>
           <div class="when" style="font-size:calc(26*var(--u));color:var(--lo-sub);font-weight:600">Started ${esc(time(s.at))}${tv(s)}</div></div>
-        <div class="pane" style="flex:1.6"><div class="pane-head"><h2>Running order</h2><span class="cap">From ESPN · no gaps until it’s over</span></div>
-          ${rows.length ? (covered() ? cover('Running order') : tower(rows, 2, orderCell, 11)) : '<p class="note">The order shows once ESPN has it.</p>'}</div>
+        <div class="pane" style="flex:1.6"><div class="pane-head"><h2>Running order</h2><span class="cap">Live order · no gaps until it’s over</span></div>
+          ${rows.length ? (covered() ? cover('Running order') : tower(rows, 2, orderCell, 11)) : '<p class="note">The order shows once the sessions feed has it.</p>'}</div>
         <div class="pane" style="flex:1"><div class="pane-head"><h2>Weekend</h2></div>${schedule(w)}</div>`;
     }
     if (phase === 'far' || phase === 'offseason') {
@@ -228,7 +228,7 @@
     if (!s && !stopped) return '';
     const minutes = s ? s.minutes : Math.max(0, Math.round((state.now() - (state.data.updated || state.now())) / 60_000));
     const age = minutes < 1 ? 'just now' : minutes < 60 ? `${minutes} min ago` : `${Math.round(minutes / 60)} h ago`;
-    const why = stopped ? 'Lights Out stopped' : `${s.sources.map(k => (k === 'espn' ? 'ESPN' : 'Jolpica')).join(' and ')} not answering`;
+    const why = stopped ? 'Lights Out stopped' : `${s.sources.map(k => (k === 'espn' ? 'the sessions feed' : 'Jolpica')).join(' and ')} not answering`;
     if (short) return `<button class="btn stale-chip" type="button" data-act="retry" aria-label="Updated ${esc(age)}. ${esc(why)}. Retry">${esc(minutes < 60 ? `${Math.max(1, minutes)} min old` : `${Math.round(minutes / 60)} h old`)} · Retry</button>`;
     return `<div class="stale">Updated ${esc(age)} · ${esc(why)} <button class="btn" type="button" data-act="retry">Retry</button></div>`;
   }
@@ -242,9 +242,9 @@
   }
 
   function stateScreen(phase) {
-    if (phase === 'connecting') return `<div class="state"><div class="spinner" aria-hidden="true"></div><h2>Loading</h2><p>Asking ESPN and Jolpica for the season.</p></div>`;
+    if (phase === 'connecting') return `<div class="state"><div class="spinner" aria-hidden="true"></div><h2>Loading</h2><p>Asking the data sources for the season.</p></div>`;
     const errors = Object.values(state.data?.errors || {});
-    return `<div class="state"><h2>F1 data unavailable</h2><p>${esc(errors.join(' · ') || state.error || 'ESPN and Jolpica didn’t answer.')}</p>
+    return `<div class="state"><h2>F1 data unavailable</h2><p>${esc(errors.join(' · ') || state.error || 'The data sources didn’t answer.')}</p>
       <button class="btn primary" type="button" data-act="retry">Retry</button></div>`;
   }
 
@@ -278,7 +278,7 @@
     if (phase === 'live') {
       const s = w.live, rows = M.liveRows(s);
       return `<div class="pane" style="flex:1"><div class="pane-head"><span class="live-badge">Live</span><h2>${esc(s.name)}</h2><span class="cap">${esc(s.detail)}${tvText(s) ? ' · ' + esc(tvText(s)) : ''}</span></div>
-        ${rows.length ? (covered() ? cover('Running order') : `${tower(rows, 1, orderCell)}`) : `<p class="note">Started ${esc(time(s.at))}. The order shows once ESPN has it.</p>${schedule(w, {onlyAhead: true})}`}</div>`;
+        ${rows.length ? (covered() ? cover('Running order') : `${tower(rows, 1, orderCell)}`) : `<p class="note">Started ${esc(time(s.at))}. The order shows once the sessions feed has it.</p>${schedule(w, {onlyAhead: true})}`}</div>`;
     }
     if (phase === 'far' || phase === 'offseason') {
       const next = phase === 'offseason' ? M.nextSeason(state.data) : {race: M.targetRace(state.data.calendar, state.now()), season: state.data.calendar.season};
