@@ -247,27 +247,22 @@
     return {shown: true, enabled: Boolean(data?.connected), label: 'Run a test now', error: data?.run?.error || ''};
   }
 
-  // The gauge: a speedometer's 270° arc with evenly spaced, non-linear marks, as speed tests
-  // draw it. Up to 1 Gbps the marks run 0 to 1000; above it, 0 to 10 000. A value maps
-  // linearly between its two neighbouring marks, to a fraction of the arc (0 to 1).
-  const SCALES = [[0, 5, 10, 50, 100, 250, 500, 750, 1000], [0, 50, 100, 500, 1000, 2500, 5000, 7500, 10000]];
-  function gauge(mbps) {
-    const ok = typeof mbps === 'number' && Number.isFinite(mbps) && mbps >= 0;
-    const marks = ok && mbps > 1000 ? SCALES[1] : SCALES[0];
-    const n = marks.length - 1;
-    let frac = 0;
-    if (ok) {
-      const v = Math.min(mbps, marks[n]);
-      let i = 0;
-      while (i < n - 1 && v > marks[i + 1]) i++;
-      frac = (i + (v - marks[i]) / (marks[i + 1] - marks[i])) / n;
-    }
-    return {
-      frac: Math.max(0, Math.min(1, frac)), known: ok,
-      ticks: marks.map((v, i) => ({v, frac: i / n, label: v >= 10000 ? v / 1000 + 'G' : String(v)})),
-    };
+  // A running test's stage, in Speedtest Tracker's own order (app/Actions/Ookla/RunSpeedtest.php):
+  // queued (waiting), checking the connection (started, checking; it also picks the server
+  // then), the Ookla test itself (running), then the thresholds (benchmarking). Ookla reports
+  // no speeds until it finishes, so the stage is all there is to show while it runs.
+  const STAGES = [
+    {label: 'Queued', short: 'Queued', statuses: ['waiting']},
+    {label: 'Checking the connection', short: 'Checking', statuses: ['started', 'checking']},
+    {label: 'Testing speed', short: 'Testing', statuses: ['running']},
+    {label: 'Comparing with your thresholds', short: 'Comparing', statuses: ['benchmarking']},
+  ];
+  function stage(status) {
+    const i = STAGES.findIndex(st => st.statuses.includes(status));
+    const at = i < 0 ? 0 : i;
+    return {step: at + 1, total: STAGES.length, label: STAGES[at].label, short: STAGES[at].short};
   }
 
   root.SpeedtestModel = {WINDOWS, RUNNING, settings, speed, speedText, ms, ageLabel, every, clock, interval, reading, low, limits,
-    status, summary, niceTop, chart, details, runState, gauge};
+    status, summary, niceTop, chart, details, runState, stage, STAGES};
 })(globalThis);

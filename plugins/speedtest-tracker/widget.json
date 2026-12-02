@@ -3,7 +3,7 @@
   "id": "plugin.dashledge.speedtest-tracker",
   "title": "Speedtest Tracker",
   "description": "Your internet speed from Speedtest Tracker: the latest download, upload and ping, and a chart of the last day or week.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "category": "Servers & storage",
   "icon": "icon.svg",
   "license": "MIT",

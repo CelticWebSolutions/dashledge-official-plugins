@@ -3,7 +3,7 @@
 // Dashledge adds the API token (Authorization: Bearer) to every request to the connection,
 // so this file never sees it. It reads one route, read-only, and may send one command:
 //   api/v1/results?sort=-created_at&page[size]=1     the newest result, every minute
-//                                                    (every 10 seconds while a test runs)
+//                                                    (every 4 seconds while a test runs)
 //   api/v1/results?sort=-created_at&page[size]=500   the last 7 days, every 10 minutes and
 //                                                    whenever a new result appears
 //   POST api/v1/speedtests/run                       only from the view's Run a test now
@@ -21,7 +21,7 @@
 // and internal IP and MAC address, and none of that leaves this file.
 
 const LATEST_EVERY = 60 * 1000;
-const LATEST_RUNNING = 10 * 1000;
+const LATEST_RUNNING = 4 * 1000;
 const HISTORY_EVERY = 10 * 60 * 1000;
 const WINDOW = 7 * 24 * 60 * 60 * 1000;
 const PAGE_SIZE = 500;

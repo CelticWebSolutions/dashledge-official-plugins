@@ -1,12 +1,12 @@
 /* Speedtest Tracker, in the visual language of the speed test it records (Ookla's Speedtest):
-   a Download/Upload reading row, a ping row, a speedometer gauge with a non-linear scale, and
-   the provider and server along the foot. In light or dark, following Dashledge's theme or the
-   placement's Appearance. No Ookla wordmark or artwork: the gauge is our own drawing of a
-   generic speedometer, and the header keeps the plugin's mark.
+   a Download/Upload reading row, a ping row, and the provider and server along the foot,
+   beside the history. In light or dark, following Dashledge's theme or the placement's
+   Appearance. No Ookla wordmark or artwork: the header keeps the plugin's mark. There is no
+   speedometer: Speedtest Tracker records a test only when it finishes, so a needle could never
+   move live. A running test shows its stage instead.
 
    Tokens, and where they come from:
-   - Download teal/sky #38b6ff → cyan #22d3ee → mint #6ee7b7 (the gauge's arc), and teal
-     #22c5e8 / #0a9cc4 for its icon and line: the download colour of speedtest.net's result
+   - Download teal/sky #22c5e8 / #0a9cc4 for its icon and line: the download colour of speedtest.net's result
      screen (maintainer's screenshots); #0ea5e9 sky is also Speedtest Tracker's own download
      chart colour (app/Filament/Widgets/RecentDownloadChartWidget.php).
    - Upload violet #8b5cf6 → pink #f472b6, violet #a77bff / #7c4ddf for text: speedtest.net's
@@ -18,10 +18,8 @@
    - Type: readings in Oswald Light (300), a condensed face like speedtest.net's light condensed
      numerals, bundled as digits only (fonts/oswald-300-digits.woff2, OFL, fonts/OFL-oswald.txt).
      Labels in Inter 400/600 (OFL, fonts/OFL-inter.txt), a clean sans in place of theirs.
-   Rendering: the only gradients (the gauge arc, the dark gauge face, the header rule) are static.
-   The needle is its own composited layer and moves by transform only, so the arc never repaints
-   while it sweeps. Other motion is transform or opacity on flat colour, and Reduce motion stops
-   all of it. Sizes are reference pixels times --dl-scale. */
+   Rendering: the only gradient (the header rule) is static. Motion is transform or opacity on
+   flat colour, and Reduce motion stops all of it. Sizes are reference pixels times --dl-scale. */
 @font-face{font-family:"ST Digits";src:url("fonts/oswald-300-digits.woff2") format("woff2");font-weight:300;font-display:block}
 @font-face{font-family:"ST Inter";src:url("fonts/inter-400.woff2") format("woff2");font-weight:400;font-display:block}
 @font-face{font-family:"ST Inter";src:url("fonts/inter-600.woff2") format("woff2");font-weight:600;font-display:block}
@@ -82,8 +80,8 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .run[data-error=true]:not([data-phase=busy]){border-color:var(--red);color:var(--red)}
 .run:disabled{cursor:default}
 
-/* ---- The stage: the readings, the gauge, the history. */
-.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.82fr) minmax(0,1.25fr);gap:calc(30px*var(--s));min-height:0}
+/* ---- The stage: the readings beside the history. */
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.1fr);gap:calc(30px*var(--s));min-height:0}
 .now{display:flex;flex-direction:column;justify-content:space-between;gap:calc(14px*var(--s));min-width:0;min-height:0}
 .now>*{flex:none}
 
@@ -128,36 +126,16 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .note-text{min-width:0;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 .note[data-tone=failed]{color:var(--red);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--red) 35%,transparent)}
 .note[data-tone=running]{color:var(--down);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--down) 35%,transparent)}
-.bars{display:none;align-items:flex-end;gap:calc(3px*var(--s));height:calc(20px*var(--s));flex:none}
-.bars i{display:block;width:calc(4px*var(--s));height:100%;border-radius:calc(2px*var(--s));background:var(--down);transform-origin:bottom;transform:scaleY(.5)}
-.bars i:nth-child(even){background:var(--up)}
-.note[data-tone=running] .bars{display:flex}
+/* A running test's stages: a pip each, done ones filled, the current one pulsing. */
+.steps{display:none;align-items:center;gap:calc(4px*var(--s));flex:none}
+.steps i{display:block;width:calc(14px*var(--s));height:calc(6px*var(--s));border-radius:calc(3px*var(--s));background:var(--track)}
+.steps i[data-state=done],.steps i[data-state=now]{background:var(--down)}
+.note[data-tone=running] .steps{display:flex}
 
-/* ---- The gauge: a 270° speedometer for download. */
-.dialbox{container-type:size;display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;gap:calc(4px*var(--s));min-width:0;min-height:0}
-.gauge{container-type:inline-size;position:relative;width:min(100cqw,100cqh - calc(30px*var(--s)));aspect-ratio:1;align-self:center}
-.dial{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.dial .face{fill:url(#face)}
-:root[data-mode=light] .dial .face{fill:var(--panel);stroke:var(--line);stroke-width:.6}
-.dial .track,.dial .fill{fill:none;stroke-width:13}
-.dial .track{stroke:var(--track)}
-.gauge[data-known=false] .fill{visibility:hidden}
-.ticks{position:absolute;inset:0}
-.ticks span{position:absolute;transform:translate(-50%,-50%);color:var(--sub);font-size:max(calc(13px*var(--s)),5.2cqw);font-variant-numeric:tabular-nums;line-height:1;white-space:nowrap}
-/* The needle: its own layer, turned by transform alone. */
-.needle{position:absolute;left:48.6%;top:14.5%;width:2.8%;height:35.5%;transform-origin:50% 100%;transform:rotate(var(--angle,-135deg));will-change:transform;background:var(--ink);clip-path:polygon(50% 0,100% 100%,0 100%);transition:transform 1.1s cubic-bezier(.2,.75,.25,1)}
-.gauge[data-known=false] .needle{opacity:.35}
-.hub{position:absolute;left:50%;top:50%;width:8%;height:8%;transform:translate(-50%,-50%);border-radius:50%;background:var(--ink);box-shadow:0 0 0 calc(4px*var(--s)) var(--bg)}
-.gauge-read{position:absolute;left:0;right:0;top:61%;display:grid;justify-items:center;gap:1cqw;text-align:center}
-.gauge-read strong{font-family:var(--digits);font-weight:300;font-size:15cqw;line-height:.95;font-variant-numeric:tabular-nums}
-.gauge-unit{display:flex;align-items:center;gap:.25em;color:var(--down);font-size:max(calc(14px*var(--s)),5cqw);font-weight:600}
-.mini-arrow{width:1em;height:1em}
 .when-line{display:none}
-.tested,.when-line{color:var(--sub);font-size:calc(17px*var(--s));white-space:nowrap;font-variant-numeric:tabular-nums}
-/* A test running: the shown result is the last one, so the arc steps back and the needle
-   sweeps (transform only); the readings dim. */
-.stage[data-running=true] .dial .fill{opacity:.3}
-.stage[data-running=true] .reading strong,.stage[data-running=true] .gauge-read strong{opacity:.45}
+.when-line{color:var(--sub);font-size:calc(17px*var(--s));white-space:nowrap;font-variant-numeric:tabular-nums}
+/* A test running: the shown result is the last one, so the readings dim. */
+.stage[data-running=true] .reading strong{opacity:.45}
 
 /* ---- History: download and upload over time, teal and violet. */
 .history{display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(10px*var(--s));min-width:0;min-height:0;box-sizing:border-box;padding:calc(16px*var(--s)) calc(20px*var(--s)) calc(10px*var(--s));border-radius:var(--radius);background:var(--panel);box-shadow:inset 0 0 0 1px var(--line)}
@@ -211,31 +189,23 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 @media (prefers-reduced-motion:no-preference){
   .status[data-kind=running] .dot::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--c);animation:ping 1.6s cubic-bezier(0,0,.2,1) infinite}
   @keyframes ping{75%,100%{transform:scale(2.4);opacity:0}}
-  .stage[data-running=true] .needle{transition:none;animation:sweep 2.6s cubic-bezier(.45,0,.55,1) infinite alternate}
-  @keyframes sweep{from{transform:rotate(-110deg)}to{transform:rotate(70deg)}}
-  .note[data-tone=running] .bars i{animation:eq .9s ease-in-out infinite alternate}
-  .note[data-tone=running] .bars i:nth-child(2){animation-delay:-.3s}
-  .note[data-tone=running] .bars i:nth-child(3){animation-delay:-.6s}
-  .note[data-tone=running] .bars i:nth-child(4){animation-delay:-.15s}
-  @keyframes eq{from{transform:scaleY(.25)}to{transform:scaleY(1)}}
+  .note[data-tone=running] .steps i[data-state=now]{animation:pulse 1.1s ease-in-out infinite alternate}
+  @keyframes pulse{from{opacity:.35}to{opacity:1}}
   .run[data-phase=busy] .run-spin{animation:spin .9s linear infinite}
   @keyframes spin{to{transform:rotate(1turn)}}
   .run[data-phase=armed] .run-fuse{animation:fuse 5s linear forwards}
   @keyframes fuse{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 }
 @media (prefers-reduced-motion:reduce){
-  .needle{transition:none}
   .run[data-phase=armed] .run-fuse{transform:scaleX(1)}
-  .bars i{transform:scaleY(.8)}
 }
 
-/* ---- A featured placement: the readings beside the gauge; the history needs the whole Edge. */
+/* ---- A featured placement: the readings beside the history, closer to even. */
 @media (max-width:1599px){
-  .stage{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:calc(24px*var(--s))}
-  .history{display:none}
+  .stage{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:calc(24px*var(--s))}
   .pings-list{gap:calc(24px*var(--s))}
 }
-/* Narrower: the readings across the top, the gauge under them, the ping row at the foot. */
+/* Narrower: the readings across the top, the history under them, the ping row at the foot. */
 @media (max-width:1099px){
   .server,.brand b{display:none}
   .status .status-text{display:none}
@@ -243,7 +213,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
   .stage{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:calc(10px*var(--s))}
   .now{display:contents}
   .pair{grid-row:1}
-  .dialbox{grid-row:2}
+  .history{grid-row:2}
   .pings{grid-row:3}
   .foot,.extras{display:none}
   .note{grid-row:4;padding:calc(6px*var(--s)) calc(12px*var(--s))}
@@ -254,7 +224,6 @@ button{font:inherit;color:inherit;touch-action:manipulation}
   .pg b{font-size:calc(30px*var(--s))}
   .ring{width:calc(22px*var(--s));height:calc(22px*var(--s))}
   .flag{display:none}
-  .tested{display:none}
   .reading-value strong{font-size:clamp(calc(40px*var(--s)),36cqw,calc(96px*var(--s)))}
 }
 @media (max-width:760px){
@@ -266,37 +235,29 @@ button{font:inherit;color:inherit;touch-action:manipulation}
   .status:has(.retry:not([hidden])){padding:0 calc(14px*var(--s));cursor:pointer;min-height:var(--dl-tap)}
   .run{padding:0 calc(16px*var(--s)) 0 calc(14px*var(--s));font-size:calc(17px*var(--s))}
 }
-/* Short (a strip or a small split): Download and Upload in teal and violet, the time of the
-   test, and a small gauge beside them where it fits whole. */
+/* Short (a strip or a small split): Download and Upload in teal and violet, and under them
+   the time of the test, or a running test's stage. No room for the history. */
 @media (max-height:320px){
   .top{min-height:calc(46px*var(--s))}
   .mark{width:calc(32px*var(--s));height:calc(32px*var(--s))}
   .run{min-height:var(--dl-tap)}
-  .stage{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) auto;column-gap:calc(16px*var(--s));row-gap:calc(4px*var(--s))}
+  .stage{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;row-gap:calc(4px*var(--s))}
   .stage:has(.note:not([hidden])){grid-template-rows:minmax(0,1fr) auto}
   .pair{grid-row:1;grid-column:1;align-self:center}
-  .pings,.foot{display:none}
-  .dialbox{grid-row:1/3;grid-column:2;width:calc(196px*var(--s));container-type:size}
+  .pings,.foot,.history{display:none}
   .when-line{display:block;grid-row:2;grid-column:1;overflow:hidden;text-overflow:ellipsis}
-  .dialbox .tested{display:none}
   .note{grid-row:2;grid-column:1;padding:calc(3px*var(--s)) calc(10px*var(--s));font-size:var(--dl-small)}
-  .note:not([data-tone=failed]){display:none}
-  .stage:has(.note[data-tone=failed]:not([hidden])) .when-line{display:none}
+  .note[data-tone=info]{display:none}
+  .stage:has(.note:not([hidden]):not([data-tone=info])) .when-line{display:none}
+  .note-text{-webkit-line-clamp:1}
   .reading-value strong{font-size:clamp(calc(40px*var(--s)),40cqw,calc(96px*var(--s)))}
-  .ticks,.gauge-read{display:none}
-  .dialbox{width:calc(150px*var(--s))}
-  .gauge{width:min(100cqw,100cqh)}
-  .dial .track,.dial .fill{stroke-width:16}
-  .hub{width:11%;height:11%}
   .dl-empty .hint,.state-mark{display:none}
   .card{padding:calc(14px*var(--s)) calc(18px*var(--s))}
   .card,.card .state-text{font-size:var(--dl-small)}
   .state-title{font-size:calc(19px*var(--s))}
 }
-/* The small split: no room for a whole gauge beside the readings, so it steps aside. */
+/* The small split: the mark and the labels step aside for the numbers. */
 @media (max-height:320px) and (max-width:560px){
-  .stage{grid-template-columns:minmax(0,1fr)}
-  .dialbox{display:none}
   .mark{display:none}
   .reading-head .label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
   .run-label{display:none}
