@@ -123,6 +123,16 @@ test('a big host costs the same per round: at most 12 inspects and 12 stats', as
   assert.equal(d.last().hosts[0].containers.list.length, 300, 'the list is capped');
 });
 
+test('a stopped container’s last health result isn’t its health', async () => {
+  const list = R('containers').map(c => (c.Names[0] === '/shop-api-1' ? {...c, State: 'exited', Status: 'Exited (143) 2 hours ago'} : c));
+  const c = start({respond: engine(sample, {over: {containers: {json: list}}})});
+  await c.settle();
+  const api = byName(c.last(), 'shop-api-1');
+  assert.equal(R('containers').find(x => x.Names[0] === '/shop-api-1').Health.Status, 'unhealthy', 'Docker still lists it');
+  assert.equal(api.health, '');
+  assert.equal(model().problem({...api, exit: 143}, START), '');
+});
+
 test('a restart loop: the restarting state and its restart count', async () => {
   const list = R('containers-restarting');
   const worker = list.find(c => c.Names[0] === '/shop-worker-1');
@@ -365,7 +375,8 @@ test('model: words and numbers as Docker Desktop shows them', () => {
   assert.equal(M.stateText({...base, health: 'healthy'}, now), 'Up 3 hours (healthy)');
   assert.equal(M.row({...base, health: 'healthy'}, now, null, 0).status, 'Up 3 hours', 'the table shows health as a badge');
   assert.equal(M.stateText({...base, state: 'exited', exit: 137, finished: now - 2 * 86400e3}, now), 'Exited (137) 2 days ago');
-  assert.equal(M.problem({...base, state: 'exited', exit: 137}, now), 'Exited (137)');
+  assert.equal(M.problem({...base, state: 'exited', exit: 1}, now), 'Exited (1)');
+  for (const code of [137, 143, 130]) assert.equal(M.problem({...base, state: 'exited', exit: code}, now), '', 'stopped or killed by hand: ' + code);
   assert.equal(M.problem({...base, state: 'exited', exit: 1, oneoff: true}, now), '', 'a one-off run may fail');
   assert.equal(M.problem({...base, state: 'exited', exit: 0}, now), '');
   assert.equal(M.problem({...base, restarts: 3, started: now - 60e3}, now), 'Restarted');

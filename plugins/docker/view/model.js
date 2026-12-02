@@ -6,6 +6,7 @@
   const STALE = 60 * 1000;
   // A container that restarted this recently, or restarts this often, is flapping.
   const RECENT = 15 * 60 * 1000;
+  const STOPPED = [0, 130, 137, 143];
 
   function settings(values) {
     const v = values && typeof values === 'object' ? values : {};
@@ -54,7 +55,9 @@
     if (c.state === 'dead') return 'Dead';
     if (c.health === 'unhealthy') return 'Unhealthy';
     if (c.oom) return 'Out of memory';
-    if (c.state === 'exited' && typeof c.exit === 'number' && c.exit !== 0 && !c.oneoff) return 'Exited (' + c.exit + ')';
+    // 143 and 137 are what docker stop and docker kill leave (SIGTERM, SIGKILL), 130 an
+    // interrupt: a container someone stopped, not one that failed. OOM is caught above.
+    if (c.state === 'exited' && typeof c.exit === 'number' && !STOPPED.includes(c.exit) && !c.oneoff) return 'Exited (' + c.exit + ')';
     if (c.state === 'running' && c.restarts > 0 && c.started && now - c.started < RECENT) return 'Restarted';
     return '';
   }

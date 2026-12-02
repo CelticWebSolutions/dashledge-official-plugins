@@ -124,7 +124,9 @@ function parseInfo(body) {
 }
 
 // "Up 3 hours (healthy)", "Up 2 seconds (health: starting)": older engines have no Health field.
+// A stopped container keeps its last health result; it only counts while running.
 function healthOf(c) {
+  if (c?.State !== 'running') return '';
   const h = str(c?.Health?.Status, 20);
   if (['healthy', 'unhealthy', 'starting'].includes(h)) return h;
   const s = str(c?.Status, 120);
