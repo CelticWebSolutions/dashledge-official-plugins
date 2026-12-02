@@ -1,0 +1,75 @@
+{
+  "apiVersion": 2,
+  "id": "plugin.dashledge.lights-out",
+  "title": "Lights Out",
+  "description": "Formula 1 on the Edge: countdown to the next session, the weekend schedule, timing-tower results and both championships.",
+  "version": "1.0.0",
+  "category": "Sports",
+  "icon": "icon.svg",
+  "license": "MIT",
+  "homepage": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/lights-out",
+  "minAppVersion": "0.13.0",
+  "view": {
+    "entry": "view/index.html",
+    "viewport": "native",
+    "theme": true
+  },
+  "permissions": [
+    "images",
+    "settings",
+    "ui"
+  ],
+  "settings": [
+    {
+      "id": "appearance",
+      "label": "Appearance",
+      "type": "choice",
+      "options": [
+        {
+          "value": "auto",
+          "label": "Automatic"
+        },
+        {
+          "value": "light",
+          "label": "Light"
+        },
+        {
+          "value": "dark",
+          "label": "Dark"
+        }
+      ],
+      "default": "auto",
+      "help": "F1’s dark broadcast look or its light website look. Automatic follows Dashledge’s appearance."
+    },
+    {
+      "id": "tv",
+      "label": "Show where to watch",
+      "type": "toggle",
+      "default": true,
+      "help": "The channel or service the sessions feed lists for each session. It lists US coverage only."
+    },
+    {
+      "id": "spoilers",
+      "label": "Hide results until tapped",
+      "type": "toggle",
+      "default": false,
+      "help": "For watching a session later: results and standings stay covered until you tap them."
+    }
+  ],
+  "connector": {
+    "entry": "connector.js",
+    "hosts": [
+      "https://site.api.espn.com",
+      "https://api.jolpi.ca",
+      "https://a.espncdn.com"
+    ],
+    "commands": [
+      "watch",
+      "refresh"
+    ],
+    "storage": 524288
+  },
+  "images": [
+    "https://a.espncdn.com/i/teamlogos/leagues/500/*.png"
+  ]
+}
