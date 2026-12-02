@@ -2,8 +2,8 @@
   "apiVersion": 2,
   "id": "plugin.dashledge.pitchside",
   "title": "Pitchside",
-  "description": "Live football from ESPN: Premier League, LaLiga, Bundesliga, Serie A, Ligue 1, MLS and Europe, with tables and highlights.",
-  "version": "1.0.0",
+  "description": "Live football scores: Premier League, LaLiga, Bundesliga, Serie A, Ligue 1, MLS and Europe, with tables and highlights.",
+  "version": "1.0.1",
   "category": "Sports",
   "icon": "icon.svg",
   "license": "MIT",
@@ -64,7 +64,7 @@
         "eng.1",
         "uefa.champions"
       ],
-      "help": "Pitchside asks ESPN only for leagues your placements show."
+      "help": "Pitchside fetches only the leagues your placements show."
     },
     {
       "id": "terms",

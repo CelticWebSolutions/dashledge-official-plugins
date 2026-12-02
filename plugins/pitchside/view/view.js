@@ -263,7 +263,7 @@
     }
     if (!state.data?.ready) {
       app.innerHTML = state.data?.failing?.length
-        ? `<div class="empty"><h2>ESPN isn’t answering</h2><p>Pitchside tries again on its own.</p><button type="button" class="choose" data-act="retry">Retry</button></div>`
+        ? `<div class="empty"><h2>Scores aren’t loading</h2><p>Pitchside tries again on its own.</p><button type="button" class="choose" data-act="retry">Retry</button></div>`
         : `<div class="empty"><h2>Pitchside</h2><p>Loading today’s ${esc(W.matches.toLowerCase())}…</p></div>`;
       return;
     }
@@ -272,7 +272,7 @@
       return;
     }
     if (!matches.length) {
-      app.innerHTML = `<div class="empty"><h2>${esc(W.noMatches)}</h2><p>${esc(breakText() || `The next ${W.fixtures.toLowerCase()} show up here as soon as ESPN lists them.`)}</p></div>`;
+      app.innerHTML = `<div class="empty"><h2>${esc(W.noMatches)}</h2><p>${esc(breakText() || `The next ${W.fixtures.toLowerCase()} show up here as soon as they’re scheduled.`)}</p></div>`;
       return;
     }
     const gap = Math.max(10, Math.min(18, h * .03));

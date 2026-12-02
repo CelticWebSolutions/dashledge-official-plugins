@@ -64,3 +64,14 @@ test('sport words come from terms.js, never written into the view', () => {
     assert.doesNotMatch(code, words, `${name}.js writes a sport word itself`);
   }
 });
+
+// The user asked that the widget never name its data provider. Host names stay where the
+// platform needs them (the manifest's grants, the README's grants table), always lowercase.
+test('nothing a user reads names the data provider', () => {
+  const plugin = name => readFileSync(new URL(`../plugins/pitchside/${name}`, import.meta.url), 'utf8');
+  const code = src => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+  for (const name of ['widget.json', 'README.md']) assert.doesNotMatch(plugin(name), /ESPN/, name);
+  for (const name of ['connector.js', 'view/view.js', 'view/detail.js', 'view/table.js', 'view/terms.js']) {
+    assert.doesNotMatch(code(plugin(name)), /ESPN/, name);
+  }
+});
