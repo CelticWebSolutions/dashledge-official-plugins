@@ -23,7 +23,7 @@ It looks like AdGuard Home's own dashboard, laid out for a touch display, in a l
   - Rows that don't fit whole are left out, and pieces of the header that don't fit (the server chips, the state line, the status words, then the title) are left out rather than squeezed. While protection is paused or off, its line stays longest.
 - **States:**
   - Connecting, and no AdGuard Home chosen (with **Choose AdGuard Home**).
-  - A refused username or password, with **Check connection**. AdGuard Home locks an address out for 15 minutes after five wrong passwords, and then refuses the right one too, so the widget stops asking that server after one refusal until you press **Retry**.
+  - A refused username or password, with **Check connection**. AdGuard Home locks an address out for 15 minutes after five wrong passwords, and then refuses the right one too, so the widget stops asking that server after one refusal until you press **Retry**. It remembers the refusal for those 15 minutes, so a relaunch or a page turned away and back doesn't ask again.
   - An address that isn't AdGuard Home, with **Check connection**, and AdGuard Home not answering, with **Retry**.
   - Statistics or the query log turned off in AdGuard Home, said so, and an empty new server.
   - Stale data after a failed refresh or a restart: the last good data stays, faded, and the header says how old it is. With several servers, the one that isn't answering is named and the others carry on.
@@ -50,7 +50,7 @@ Dashledge 0.10.0 or later. In Widget Studio, add a connection with:
 | Grant | Why |
 |---|---|
 | Connections (HTTP basic auth) | Reads your AdGuard Home servers. Dashledge adds the username and password to requests for each connection's own address only, so the plugin never sees them. |
-| Connector, no other hosts | It reads, one request at a time per server: `control/status` every 10 seconds, `control/querylog?limit=20` every 15 seconds, `control/stats` every 30 seconds, and `control/dns_info`, `control/clients`, `control/stats/config` and `control/querylog/config` every 5 minutes. It backs off from 15 seconds to 5 minutes when a server doesn't answer, and stops asking a server that refuses the password until **Retry**. It reaches nothing but your AdGuard Home servers. |
+| Connector, no other hosts | It reads, one request at a time per server: `control/status` every 10 seconds, `control/querylog?limit=20` every 15 seconds, `control/stats` every 30 seconds, and `control/dns_info`, `control/clients`, `control/stats/config` and `control/querylog/config` every 5 minutes. It backs off from 15 seconds to 5 minutes when a server doesn't answer, and stops asking a server that refuses the password until **Retry**, remembering the refusal across restarts for AdGuard Home's 15-minute lockout. It reaches nothing but your AdGuard Home servers. |
 | Command `refresh` | **Retry**: reads everything again now, including a server that refused the password. |
 | Commands `pause`, `resume` and `disable` | **Pause** sends `POST control/protection` with `{"enabled": false, "duration": N}`, where N is only 60000, 600000 or 3600000 milliseconds, so AdGuard Home turns protection back on by itself. **Resume** and the switch send `{"enabled": true}`; the switch, while protecting, sends `{"enabled": false}`. The connector sends nothing else that changes AdGuard Home. |
 | `settings` | Each placement keeps its own look, appearance, pause buttons, list length and first pane. |

@@ -242,6 +242,7 @@
       if (controls[0]?.action === 'pause') box.prepend(el('span', 'controls-label', 'Pause for'));
       set($('more').querySelector('span'), controls[0]?.action === 'pause' ? 'Pause' : 'Resume');
       $('more').classList.toggle('primary', controls[0]?.action === 'resume');
+      $('more').setAttribute('aria-label', controls[0]?.action === 'pause' ? 'Pause protection: choose how long' : 'Resume protection');
     }
     set($('controlNote'), note);
 

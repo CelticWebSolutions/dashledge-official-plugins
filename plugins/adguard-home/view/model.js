@@ -311,12 +311,15 @@
     const items = [];
     for (const s of servers) for (const e of s.log?.items || []) items.push({...e, s});
     items.sort((a, b) => b.at - a.at);
+    // Two identical entries in the same instant still need their own keys.
+    const seen = new Map();
+    for (const e of items) { const k = e.s.i + e.at + e.domain + e.type + e.client; const n = seen.get(k) || 0; seen.set(k, n + 1); e.dup = n; }
     if (!items.length) {
       const off = servers.every(s => s.config?.at && s.config.log === false);
       return {state: 'empty', rows: [], note: off ? 'The query log is turned off in AdGuard Home.' : 'No queries yet.'};
     }
-    return {state: 'ready', note: '', rows: items.slice(0, rows).map((e, i) => ({
-      key: e.s.i + ':' + e.at + ':' + e.domain + ':' + e.type + ':' + i,
+    return {state: 'ready', note: '', rows: items.slice(0, rows).map(e => ({
+      key: e.s.i + ':' + e.at + ':' + e.domain + ':' + e.type + ':' + e.client + (e.dup ? ':' + e.dup : ''),
       time: timeOfDay(e.at), domain: e.domain, type: e.type, tone: e.tone, label: e.label,
       client: e.clientName || e.client, server: several ? label(e.s, primary) : '',
       ms: e.ms == null ? '' : ms(e.ms) + ' ms',

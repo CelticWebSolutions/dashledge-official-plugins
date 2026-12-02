@@ -129,6 +129,36 @@ test('a refused password stops that server for good, so AdGuard Home never locks
   assert.equal(refused(), 2);
 });
 
+test('a refusal outlives a restart for AdGuard Home’s 15-minute lockout, until Retry', async () => {
+  const storage = {};
+  const first = start({connections: two, storage, respond: adguard({}, {all: R('reply-unauthorized')})});
+  await first.settle();
+  // Restarted a minute later (a relaunch, or the page turned away and back): no new try at B.
+  const c = start({connections: two, storage, start: START + 60_000, respond: adguard({}, {all: R('reply-unauthorized')})});
+  await c.settle();
+  await c.advance(5 * 60 * 1000);
+  assert.equal(c.requests.filter(r => r.url.startsWith(B)).length, 0);
+  assert.ok(c.requests.some(r => r.url.startsWith(A)), 'the other server is read');
+  assert.equal(c.last().servers[1].error.kind, 'auth');
+  // Retry clears it and asks once.
+  await c.command('refresh', {});
+  await c.settle();
+  assert.equal(c.requests.filter(r => r.url.startsWith(B)).length, 1);
+  // Past the lockout, a restart asks again on its own.
+  const later = start({connections: two, storage, start: START + 60 * 60 * 1000, respond: adguard()});
+  await later.settle();
+  assert.ok(later.requests.some(r => r.url.startsWith(B)));
+  assert.equal(later.last().servers[1].error, null);
+});
+
+test('upstream settings: comments, domain-specific lines and their “#” skip', async () => {
+  const info = {...R('dns-info'), upstream_dns: ['# a comment', 'https://dns.example/dns-query tls://1.1.1.1', '[/lan/]192.168.1.1', '[/ads.example/]#']};
+  const c = start({respond: adguard({upstreams: {json: info}})});
+  await c.settle();
+  assert.deepEqual(c.last().servers[0].upstreams.list, [
+    {address: 'https://dns.example/dns-query', only: ''}, {address: 'tls://1.1.1.1', only: ''}, {address: '192.168.1.1', only: 'lan'}]);
+});
+
 test('a refused password on the only server shows the fix, not a blank widget', async () => {
   const c = start({respond: adguard({all: R('reply-unauthorized')})});
   await c.settle();

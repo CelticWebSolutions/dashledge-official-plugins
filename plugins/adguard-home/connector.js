@@ -70,6 +70,19 @@ const servers = (dashledge.connections || []).map((connection, i) => ({
   config: {at: 0, next: 0, error: null, stats: true, log: true},
 }));
 const SECTIONS = ['status', 'stats', 'log', 'upstreams', 'clients', 'config'];
+// A refusal is remembered for AdGuard Home's 15-minute lockout, so a restarted connector (a
+// relaunch, a page turned away and back) doesn't ask again and add to the five tries.
+const LOCKOUT = 15 * 60 * 1000;
+function refusals() {
+  const r = dashledge.storage.get('refused');
+  return r && typeof r === 'object' && !Array.isArray(r) ? r : {};
+}
+function setRefused(s, refused) {
+  const r = refusals();
+  if (refused) r[s.base] = Date.now(); else delete r[s.base];
+  for (const [k, at] of Object.entries(r)) if (!num(at) || Date.now() - at > LOCKOUT) delete r[k];
+  try { dashledge.storage.set('refused', r); } catch { /* storage full: the in-memory stop still holds */ }
+}
 let pending = null;
 
 async function request(server, path, init) {
@@ -157,7 +170,7 @@ function parseUpstreams(body) {
     if (!text || text.startsWith('#')) continue;
     const specific = /^\[\/.*?\/\]/.exec(text);
     const rest = specific ? text.slice(specific[0].length) : text;
-    for (const part of rest.split(/\s+/).filter(Boolean)) {
+    for (const part of rest.split(/\s+/).filter(p => p && p !== '#')) {
       out.push({address: str(part, 200), only: specific ? str(specific[0].slice(2, -2), 200) : ''});
       if (out.length >= 20) return {list: out, mode: str(body.upstream_mode, 40)};
     }
@@ -224,6 +237,14 @@ if (saved && typeof saved === 'object' && Array.isArray(saved.servers)) {
       const o = old[name];
       if (o && typeof o === 'object' && num(o.at)) Object.assign(s[name], o, {next: 0, error: null});
     }
+  }
+}
+
+// Servers refused within the lockout stay stopped until Retry.
+{
+  const r = refusals();
+  for (const s of servers) {
+    if (num(r[s.base]) && Date.now() - r[s.base] < LOCKOUT) Object.assign(s, {stopped: true, error: {kind: 'auth', message: MESSAGES.auth}});
   }
 }
 
@@ -295,7 +316,7 @@ async function readDue(s) {
         if (SERVER_WIDE.includes(problem.kind)) {
           s.failures += 1;
           s.error = problem;
-          if (problem.kind === 'auth') s.stopped = true;
+          if (problem.kind === 'auth') { s.stopped = true; setRefused(s, true); }
           const wait = Date.now() + retryDelay(s.failures);
           for (const other of SECTIONS) s[other].next = Math.max(s[other].next, wait);
           break;
@@ -315,6 +336,7 @@ dashledge.onCommand('refresh', () => {
   for (const s of servers) {
     for (const name of SECTIONS) s[name].next = 0;
     s.failures = 0;
+    if (s.stopped) setRefused(s, false);
     s.stopped = false;
     round(s);
   }
@@ -342,7 +364,7 @@ async function setProtection(body, action, only) {
       Object.assign(s.status, parseStatus(await json(s, 'control/status')), {at: Date.now(), error: null, next: Date.now() + STATUS});
       return {i: s.i, ok: true};
     } catch (e) {
-      if (e?.kind === 'auth') { s.stopped = true; s.error = {kind: 'auth', message: MESSAGES.auth}; }
+      if (e?.kind === 'auth') { s.stopped = true; s.error = {kind: 'auth', message: MESSAGES.auth}; setRefused(s, true); }
       return {i: s.i, ok: false, error: str(String(e?.message || e), 300)};
     } finally {
       s.busy = false;

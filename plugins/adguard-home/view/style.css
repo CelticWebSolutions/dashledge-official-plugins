@@ -27,6 +27,12 @@
    - Type: Rubik (client_v2/src/common/styles/fonts), SIL Open Font License 1.1
      (fonts/OFL-rubik.txt), subset to Latin. Weights 400, 500, 700. Tabular digits for every
      live number. Classic uses the system stack, as Tabler does.
+   - Adjusted for contrast at desk distance (not in AdGuard's source): Home light faint text
+     #6b6b6b (between gray-60 and gray-70); Classic dark lifts the STATUS_COLORS for a dark page,
+     blue #6e9be0, red #e35d5c, green #79c93a; Classic light darkens the yellow to #c19d00 and
+     the success green's states to #4b9500, #407f00 and text #3d7a00, and uses #6e7687 for
+     faint text. The query log's row tints are the source colours at low opacity (dark) or
+     their -0/-10 steps (light: red-0, tertiary-10, primary-10; Classic: --logs__row--blue).
    Light and dark each have their own tokens, so Dashledge's colours never leak in. Every
    view token is prefixed --ag-. Sizes are reference pixels times --dl-scale. Nothing that
    moves sits on a gradient, and there are no gradients at all. */
@@ -131,8 +137,8 @@
 :root[data-mode=light]:has(.agh[data-look=classic]){
   --ag-bg:#f5f7fb;
   --ag-card:#ffffff;
-  --ag-raised:#ffffff;
-  --ag-pressed:#e9ecef;
+  --ag-raised:#e9ecef;
+  --ag-pressed:#dee2e6;
   --ag-line:rgba(0,40,100,.12);
   --ag-line-soft:rgba(0,40,100,.08);
   --ag-text:#495057;
@@ -211,7 +217,7 @@ ol{padding:0;list-style:none}
 .chip[data-kind=paused] .dot{background:var(--ag-attention)}
 .chip:is([data-kind=off],[data-kind=down],[data-kind=auth]) .dot{background:var(--ag-ads)}
 .tabs{display:none;flex:none;gap:calc(2px*var(--s));padding:calc(3px*var(--s));border:1px solid var(--ag-line);border-radius:calc(10px*var(--s));margin-left:auto}
-.tab{display:inline-flex;align-items:center;min-height:calc(var(--dl-tap) - 8px*var(--s));min-width:var(--dl-tap);justify-content:center;padding:0 calc(14px*var(--s));border:0;border-radius:calc(7px*var(--s));background:none;color:var(--ag-faint);font-size:calc(15px*var(--s));font-weight:500;white-space:nowrap;cursor:pointer}
+.tab{display:inline-flex;align-items:center;min-height:var(--dl-tap);min-width:var(--dl-tap);justify-content:center;padding:0 calc(14px*var(--s));border:0;border-radius:calc(7px*var(--s));background:none;color:var(--ag-faint);font-size:calc(15px*var(--s));font-weight:500;white-space:nowrap;cursor:pointer}
 .tab[aria-pressed=true]{background:var(--ag-raised);color:var(--ag-text)}
 .agh:not([data-state=ready]) .tabs{display:none!important}
 .status{display:flex;align-items:center;gap:calc(8px*var(--s));flex:none;margin-left:auto;color:var(--ag-faint);font-size:calc(15px*var(--s));white-space:nowrap}
@@ -354,6 +360,9 @@ ol{padding:0;list-style:none}
 /* One of three (about 631 × 540): cards over the chart; two tables side by side. */
 @media (max-width:1099px){
   .top{gap:calc(14px*var(--s));padding:0 calc(20px*var(--s))}
+  .more span{display:none}
+  .more.primary span{display:inline}
+  .more{padding:0 calc(12px*var(--s))}
   .stage{padding:0 calc(20px*var(--s)) calc(20px*var(--s));gap:calc(14px*var(--s))}
   .agh[data-show=overview] .stage{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"cards" "chart"}
   .cards{grid-template-columns:repeat(4,minmax(0,1fr));gap:calc(10px*var(--s))}
@@ -371,6 +380,9 @@ ol{padding:0;list-style:none}
 /* Strips (about 631 × 263): a slimmer header; the cards in a row with their sparklines. */
 @media (max-height:420px){
   .top{min-height:calc(64px*var(--s))}
+  .more span{display:none}
+  .more.primary span{display:inline}
+  .more{padding:0 calc(12px*var(--s))}
   .title{font-size:calc(24px*var(--s))}
   .stage{padding-bottom:calc(14px*var(--s))}
   .agh[data-show=overview] .stage{grid-template-rows:minmax(0,1fr);grid-template-areas:"cards"}
