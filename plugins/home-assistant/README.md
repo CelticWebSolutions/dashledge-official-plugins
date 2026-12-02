@@ -96,4 +96,4 @@ top of `view/style.css`. Icons are from Material Design Icons by Pictogrammers (
 
 - **1.0.0:** First release: the Edge look, tiles and entities card, grouped by area, with lights, switches,
   fans, climate, covers, locks, media players, sensors with history, binary sensors, scenes,
-  scripts, buttons and people. Needs Dashledge 0.30.0.
+  scripts, buttons and people. Needs Dashledge 0.31.0.

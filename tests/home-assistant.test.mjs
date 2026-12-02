@@ -59,7 +59,7 @@ test('the manifest uses a bearer token, gates service calls on a tap and asks fo
   assert.deepEqual(look.options.map(o => o.value), ['edge', 'tiles', 'entities']);
   assert.equal(look.default, 'edge');
   assert.ok(m.description.length <= 140);
-  assert.equal(m.minAppVersion, '0.30.0', 'grouped choices and connector touch commands arrive in 0.30.0');
+  assert.equal(m.minAppVersion, '0.31.0', 'ordered, grouped choices arrive in 0.31.0 (touch commands shipped in 0.30.0)');
 });
 
 test('the first read emits the server, the catalog with areas, and nothing watched yet', async () => {
