@@ -106,7 +106,7 @@
       const t = g[s];
       return `<div class="side ${s} ${lead(g, s)} ${lost(g, s) ? 'lost' : ''}" style="${teamStyle(t)}">
         ${logo(t)}
-        <div class="nm"><b class="loc">${esc(t.loc || t.abbr)}</b><span class="short">${rank(t)}${esc(t.short || t.name)}</span><span class="abbr">${rank(t)}${esc(t.abbr)}</span></div>
+        <div class="nm"><b class="loc">${esc(t.loc || t.abbr)}</b><span class="short">${rank(t)}${esc(t.short || t.name)}</span><span class="abbr">${rank(t)}${esc(t.abbr)}</span><span class="full">${esc(t.name)}</span></div>
         <div class="rec">${esc(t.record)}${star(t)}</div>
         <span class="sc">${g.state === 'pre' ? '' : esc(t.score ?? 0)}</span>
       </div>`;
@@ -261,10 +261,10 @@
       <i class="net l" aria-hidden="true"></i><i class="net r" aria-hidden="true"></i><i class="ring" aria-hidden="true"></i>
       <header class="top"><span class="tag">${esc(line.short)}</span><span class="status">Off-season</span><span class="meta">${esc(line.back ? 'Back ' + dayLine(line.back) : 'Back when ESPN posts the schedule')}</span></header>
       <div class="mid${last ? '' : ' rest'}">${last
-        ? `<div class="side ${lead(last, 'away')}" style="${teamStyle(last.away)}">${logo(last.away)}<div class="nm"><b class="loc">${esc(last.away.loc || last.away.abbr)}</b><span class="short">${esc(last.away.short)}</span><span class="abbr">${esc(last.away.abbr)}</span></div></div>
+        ? `<div class="side away ${lead(last, 'away')}" style="${teamStyle(last.away)}">${logo(last.away)}<div class="nm"><b class="loc">${esc(last.away.loc || last.away.abbr)}</b><span class="short">${esc(last.away.short)}</span><span class="abbr">${esc(last.away.abbr)}</span><span class="full">${esc(last.away.name)}</span></div><span class="sc">${esc(last.away.score)}</span></div>
           <div class="core"><div class="score"><span class="n ${lead(last, 'away')}">${esc(last.away.score)}</span><i class="dash"></i><span class="n ${lead(last, 'home')}">${esc(last.home.score)}</span></div><div class="clock">Season over<small>${esc(M.periodLabel(last))} · ${esc(dayLine(last.start))}</small></div></div>
-          <div class="side ${lead(last, 'home')}" style="${teamStyle(last.home)}">${logo(last.home)}<div class="nm"><b class="loc">${esc(last.home.loc || last.home.abbr)}</b><span class="short">${esc(last.home.short)}</span><span class="abbr">${esc(last.home.abbr)}</span></div></div>`
-        : top ? `<div class="side">${logo(top)}</div><div class="core"><div class="score small"><sup>1</sup>${esc(top.name)}</div><div class="clock">${esc(top.record)}<small>Final poll</small></div></div>`
+          <div class="side home ${lead(last, 'home')}" style="${teamStyle(last.home)}">${logo(last.home)}<div class="nm"><b class="loc">${esc(last.home.loc || last.home.abbr)}</b><span class="short">${esc(last.home.short)}</span><span class="abbr">${esc(last.home.abbr)}</span><span class="full">${esc(last.home.name)}</span></div><span class="sc">${esc(last.home.score)}</span></div>`
+        : top ? `<div class="side away">${logo(top)}</div><div class="core"><div class="score small"><sup>1</sup>${esc(top.name)}</div><div class="clock">${esc(top.record)}<small>Final poll</small></div></div>`
         : `<div class="core"><div class="score small">${esc(line.label)}</div></div>`}</div>
       <div class="lines none"></div>
     </section>`;

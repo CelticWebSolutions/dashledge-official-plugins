@@ -89,7 +89,7 @@ sup { font-size: .55em; vertical-align: .7em; margin-right: .25em; font-style: n
 .feat .nm { display: grid; min-width: 0; max-width: 100%; font: 600 var(--nm) / 1.08 var(--cr-cond); }
 .feat .nm .loc { font: 800 var(--cr-italic) calc(var(--nm) * .6) / 1 var(--cr-cond); letter-spacing: .16em; color: var(--cr-dim); text-transform: uppercase; margin-bottom: .35em; }
 .feat .nm .loc, .feat .nm .short { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.feat .nm .abbr, .feat .side .sc { display: none; }
+.feat .nm .abbr, .feat .nm .full, .feat .side .sc { display: none; }
 .feat .rec { font: 500 calc(var(--nm) * .6) / 1 var(--cr-cond); color: var(--cr-faint); letter-spacing: .08em; white-space: nowrap; }
 .feat .core { display: grid; justify-items: center; gap: calc(var(--clock) * .4); }
 .feat .score { display: flex; align-items: center; gap: calc(var(--score) * .11); font: 800 var(--cr-italic) var(--score) / .82 var(--cr-heavy); letter-spacing: -.02em; }
