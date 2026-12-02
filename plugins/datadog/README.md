@@ -14,7 +14,7 @@ It's drawn in Datadog's own design tokens: its surfaces, text and border colours
 - **Status map** (the other look): every monitor as a hexagon in its status colour, most severe first, like Datadog's maps. Each hexagon is at least a fingertip wide; when there are more monitors than fit, the most severe show and the header says how many of how many.
 - **Metric:** the placement's metric query as its latest value with its unit and a sparkline of the past hour.
 - **Incidents:** active and stable incidents, with severity, title, number, state, customer impact and how long ago they were declared.
-- **SLOs:** each SLO's SLI against its target and timeframe, and the error budget left as a bar (red when it's overspent). Breached first.
+- **SLOs:** each SLO's SLI against its target and timeframe, and the error budget left as a bar (red when it's overspent, **Over budget** past −100%). Breached first.
 - **Tap** a monitor, incident, SLO or count to open it in Datadog in your browser, on your own site's web app (`app.datadoghq.com`, `us3.datadoghq.com`, `app.datadoghq.eu`…).
 - **Layout:**
   - The full Edge shows the counts, the monitors, and the metric, incidents and SLOs side by side.

@@ -94,7 +94,8 @@ const TRIGGERED = 'status:(alert OR warn OR "no data")';
 function monitor(m) {
   return {
     id: num(m.id) || 0, name: str(m.name, 300), status: statusOf(m.status), type: str(m.type, 40),
-    tags: tags(m.tags), since: ms(m.last_triggered_ts),
+    // When it entered its current state; older replies have only when it last triggered.
+    tags: tags(m.tags), since: ms(m.overall_state_modified) || ms(m.last_triggered_ts),
     priority: num(m.priority) && m.priority >= 1 && m.priority <= 5 ? m.priority : 0,
   };
 }
@@ -205,7 +206,7 @@ async function readMetric(q) {
   }
   const unit = Array.isArray(series.unit) ? series.unit.find(u => u && typeof u === 'object') : null;
   return {name: str(series.display_name || series.expression || series.metric, 200), points, series: json.series.length,
-    unit: str(unit?.short_name || unit?.name, 20), unitFamily: str(unit?.family, 20), scale: num(unit?.scale_factor) || 1};
+    unit: str(unit?.short_name || unit?.plural || unit?.name, 20), unitFamily: str(unit?.family, 20), scale: num(unit?.scale_factor) || 1};
 }
 
 // ---- State ----------------------------------------------------------------------------

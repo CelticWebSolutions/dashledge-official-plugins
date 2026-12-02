@@ -159,7 +159,7 @@
     set(li.querySelector('.slo-name'), row.name);
     set(li.querySelector('.slo-sli'), row.sli);
     set(li.querySelector('.slo-target'), row.target ? 'Target ' + row.target + (row.timeframe ? ' · ' + row.timeframe : '') : row.timeframe);
-    set(li.querySelector('.slo-budget'), row.budget ? row.budget + ' budget' : 'No budget');
+    set(li.querySelector('.slo-budget'), row.budget === 'Over' ? 'Over budget' : row.budget ? row.budget + ' budget' : 'No budget');
     li.querySelector('.budget-fill').style.width = row.budgetFill + '%';
     linkTo(li.querySelector('button'), row.link, [row.name, row.stateLabel, 'SLI ' + row.sli, row.target ? 'target ' + row.target : '', row.budget ? row.budget + ' error budget left' : ''].filter(Boolean).join(', '));
   }

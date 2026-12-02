@@ -147,7 +147,8 @@
       return {
         key: 's' + s.id, name: s.name, state: state || 'ok', stateLabel: {breached: 'Breached', warning: 'Warning', no_data: 'No Data', ok: 'OK'}[state || 'ok'],
         sli: percent(s.sli), target: Number.isFinite(s.target) ? percent(s.target, 3) : '', timeframe: s.timeframe || '',
-        budget: budget === null ? '' : percent(budget, 1), budgetFill: budget === null ? 0 : Math.max(0, Math.min(100, budget)),
+        // Datadog reports a long-breached SLO's budget as, say, −99900%: past −100% it's simply over.
+        budget: budget === null ? '' : budget < -100 ? 'Over' : percent(budget, 1), budgetFill: budget === null ? 0 : Math.max(0, Math.min(100, budget)),
         overspent: budget !== null && budget < 0, link: link.slo(s.id),
       };
     }).sort((a, b) => SLO_ORDER[a.state] - SLO_ORDER[b.state] || a.name.localeCompare(b.name));

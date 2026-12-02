@@ -1,0 +1,1355 @@
+{
+ "metadata": {
+  "total_count": 38,
+  "page": 0,
+  "per_page": 100,
+  "page_count": 1
+ },
+ "counts": {
+  "status": [
+   {
+    "name": "OK",
+    "count": 20
+   },
+   {
+    "name": "No Data",
+    "count": 13
+   },
+   {
+    "name": "Alert",
+    "count": 5
+   }
+  ],
+  "type": [
+   {
+    "name": "synthetics",
+    "count": 15
+   },
+   {
+    "name": "metric",
+    "count": 6
+   },
+   {
+    "name": "integration",
+    "count": 5
+   },
+   {
+    "name": "log",
+    "count": 5
+   },
+   {
+    "name": "apm",
+    "count": 4
+   },
+   {
+    "name": "anomaly",
+    "count": 1
+   },
+   {
+    "name": "forecast",
+    "count": 1
+   },
+   {
+    "name": "watchdog",
+    "count": 1
+   }
+  ],
+  "tag": [
+   {
+    "name": "key9:key9-1",
+    "count": 15
+   },
+   {
+    "name": "key12:key12-1",
+    "count": 14
+   },
+   {
+    "name": "env:prod",
+    "count": 14
+   },
+   {
+    "name": "key13:key13-1",
+    "count": 14
+   },
+   {
+    "name": "key8:key8-2",
+    "count": 13
+   },
+   {
+    "name": "key7:key7-2",
+    "count": 12
+   },
+   {
+    "name": "key20:key20-2",
+    "count": 12
+   },
+   {
+    "name": "key1:key1-1",
+    "count": 7
+   },
+   {
+    "name": "key2:key2-1",
+    "count": 7
+   },
+   {
+    "name": "key2:key2-3",
+    "count": 5
+   },
+   {
+    "name": "team:team-1",
+    "count": 5
+   },
+   {
+    "name": "key14:key14-2",
+    "count": 4
+   },
+   {
+    "name": "env:staging",
+    "count": 4
+   },
+   {
+    "name": "key16:key16-1",
+    "count": 4
+   },
+   {
+    "name": "team:team-3",
+    "count": 4
+   },
+   {
+    "name": "team:team-2",
+    "count": 4
+   },
+   {
+    "name": "key14:key14-3",
+    "count": 3
+   },
+   {
+    "name": "key7:key7-1",
+    "count": 3
+   },
+   {
+    "name": "key1:key1-2",
+    "count": 3
+   },
+   {
+    "name": "key2:key2-2",
+    "count": 3
+   },
+   {
+    "name": "service:service-2",
+    "count": 3
+   },
+   {
+    "name": "key8:key8-1",
+    "count": 2
+   },
+   {
+    "name": "key4",
+    "count": 1
+   },
+   {
+    "name": "key5",
+    "count": 1
+   },
+   {
+    "name": "key14:key14-1",
+    "count": 1
+   },
+   {
+    "name": "key20:key20-1",
+    "count": 1
+   },
+   {
+    "name": "key6:key6-1",
+    "count": 1
+   },
+   {
+    "name": "service:service-1",
+    "count": 1
+   },
+   {
+    "name": "key21:key21-2",
+    "count": 1
+   },
+   {
+    "name": "key21:key21-3",
+    "count": 1
+   },
+   {
+    "name": "key21:key21-4",
+    "count": 1
+   },
+   {
+    "name": "key21:key21-5",
+    "count": 1
+   },
+   {
+    "name": "key21:key21-1",
+    "count": 1
+   },
+   {
+    "name": "key21:key21-6",
+    "count": 1
+   },
+   {
+    "name": "key21:key21-7",
+    "count": 1
+   },
+   {
+    "name": "key21:key21-8",
+    "count": 1
+   },
+   {
+    "name": "key21:key21-9",
+    "count": 1
+   },
+   {
+    "name": "key21:key21-10",
+    "count": 1
+   },
+   {
+    "name": "key21:key21-11",
+    "count": 1
+   },
+   {
+    "name": "key21:key21-12",
+    "count": 1
+   },
+   {
+    "name": "key21:key21-13",
+    "count": 1
+   }
+  ],
+  "muted": [
+   {
+    "name": false,
+    "count": 38
+   }
+  ]
+ },
+ "monitors": [
+  {
+   "id": 48213001,
+   "org_id": 1000001,
+   "name": "query alert monitor 1",
+   "type": "query alert",
+   "classification": "metric",
+   "status": "No Data",
+   "overall_state_modified": 1769776205,
+   "last_triggered_ts": null,
+   "priority": null,
+   "tags": [
+    "key1:key1-1",
+    "key2:key2-1"
+   ],
+   "scopes": [
+    "key3"
+   ],
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "metrics": [
+    "custom.metric.1"
+   ],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "quality_issues": []
+  },
+  {
+   "id": 48213002,
+   "org_id": 1000001,
+   "name": "query alert monitor 2",
+   "type": "query alert",
+   "classification": "metric",
+   "status": "No Data",
+   "overall_state_modified": 1769776205,
+   "last_triggered_ts": null,
+   "priority": null,
+   "tags": [
+    "key1:key1-1",
+    "key2:key2-1"
+   ],
+   "scopes": [
+    "key3"
+   ],
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "metrics": [
+    "custom.metric.2"
+   ],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "quality_issues": []
+  },
+  {
+   "id": 48213003,
+   "org_id": 1000001,
+   "name": "query alert monitor 3",
+   "type": "query alert",
+   "classification": "forecast",
+   "status": "No Data",
+   "overall_state_modified": 1769776205,
+   "last_triggered_ts": null,
+   "priority": null,
+   "tags": [
+    "key1:key1-1",
+    "key2:key2-1"
+   ],
+   "scopes": [
+    "key3"
+   ],
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "metrics": [
+    "custom.metric.3",
+    "custom.metric.4"
+   ],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "quality_issues": []
+  },
+  {
+   "id": 48213004,
+   "org_id": 1000001,
+   "name": "query alert monitor 4",
+   "type": "query alert",
+   "classification": "metric",
+   "status": "No Data",
+   "overall_state_modified": 1769776202,
+   "last_triggered_ts": null,
+   "priority": null,
+   "tags": [
+    "key1:key1-1",
+    "key2:key2-1"
+   ],
+   "scopes": [
+    "key3"
+   ],
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "metrics": [
+    "custom.metric.5"
+   ],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "quality_issues": []
+  },
+  {
+   "id": 48213005,
+   "org_id": 1000001,
+   "name": "query alert monitor 5",
+   "type": "query alert",
+   "classification": "metric",
+   "status": "No Data",
+   "overall_state_modified": 1769776203,
+   "last_triggered_ts": null,
+   "priority": null,
+   "tags": [
+    "key1:key1-1",
+    "key2:key2-1"
+   ],
+   "scopes": [
+    "key3"
+   ],
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "metrics": [
+    "custom.metric.6"
+   ],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "quality_issues": []
+  },
+  {
+   "id": 48213006,
+   "org_id": 1000001,
+   "name": "query alert monitor 6",
+   "type": "query alert",
+   "classification": "metric",
+   "status": "No Data",
+   "overall_state_modified": 1769776205,
+   "last_triggered_ts": null,
+   "priority": null,
+   "tags": [
+    "key1:key1-1",
+    "key2:key2-1"
+   ],
+   "scopes": [
+    "key3"
+   ],
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "metrics": [
+    "custom.metric.7"
+   ],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "quality_issues": []
+  },
+  {
+   "id": 48213007,
+   "org_id": 1000001,
+   "name": "query alert monitor 7",
+   "type": "query alert",
+   "classification": "metric",
+   "status": "No Data",
+   "overall_state_modified": 1769776202,
+   "last_triggered_ts": null,
+   "priority": null,
+   "tags": [
+    "key1:key1-1",
+    "key2:key2-1"
+   ],
+   "scopes": [
+    "key3"
+   ],
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "metrics": [
+    "custom.metric.8"
+   ],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "quality_issues": []
+  },
+  {
+   "id": 48213008,
+   "org_id": 1000001,
+   "name": "query alert monitor 8",
+   "type": "query alert",
+   "classification": "integration",
+   "status": "No Data",
+   "overall_state_modified": 1771660467,
+   "last_triggered_ts": null,
+   "priority": null,
+   "tags": [
+    "key1:key1-2",
+    "key2:key2-2"
+   ],
+   "scopes": [
+    "key3"
+   ],
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "metrics": [
+    "custom.metric.9"
+   ],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "quality_issues": []
+  },
+  {
+   "id": 48213009,
+   "org_id": 1000001,
+   "name": "query alert monitor 9",
+   "type": "query alert",
+   "classification": "anomaly",
+   "status": "No Data",
+   "overall_state_modified": 1771688068,
+   "last_triggered_ts": 1771573888,
+   "priority": null,
+   "tags": [
+    "key1:key1-2",
+    "key2:key2-2"
+   ],
+   "scopes": [
+    "key3"
+   ],
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "metrics": [
+    "custom.metric.10"
+   ],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "quality_issues": []
+  },
+  {
+   "id": 48213010,
+   "org_id": 1000001,
+   "name": "query alert monitor 10",
+   "type": "query alert",
+   "classification": "integration",
+   "status": "No Data",
+   "overall_state_modified": 1771660289,
+   "last_triggered_ts": 1770506249,
+   "priority": null,
+   "tags": [
+    "key1:key1-2",
+    "key2:key2-2"
+   ],
+   "scopes": [
+    "key3"
+   ],
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "metrics": [
+    "custom.metric.11",
+    "custom.metric.12"
+   ],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "quality_issues": []
+  },
+  {
+   "id": 48213011,
+   "org_id": 1000001,
+   "name": "query alert monitor 11",
+   "type": "query alert",
+   "classification": "apm",
+   "status": "No Data",
+   "overall_state_modified": 1775726703,
+   "last_triggered_ts": null,
+   "priority": null,
+   "tags": [
+    "key2:key2-3"
+   ],
+   "scopes": [
+    "key3"
+   ],
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "metrics": [
+    "custom.metric.13",
+    "custom.metric.14"
+   ],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "quality_issues": []
+  },
+  {
+   "id": 48213012,
+   "org_id": 1000001,
+   "name": "query alert monitor 12",
+   "type": "query alert",
+   "classification": "apm",
+   "status": "OK",
+   "overall_state_modified": 1788112744,
+   "last_triggered_ts": 1770642844,
+   "priority": null,
+   "tags": [
+    "key2:key2-3"
+   ],
+   "scopes": [
+    "key3"
+   ],
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "metrics": [
+    "custom.metric.15",
+    "custom.metric.16"
+   ],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "quality_issues": []
+  },
+  {
+   "id": 48213013,
+   "org_id": 1000001,
+   "name": "query alert monitor 13",
+   "type": "query alert",
+   "classification": "apm",
+   "status": "OK",
+   "overall_state_modified": 1788112745,
+   "last_triggered_ts": null,
+   "priority": null,
+   "tags": [
+    "key2:key2-3"
+   ],
+   "scopes": [
+    "key3"
+   ],
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "metrics": [
+    "custom.metric.17",
+    "custom.metric.18"
+   ],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "quality_issues": []
+  },
+  {
+   "id": 48213014,
+   "org_id": 1000001,
+   "name": "event-v2 alert monitor 14",
+   "type": "event-v2 alert",
+   "classification": "watchdog",
+   "status": "OK",
+   "overall_state_modified": 1769792463,
+   "last_triggered_ts": null,
+   "priority": null,
+   "tags": [
+    "key4",
+    "key5",
+    "key2:key2-3",
+    "key6:key6-1"
+   ],
+   "scopes": [],
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "quality_issues": []
+  },
+  {
+   "id": 48213015,
+   "org_id": 1000001,
+   "name": "query alert monitor 15",
+   "type": "query alert",
+   "classification": "apm",
+   "status": "OK",
+   "overall_state_modified": 1788112364,
+   "last_triggered_ts": null,
+   "priority": null,
+   "tags": [
+    "key2:key2-3"
+   ],
+   "scopes": [
+    "key3"
+   ],
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "metrics": [
+    "custom.metric.19",
+    "custom.metric.20"
+   ],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "quality_issues": []
+  },
+  {
+   "id": 48213016,
+   "org_id": 1000001,
+   "name": "synthetics alert monitor 16",
+   "type": "synthetics alert",
+   "classification": "synthetics",
+   "status": "Alert",
+   "overall_state_modified": 1791106340,
+   "last_triggered_ts": 1791106340,
+   "priority": null,
+   "tags": [
+    "key7:key7-1",
+    "key8:key8-1",
+    "key9:key9-1",
+    "env:prod",
+    "team:team-1"
+   ],
+   "scopes": [],
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "quality_issues": []
+  },
+  {
+   "id": 48213017,
+   "org_id": 1000001,
+   "name": "synthetics alert monitor 17",
+   "type": "synthetics alert",
+   "classification": "synthetics",
+   "status": "No Data",
+   "overall_state_modified": 1791104564,
+   "last_triggered_ts": 1791104564,
+   "priority": null,
+   "tags": [
+    "key12:key12-1",
+    "key7:key7-1",
+    "key8:key8-1",
+    "key9:key9-1",
+    "env:staging",
+    "key13:key13-1"
+   ],
+   "scopes": [],
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "quality_issues": []
+  },
+  {
+   "id": 48213018,
+   "org_id": 1000001,
+   "name": "log alert monitor 18",
+   "type": "log alert",
+   "classification": "log",
+   "status": "OK",
+   "overall_state_modified": 1794456302,
+   "last_triggered_ts": 1794456002,
+   "priority": null,
+   "tags": [
+    "key14:key14-1",
+    "service:service-1",
+    "team:team-1"
+   ],
+   "scopes": [],
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "quality_issues": []
+  },
+  {
+   "id": 48213019,
+   "org_id": 1000001,
+   "name": "log alert monitor 19",
+   "type": "log alert",
+   "classification": "log",
+   "status": "OK",
+   "overall_state_modified": 1795339354,
+   "last_triggered_ts": 1795338334,
+   "priority": null,
+   "tags": [
+    "key14:key14-2",
+    "key16:key16-1",
+    "team:team-2"
+   ],
+   "scopes": [],
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "quality_issues": []
+  },
+  {
+   "id": 48213020,
+   "org_id": 1000001,
+   "name": "log alert monitor 20",
+   "type": "log alert",
+   "classification": "log",
+   "status": "OK",
+   "overall_state_modified": 1794769415,
+   "last_triggered_ts": 1794762695,
+   "priority": null,
+   "tags": [
+    "key14:key14-2",
+    "key16:key16-1",
+    "team:team-2"
+   ],
+   "scopes": [],
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "quality_issues": []
+  },
+  {
+   "id": 48213021,
+   "org_id": 1000001,
+   "name": "log alert monitor 21",
+   "type": "log alert",
+   "classification": "log",
+   "status": "Alert",
+   "overall_state_modified": 1795770456,
+   "last_triggered_ts": 1795791636,
+   "priority": null,
+   "tags": [
+    "key14:key14-2",
+    "key16:key16-1",
+    "team:team-2"
+   ],
+   "scopes": [],
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "quality_issues": []
+  },
+  {
+   "id": 48213022,
+   "org_id": 1000001,
+   "name": "log alert monitor 22",
+   "type": "log alert",
+   "classification": "log",
+   "status": "OK",
+   "overall_state_modified": 1795793857,
+   "last_triggered_ts": 1795789777,
+   "priority": null,
+   "tags": [
+    "key14:key14-2",
+    "key16:key16-1",
+    "team:team-2"
+   ],
+   "scopes": [],
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "quality_issues": []
+  },
+  {
+   "id": 48213023,
+   "org_id": 1000001,
+   "name": "metric alert monitor 23",
+   "type": "metric alert",
+   "classification": "integration",
+   "status": "OK",
+   "overall_state_modified": 1791037816,
+   "last_triggered_ts": null,
+   "priority": null,
+   "tags": [
+    "key14:key14-3",
+    "env:staging",
+    "service:service-2",
+    "team:team-1"
+   ],
+   "scopes": [
+    "key17:key17-1"
+   ],
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "metrics": [
+    "custom.metric.21"
+   ],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "quality_issues": []
+  },
+  {
+   "id": 48213024,
+   "org_id": 1000001,
+   "name": "metric alert monitor 24",
+   "type": "metric alert",
+   "classification": "integration",
+   "status": "OK",
+   "overall_state_modified": 1791037760,
+   "last_triggered_ts": null,
+   "priority": null,
+   "tags": [
+    "key14:key14-3",
+    "env:staging",
+    "service:service-2",
+    "team:team-1"
+   ],
+   "scopes": [
+    "key18:key18-1",
+    "key19:key19-1"
+   ],
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "metrics": [
+    "custom.metric.22"
+   ],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "quality_issues": []
+  },
+  {
+   "id": 48213025,
+   "org_id": 1000001,
+   "name": "metric alert monitor 25",
+   "type": "metric alert",
+   "classification": "integration",
+   "status": "OK",
+   "overall_state_modified": 1795728386,
+   "last_triggered_ts": 1795723346,
+   "priority": null,
+   "tags": [
+    "key14:key14-3",
+    "env:staging",
+    "service:service-2",
+    "team:team-1"
+   ],
+   "scopes": [
+    "key17:key17-1"
+   ],
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "metrics": [
+    "custom.metric.23"
+   ],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "quality_issues": []
+  },
+  {
+   "id": 48213026,
+   "org_id": 1000001,
+   "name": "synthetics alert monitor 26",
+   "type": "synthetics alert",
+   "classification": "synthetics",
+   "status": "No Data",
+   "overall_state_modified": 0,
+   "last_triggered_ts": null,
+   "priority": null,
+   "tags": [
+    "key12:key12-1",
+    "key7:key7-1",
+    "key8:key8-2",
+    "key9:key9-1",
+    "env:prod",
+    "key13:key13-1",
+    "key20:key20-1",
+    "key21:key21-1",
+    "team:team-3"
+   ],
+   "scopes": [],
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "quality_issues": []
+  },
+  {
+   "id": 48213027,
+   "org_id": 1000001,
+   "name": "synthetics alert monitor 27",
+   "type": "synthetics alert",
+   "classification": "synthetics",
+   "status": "OK",
+   "overall_state_modified": 1791107001,
+   "last_triggered_ts": 1791106131,
+   "priority": null,
+   "tags": [
+    "key12:key12-1",
+    "key7:key7-2",
+    "key8:key8-2",
+    "key9:key9-1",
+    "env:prod",
+    "key13:key13-1",
+    "key20:key20-2",
+    "key21:key21-2",
+    "team:team-3"
+   ],
+   "scopes": [],
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "quality_issues": []
+  },
+  {
+   "id": 48213028,
+   "org_id": 1000001,
+   "name": "synthetics alert monitor 28",
+   "type": "synthetics alert",
+   "classification": "synthetics",
+   "status": "OK",
+   "overall_state_modified": 1794821587,
+   "last_triggered_ts": 1795124137,
+   "priority": null,
+   "tags": [
+    "key12:key12-1",
+    "key7:key7-2",
+    "key8:key8-2",
+    "key9:key9-1",
+    "env:prod",
+    "key13:key13-1",
+    "key20:key20-2",
+    "key21:key21-3"
+   ],
+   "scopes": [],
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "quality_issues": []
+  },
+  {
+   "id": 48213029,
+   "org_id": 1000001,
+   "name": "synthetics alert monitor 29",
+   "type": "synthetics alert",
+   "classification": "synthetics",
+   "status": "OK",
+   "overall_state_modified": 1791106218,
+   "last_triggered_ts": 1791106158,
+   "priority": null,
+   "tags": [
+    "key12:key12-1",
+    "key7:key7-2",
+    "key8:key8-2",
+    "key9:key9-1",
+    "env:prod",
+    "key13:key13-1",
+    "key20:key20-2",
+    "key21:key21-4"
+   ],
+   "scopes": [],
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "quality_issues": []
+  },
+  {
+   "id": 48213030,
+   "org_id": 1000001,
+   "name": "synthetics alert monitor 30",
+   "type": "synthetics alert",
+   "classification": "synthetics",
+   "status": "OK",
+   "overall_state_modified": 1791106286,
+   "last_triggered_ts": 1791106136,
+   "priority": null,
+   "tags": [
+    "key12:key12-1",
+    "key7:key7-2",
+    "key8:key8-2",
+    "key9:key9-1",
+    "env:prod",
+    "key13:key13-1",
+    "key20:key20-2",
+    "key21:key21-5"
+   ],
+   "scopes": [],
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "quality_issues": []
+  },
+  {
+   "id": 48213031,
+   "org_id": 1000001,
+   "name": "synthetics alert monitor 31",
+   "type": "synthetics alert",
+   "classification": "synthetics",
+   "status": "Alert",
+   "overall_state_modified": 1794908410,
+   "last_triggered_ts": 1794908410,
+   "priority": null,
+   "tags": [
+    "key12:key12-1",
+    "key7:key7-2",
+    "key8:key8-2",
+    "key9:key9-1",
+    "env:prod",
+    "key13:key13-1",
+    "key20:key20-2",
+    "key21:key21-6"
+   ],
+   "scopes": [],
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "quality_issues": []
+  },
+  {
+   "id": 48213032,
+   "org_id": 1000001,
+   "name": "synthetics alert monitor 32",
+   "type": "synthetics alert",
+   "classification": "synthetics",
+   "status": "OK",
+   "overall_state_modified": 1794821673,
+   "last_triggered_ts": 1794735363,
+   "priority": null,
+   "tags": [
+    "key12:key12-1",
+    "key7:key7-2",
+    "key8:key8-2",
+    "key9:key9-1",
+    "env:prod",
+    "key13:key13-1",
+    "key20:key20-2",
+    "key21:key21-7",
+    "team:team-3"
+   ],
+   "scopes": [],
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "quality_issues": []
+  },
+  {
+   "id": 48213033,
+   "org_id": 1000001,
+   "name": "synthetics alert monitor 33",
+   "type": "synthetics alert",
+   "classification": "synthetics",
+   "status": "OK",
+   "overall_state_modified": 1795642480,
+   "last_triggered_ts": 1795556080,
+   "priority": null,
+   "tags": [
+    "key12:key12-1",
+    "key7:key7-2",
+    "key8:key8-2",
+    "key9:key9-1",
+    "env:prod",
+    "key13:key13-1",
+    "key20:key20-2",
+    "key21:key21-8"
+   ],
+   "scopes": [],
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "quality_issues": []
+  },
+  {
+   "id": 48213034,
+   "org_id": 1000001,
+   "name": "synthetics alert monitor 34",
+   "type": "synthetics alert",
+   "classification": "synthetics",
+   "status": "OK",
+   "overall_state_modified": 1791106176,
+   "last_triggered_ts": 1791106146,
+   "priority": null,
+   "tags": [
+    "key12:key12-1",
+    "key7:key7-2",
+    "key8:key8-2",
+    "key9:key9-1",
+    "env:prod",
+    "key13:key13-1",
+    "key20:key20-2",
+    "key21:key21-9"
+   ],
+   "scopes": [],
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "quality_issues": []
+  },
+  {
+   "id": 48213035,
+   "org_id": 1000001,
+   "name": "synthetics alert monitor 35",
+   "type": "synthetics alert",
+   "classification": "synthetics",
+   "status": "Alert",
+   "overall_state_modified": 1791106328,
+   "last_triggered_ts": 1791106328,
+   "priority": null,
+   "tags": [
+    "key12:key12-1",
+    "key7:key7-2",
+    "key8:key8-2",
+    "key9:key9-1",
+    "env:prod",
+    "key13:key13-1",
+    "key20:key20-2",
+    "key21:key21-10",
+    "team:team-3"
+   ],
+   "scopes": [],
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "quality_issues": []
+  },
+  {
+   "id": 48213036,
+   "org_id": 1000001,
+   "name": "synthetics alert monitor 36",
+   "type": "synthetics alert",
+   "classification": "synthetics",
+   "status": "OK",
+   "overall_state_modified": 1794821622,
+   "last_triggered_ts": 1794692952,
+   "priority": null,
+   "tags": [
+    "key12:key12-1",
+    "key7:key7-2",
+    "key8:key8-2",
+    "key9:key9-1",
+    "env:prod",
+    "key13:key13-1",
+    "key20:key20-2",
+    "key21:key21-11"
+   ],
+   "scopes": [],
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "quality_issues": []
+  },
+  {
+   "id": 48213037,
+   "org_id": 1000001,
+   "name": "synthetics alert monitor 37",
+   "type": "synthetics alert",
+   "classification": "synthetics",
+   "status": "Alert",
+   "overall_state_modified": 1791106687,
+   "last_triggered_ts": 1791106687,
+   "priority": null,
+   "tags": [
+    "key12:key12-1",
+    "key7:key7-2",
+    "key8:key8-2",
+    "key9:key9-1",
+    "env:prod",
+    "key13:key13-1",
+    "key20:key20-2",
+    "key21:key21-12"
+   ],
+   "scopes": [],
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "quality_issues": []
+  },
+  {
+   "id": 48213038,
+   "org_id": 1000001,
+   "name": "synthetics alert monitor 38",
+   "type": "synthetics alert",
+   "classification": "synthetics",
+   "status": "OK",
+   "overall_state_modified": 1791106210,
+   "last_triggered_ts": 1791106150,
+   "priority": null,
+   "tags": [
+    "key12:key12-1",
+    "key7:key7-2",
+    "key8:key8-2",
+    "key9:key9-1",
+    "env:prod",
+    "key13:key13-1",
+    "key20:key20-2",
+    "key21:key21-13"
+   ],
+   "scopes": [],
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "quality_issues": []
+  }
+ ]
+}

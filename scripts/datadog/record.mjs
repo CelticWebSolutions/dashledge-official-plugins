@@ -3,6 +3,8 @@
 //   DD_API=https://api.datadoghq.com DD_TOKEN=ddsat_… [DD_METRIC='avg:system.cpu.user{*}'] \
 //     node scripts/datadog/record.mjs
 //
+// Or with an API and application key pair instead of a token: DD_API_KEY and DD_APP_KEY.
+//
 // Only the read-only GETs the connector makes. The token is read from the environment and is
 // never printed or written. Names, titles, tags, handles, emails, queries and IDs are replaced
 // with neutral placeholders, consistently, so the shapes and the relations stay real. Times
@@ -12,8 +14,9 @@ import {join} from 'node:path';
 
 const api = (process.env.DD_API || '').replace(/\/+$/, '');
 const token = process.env.DD_TOKEN || '';
-if (!/^https:\/\/api\.[a-z0-9.-]+$/.test(api) || !token) {
-  console.error('Set DD_API (such as https://api.datadoghq.com) and DD_TOKEN (a ddsat_ or ddpat_ token).');
+const pair = process.env.DD_API_KEY && process.env.DD_APP_KEY ? {'DD-API-KEY': process.env.DD_API_KEY, 'DD-APPLICATION-KEY': process.env.DD_APP_KEY} : null;
+if (!/^https:\/\/api\.[a-z0-9.-]+$/.test(api) || !(token || pair)) {
+  console.error('Set DD_API (such as https://api.datadoghq.com) and DD_TOKEN (a ddsat_ or ddpat_ token), or DD_API_KEY and DD_APP_KEY.');
   process.exit(1);
 }
 const metric = process.env.DD_METRIC || 'avg:system.cpu.user{*}';
@@ -21,7 +24,7 @@ const out = join(new URL('../..', import.meta.url).pathname, 'tests', 'datadog',
 const CLOCK = Date.UTC(2026, 10, 27, 19);
 
 async function get(path) {
-  const r = await fetch(api + '/' + path, {headers: {accept: 'application/json', authorization: 'Bearer ' + token}});
+  const r = await fetch(api + '/' + path, {headers: {accept: 'application/json', ...(token ? {authorization: 'Bearer ' + token} : pair)}});
   if (!r.ok) throw new Error(path.split('?')[0] + ' answered HTTP ' + r.status);
   return r.json();
 }
@@ -50,19 +53,27 @@ const uuid = (kind, v) => stand(kind, v, n => '00000000-0000-4000-8000-' + Strin
 let shift = 0;
 const later = (s, ms) => (s ? (typeof s === 'string' ? new Date(Date.parse(s) + ms).toISOString() : s + (s < 1e11 ? ms / 1000 : ms)) : s);
 
+// Only the fields Datadog's monitor search returns that the connector reads, plus the shape's
+// identifiers. Messages, notification rules, roles and queries never leave the org.
 function monitorReply(json) {
-  for (const m of json.monitors || []) {
-    m.id = num('monitor', m.id);
-    m.name = stand('monitorname', m.name, n => (m.type || 'metric') + ' monitor ' + n);
-    m.tags = tags(m.tags);
-    m.scopes = tags(m.scopes);
-    m.creator = {name: 'Platform Team', handle: 'platform@example.com', id: 1001};
-    m.org_id = 1000001;
-    m.query = 'avg(last_5m):…';
-    m.metrics = (m.metrics || []).map(x => stand('metric', x, n => 'custom.metric.' + n));
-    m.notifications = [];
-    m.last_triggered_ts = later(m.last_triggered_ts, shift);
-  }
+  json.monitors = (json.monitors || []).map(m => ({
+    id: num('monitor', m.id),
+    org_id: 1000001,
+    name: stand('monitorname', m.name, n => (m.type || 'metric') + ' monitor ' + n),
+    type: m.type,
+    classification: m.classification,
+    status: m.status,
+    overall_state_modified: later(m.overall_state_modified, shift),
+    last_triggered_ts: later(m.last_triggered_ts, shift),
+    priority: m.priority,
+    tags: tags(m.tags),
+    scopes: tags(m.scopes),
+    creator: {name: 'Platform Team', handle: 'platform@example.com', id: 1001},
+    metrics: (m.metrics || []).map(x => stand('metric', x, n => 'custom.metric.' + n)),
+    notifications: [],
+    query: 'avg(last_5m):…',
+    quality_issues: [],
+  }));
   for (const t of json.counts?.tag || []) t.name = tag(t.name);
   return json;
 }
@@ -77,6 +88,8 @@ function incidentReply(json) {
     for (const k of Object.keys(a)) if (/commander|customer_impact_scope|notification|handle|email/.test(k)) delete a[k];
     i.relationships = undefined;
   }
+  if (json.data?.attributes?.facets) json.data.attributes.facets = {};
+  if (json.data) json.data.id = uuid('search', json.data.id);
   return json;
 }
 

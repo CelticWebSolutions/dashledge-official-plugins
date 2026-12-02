@@ -323,4 +323,6 @@ test('recorded replies from a real org read without error', {skip: !recorded('mo
     assert.ok(data.slos.items.every(s => s.id && s.name));
   }
   if (recorded('query.json')) assert.equal(data.metrics['avg:custom.metric{*}'].error, null);
+  const M = model();
+  for (const s of M.sloRows(data.slos, {app: ''})) assert.ok(!/−\d{4,}/.test(s.budget), 'a long-breached SLO reads Over, not −99900%');
 });
