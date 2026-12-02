@@ -203,8 +203,32 @@ function clubList(json) {
   return list.sort((a, b) => a.name.localeCompare(b.name)).slice(0, 24);
 }
 
-// ── State ───────────────────────────────────────────────────────────────────────────
-const S = {leases: new Map(), board: null, scoring: {}, ladder: null, clubs: null, premiers: null, error: '', updated: 0};
+// ── Polling ─────────────────────────────────────────────────────────────────────────
+// ESPN is free and unauthenticated, so this is a polite guest: one shared poll however many
+// placements show Siren, only while one is on screen, with jitter, a backoff ladder and
+// Retry-After.
+const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR;
+const LEASE = 5 * MIN;             // views renew every 2 minutes
+const BACKOFF = [1, 2, 5, 10, 15].map(m => m * MIN);
+const BREAK = 8 * DAY;             // the next bounce further off than this: the off-season
+const LADDER_TTL = 6 * HOUR, LADDER_TTL_OFF = DAY;
+const LADDER_AFTER = 5 * MIN;      // the ladder is read again this long after a match ends
+const CLUBS_TTL = 7 * DAY;
+const PREMIERS_TTL = 7 * DAY;
+const SCORING_KEEP = 14 * DAY;     // finished matches' goals and behinds, kept this long
+
+const S = {leases: new Map(), board: null, scoring: {}, ladder: null, clubs: null, premiers: null, timer: 0, fails: 0,
+  error: '', ladderDue: 0, refreshedAt: 0, details: new Map(), loading: new Set()};
+
+function watched(now = Date.now()) {
+  let any = false, ladder = false;
+  for (const [lease, value] of S.leases) {
+    if (value.until <= now) { S.leases.delete(lease); continue; }
+    any = true;
+    if (value.ladder) ladder = true;
+  }
+  return {any, ladder};
+}
 
 async function getJson(url) {
   const r = await fetch(url, {headers: {Accept: 'application/json'}});
@@ -212,64 +236,232 @@ async function getJson(url) {
   return r.json();
 }
 const clubsById = () => Object.fromEntries((S.clubs?.list || []).map(c => [c.id, c]));
+const live = board => (board?.matches || []).some(m => m.state === 'in');
+
+// The off-season: nothing in play or played in the current round, and its first bounce more
+// than eight days off (or nothing scheduled at all).
+function offSeason(board, now = Date.now()) {
+  if (!board) return false;
+  if (board.matches.some(m => m.state !== 'pre')) return false;
+  const starts = board.matches.filter(m => m.phase !== 'off' && m.start).map(m => m.start);
+  return !starts.length || Math.min(...starts) - now > BREAK;
+}
+
+// How long until the next scoreboard read, before jitter.
+function interval(board, now = Date.now()) {
+  if (!board) return HOUR;
+  if (live(board)) return 30_000;
+  if (offSeason(board, now)) return 12 * HOUR;
+  const soonest = Math.min(...board.matches.filter(m => m.state === 'pre' && m.phase !== 'off' && m.start).map(m => m.start));
+  if (!Number.isFinite(soonest)) return HOUR;
+  const until = soonest - now - 15 * MIN;
+  if (until <= 0) return 2 * MIN;
+  return Math.max(2 * MIN, Math.min(until, soonest - now <= 12 * HOUR ? 15 * MIN : HOUR));
+}
+const jitter = ms => Math.round(ms * (1 + Math.random() * 0.2));
+
+// Retry-After in seconds or as an HTTP date, kept between a minute and six hours.
+function retryAfter(value, now = Date.now()) {
+  if (!value) return null;
+  const seconds = Number(value);
+  const ms = Number.isFinite(seconds) ? seconds * 1000 : Date.parse(value) - now;
+  return Number.isFinite(ms) ? Math.min(6 * HOUR, Math.max(MIN, ms)) : null;
+}
+
+function schedule(ms) {
+  clearTimeout(S.timer);
+  S.timer = setTimeout(poll, ms);
+}
+
+// Each extra read runs once at a time; its failure is logged and never stops the scores.
+async function once(name, fn) {
+  if (S.loading.has(name)) return;
+  S.loading.add(name);
+  try { await fn(); } catch (error) { console.warn(`${name}: ${error.message}`); } finally { S.loading.delete(name); }
+}
+
+// A match's goals and behinds: a live match's on every read, a finished match's once.
+async function readScoring(match) {
+  const known = S.scoring[match.id];
+  if (match.state === 'pre' || match.phase === 'off' || (known?.final && match.final)) return;
+  const scoring = scoringOf(await getJson(`${SITE}/summary?event=${match.id}`));
+  if (!scoring) return;
+  S.scoring[match.id] = {...scoring, at: Date.now(), final: match.final && scoring.home.g * 6 + scoring.home.b === match.home.pts && scoring.away.g * 6 + scoring.away.b === match.away.pts};
+}
+
+function loadClubs(now = Date.now()) {
+  if (S.clubs && now - S.clubs.at < CLUBS_TTL) return;
+  return once('clubs', async () => {
+    const list = clubList(await getJson(`${SITE}/teams`));
+    if (!list.length) throw new Error('no clubs in the reply');
+    S.clubs = {at: Date.now(), list};
+    save('clubs', S.clubs);
+  });
+}
+
+// The ladder only while a view shows it: every six hours (a day in the off-season), and once
+// more a few minutes after a match ends.
+function loadLadder(now = Date.now()) {
+  if (!watched(now).ladder) return;
+  const ttl = offSeason(S.board, now) ? LADDER_TTL_OFF : LADDER_TTL;
+  const due = S.ladderDue && S.ladderDue <= now && (!S.ladder || S.ladder.at < S.ladderDue);
+  if (S.ladder && now - S.ladder.at < ttl && !due) return;
+  return once('ladder', async () => {
+    const ladder = normalizeLadder(await getJson(`${TABLE}/standings`));
+    if (!ladder.rows.length) throw new Error('no ladder in the reply');
+    S.ladder = {at: Date.now(), ...ladder};
+    S.ladderDue = 0;
+    save('ladder', S.ladder);
+    publish();
+  });
+}
+
+// In the off-season, last season's premiers: the previous season's last finals week.
+function loadPremiers(board, now = Date.now()) {
+  if (!offSeason(board, now) || !board.round.season || !board.finalsWeeks.length) return;
+  const season = board.round.season - 1;
+  if (S.premiers && S.premiers.season === season && now - S.premiers.at < PREMIERS_TTL) return;
+  return once('premiers', async () => {
+    const week = Math.max(...board.finalsWeeks);
+    const finals = normalizeScoreboard(await getJson(`${SITE}/scoreboard?week=${week}&seasontype=3&dates=${season}`), clubsById());
+    const match = finals.matches.find(m => m.final);
+    if (!match) throw new Error('no finished grand final');
+    await readScoring(match);
+    S.premiers = {...match, season, at: Date.now()};
+    save('premiers', S.premiers);
+    publish();
+  });
+}
+
+async function poll() {
+  S.timer = 0;
+  if (!watched().any) { publish(); return; } // nobody is looking: stop until a view asks again
+  try {
+    await loadClubs();
+    const board = normalizeScoreboard(await getJson(`${SITE}/scoreboard`), clubsById());
+    const before = new Map((S.board?.matches || []).map(m => [m.id, m.final]));
+    // A summary that fails leaves that match in points only; the scores still show.
+    for (const m of board.matches) await once('summary:' + m.id, () => readScoring(m));
+    const now = Date.now();
+    // A match that has just ended moves the ladder: read it a few minutes later.
+    if (board.matches.some(m => m.final && before.get(m.id) === false)) {
+      S.ladderDue = now + LADDER_AFTER;
+      setTimeout(() => loadLadder(), LADDER_AFTER + 1000);
+    }
+    board.at = now;
+    S.board = board;
+    S.fails = 0;
+    S.error = '';
+    forget(now);
+    save('board', board);
+    save('scoring', S.scoring);
+    publish();
+    loadLadder(now);
+    loadPremiers(board, now);
+    schedule(jitter(interval(board, now)));
+  } catch (error) {
+    const n = S.fails = S.fails + 1;
+    let wait = BACKOFF[Math.min(n, BACKOFF.length) - 1];
+    if (error.status === 429 || error.status === 503) wait = retryAfter(error.retry) ?? 15 * MIN;
+    S.error = error.status ? `ESPN answered ${error.status}` : 'ESPN didn’t answer';
+    console.warn(`scoreboard: ${error.message}; next try in ${Math.round(wait / 1000)} s`);
+    publish();
+    schedule(wait);
+  }
+}
+
+// Scoring for matches no longer on the board or the premiers' card, after two weeks.
+function forget(now = Date.now()) {
+  const keep = new Set([...(S.board?.matches || []).map(m => m.id), S.premiers?.id]);
+  for (const [matchId, s] of Object.entries(S.scoring)) if (!keep.has(matchId) && now - s.at > SCORING_KEEP) delete S.scoring[matchId];
+}
+
+// Start polling when a view is watching and nothing is scheduled: right away when the last
+// scores are due, otherwise when they would have been.
+function start() {
+  if (S.timer) return;
+  const now = Date.now();
+  const due = S.board ? S.board.at + interval(S.board, S.board.at) - now : 0;
+  schedule(Math.max(due, 0));
+}
 
 // A match with its goals and behinds, when the summary agrees with the scoreboard's points.
 // While a live summary lags a score, the points still show and the goals wait.
 function withScoring(match) {
   const s = S.scoring[match.id];
   if (!s || match.state === 'pre') return match;
-  const side = (team, x) => (x.pts === team.pts && x.g * 6 + x.b === team.pts ? {...team, g: x.g, b: x.b, q: x.q} : team);
+  const side = (team, x) => (x.g * 6 + x.b === team.pts ? {...team, g: x.g, b: x.b, q: x.q} : team);
   return {...match, home: side(match.home, s.home), away: side(match.away, s.away), worm: s.worm};
 }
 
 function publish() {
-  const board = S.board;
+  const board = S.board, now = Date.now();
+  const off = offSeason(board, now);
   dashledge.emit({
     round: board?.round || null,
+    offSeason: off,
     seasonStart: board?.seasonStart || null,
     matches: (board?.matches || []).map(withScoring),
-    premiers: S.premiers ? withScoring(S.premiers) : null,
-    ladder: S.ladder,
+    premiers: off && S.premiers ? withScoring(S.premiers) : null,
+    ladder: watched(now).ladder && S.ladder ? S.ladder : null,
     clubs: S.clubs?.list || [],
     error: S.error,
-    updated: S.updated,
+    updated: board?.at || 0,
   });
 }
 
-async function readSummary(match) {
-  const scoring = scoringOf(await getJson(`${SITE}/summary?event=${match.id}`));
-  if (scoring) S.scoring[match.id] = {...scoring, at: Date.now(), final: match.final};
+function save(key, value) {
+  try { dashledge.storage.set(key, value); } catch (error) { console.warn(`storage: ${error.message}`); }
 }
-
-async function poll() {
-  try {
-    if (!S.clubs) S.clubs = {at: Date.now(), list: clubList(await getJson(`${SITE}/teams`))};
-    S.board = normalizeScoreboard(await getJson(`${SITE}/scoreboard`), clubsById());
-    for (const m of S.board.matches) if (m.state !== 'pre' && !S.scoring[m.id]?.final) await readSummary(m);
-    S.ladder = normalizeLadder(await getJson(`${TABLE}/standings`));
-    S.error = '';
-    S.updated = Date.now();
-  } catch (error) {
-    S.error = error.status ? `ESPN answered ${error.status}` : 'ESPN didn’t answer';
-  }
-  publish();
+function restore() {
+  const now = Date.now();
+  const board = dashledge.storage.get('board'), scoring = dashledge.storage.get('scoring');
+  const ladder = dashledge.storage.get('ladder'), clubs = dashledge.storage.get('clubs'), premiers = dashledge.storage.get('premiers');
+  // A board from the last 12 hours shows at once; an older one would mislead.
+  if (board && Array.isArray(board.matches) && now - board.at < 12 * HOUR) S.board = {finalsWeeks: [], ...board};
+  if (scoring && typeof scoring === 'object') S.scoring = scoring;
+  if (ladder && Array.isArray(ladder.rows)) S.ladder = ladder;
+  if (clubs && Array.isArray(clubs.list)) S.clubs = clubs;
+  if (premiers && premiers.home && premiers.away) S.premiers = premiers;
 }
 
 // ── Commands ────────────────────────────────────────────────────────────────────────
-dashledge.onCommand('watch', async (args = {}) => {
+// watch: a view is on screen, and whether it shows the ladder; renewed every two minutes.
+// The connector serves every placement, and settings reach only views, so this is how it
+// learns what to fetch.
+dashledge.onCommand('watch', (args = {}) => {
   const lease = text(String(args.id ?? ''), 40);
   if (!lease) throw new Error('watch needs an id');
-  S.leases.set(lease, {ladder: args.ladder !== false, until: Date.now() + 5 * 60_000});
-  await poll();
+  const wanted = watched().ladder;
+  S.leases.set(lease, {ladder: args.ladder !== false, until: Date.now() + LEASE});
+  start();
+  if (!wanted && watched().ladder) { loadLadder(); publish(); }
   return {ok: true};
 });
 
-dashledge.onCommand('refresh', async () => { await poll(); return {ok: true}; });
-
-dashledge.onCommand('detail', async (args = {}) => {
-  const event = id(args.id);
-  if (!event) throw new Error('Not a match');
-  return normalizeSummary(await getJson(`${SITE}/summary?event=${event}`));
+// refresh: the Retry button. Resets the backoff once; at most every 30 seconds.
+dashledge.onCommand('refresh', () => {
+  const now = Date.now();
+  if (now - S.refreshedAt < 30_000) return {ok: false};
+  S.refreshedAt = now;
+  S.fails = 0;
+  schedule(0);
+  return {ok: true};
 });
 
+// detail: one match's summary when it's tapped, cached while it's open.
+dashledge.onCommand('detail', async (args = {}) => {
+  const event = typeof args.id === 'string' || typeof args.id === 'number' ? id(args.id) : '';
+  if (!event) throw new Error('Not a match');
+  const cached = S.details.get(event);
+  const isLive = S.board?.matches.find(m => m.id === event)?.state === 'in';
+  if (cached && Date.now() - cached.at < (isLive ? 25_000 : 10 * MIN)) return cached.data;
+  const data = normalizeSummary(await getJson(`${SITE}/summary?event=${event}`));
+  S.details.delete(event);
+  S.details.set(event, {at: Date.now(), data});
+  while (S.details.size > 12) S.details.delete(S.details.keys().next().value);
+  return data;
+});
+
+restore();
 publish();
