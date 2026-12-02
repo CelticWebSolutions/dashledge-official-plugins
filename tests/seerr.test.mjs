@@ -4,21 +4,21 @@ import {existsSync, readdirSync} from 'node:fs';
 import {join} from 'node:path';
 import {loadConnector, loadViewScript, manifest, root, sample} from './harness.mjs';
 
-// tests/jellyseerr/SOURCES.md says which replies were recorded from a real server and
+// tests/seerr/SOURCES.md says which replies were recorded from a real server and
 // which were written from the API docs and source. No test here talks to a server.
-const status = sample('jellyseerr', 'status.json');
-const settingsPublic = sample('jellyseerr', 'settings-public.json');
-const refused = sample('jellyseerr', 'count-401.json');
-const counts = sample('jellyseerr', 'request-count.json');
-const countsEmpty = sample('jellyseerr', 'request-count-empty.json');
-const pending = sample('jellyseerr', 'requests-pending.json');
-const recent = sample('jellyseerr', 'requests-recent.json');
-const empty = sample('jellyseerr', 'requests-empty.json');
-const details = Object.fromEntries(readdirSync(join(root, 'tests', 'jellyseerr', 'details'))
-  .map(f => [f.replace('.json', '').replace('-', '/'), sample('jellyseerr', 'details/' + f)]));
+const status = sample('seerr', 'status.json');
+const settingsPublic = sample('seerr', 'settings-public.json');
+const refused = sample('seerr', 'count-401.json');
+const counts = sample('seerr', 'request-count.json');
+const countsEmpty = sample('seerr', 'request-count-empty.json');
+const pending = sample('seerr', 'requests-pending.json');
+const recent = sample('seerr', 'requests-recent.json');
+const empty = sample('seerr', 'requests-empty.json');
+const details = Object.fromEntries(readdirSync(join(root, 'tests', 'seerr', 'details'))
+  .map(f => [f.replace('.json', '').replace('-', '/'), sample('seerr', 'details/' + f)]));
 
-const ADDRESS = 'http://jellyseerr.test:5055/';
-const connections = [{address: ADDRESS, name: '', type: 'jellyseerr'}];
+const ADDRESS = 'http://seerr.test:5055/';
+const connections = [{address: ADDRESS, name: '', type: 'seerr'}];
 const START = Date.UTC(2026, 10, 27, 19);
 const READS = {
   pub: ADDRESS + 'api/v1/settings/public',
@@ -52,12 +52,12 @@ const seerr = (overrides = {}) => (url, init) => {
   return {status: 404};
 };
 
-const start = (options = {}) => loadConnector('jellyseerr', {connections, start: START, ...options});
+const start = (options = {}) => loadConnector('seerr', {connections, start: START, ...options});
 const gets = c => c.requests.filter(r => r.method === 'GET').map(r => r.url);
 const posts = c => c.requests.filter(r => r.method === 'POST');
 
 function model() {
-  const {JellyseerrModel: m} = loadViewScript('jellyseerr', 'view/model.js');
+  const {SeerrModel: m} = loadViewScript('seerr', 'view/model.js');
   return Object.fromEntries(Object.entries(m).map(([k, f]) =>
     [k, typeof f === 'function' ? (...a) => JSON.parse(JSON.stringify(f(...a)) ?? 'null') : JSON.parse(JSON.stringify(f))]));
 }
@@ -66,8 +66,8 @@ function model() {
 const fits = (pattern, url) => new RegExp('^' + pattern.split('*').map(p => p.replace(/[.?+^$()[\]{}|\\]/g, '\\$&')).join('[^/]+') + '$').test(url);
 
 test('the manifest: an X-Api-Key connection for each product, TMDB posters, and three commands', () => {
-  const m = manifest('jellyseerr');
-  assert.deepEqual(m.sources.types.map(t => t.id), ['jellyseerr', 'overseerr']);
+  const m = manifest('seerr');
+  assert.deepEqual(m.sources.types.map(t => t.id), ['seerr', 'overseerr']);
   for (const t of m.sources.types) {
     assert.deepEqual(t.auth, {header: 'X-Api-Key'});
     // status and settings/public answer without a key, so Test must use a route that doesn't.
@@ -93,9 +93,9 @@ test('pending, recent and counts arrive in one object, with titles joined in', a
   }
   const data = c.last();
   assert.equal(data.connected, true);
-  assert.equal(data.product, 'jellyseerr');
+  assert.equal(data.product, 'seerr');
   // displayName.serverField reads this path.
-  assert.equal(data.server.title, 'Jellyseerr (recorded)');
+  assert.equal(data.server.title, 'Seerr (recorded)');
   assert.equal(data.server.version, '3.5.2');
   const r = data.requests;
   assert.equal(r.at, START);
@@ -156,7 +156,7 @@ test('backdrops: a TMDB-shaped path is kept beside the poster, any other shape i
   const rows = M.pendingRows(r.pending, START);
   assert.equal(rows.find(x => x.id === 43).backdrop, 'https://image.tmdb.org/t/p/w300/backdrop27205.jpg');
   assert.equal(rows.find(x => x.id === 41).backdrop, '');
-  const images = manifest('jellyseerr').images;
+  const images = manifest('seerr').images;
   for (const row of [...rows, ...M.recentRows(r.recent, START)]) if (row.backdrop) assert.ok(images.some(p => fits(p, row.backdrop)), 'declared: ' + row.backdrop);
 });
 
@@ -187,10 +187,10 @@ test('a refused key: the real 401 reply says so and offers Check connection', as
   await c.settle();
   const data = c.last();
   assert.equal(data.requests.at, 0);
-  assert.deepEqual(data.requests.error, {kind: 'auth', message: 'Jellyseerr refused the API key (HTTP 401).'});
-  assert.equal(data.server.title, 'Jellyseerr (recorded)', 'the public title still arrives');
+  assert.deepEqual(data.requests.error, {kind: 'auth', message: 'Seerr refused the API key (HTTP 401).'});
+  assert.equal(data.server.title, 'Seerr (recorded)', 'the public title still arrives');
   const M = model();
-  assert.deepEqual(M.paneState(data.requests, START), {kind: 'failed', error: 'Jellyseerr refused the API key (HTTP 401).', auth: true});
+  assert.deepEqual(M.paneState(data.requests, START), {kind: 'failed', error: 'Seerr refused the API key (HTTP 401).', auth: true});
   assert.equal(M.freshness(data, START).kind, 'stale');
 });
 
@@ -199,7 +199,7 @@ test('unreachable, then Retry reads again now', async () => {
   const c = start({respond: seerr({count: () => { if (down) throw new Error('connect ECONNREFUSED'); return {json: counts}; }})});
   await c.settle();
   assert.equal(c.last().requests.error.kind, 'unreachable');
-  assert.match(c.last().requests.error.message, /^Jellyseerr didn’t answer\. /);
+  assert.match(c.last().requests.error.message, /^Seerr didn’t answer\. /);
   const tries = () => gets(c).filter(u => u === READS.count).length;
   assert.equal(tries(), 1);
   await c.advance(9 * 1000);
@@ -228,12 +228,12 @@ test('stale data after a failed refresh keeps the last lists', async () => {
   await c.advance(60 * 1000);
   const data = c.last();
   assert.equal(data.requests.pending.length, 3, 'kept');
-  assert.equal(data.requests.error.message, 'Jellyseerr answered HTTP 502.');
+  assert.equal(data.requests.error.message, 'Seerr answered HTTP 502.');
   const M = model();
   const f = M.freshness(data, START + 60 * 1000);
   assert.equal(f.kind, 'stale');
   assert.equal(f.label, 'Updated 1 min ago');
-  assert.equal(f.note, 'Last updated 1 min ago · Jellyseerr answered HTTP 502.');
+  assert.equal(f.note, 'Last updated 1 min ago · Seerr answered HTTP 502.');
 });
 
 test('nothing waiting: empty lists and zero counts', async () => {
@@ -248,7 +248,7 @@ test('nothing waiting: empty lists and zero counts', async () => {
 });
 
 test('a placement with no connection reads nothing and changes nothing', async () => {
-  const c = loadConnector('jellyseerr', {connections: [], start: START, respond: seerr()});
+  const c = loadConnector('seerr', {connections: [], start: START, respond: seerr()});
   await c.settle();
   assert.equal(c.requests.length, 0);
   assert.equal(c.last().connected, false);
@@ -283,7 +283,7 @@ test('Approve and Decline reach only a request listed as pending, once at a time
   assert.deepEqual(await c.command('approve', {id: 42}), {ok: false, error: 'That request isn’t waiting any more.'});
   reply = {status: 403, json: {message: 'You do not have permission'}};
   await c.settle();
-  assert.deepEqual(await c.command('decline', {id: 42}), {ok: false, error: 'Jellyseerr refused the API key (HTTP 403).'});
+  assert.deepEqual(await c.command('decline', {id: 42}), {ok: false, error: 'Seerr refused the API key (HTTP 403).'});
 });
 
 test('a list read while an answer lands doesn’t bring the answered card back', async () => {
@@ -315,7 +315,7 @@ test('a list read while an answer lands doesn’t bring the answered card back',
 
 test('Overseerr: the request is read before the change, and one answered elsewhere is left alone', async () => {
   let current = {id: 41, status: 1};
-  const c = loadConnector('jellyseerr', {connections: [{address: ADDRESS, name: '', type: 'overseerr'}], start: START,
+  const c = loadConnector('seerr', {connections: [{address: ADDRESS, name: '', type: 'overseerr'}], start: START,
     respond: seerr({one: () => ({json: current})})});
   await c.settle();
   // Someone approved it a moment ago; this list is older than that.
@@ -333,14 +333,14 @@ test('Overseerr: the request is read before the change, and one answered elsewhe
   assert.ok(order.lastIndexOf(ADDRESS + 'api/v1/request/43') < order.indexOf(ADDRESS + 'api/v1/request/43/approve'), 'read before the POST');
 
   // The check itself fails: nothing is sent, and the reason is the key's.
-  const refusedOne = loadConnector('jellyseerr', {connections: [{address: ADDRESS, name: '', type: 'overseerr'}], start: START,
+  const refusedOne = loadConnector('seerr', {connections: [{address: ADDRESS, name: '', type: 'overseerr'}], start: START,
     respond: seerr({one: {status: 403, json: {message: 'Forbidden'}}})});
   await refusedOne.settle();
   assert.deepEqual(await refusedOne.command('approve', {id: 42}), {ok: false, error: 'Overseerr refused the API key (HTTP 403).'});
   assert.equal(posts(refusedOne).length, 0);
 });
 
-test('Jellyseerr sends the change without reading the request first', async () => {
+test('Seerr sends the change without reading the request first', async () => {
   const c = start({respond: seerr()});
   await c.settle();
   assert.deepEqual(await c.command('approve', {id: 41}), {ok: true});
@@ -362,9 +362,9 @@ test('two taps on Approve send one change', async () => {
   assert.deepEqual(c.last().acting, {});
 });
 
-test('Overseerr numbers DELETED as 6; Seerr and Jellyseerr as 7, after BLOCKLISTED', async () => {
+test('Overseerr numbers DELETED as 6; Seerr as 7, after BLOCKLISTED', async () => {
   const one = (status) => ({json: {pageInfo: {results: 1}, results: [{...recent.results[1], media: {...recent.results[1].media, status}}]}});
-  const over = loadConnector('jellyseerr', {connections: [{address: ADDRESS, name: '', type: 'overseerr'}], start: START, respond: seerr({recent: one(6)})});
+  const over = loadConnector('seerr', {connections: [{address: ADDRESS, name: '', type: 'overseerr'}], start: START, respond: seerr({recent: one(6)})});
   await over.settle();
   assert.equal(over.last().product, 'overseerr');
   assert.equal(over.last().requests.recent[0].media, 'deleted');
@@ -373,7 +373,7 @@ test('Overseerr numbers DELETED as 6; Seerr and Jellyseerr as 7, after BLOCKLIST
   assert.equal(jelly.last().requests.recent[0].media, 'blocklisted');
   const M = model();
   assert.equal(M.productName('overseerr'), 'Overseerr');
-  assert.equal(M.productName(''), 'Jellyseerr');
+  assert.equal(M.productName(''), 'Seerr');
 });
 
 test('the model: rows, statuses, seasons, 4K and posters on the declared pattern', async () => {
@@ -387,7 +387,7 @@ test('the model: rows, statuses, seasons, 4K and posters on the declared pattern
     ['Game of Thrones', '2011', 'Series · Seasons 1–3', false, 'sam', '2 h ago', 'decline'],
     ['Fight Club', '1999', 'Movie', false, 'alex', '2 days ago', ''],
   ]);
-  const images = manifest('jellyseerr').images;
+  const images = manifest('seerr').images;
   for (const row of [...rows, ...M.recentRows(r.recent, START)]) {
     if (row.poster) assert.ok(images.some(p => fits(p, row.poster)), 'declared: ' + row.poster);
   }
@@ -423,10 +423,10 @@ test('the model: rows, statuses, seasons, 4K and posters on the declared pattern
   assert.deepEqual(M.settings({first: 'recent', actions: false}), {first: 'recent', actions: false});
 });
 
-// Replies recorded from a real server with scripts/record-jellyseerr.sh, when present.
-const recorded = join(root, 'tests', 'jellyseerr', 'recorded');
+// Replies recorded from a real server with scripts/record-seerr.sh, when present.
+const recorded = join(root, 'tests', 'seerr', 'recorded');
 test('recorded replies from a real server parse into rows', {skip: !existsSync(join(recorded, 'requests-pending.json')) && 'no recorded request lists yet'}, async () => {
-  const read = file => sample('jellyseerr', 'recorded/' + file);
+  const read = file => sample('seerr', 'recorded/' + file);
   const c = start({respond: seerr({
     count: {json: read('request-count.json')}, pending: {json: read('requests-pending.json')}, recent: {json: read('requests-recent.json')},
     detail: url => { const [, type, id] = url.match(/(movie|tv)\/(\d+)$/); const f = join(recorded, 'details', type + '-' + id + '.json'); return existsSync(f) ? {json: read('details/' + type + '-' + id + '.json')} : {status: 404}; },

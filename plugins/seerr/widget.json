@@ -1,13 +1,13 @@
 {
   "apiVersion": 2,
-  "id": "plugin.dashledge.jellyseerr",
-  "title": "Jellyseerr",
-  "description": "Media requests waiting in Jellyseerr or Overseerr, with posters and Approve or Decline, beside recent requests and counts.",
+  "id": "plugin.dashledge.seerr",
+  "title": "Seerr",
+  "description": "Media requests waiting in Seerr or Overseerr, with posters and Approve or Decline, beside recent requests and counts.",
   "version": "1.0.0",
   "category": "Music & media",
   "icon": "icon.svg",
   "license": "MIT",
-  "homepage": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/jellyseerr",
+  "homepage": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/seerr",
   "minAppVersion": "0.10.0",
   "view": {
     "entry": "view/index.html",
@@ -22,8 +22,8 @@
     },
     "types": [
       {
-        "id": "jellyseerr",
-        "label": "Jellyseerr / Seerr",
+        "id": "seerr",
+        "label": "Seerr or Jellyseerr",
         "auth": {
           "header": "X-Api-Key"
         },
@@ -32,7 +32,7 @@
         ],
         "setup": {
           "steps": [
-            "Copy the address you open Jellyseerr or Seerr at, such as http://jellyseerr.local:5055/. Include a URL base if you serve it under one.",
+            "Copy the address you open Seerr (or Jellyseerr) at, such as http://seerr.local:5055/. Include a URL base if you serve it under one.",
             "Sign in as an admin, open Settings → General, and copy the API Key at the top of the page."
           ],
           "link": {
@@ -40,8 +40,8 @@
             "url": "https://docs.seerr.dev/using-seerr/settings/general/"
           },
           "address": {
-            "label": "Jellyseerr URL",
-            "placeholder": "http://jellyseerr.local:5055/"
+            "label": "Seerr URL",
+            "placeholder": "http://seerr.local:5055/"
           },
           "credential": {
             "label": "API key",

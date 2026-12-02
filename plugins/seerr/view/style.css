@@ -1,8 +1,8 @@
-/* Jellyseerr, in its own look: a dark Tailwind UI on gray-900, indigo and purple for the
+/* Seerr, in its own look: a dark Tailwind UI on gray-900, indigo and purple for the
    accent, request cards led by the poster over a backdrop strip, and its status badges.
-   Jellyseerr is dark only, so this view is too, whatever Dashledge's theme.
+   Seerr is dark only, so this view is too, whatever Dashledge's theme.
 
-   Tokens taken, each with its source. Jellyseerr's tailwind.config.js (seerr-team/seerr,
+   Tokens taken, each with its source. Seerr's tailwind.config.js (seerr-team/seerr,
    develop @ e460211) extends no colours, so every colour is Tailwind 3.4.19's default palette
    (tailwindlabs/tailwindcss v3.4.19, src/public/colors.js), the version its package.json pins.
    - Type: Inter Variable (tailwind.config.js fontFamily.sans; @fontsource-variable/inter),
@@ -65,7 +65,7 @@
   --js-r-xl:calc(12px*var(--s));
   --js-r-md:calc(6px*var(--s));
   --js-gap:calc(16px*var(--s));
-  /* Dashledge's kit, in Jellyseerr's colours. */
+  /* Dashledge's kit, in Seerr's colours. */
   --dl-bg:var(--js-gray-900);
   --dl-panel:var(--js-gray-800);
   --dl-border:var(--js-gray-700);

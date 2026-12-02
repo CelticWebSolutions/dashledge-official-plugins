@@ -1,10 +1,10 @@
-// Jellyseerr view. It runs in a sandboxed frame and reaches Dashledge only through
+// Seerr view. It runs in a sandboxed frame and reaches Dashledge only through
 // window.Dashledge. The connector reads the server and emits {server, requests, acting}.
-// This view draws the waiting requests as Jellyseerr's request cards, with Approve and
+// This view draws the waiting requests as Seerr's request cards, with Approve and
 // Decline, the recent ones as its request rows with their status badge, and the counts in
 // the header. Cards and rows are sized so only whole ones show at rest; more scroll by page.
 (function () {
-  const M = window.JellyseerrModel;
+  const M = window.SeerrModel;
   const D = window.Dashledge;
   const $ = id => document.getElementById(id);
 
@@ -51,11 +51,11 @@
   function set(el, text) { if (el.textContent !== text) el.textContent = text; }
   // Static markup only: server text goes in afterwards with textContent.
   const html = markup => { const t = document.createElement('template'); t.innerHTML = markup.trim(); return t.content.firstChild; };
-  // Heroicons (MIT), as Jellyseerr's buttons use them.
+  // Heroicons (MIT), as Seerr's buttons use them.
   const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12.75l6 6 9-13.5"/></svg>';
   const XMARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18L18 6M6 6l12 12"/></svg>';
 
-  // ---- Pending cards: Jellyseerr's request card. Decline asks first: the first tap turns
+  // ---- Pending cards: Seerr's request card. Decline asks first: the first tap turns
   // the pair into "Keep" and "Yes, decline", and it goes back on its own after a few seconds.
   const CONFIRM_FOR = 6000;
   const makeCard = () => {
@@ -152,7 +152,7 @@
     noticeTimer = setTimeout(() => set($('notice'), ''), 6000);
   }
 
-  // ---- Recent rows: Jellyseerr's request list item, backdrop strip and all.
+  // ---- Recent rows: Seerr's request list item, backdrop strip and all.
   const makeRow = () => html(`
     <li class="item">
       <span class="backdrop" aria-hidden="true"><img alt=""></span>
@@ -271,7 +271,7 @@
     const now = Date.now();
     drawHeader(now);
     if (stopped && !data) {
-      set($('stoppedText'), 'The Jellyseerr connector stopped: ' + stopped);
+      set($('stoppedText'), 'The Seerr connector stopped: ' + stopped);
       return show('stopped');
     }
     if (!data) return show('loading');
