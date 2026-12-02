@@ -1,0 +1,222 @@
+[
+ {
+  "Id": "be1250151873caeb1c012c1bf2d7e875ca59f9bad8308c2256d52f9cb4efa439",
+  "Names": [
+   "/socket-proxy"
+  ],
+  "Image": "wollomatic/socket-proxy:1",
+  "ImageID": "sha256:fead157c4de4092461267092be49c993c2e6dd296a54c89ed04b8c870016b045",
+  "Command": "/socket-proxy -loglevel=INFO -listenip=0.0.0.0 -allowfrom=0.",
+  "Created": 1796215052,
+  "Ports": [
+   {
+    "IP": "127.0.0.1",
+    "PrivatePort": 2375,
+    "PublicPort": 23751,
+    "Type": "tcp"
+   }
+  ],
+  "Labels": {},
+  "State": "running",
+  "Status": "Up 18 seconds",
+  "Health": {
+   "Status": "none",
+   "FailingStreak": 0
+  }
+ },
+ {
+  "Id": "ab80160e6a9fa11322274babf2520924ec0e2d4a2df464d1bb66a5beffaae3ba",
+  "Names": [
+   "/backup-job"
+  ],
+  "Image": "alpine:3.20",
+  "ImageID": "sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc",
+  "Command": "/bin/sh",
+  "Created": 1796215023,
+  "Ports": [],
+  "Labels": {},
+  "State": "created",
+  "Status": "Created",
+  "Health": {
+   "Status": "none",
+   "FailingStreak": 0
+  }
+ },
+ {
+  "Id": "951a9b1686ae894749f0a60cd0d06e8c82ceb03e9740d601f64131213708429b",
+  "Names": [
+   "/pihole"
+  ],
+  "Image": "alpine:3.20",
+  "ImageID": "sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc",
+  "Command": "sleep infinity",
+  "Created": 1796215023,
+  "Ports": null,
+  "Labels": {
+   "net.unraid.docker.managed": "dockerman"
+  },
+  "State": "running",
+  "Status": "Up 47 seconds",
+  "Health": {
+   "Status": "none",
+   "FailingStreak": 0
+  }
+ },
+ {
+  "Id": "30ce5ccde6e5bf0c44a21c755d67da3abfce97c3c73c7ebbcd2b571ea38a30b1",
+  "Names": [
+   "/shop-old-proxy-1"
+  ],
+  "Image": "tecnativa/docker-socket-proxy:latest",
+  "ImageID": "sha256:be1ac64f33bd82043beb504822a17ba6b71668ea1ad7cf51a9a01d27bb7ab047",
+  "Command": "docker-entrypoint.sh haproxy -f /tmp/haproxy.cfg",
+  "Created": 1796215023,
+  "Ports": [
+   {
+    "IP": "127.0.0.1",
+    "PrivatePort": 2375,
+    "PublicPort": 23750,
+    "Type": "tcp"
+   }
+  ],
+  "Labels": {
+   "com.docker.compose.container-number": "1",
+   "com.docker.compose.oneoff": "False",
+   "com.docker.compose.project": "shop",
+   "com.docker.compose.service": "old-proxy"
+  },
+  "State": "running",
+  "Status": "Up 47 seconds",
+  "Health": {
+   "Status": "none",
+   "FailingStreak": 0
+  }
+ },
+ {
+  "Id": "b0705058024b92351cb793bc4bc4616e99d8386f1230f7c5bb8a312f705db117",
+  "Names": [
+   "/shop-web-1"
+  ],
+  "Image": "nginx:alpine",
+  "ImageID": "sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae",
+  "Command": "/docker-entrypoint.sh nginx -g 'daemon off;'",
+  "Created": 1796215023,
+  "Ports": [
+   {
+    "IP": "",
+    "PrivatePort": 80,
+    "Type": "tcp"
+   }
+  ],
+  "Labels": {
+   "com.docker.compose.container-number": "1",
+   "com.docker.compose.oneoff": "False",
+   "com.docker.compose.project": "shop",
+   "com.docker.compose.service": "web"
+  },
+  "State": "running",
+  "Status": "Up 47 seconds (healthy)",
+  "Health": {
+   "Status": "healthy",
+   "FailingStreak": 0
+  }
+ },
+ {
+  "Id": "11948d0dccd8a8f970c3fa6a46dc4be92cb672ab208b8666ea2457c94af76d6e",
+  "Names": [
+   "/shop-cache-1"
+  ],
+  "Image": "redis:alpine",
+  "ImageID": "sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483",
+  "Command": "docker-entrypoint.sh redis-server",
+  "Created": 1796215023,
+  "Ports": [
+   {
+    "IP": "",
+    "PrivatePort": 6379,
+    "Type": "tcp"
+   }
+  ],
+  "Labels": {
+   "com.docker.compose.container-number": "1",
+   "com.docker.compose.oneoff": "False",
+   "com.docker.compose.project": "shop",
+   "com.docker.compose.service": "cache"
+  },
+  "State": "running",
+  "Status": "Up 47 seconds",
+  "Health": {
+   "Status": "none",
+   "FailingStreak": 0
+  }
+ },
+ {
+  "Id": "6d777bf69cf79f97cdbad7bca43b167f0dc39042e48c974229dbdca7fc5e9b8f",
+  "Names": [
+   "/shop-worker-1"
+  ],
+  "Image": "alpine:3.20",
+  "ImageID": "sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc",
+  "Command": "sh -c 'sleep 8; exit 1'",
+  "Created": 1796215023,
+  "Ports": null,
+  "Labels": {
+   "com.docker.compose.container-number": "1",
+   "com.docker.compose.oneoff": "False",
+   "com.docker.compose.project": "shop",
+   "com.docker.compose.service": "worker"
+  },
+  "State": "running",
+  "Status": "Up 4 seconds",
+  "Health": {
+   "Status": "none",
+   "FailingStreak": 0
+  }
+ },
+ {
+  "Id": "7b52fee2a859446d04871ffb28b096dee7436f2423e5bf39a14e3d99fffa476a",
+  "Names": [
+   "/shop-migrate-1"
+  ],
+  "Image": "alpine:3.20",
+  "ImageID": "sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc",
+  "Command": "true",
+  "Created": 1796215023,
+  "Ports": [],
+  "Labels": {
+   "com.docker.compose.container-number": "1",
+   "com.docker.compose.oneoff": "False",
+   "com.docker.compose.project": "shop",
+   "com.docker.compose.service": "migrate"
+  },
+  "State": "exited",
+  "Status": "Exited (0) 18 seconds ago",
+  "Health": {
+   "Status": "none",
+   "FailingStreak": 0
+  }
+ },
+ {
+  "Id": "d92c0a53a8bdacb399e0cd18053ae69eb6c7e9695e1fc4c399e9c018bed132ef",
+  "Names": [
+   "/shop-api-1"
+  ],
+  "Image": "alpine:3.20",
+  "ImageID": "sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc",
+  "Command": "sleep infinity",
+  "Created": 1796215023,
+  "Ports": null,
+  "Labels": {
+   "com.docker.compose.container-number": "1",
+   "com.docker.compose.oneoff": "False",
+   "com.docker.compose.project": "shop",
+   "com.docker.compose.service": "api"
+  },
+  "State": "running",
+  "Status": "Up 47 seconds (unhealthy)",
+  "Health": {
+   "Status": "unhealthy",
+   "FailingStreak": 15
+  }
+ }
+]

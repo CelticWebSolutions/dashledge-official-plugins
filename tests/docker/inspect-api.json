@@ -1,0 +1,21 @@
+{
+ "Id": "d92c0a53a8bdacb399e0cd18053ae69eb6c7e9695e1fc4c399e9c018bed132ef",
+ "Name": "/shop-api-1",
+ "RestartCount": 0,
+ "Image": "sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc",
+ "State": {
+  "Status": "running",
+  "Running": true,
+  "Paused": false,
+  "Restarting": false,
+  "OOMKilled": false,
+  "Dead": false,
+  "ExitCode": 0,
+  "StartedAt": "2026-12-02T12:37:03.559977763Z",
+  "FinishedAt": "0001-01-01T00:00:00Z",
+  "Health": {
+   "Status": "unhealthy",
+   "FailingStreak": 12
+  }
+ }
+}

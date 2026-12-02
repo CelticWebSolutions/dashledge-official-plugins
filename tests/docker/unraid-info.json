@@ -1,0 +1,14 @@
+{
+ "Containers": 13,
+ "ContainersRunning": 11,
+ "ContainersPaused": 0,
+ "ContainersStopped": 2,
+ "Images": 19,
+ "OperatingSystem": "Unraid OS 7.1 x86_64",
+ "OSType": "linux",
+ "Architecture": "x86_64",
+ "NCPU": 16,
+ "MemTotal": 67353133056,
+ "Name": "Tower",
+ "ServerVersion": "27.5.1"
+}

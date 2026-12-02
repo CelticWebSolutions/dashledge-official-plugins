@@ -1,0 +1,17 @@
+{
+ "ID": "00000000-0000-0000-0000-000000000000",
+ "Containers": 9,
+ "ContainersRunning": 7,
+ "ContainersPaused": 0,
+ "ContainersStopped": 2,
+ "Images": 8,
+ "Driver": "overlayfs",
+ "KernelVersion": "7.0.14-linuxkit",
+ "OperatingSystem": "Docker Desktop",
+ "OSType": "linux",
+ "Architecture": "aarch64",
+ "NCPU": 4,
+ "MemTotal": 33599193088,
+ "Name": "docker-desktop",
+ "ServerVersion": "29.9.3"
+}

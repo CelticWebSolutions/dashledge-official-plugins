@@ -1,0 +1,73 @@
+{
+ "id": "6d777bf69cf79f97cdbad7bca43b167f0dc39042e48c974229dbdca7fc5e9b8f",
+ "name": "/shop-worker-1",
+ "read": "2026-12-02T12:37:41.527959919Z",
+ "num_procs": 0,
+ "cpu_stats": {
+  "cpu_usage": {
+   "total_usage": 9220000,
+   "usage_in_kernelmode": 3457000,
+   "usage_in_usermode": 5763000
+  },
+  "system_cpu_usage": 113315840000000,
+  "online_cpus": 4,
+  "throttling_data": {
+   "periods": 0,
+   "throttled_periods": 0,
+   "throttled_time": 0
+  }
+ },
+ "precpu_stats": {
+  "cpu_usage": {
+   "total_usage": 0,
+   "usage_in_kernelmode": 0,
+   "usage_in_usermode": 0
+  },
+  "throttling_data": {
+   "periods": 0,
+   "throttled_periods": 0,
+   "throttled_time": 0
+  }
+ },
+ "memory_stats": {
+  "usage": 1241088,
+  "stats": {
+   "active_anon": 110592,
+   "active_file": 0,
+   "anon": 110592,
+   "anon_thp": 0,
+   "file": 0,
+   "file_dirty": 0,
+   "file_mapped": 0,
+   "file_writeback": 0,
+   "inactive_anon": 0,
+   "inactive_file": 0,
+   "kernel_stack": 32768,
+   "pgactivate": 0,
+   "pgdeactivate": 0,
+   "pgfault": 955,
+   "pglazyfree": 0,
+   "pglazyfreed": 0,
+   "pgmajfault": 0,
+   "pgrefill": 0,
+   "pgscan": 0,
+   "pgsteal": 0,
+   "shmem": 0,
+   "slab": 417368,
+   "slab_reclaimable": 67304,
+   "slab_unreclaimable": 350064,
+   "sock": 0,
+   "thp_collapse_alloc": 0,
+   "thp_fault_alloc": 2,
+   "unevictable": 0,
+   "workingset_activate": 0,
+   "workingset_nodereclaim": 0,
+   "workingset_refault": 0
+  },
+  "limit": 33599193088
+ },
+ "pids_stats": {
+  "current": 2,
+  "limit": 18446744073709551615
+ }
+}

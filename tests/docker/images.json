@@ -1,0 +1,74 @@
+[
+ {
+  "Id": "sha256:24e541ddae5818bf8eb27898b9ba00d0c344a655aa5097e9e9bd4b19356be847",
+  "RepoTags": [
+   "ghcr.io/home-assistant/home-assistant:stable"
+  ],
+  "Created": 1795467312,
+  "Size": 3520732633,
+  "Containers": 0
+ },
+ {
+  "Id": "sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae",
+  "RepoTags": [
+   "nginx:alpine"
+  ],
+  "Created": 1795464583,
+  "Size": 102733672,
+  "Containers": 1
+ },
+ {
+  "Id": "sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483",
+  "RepoTags": [
+   "redis:alpine"
+  ],
+  "Created": 1795461045,
+  "Size": 173305535,
+  "Containers": 1
+ },
+ {
+  "Id": "sha256:fead157c4de4092461267092be49c993c2e6dd296a54c89ed04b8c870016b045",
+  "RepoTags": [
+   "wollomatic/socket-proxy:1"
+  ],
+  "Created": 1795258802,
+  "Size": 18522962,
+  "Containers": 1
+ },
+ {
+  "Id": "sha256:f00a586f0d1caa74f149340bfb225014960310488ffa838406b89256900a96c2",
+  "RepoTags": [
+   "adguard/adguardhome:latest"
+  ],
+  "Created": 1795101808,
+  "Size": 100442631,
+  "Containers": 0
+ },
+ {
+  "Id": "sha256:be1ac64f33bd82043beb504822a17ba6b71668ea1ad7cf51a9a01d27bb7ab047",
+  "RepoTags": [
+   "tecnativa/docker-socket-proxy:latest"
+  ],
+  "Created": 1794907558,
+  "Size": 67256866,
+  "Containers": 1
+ },
+ {
+  "Id": "sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4",
+  "RepoTags": [
+   "busybox:latest"
+  ],
+  "Created": 1778638909,
+  "Size": 6224125,
+  "Containers": 0
+ },
+ {
+  "Id": "sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc",
+  "RepoTags": [
+   "alpine:3.20"
+  ],
+  "Created": 1776383604,
+  "Size": 13660215,
+  "Containers": 5
+ }
+]

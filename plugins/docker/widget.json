@@ -1,0 +1,155 @@
+{
+  "apiVersion": 2,
+  "id": "plugin.dashledge.docker",
+  "title": "Docker",
+  "description": "Your Docker hosts’ containers by Compose project: state, health, uptime, restarts, CPU and memory, with Start, Stop and Restart.",
+  "version": "1.0.0",
+  "category": "Servers & storage",
+  "icon": "icon.svg",
+  "license": "MIT",
+  "homepage": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/docker",
+  "minAppVersion": "0.30.0",
+  "view": {
+    "entry": "view/index.html",
+    "viewport": "native",
+    "theme": true
+  },
+  "sources": {
+    "min": 1,
+    "max": 4,
+    "auth": "none",
+    "address": "path",
+    "test": [
+      "version"
+    ],
+    "types": [
+      {
+        "id": "socket-proxy",
+        "label": "Socket proxy",
+        "auth": "none",
+        "test": [
+          "version"
+        ],
+        "setup": {
+          "steps": [
+            "Docker answers only on its own socket, so run wollomatic/socket-proxy beside it. It passes on just this widget’s requests. The guide linked below has the docker run command to paste.",
+            "On this Mac, paste it in Terminal. On Unraid, open the terminal from the >_ button at the top right; on TrueNAS, System → Shell. There, use -p 2375:2375 and set -allowfrom to this Mac’s address.",
+            "To only watch, leave out the command’s -allowPOST line, and turn off Container controls in the widget’s settings.",
+            "Enter the proxy’s address: http://127.0.0.1:2375/ on this Mac, or the host’s with port 2375, such as http://192.168.1.10:2375/. Never expose Docker’s own TCP port: whoever reaches it controls the host."
+          ],
+          "address": {
+            "label": "Socket proxy address",
+            "placeholder": "http://127.0.0.1:2375/",
+            "hint": "The proxy’s address and port, not Docker’s own socket."
+          }
+        }
+      },
+      {
+        "id": "reverse-proxy",
+        "label": "Socket proxy behind a sign-in",
+        "auth": "basic",
+        "test": [
+          "version"
+        ],
+        "setup": {
+          "steps": [
+            "Run the socket proxy from the guide linked below without publishing its port, and put it behind your reverse proxy (Nginx Proxy Manager, Traefik or Caddy) with a username and password.",
+            "Enter the address the reverse proxy serves it at, starting with https://, and that username and password.",
+            "If the reverse proxy uses its own self-signed certificate, paste it under CA certificate below."
+          ],
+          "address": {
+            "label": "Proxy address",
+            "placeholder": "https://docker.example.lan/",
+            "hint": "Use https, so the password isn’t sent in the clear."
+          },
+          "username": {
+            "label": "Username"
+          },
+          "credential": {
+            "label": "Password"
+          }
+        }
+      }
+    ],
+    "setup": {
+      "intro": "Shows the containers on each Docker host by Compose project: state, health, uptime, restarts, CPU and memory, with the host’s counts and disk use. Start, stop and restart from the widget. Add hosts, such as this Mac and Unraid, to see them side by side.",
+      "link": {
+        "label": "Setting up the socket proxy",
+        "url": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/docker#connecting"
+      }
+    }
+  },
+  "permissions": [
+    "settings",
+    "ui"
+  ],
+  "settings": [
+    {
+      "id": "look",
+      "label": "Look",
+      "type": "choice",
+      "options": [
+        {
+          "value": "table",
+          "label": "Containers"
+        },
+        {
+          "value": "tiles",
+          "label": "Tiles"
+        }
+      ],
+      "default": "table",
+      "help": "Docker Desktop’s container table, or a tile per container to see a whole host at a glance."
+    },
+    {
+      "id": "appearance",
+      "label": "Appearance",
+      "type": "choice",
+      "options": [
+        {
+          "value": "auto",
+          "label": "Automatic"
+        },
+        {
+          "value": "light",
+          "label": "Light"
+        },
+        {
+          "value": "dark",
+          "label": "Dark"
+        }
+      ],
+      "default": "auto",
+      "help": "The light or dark design. Automatic follows Dashledge's appearance."
+    },
+    {
+      "id": "stopped",
+      "label": "Show stopped containers",
+      "type": "toggle",
+      "default": true,
+      "help": "Off shows only running ones, as Docker Desktop’s “Only show running containers” does. Problems always show."
+    },
+    {
+      "id": "controls",
+      "label": "Container controls",
+      "type": "toggle",
+      "default": true,
+      "help": "Start, Stop and Restart buttons. Stop and Restart ask once more before they act."
+    }
+  ],
+  "connector": {
+    "entry": "connector.js",
+    "commands": [
+      "refresh",
+      "start",
+      "stop",
+      "restart"
+    ],
+    "touchCommands": [
+      "start",
+      "stop",
+      "restart"
+    ],
+    "storage": 262144
+  }
+}
