@@ -36,6 +36,7 @@ function espn({scoreboard = () => NFL(), teams = true, summary} = {}) {
       if (!teams) return {status: 500};
       const name = url.includes('/football/nfl/') ? 'football-nfl' : url.includes('/basketball/nba/') ? 'basketball-nba'
         : url.includes('/hockey/nhl/') ? 'hockey-nhl' : url.includes('/baseball/mlb/') ? 'baseball-mlb'
+        : url.includes('/basketball/wnba/') ? 'basketball-wnba' : url.includes('/womens-college-basketball/') ? 'basketball-womens-college-basketball'
         : url.includes('college-football') ? 'football-college-football' : 'basketball-mens-college-basketball';
       return {json: sample('scorebug', `espn/${name}-teams.json`)};
     }
@@ -70,7 +71,8 @@ test('the manifest asks for the hosts, routes and commands the connector uses', 
 });
 
 test('every league’s scoreboard becomes games with home and away from homeAway, not order', async () => {
-  const leagues = {nfl: 'football-nfl', nba: 'basketball-nba', nhl: 'hockey-nhl', mlb: 'baseball-mlb', cfb: 'football-college-football', cbb: 'basketball-mens-college-basketball'};
+  const leagues = {nfl: 'football-nfl', nba: 'basketball-nba', nhl: 'hockey-nhl', mlb: 'baseball-mlb', cfb: 'football-college-football',
+    cbb: 'basketball-mens-college-basketball', wcbb: 'basketball-womens-college-basketball'};
   const c = load({respond: url => {
     const key = Object.entries(leagues).find(([, name]) => url.includes(name.replace('-', '/')))?.[1];
     return url.includes('/scoreboard') && key ? {json: board(key)} : {json: {sports: []}};
@@ -79,13 +81,37 @@ test('every league’s scoreboard becomes games with home and away from homeAway
   await c.advance(20_000);
   const data = c.last();
   assert.deepEqual(data.leagues.sort(), Object.keys(leagues).sort());
-  for (const key of ['nfl', 'nba', 'nhl', 'cfb', 'cbb']) assert.ok(data.games.some(g => g.league === key), key);
+  for (const key of ['nfl', 'nba', 'nhl', 'cfb', 'cbb', 'wcbb']) assert.ok(data.games.some(g => g.league === key), key);
+  // Women's college: Division I only, like the men's, and in quarters.
+  assert.match(c.requests.find(r => r.url.includes('/womens-college-basketball/scoreboard')).url, /\?groups=50&limit=400$/);
+  const wcbb = data.games.filter(g => g.league === 'wcbb');
+  assert.equal(wcbb.length, 70, 'every D-I game that day');
+  assert.equal(wcbb.filter(g => g.home.rank || g.away.rank).length, 10, 'ten with a Top 25 team');
+  assert.ok(wcbb.every(g => g.label === 'NCAAW' && g.state === 'post' && g.home.periods.length >= 4), 'four quarters');
   const saints = data.games.find(g => g.league === 'nfl' && (g.home.abbr === 'NO' || g.away.abbr === 'NO'));
   assert.deepEqual([saints.away.abbr, saints.home.abbr], ['NO', 'CIN'], 'NO @ CIN');
   assert.match(saints.id, /^nfl:\d+$/);
   // The recorded MLB reply is spring training in February: the season hasn't started.
   assert.ok(data.seasons.mlb.starts > START + 60 * 24 * HOUR);
   assert.ok(!data.games.some(g => g.league === 'mlb'), 'off-season games stay out of the ticker');
+});
+
+test('WNBA games normalize like the NBA’s, with slugs for Game Thumbs', async () => {
+  // A WNBA Saturday, 2026-08-15, read late that evening.
+  const c = timed(loadConnector('scorebug', {start: Date.UTC(2026, 7, 16, 6), random: () => 0, respond: url => (url.includes('/scoreboard')
+    ? {json: sample('scorebug', 'espn/basketball-wnba-scoreboard-20260815.json')} : espn()(url))}));
+  await c.command('watch', {id: 'v', leagues: ['wnba']});
+  await c.advance(20_000);
+  const data = c.last();
+  assert.match(c.requests.find(r => r.url.includes('/scoreboard')).url, /\/basketball\/wnba\/scoreboard$/);
+  assert.equal(data.games.length, 3);
+  assert.deepEqual(data.games.map(g => `${g.away.abbr} @ ${g.home.abbr}`), ['NY @ CON', 'LA @ WSH', 'MIN @ LV']);
+  assert.ok(data.games.every(g => g.league === 'wnba' && g.label === 'WNBA' && g.final && g.home.periods.length >= 4));
+  const lv = data.games.find(g => g.home.abbr === 'LV');
+  assert.equal(lv.home.slug, 'las-vegas-aces');
+  assert.equal(data.teams.wnba.length, sample('scorebug', 'espn/basketball-wnba-teams.json').sports[0].leagues[0].teams.length,
+    'a pro league: every team is offered as a favorite');
+  assert.ok(!data.seasons.wnba, 'in season');
 });
 
 test('nothing is fetched until a view watches, and polling stops when its lease lapses', async () => {
@@ -248,7 +274,7 @@ test('detail reads one game’s summary and keeps it while the game isn’t live
 test('summaries from every sport keep their sections', () => {
   // The adapter is plain script: load it once to reach normalizeSummary.
   const c = load();
-  return Promise.all(['nfl-final', 'nba-final', 'nhl-final', 'cfb-final', 'nfl-pre'].map(async name => {
+  return Promise.all(['nfl-final', 'nba-final', 'wnba-final', 'nhl-final', 'cfb-final', 'nfl-pre'].map(async name => {
     const key = name.split('-')[0];
     const id = `${key}:1`;
     const one = load({respond: espn({summary: () => ({json: sample('scorebug', `espn/summary-${name}.json`)})})});
@@ -268,6 +294,12 @@ test('the teams a placement can pick as favorites are published for pro leagues,
   assert.ok(teams.every(t => /^\d+$/.test(t.id) && t.name && t.abbr), 'id, name and abbreviation');
   assert.deepEqual(teams.map(t => t.name), [...teams.map(t => t.name)].sort((a, b) => a.localeCompare(b)), 'sorted by name');
   assert.equal(c.requests.filter(r => r.url.includes('/teams')).length, 1, 'one team list fetch');
+  // College has hundreds of teams: the view offers today's instead.
+  const college = load({respond: espn({scoreboard: () => board('basketball-womens-college-basketball')})});
+  await watch(college, ['wcbb']);
+  await college.advance(20_000);
+  assert.ok(college.last().games.length > 0);
+  assert.equal(college.last().teams.wcbb, undefined, 'no women’s college team list');
 });
 
 test('a favorite setting for every league, offered at run time, named as the view names them', () => {
@@ -275,7 +307,7 @@ test('a favorite setting for every league, offered at run time, named as the vie
   assert.ok(m.permissions.includes('settings.choices'));
   const view = readFileSync(new URL('../plugins/scorebug/view/view.js', import.meta.url), 'utf8');
   assert.match(view, /const favSetting = key => 'fav' \+ key\[0\]\.toUpperCase\(\) \+ key\.slice\(1\);/);
-  for (const key of ['nfl', 'nba', 'nhl', 'mlb', 'cfb', 'cbb']) {
+  for (const key of ['nfl', 'nba', 'wnba', 'nhl', 'mlb', 'cfb', 'cbb', 'wcbb']) {
     const id = 'fav' + key[0].toUpperCase() + key.slice(1);
     const s = m.settings.find(x => x.id === id);
     assert.ok(s && s.type === 'multi' && s.dynamic === true, `${id} is a dynamic multi setting`);
