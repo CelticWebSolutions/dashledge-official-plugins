@@ -71,7 +71,7 @@
         }
       ],
       "default": "player",
-      "help": "Now Playing gives the book being heard the whole widget, in its cover's colour. Library lets you browse Continue listening and what's new, with a mini player."
+      "help": "The screen ChapterCue opens on when the placement is wide. A narrower placement shows Now Playing, the book being heard in its cover's colour, or Library, with a mini player."
     },
     {
       "id": "appearance",
