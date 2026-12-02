@@ -438,7 +438,8 @@ p,h2,h3,dl,dd{margin:0}
 .streak{margin-top:calc(6px*var(--s));font-size:calc(15px*var(--s));font-weight:600;color:var(--muted)}
 
 /* ---- A sheet's text scrolls rather than clipping its last lines */
-.sheet-copy{max-height:100%;overflow-y:auto;scrollbar-width:none}
+.sheet-copy{max-height:calc(100vh - 104px*var(--s));overflow-y:auto;scrollbar-width:none}
+.sheet-copy>*{flex:none}
 .sheet-copy::-webkit-scrollbar{display:none}
 .chapter-list:not([data-tab="chapters"]) .chapter{grid-template-columns:calc(96px*var(--s)) minmax(0,1fr) auto}
 .chapter-list[data-tab="history"] .chapter-at{color:var(--abs-accent-text);font-weight:600}
