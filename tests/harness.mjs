@@ -39,9 +39,16 @@ function fakeClock(start) {
   };
 }
 
-// A Response-like object for a recorded reply: {status?, json?, text?, headers?}.
+// A Response-like object for a recorded reply: {status?, json?, text?, bytes?, headers?}.
+// `bytes` is a body that isn't UTF-8, such as UTF-16: Dashledge passes it as base64, so
+// `arrayBuffer()` gives the bytes as they came and `text()` reads them as UTF-8.
 function response(reply) {
   const status = reply.status ?? 200;
+  if (reply.bytes) {
+    const bytes = new Uint8Array(reply.bytes);
+    return {...response({...reply, bytes: undefined, text: new TextDecoder().decode(bytes)}),
+      arrayBuffer: async () => bytes.slice().buffer};
+  }
   const text = reply.text ?? (reply.json === undefined ? '' : JSON.stringify(reply.json));
   const headers = new Map(Object.entries(reply.headers || {}).map(([k, v]) => [k.toLowerCase(), String(v)]));
   return {

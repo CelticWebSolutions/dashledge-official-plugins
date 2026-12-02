@@ -1,0 +1,215 @@
+/* Status Wall. Built on the Dashledge kit (--dl-* sizes and states) with its own status-board
+   palette in both modes. Brand colours appear only in each service's badge, to identify it.
+   No gradients, shadows over changing content or animation on live readings. */
+:root{
+  --s:var(--dl-scale);
+  --sw-gap:calc(12px*var(--s));
+  --sw-pad:calc(20px*var(--s));
+  --sw-r:calc(14px*var(--s));
+  --sw-r-s:calc(9px*var(--s));
+  --sw-name:calc(21px*var(--s));
+  --sw-body:calc(17px*var(--s));
+  --sw-small:calc(14px*var(--s));
+  --sw-badge:calc(38px*var(--s));
+}
+/* Dark (default) */
+.wall,.sheet{
+  --sw-bg:#0b0e12; --sw-panel:#12161c; --sw-panel-2:#181d24; --sw-line:#242b34; --sw-line-2:#2f3742;
+  --sw-text:#e9edf2; --sw-sub:#939cab; --sw-faint:#5e6878; --sw-badge-edge:#ffffff26;
+  --st-operational:#34d399; --st-maintenance:#60a5fa; --st-degraded:#fbbf24; --st-partial:#fb923c; --st-major:#f87171; --st-unknown:#8b95a5; --st-checking:#5e6878;
+  --sw-tint:14%;
+  color-scheme:dark;
+}
+[data-mode=light] .wall,[data-mode=light] .sheet,[data-mode=light].wall,[data-mode=light].sheet{
+  --sw-bg:#f3f4f1; --sw-panel:#ffffff; --sw-panel-2:#f6f7f4; --sw-line:#e1e4de; --sw-line-2:#d3d7d0;
+  --sw-text:#14171b; --sw-sub:#5a6370; --sw-faint:#8b939d; --sw-badge-edge:#00000014;
+  --st-operational:#0f9f6e; --st-maintenance:#2563eb; --st-degraded:#b7791f; --st-partial:#d9620b; --st-major:#dc2626; --st-unknown:#64748b; --st-checking:#9aa3ad;
+  --sw-tint:9%;
+  color-scheme:light;
+}
+html,body{height:100%}
+body.dl-surface{background:var(--sw-bg-root,#0b0e12);overflow:hidden}
+body[data-mode=light]{--sw-bg-root:#f3f4f1}
+*{box-sizing:border-box}
+h1,h2,h3,p,ul,ol{margin:0;padding:0}
+ul,ol{list-style:none}
+button{font:inherit;color:inherit}
+.sub{color:var(--sw-sub)}
+.wall{position:fixed;inset:0;display:flex;flex-direction:column;gap:var(--sw-gap);padding:var(--sw-pad);
+  background:var(--sw-bg);color:var(--sw-text);font-family:var(--dl-font);font-variant-numeric:tabular-nums;overflow:hidden}
+.state{flex:1;min-height:0;display:flex!important;flex-direction:column;align-items:center;justify-content:center}
+.state[hidden],.wall>.dl-loading[hidden]{display:none!important}
+.wall>.dl-loading{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:var(--sw-body)}
+.state p{max-width:36ch;font-size:var(--sw-body)}
+
+/* ---- Header: the verdict and a tally by status ---------------------------------- */
+.head{display:flex;align-items:center;justify-content:space-between;gap:var(--sw-gap);min-width:0;flex:none}
+.verdict{display:flex;align-items:center;gap:calc(14px*var(--s));min-width:0}
+.verdict-mark{flex:none;width:calc(14px*var(--s));height:calc(14px*var(--s));border-radius:50%;background:var(--st-checking);box-shadow:0 0 0 calc(5px*var(--s)) color-mix(in srgb,var(--mark,var(--st-checking)) 22%,transparent);background:var(--mark,var(--st-checking))}
+.verdict-text{min-width:0}
+.verdict h1{font-size:calc(28px*var(--s));font-weight:650;letter-spacing:-.015em;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.verdict .sub{font-size:var(--sw-small);margin-top:calc(2px*var(--s));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tally{display:flex;gap:calc(8px*var(--s));flex:none}
+.tally li{display:flex;align-items:center;gap:calc(8px*var(--s));height:calc(34px*var(--s));padding:0 calc(12px*var(--s));border-radius:999px;background:var(--sw-panel);border:1px solid var(--sw-line);font-size:var(--sw-small);color:var(--sw-sub);white-space:nowrap}
+.tally b{color:var(--sw-text);font-weight:650;min-width:1.2ch;text-align:right}
+.dot{flex:none;width:calc(9px*var(--s));height:calc(9px*var(--s));border-radius:50%;background:var(--c,var(--st-checking))}
+
+.body{flex:1;min-height:0;min-width:0;position:relative}
+
+/* Status colour for anything that carries data-status. */
+[data-status=operational]{--c:var(--st-operational)}
+[data-status=maintenance]{--c:var(--st-maintenance)}
+[data-status=degraded]{--c:var(--st-degraded)}
+[data-status=partial]{--c:var(--st-partial)}
+[data-status=major]{--c:var(--st-major)}
+[data-status=unknown]{--c:var(--st-unknown)}
+[data-status=checking]{--c:var(--st-checking)}
+
+/* Brand badge: a monogram on the service's colour. */
+.badge{flex:none;display:grid;place-items:center;width:var(--sw-badge);height:var(--sw-badge);border-radius:calc(10px*var(--s));
+  background:var(--brand,var(--sw-line-2));color:#fff;font-weight:700;font-size:calc(17px*var(--s));box-shadow:inset 0 0 0 1px var(--sw-badge-edge);letter-spacing:-.02em}
+.badge.own{background:var(--sw-panel-2);color:var(--sw-sub);box-shadow:inset 0 0 0 1px var(--sw-line-2)}
+
+.pill{display:inline-flex;align-items:center;gap:calc(7px*var(--s));height:calc(28px*var(--s));padding:0 calc(11px*var(--s));border-radius:999px;font-size:var(--sw-small);font-weight:600;white-space:nowrap;
+  color:var(--c);background:color-mix(in srgb,var(--c) var(--sw-tint),transparent)}
+.pill::before{content:"";width:calc(8px*var(--s));height:calc(8px*var(--s));border-radius:50%;background:var(--c)}
+
+/* ---- Board: a tile per service ---------------------------------------------------- */
+.board{display:grid;gap:var(--sw-gap);height:100%;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-template-rows:repeat(var(--rows),minmax(0,1fr));align-content:stretch}
+.board.scroll{overflow-y:auto;grid-template-rows:none;grid-auto-rows:calc(56px*var(--s));align-content:start}
+.tile{position:relative;display:block;min-width:0;min-height:0;padding:0;border:1px solid var(--sw-line);border-radius:var(--sw-r);background:var(--sw-panel);text-align:left;cursor:pointer;overflow:hidden}
+.tile::before{content:"";position:absolute;left:0;top:0;bottom:0;width:calc(4px*var(--s));background:var(--c);opacity:0}
+.tile.issue{background:color-mix(in srgb,var(--c) var(--sw-tint),var(--sw-panel));border-color:color-mix(in srgb,var(--c) 38%,var(--sw-line))}
+.tile.issue::before,.tile[data-status=maintenance]::before{opacity:1}
+.tile:focus-visible,.row:focus-visible,.chip:focus-visible,.spot-card:focus-visible{outline:2px solid var(--dl-accent);outline-offset:2px}
+.tile:active,.tile.edge-pressed,.row:active,.row.edge-pressed,.chip:active,.chip.edge-pressed{filter:brightness(1.12)}
+.tile-in{display:flex;flex-direction:column;gap:calc(8px*var(--s));height:100%;padding:calc(14px*var(--s)) calc(18px*var(--s)) calc(14px*var(--s)) calc(20px*var(--s));min-height:0}
+.tile-top{display:flex;align-items:center;gap:calc(12px*var(--s));min-width:0;flex:none}
+.tile-name{flex:1;min-width:0;font-size:var(--sw-name);font-weight:620;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile-top .age{flex:none;font-size:var(--sw-small);color:var(--sw-faint);white-space:nowrap}
+.tile .stale-mark{color:var(--st-degraded)}
+.tile-inline{display:none;flex:none;align-items:center;gap:calc(7px*var(--s));font-size:var(--sw-small);font-weight:600;color:var(--c);white-space:nowrap}
+.tile-status{display:flex;align-items:center;gap:calc(10px*var(--s));margin-top:auto;font-size:calc(26px*var(--s));font-weight:650;letter-spacing:-.015em;color:var(--c);white-space:nowrap;min-width:0;flex:none}
+.tile-status .dot{width:calc(11px*var(--s));height:calc(11px*var(--s));box-shadow:0 0 0 calc(4px*var(--s)) color-mix(in srgb,var(--c) 22%,transparent)}
+.tile-note{font-size:var(--sw-body);color:var(--sw-sub);line-height:1.3;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;flex:none;min-height:calc(2.6em)}
+.tile.issue .tile-note{color:var(--sw-text)}
+/* Compact tiles: status beside the name, one line of note. */
+.board[data-density=compact] .tile-in{justify-content:center;gap:calc(8px*var(--s));padding:calc(10px*var(--s)) calc(14px*var(--s)) calc(10px*var(--s)) calc(16px*var(--s))}
+.board[data-density=compact] .tile-status,.board[data-density=compact] .age{display:none}
+.board[data-density=compact] .tile-inline{display:flex}
+.board[data-density=compact] .tile-note{-webkit-line-clamp:1;min-height:0;font-size:var(--sw-small);line-height:1.35}
+.board[data-density=compact] .badge{--sw-badge:calc(30px*var(--s));font-size:calc(14px*var(--s));border-radius:calc(8px*var(--s))}
+.board[data-density=compact] .tile-name{font-size:calc(18px*var(--s))}
+/* Chips: badge, name and a dot. */
+.board[data-density=chip] .tile{border-radius:var(--sw-r-s)}
+.board[data-density=chip] .tile-in{justify-content:center;padding:0 calc(12px*var(--s))}
+.board[data-density=chip] .tile-status,.board[data-density=chip] .tile-note,.board[data-density=chip] .age{display:none}
+.board[data-density=chip] .badge{--sw-badge:calc(28px*var(--s));font-size:calc(13px*var(--s));border-radius:calc(7px*var(--s))}
+.board[data-density=chip] .tile-name{font-size:calc(17px*var(--s))}
+.board[data-density=chip] .tile-top::after{content:"";flex:none;width:calc(10px*var(--s));height:calc(10px*var(--s));border-radius:50%;background:var(--c)}
+
+/* ---- List: a row per service ------------------------------------------------------ */
+.list{height:100%;overflow-y:auto;display:flex;flex-direction:column;border:1px solid var(--sw-line);border-radius:var(--sw-r);background:var(--sw-panel)}
+.row{display:grid;grid-template-columns:var(--sw-badge) minmax(8em,1.1fr) auto minmax(0,2.4fr) auto;align-items:center;gap:calc(16px*var(--s));
+  min-height:max(var(--dl-tap),calc(62px*var(--s)));padding:calc(8px*var(--s)) calc(18px*var(--s));border:0;border-bottom:1px solid var(--sw-line);background:transparent;text-align:left;cursor:pointer;flex:1 0 auto;max-height:calc(96px*var(--s))}
+.row:last-child{border-bottom:0}
+.list.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(var(--list-rows),minmax(0,1fr));grid-auto-flow:column;column-gap:0}
+.list.split .row{max-height:none;min-height:0;border-right:1px solid var(--sw-line)}
+.list.split .row:nth-child(n+1){border-bottom:1px solid var(--sw-line)}
+.row.issue{background:color-mix(in srgb,var(--c) calc(var(--sw-tint) * .7),transparent)}
+.row-name{font-size:var(--sw-name);font-weight:620;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.row-note{font-size:var(--sw-body);color:var(--sw-sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.row.issue .row-note{color:var(--sw-text)}
+.row-age{font-size:var(--sw-small);color:var(--st-degraded);white-space:nowrap;text-align:right;min-width:5.5em}
+
+/* ---- Spotlight: the worst problem large, the rest as chips ------------------------- */
+.spot{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:calc(18px*var(--s));height:100%}
+.spot-card{display:flex;flex-direction:column;gap:calc(14px*var(--s));min-width:0;min-height:0;padding:calc(24px*var(--s));border-radius:calc(18px*var(--s));
+  border:1px solid color-mix(in srgb,var(--c) 40%,var(--sw-line));background:color-mix(in srgb,var(--c) var(--sw-tint),var(--sw-panel));text-align:left;cursor:pointer;overflow:hidden}
+.spot-card.clear{border-color:var(--sw-line);background:var(--sw-panel);cursor:default;justify-content:center}
+.spot-who{display:flex;align-items:center;gap:calc(12px*var(--s));min-width:0}
+.spot-who .tile-name{font-size:calc(22px*var(--s))}
+.spot-title{flex:none;font-size:calc(34px*var(--s));font-weight:680;letter-spacing:-.02em;line-height:1.12;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.spot-msg{flex:none;font-size:var(--sw-body);color:var(--sw-sub);line-height:1.4;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.spot-meta{display:flex;flex-wrap:wrap;gap:calc(8px*var(--s)) calc(18px*var(--s));font-size:var(--sw-small);color:var(--sw-sub);margin-top:auto}
+.spot-meta b{color:var(--sw-text);font-weight:600}
+.spot-big{font-size:calc(64px*var(--s));font-weight:700;letter-spacing:-.04em;line-height:1;color:var(--c)}
+.spot-big-sub{font-size:calc(22px*var(--s));color:var(--sw-sub)}
+.spot-side{display:flex;flex-direction:column;gap:var(--sw-gap);min-height:0;min-width:0}
+.spot-more{display:flex;flex-direction:column;gap:calc(8px*var(--s));flex:none}
+.spot-more .row{min-height:var(--dl-tap);grid-template-columns:calc(28px*var(--s)) minmax(0,1fr) auto;padding:calc(6px*var(--s)) calc(12px*var(--s));border:1px solid var(--sw-line);border-radius:var(--sw-r-s);gap:calc(10px*var(--s))}
+.spot-more .badge{--sw-badge:calc(28px*var(--s));font-size:calc(13px*var(--s));border-radius:calc(7px*var(--s))}
+.spot-more .row-name{font-size:calc(17px*var(--s))}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(150px*var(--s)),1fr));gap:calc(8px*var(--s));overflow-y:auto;min-height:0;align-content:start}
+.chip{display:flex;align-items:center;gap:calc(9px*var(--s));min-height:var(--dl-tap);padding:0 calc(10px*var(--s));border:1px solid var(--sw-line);border-radius:var(--sw-r-s);background:var(--sw-panel);text-align:left;cursor:pointer;min-width:0}
+.chip .badge{--sw-badge:calc(24px*var(--s));font-size:calc(12px*var(--s));border-radius:calc(6px*var(--s))}
+.chip span:not(.badge):not(.dot){flex:1;min-width:0;font-size:calc(16px*var(--s));font-weight:560;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip.issue{border-color:color-mix(in srgb,var(--c) 45%,var(--sw-line));background:color-mix(in srgb,var(--c) var(--sw-tint),var(--sw-panel))}
+
+/* ---- Sizes ------------------------------------------------------------------------- */
+/* A short strip: no header line under the verdict; tally shrinks to dots. */
+.wall[data-size=strip],.wall[data-size=tiny]{--sw-pad:calc(14px*var(--s));gap:calc(10px*var(--s))}
+.wall[data-size=strip] .verdict h1,.wall[data-size=tiny] .verdict h1{font-size:calc(20px*var(--s))}
+.wall[data-size=strip] .verdict .sub{display:none}
+.wall[data-size=tiny] .verdict .sub,.wall[data-size=tiny] .tally{display:none}
+.wall[data-size=strip] .tally li{height:calc(28px*var(--s));padding:0 calc(9px*var(--s))}
+.wall[data-size=strip] .tally li span:not(.dot){display:none}
+.wall:not([data-size=edge]):not([data-size=wide]) .tally li span:not(.dot){display:none}
+/* Narrow lists drop the note column, then the age. */
+.wall[data-size=medium] .row,.wall[data-size=strip] .row,.wall[data-size=tiny] .row{grid-template-columns:var(--sw-badge) minmax(0,1fr) auto}
+.wall[data-size=medium] .row-note,.wall[data-size=medium] .row-age,.wall[data-size=strip] .row-note,.wall[data-size=strip] .row-age,.wall[data-size=tiny] .row-note,.wall[data-size=tiny] .row-age{display:none}
+.wall[data-size=strip] .row,.wall[data-size=tiny] .row{min-height:var(--dl-tap);padding:calc(4px*var(--s)) calc(12px*var(--s));gap:calc(10px*var(--s))}
+.wall[data-size=strip] .row .badge,.wall[data-size=tiny] .row .badge{--sw-badge:calc(28px*var(--s));font-size:calc(13px*var(--s))}
+.wall[data-size=strip] .row-name,.wall[data-size=tiny] .row-name{font-size:calc(17px*var(--s))}
+.wall[data-size=tiny] .row .pill{padding:0;width:calc(28px*var(--s));justify-content:center;font-size:0;gap:0;background:transparent}
+.wall[data-size=tiny] .row .pill::before{width:calc(11px*var(--s));height:calc(11px*var(--s))}
+/* Spotlight stacks in a narrow or short placement and keeps only the card there. */
+.wall[data-size=medium] .spot{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}
+.wall[data-size=medium] .spot-side .spot-more,.wall[data-size=medium] .spot-msg{display:none}
+.wall[data-size=medium] .chips{grid-template-columns:repeat(auto-fill,minmax(calc(130px*var(--s)),1fr));max-height:calc(2*44px*var(--s) + 8px*var(--s))}
+.wall[data-size=strip] .spot,.wall[data-size=tiny] .spot{grid-template-columns:1fr}
+.wall[data-size=strip] .spot-side,.wall[data-size=tiny] .spot-side{display:none}
+.wall[data-size=strip] .spot-card,.wall[data-size=tiny] .spot-card{padding:calc(14px*var(--s));gap:calc(8px*var(--s))}
+.wall[data-size=strip] .spot-title,.wall[data-size=tiny] .spot-title{font-size:calc(22px*var(--s))}
+.wall[data-size=strip] .spot-msg,.wall[data-size=tiny] .spot-msg,.wall[data-size=tiny] .spot-meta{display:none}
+.wall[data-size=strip] .spot-big,.wall[data-size=tiny] .spot-big{font-size:calc(40px*var(--s))}
+.wall[data-size=tiny] .spot-big-sub,.wall[data-size=strip] .spot-big-sub{font-size:calc(17px*var(--s))}
+.wall[data-size=edge] .spot{grid-template-columns:minmax(0,1.1fr) minmax(0,1.4fr)}
+.wall[data-size=edge] .spot-title{font-size:calc(40px*var(--s))}
+.wall[data-size=edge] .spot-msg{-webkit-line-clamp:6}
+
+/* ---- Detail sheet ---------------------------------------------------------------- */
+.sheet{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;background:var(--sw-bg);color:var(--sw-text);font-family:var(--dl-font);font-variant-numeric:tabular-nums}
+.sheet-head{display:flex;align-items:center;gap:calc(14px*var(--s));padding:calc(14px*var(--s)) var(--sw-pad);border-bottom:1px solid var(--sw-line);flex:none;min-width:0}
+.back{width:var(--dl-tap);height:var(--dl-tap);background:var(--sw-panel);border-color:var(--sw-line)}
+.back svg{width:calc(22px*var(--s));height:calc(22px*var(--s));fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.sheet-title{flex:1;min-width:0}
+.sheet-title h2{font-size:calc(24px*var(--s));font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sheet-title .sub{font-size:var(--sw-small);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sheet-body{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:calc(18px*var(--s));padding:calc(16px*var(--s)) var(--sw-pad);overflow:hidden}
+.col{display:flex;flex-direction:column;gap:calc(10px*var(--s));min-height:0;overflow-y:auto}
+.col h3{font-size:var(--sw-small);font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--sw-sub);position:sticky;top:0;background:var(--sw-bg);padding-bottom:calc(4px*var(--s))}
+.event{flex:none;display:flex;flex-direction:column;gap:calc(6px*var(--s));padding:calc(14px*var(--s)) calc(16px*var(--s));border:1px solid var(--sw-line);border-left:calc(4px*var(--s)) solid var(--c);border-radius:var(--sw-r-s);background:var(--sw-panel)}
+.event h4{margin:0;font-size:calc(18px*var(--s));font-weight:620;line-height:1.25}
+.event p{font-size:var(--sw-body);color:var(--sw-sub);line-height:1.4;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
+.event .meta{font-size:var(--sw-small);color:var(--sw-faint)}
+.calm{flex:none;font-size:var(--sw-body);color:var(--sw-sub);padding:calc(14px*var(--s)) calc(16px*var(--s));border:1px dashed var(--sw-line-2);border-radius:var(--sw-r-s)}
+.group{border:1px solid var(--sw-line);border-radius:var(--sw-r-s);background:var(--sw-panel);overflow:hidden;flex:none}
+.group-head{display:flex;align-items:center;gap:calc(10px*var(--s));width:100%;min-height:var(--dl-tap);padding:calc(6px*var(--s)) calc(14px*var(--s));border:0;background:transparent;text-align:left;cursor:pointer}
+.group-head .name{flex:1;min-width:0;font-size:calc(17px*var(--s));font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.group-head .count{font-size:var(--sw-small);color:var(--sw-sub);white-space:nowrap}
+.group-head .chev{width:calc(16px*var(--s));height:calc(16px*var(--s));fill:none;stroke:var(--sw-sub);stroke-width:2.4;transition:transform .15s}
+.group[data-open=true] .chev{transform:rotate(90deg)}
+.group ul{border-top:1px solid var(--sw-line)}
+.group li{display:flex;align-items:center;gap:calc(10px*var(--s));min-height:calc(38px*var(--s));padding:0 calc(14px*var(--s));font-size:var(--sw-body);border-bottom:1px solid var(--sw-line)}
+.group li:last-child{border-bottom:0}
+.group li span:not(.dot){flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.group li em{font-style:normal;font-size:var(--sw-small);color:var(--c);white-space:nowrap}
+.group .more{color:var(--sw-faint);font-size:var(--sw-small)}
+.sheet[data-size=medium] .sheet-body,.sheet[data-size=strip] .sheet-body,.sheet[data-size=tiny] .sheet-body{grid-template-columns:1fr;grid-template-rows:none;grid-auto-rows:auto;align-content:start;overflow-y:auto}
+.sheet[data-size=medium] .col,.sheet[data-size=strip] .col,.sheet[data-size=tiny] .col{overflow:visible;min-height:auto}
+.sheet[data-size=medium] .col h3,.sheet[data-size=strip] .col h3,.sheet[data-size=tiny] .col h3{position:static}
+.sheet[data-size=strip] .sheet-head,.sheet[data-size=tiny] .sheet-head{padding:calc(8px*var(--s)) calc(12px*var(--s))}
+.sheet[data-size=strip] .sheet-title .sub,.sheet[data-size=tiny] .sheet-title .sub,.sheet[data-size=tiny] .badge{display:none}
+.sheet[data-size=tiny] .pill{padding:0;width:calc(20px*var(--s));justify-content:center;font-size:0;gap:0;background:transparent}
+@media(prefers-reduced-motion:reduce){.group-head .chev{transition:none}}

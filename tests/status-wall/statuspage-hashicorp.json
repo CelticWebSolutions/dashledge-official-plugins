@@ -1,0 +1,293 @@
+{
+ "page": {
+  "id": "01K7FBWXHZPP52EWA3EGJ2SNVA",
+  "name": "HashiCorp Services",
+  "url": "https://status.hashicorp.com/",
+  "updated_at": "2026-11-20T23:01:10Z"
+ },
+ "status": {
+  "description": "All Systems Operational",
+  "indicator": "none"
+ },
+ "components": [
+  {
+   "id": "01K7FBWXHZ0FP76T1PVWGS0HJP",
+   "name": "HCP Portal",
+   "status": "operational",
+   "created_at": "2025-02-04T15:07:06Z",
+   "updated_at": "2026-07-01T17:53:21Z",
+   "position": 0,
+   "page_id": "01K7FBWXHZPP52EWA3EGJ2SNVA"
+  },
+  {
+   "id": "01K7FBWXHZPTSPVNWDS8P05MKD",
+   "name": "HCP API",
+   "status": "operational",
+   "created_at": "2025-02-04T15:07:06Z",
+   "updated_at": "2026-07-01T17:53:21Z",
+   "position": 1,
+   "page_id": "01K7FBWXHZPP52EWA3EGJ2SNVA"
+  },
+  {
+   "id": "01K7FBWXHZ17YES9ACAQVCTYS7",
+   "name": "HCP Boundary",
+   "status": "operational",
+   "created_at": "2025-02-04T15:07:06Z",
+   "updated_at": "2026-07-01T17:53:21Z",
+   "position": 2,
+   "page_id": "01K7FBWXHZPP52EWA3EGJ2SNVA"
+  },
+  {
+   "id": "01K7FBWXHZ0G80AM3B5XMZSS6K",
+   "name": "AWS-ap-northeast-1",
+   "status": "operational",
+   "created_at": "2025-02-04T15:07:06Z",
+   "updated_at": "2026-07-01T17:53:21Z",
+   "position": 3,
+   "page_id": "01K7FBWXHZPP52EWA3EGJ2SNVA"
+  },
+  {
+   "id": "01K7FBWXHZE67X2T612PY37674",
+   "name": "AWS-ap-southeast-1",
+   "status": "operational",
+   "created_at": "2025-02-04T15:07:06Z",
+   "updated_at": "2026-07-01T17:53:21Z",
+   "position": 4,
+   "page_id": "01K7FBWXHZPP52EWA3EGJ2SNVA"
+  },
+  {
+   "id": "01K7FBWXHZKM2QT7SQAF636MGS",
+   "name": "AWS-ap-southeast-2",
+   "status": "operational",
+   "created_at": "2025-02-04T15:07:06Z",
+   "updated_at": "2026-07-01T17:53:21Z",
+   "position": 5,
+   "page_id": "01K7FBWXHZPP52EWA3EGJ2SNVA"
+  },
+  {
+   "id": "01K7FBWXHZ6XMBEV08ZWGTF2Z7",
+   "name": "AWS-ca-central-1",
+   "status": "operational",
+   "created_at": "2025-02-04T15:07:06Z",
+   "updated_at": "2026-07-01T17:53:21Z",
+   "position": 6,
+   "page_id": "01K7FBWXHZPP52EWA3EGJ2SNVA"
+  },
+  {
+   "id": "01K7FBWXHZRH5FSGSYETY1DQY7",
+   "name": "AWS-eu-central-1",
+   "status": "operational",
+   "created_at": "2025-02-04T15:07:06Z",
+   "updated_at": "2026-07-01T17:53:21Z",
+   "position": 7,
+   "page_id": "01K7FBWXHZPP52EWA3EGJ2SNVA"
+  },
+  {
+   "id": "01K7FBWXHZANQ4E0KAY0TMK23B",
+   "name": "AWS-eu-west-1",
+   "status": "operational",
+   "created_at": "2025-02-04T15:07:06Z",
+   "updated_at": "2026-07-01T17:53:21Z",
+   "position": 8,
+   "page_id": "01K7FBWXHZPP52EWA3EGJ2SNVA"
+  },
+  {
+   "id": "01K7FBWXHZSFPVDZ3QWY57RC6A",
+   "name": "AWS-eu-west-2",
+   "status": "operational",
+   "created_at": "2025-02-04T15:07:06Z",
+   "updated_at": "2026-07-01T17:53:21Z",
+   "position": 9,
+   "page_id": "01K7FBWXHZPP52EWA3EGJ2SNVA"
+  },
+  {
+   "id": "01K7FBWXHZPQE0GVFVZG6V01DA",
+   "name": "AWS-us-east-1",
+   "status": "operational",
+   "created_at": "2025-02-04T15:07:06Z",
+   "updated_at": "2026-07-01T17:53:21Z",
+   "position": 10,
+   "page_id": "01K7FBWXHZPP52EWA3EGJ2SNVA"
+  },
+  {
+   "id": "01K7FBWXHZTXS5ECNZJ0E061JK",
+   "name": "AWS-us-east-2",
+   "status": "operational",
+   "created_at": "2025-02-04T15:07:06Z",
+   "updated_at": "2026-07-01T17:53:21Z",
+   "position": 11,
+   "page_id": "01K7FBWXHZPP52EWA3EGJ2SNVA"
+  },
+  {
+   "id": "01K7FBWXHZQZG2GX1STGMNTTJR",
+   "name": "AWS-us-west-2",
+   "status": "operational",
+   "created_at": "2025-02-04T15:07:06Z",
+   "updated_at": "2026-07-01T17:53:21Z",
+   "position": 12,
+   "page_id": "01K7FBWXHZPP52EWA3EGJ2SNVA"
+  },
+  {
+   "id": "01K7FBWXHZSBE1XFSEG2PXZ9B4",
+   "name": "Azure-Australia Southeast",
+   "status": "operational",
+   "created_at": "2025-02-04T15:07:06Z",
+   "updated_at": "2026-07-01T17:53:21Z",
+   "position": 13,
+   "page_id": "01K7FBWXHZPP52EWA3EGJ2SNVA"
+  },
+  {
+   "id": "01K7FBWXHZD7DER9TJJSJ6H5KE",
+   "name": "Azure-Canada Central",
+   "status": "operational",
+   "created_at": "2025-02-04T15:07:06Z",
+   "updated_at": "2026-07-01T17:53:21Z",
+   "position": 14,
+   "page_id": "01K7FBWXHZPP52EWA3EGJ2SNVA"
+  },
+  {
+   "id": "01K7FBWXHZR280WM77VXBFQZ98",
+   "name": "Azure-Central US",
+   "status": "operational",
+   "created_at": "2025-02-04T15:07:06Z",
+   "updated_at": "2026-07-01T17:53:21Z",
+   "position": 15,
+   "page_id": "01K7FBWXHZPP52EWA3EGJ2SNVA"
+  },
+  {
+   "id": "01K7FBWXHZZ3ZEGZ1K4Q3H8S54",
+   "name": "Azure-East US",
+   "status": "operational",
+   "created_at": "2025-02-04T15:07:06Z",
+   "updated_at": "2026-07-01T17:53:21Z",
+   "position": 16,
+   "page_id": "01K7FBWXHZPP52EWA3EGJ2SNVA"
+  },
+  {
+   "id": "01K7FBWXHZWG4ZNZA9594GXNZ6",
+   "name": "Azure-East US 2",
+   "status": "operational",
+   "created_at": "2025-02-04T15:07:06Z",
+   "updated_at": "2026-07-01T17:53:21Z",
+   "position": 17,
+   "page_id": "01K7FBWXHZPP52EWA3EGJ2SNVA"
+  },
+  {
+   "id": "01K7FBWXHZ7GS8Q08CW4JCMY1W",
+   "name": "Azure-France Central",
+   "status": "operational",
+   "created_at": "2025-02-04T15:07:06Z",
+   "updated_at": "2026-07-01T17:53:21Z",
+   "position": 18,
+   "page_id": "01K7FBWXHZPP52EWA3EGJ2SNVA"
+  },
+  {
+   "id": "01K7FBWXHZGX4JJVRAHFT4EJSE",
+   "name": "Azure-Japan East",
+   "status": "operational",
+   "created_at": "2025-02-04T15:07:06Z",
+   "updated_at": "2026-07-01T17:53:21Z",
+   "position": 19,
+   "page_id": "01K7FBWXHZPP52EWA3EGJ2SNVA"
+  },
+  {
+   "id": "01K7FBWXHZ2SSWFFDW9BHX06H8",
+   "name": "Azure-North Europe",
+   "status": "operational",
+   "created_at": "2025-02-04T15:07:06Z",
+   "updated_at": "2026-07-01T17:53:21Z",
+   "position": 20,
+   "page_id": "01K7FBWXHZPP52EWA3EGJ2SNVA"
+  },
+  {
+   "id": "01K7FBWXHZ01Z0XYBQ5XXHY7NG",
+   "name": "Azure-Southeast Asia",
+   "status": "operational",
+   "created_at": "2025-02-04T15:07:06Z",
+   "updated_at": "2026-07-01T17:53:21Z",
+   "position": 21,
+   "page_id": "01K7FBWXHZPP52EWA3EGJ2SNVA"
+  },
+  {
+   "id": "01K7FBWXHZ6DQX1JDVC9FS7EJ0",
+   "name": "Azure-UK South",
+   "status": "operational",
+   "created_at": "2025-02-04T15:07:06Z",
+   "updated_at": "2026-07-01T17:53:21Z",
+   "position": 22,
+   "page_id": "01K7FBWXHZPP52EWA3EGJ2SNVA"
+  },
+  {
+   "id": "01K7FBWXHZKGP228ZJS9EPJXEQ",
+   "name": "Azure-West Europe",
+   "status": "operational",
+   "created_at": "2025-02-04T15:07:06Z",
+   "updated_at": "2026-07-01T17:53:21Z",
+   "position": 23,
+   "page_id": "01K7FBWXHZPP52EWA3EGJ2SNVA"
+  },
+  {
+   "id": "01K7FBWXHZ1ZJDVAMB23C94H8X",
+   "name": "Azure-West US 2",
+   "status": "operational",
+   "created_at": "2025-02-04T15:07:06Z",
+   "updated_at": "2026-07-01T17:53:21Z",
+   "position": 24,
+   "page_id": "01K7FBWXHZPP52EWA3EGJ2SNVA"
+  }
+ ],
+ "incidents": [
+  {
+   "id": "01M7XJY4CWY8VQHDC8WFQKEZ47",
+   "name": "Temporary limitations for users on Free Subscription",
+   "status": "monitoring",
+   "created_at": "2026-11-20T22:58:48Z",
+   "updated_at": "2026-11-20T23:01:10Z",
+   "monitoring_at": "2026-11-20T22:58:48Z",
+   "impact": "minor",
+   "page_id": "01K7FBWXHZPP52EWA3EGJ2SNVA",
+   "incident_updates": [
+    {
+     "id": "01M7XK2FMGNQPDDZG017ZS7DYC",
+     "body": "Our Engineering team has implemented a fix to resolve the issue. We are monitoring the situation closely and will post an update as soon as the issue is fully resolved.",
+     "created_at": "2026-11-20T23:01:10Z",
+     "display_at": "2026-11-20T23:01:10Z",
+     "incident_id": "01M7XJY4CWY8VQHDC8WFQKEZ47",
+     "status": "monitoring",
+     "updated_at": "2026-11-20T23:01:10Z"
+    },
+    {
+     "id": "01M7XJY4CWSTHRN4M0YR09CZ6T",
+     "body": "Users on free subscription are temporarily unable to create new organizations. Some of these users may have trouble with runs.\n\nUsers on paid subscription are not affected.",
+     "created_at": "2026-11-20T22:58:48Z",
+     "display_at": "2026-11-20T22:58:48Z",
+     "incident_id": "01M7XJY4CWY8VQHDC8WFQKEZ47",
+     "status": "monitoring",
+     "updated_at": "2026-11-20T22:58:48Z"
+    }
+   ]
+  }
+ ],
+ "scheduled_maintenances": [
+  {
+   "id": "01M628AWD685G08CXQE5NFRZYC",
+   "name": "HCP Terraform Scheduled Maintenance",
+   "status": "scheduled",
+   "created_at": "2026-10-28T21:58:20Z",
+   "updated_at": "2026-10-28T21:58:20Z",
+   "impact": "maintenance",
+   "page_id": "01K7FBWXHZPP52EWA3EGJ2SNVA",
+   "incident_updates": [
+    {
+     "id": "01M628AWD6YMYSTFYR3H2N2JQV",
+     "body": "HCP Terraform and HCP Waypoint will undergo scheduled maintenance on Saturday December 5th 2026, beginning at 17:00 UTC.\n\nThis maintenance is necessary to improve performance and increase capacity.\n\nWe expect this maintenance to complete in under 2.5 hours. These services will be unavailable until maintenance completes. Customers will not be able to manually or automatically trigger Terraform operations during maintenance.\n\nUpdates will be posted as necessary throughout the maintenance period.\n\n(This maintenance was [previously posted here](https://status.hashicorp.com/incidents/01M52FDG50DQQAGSJGJBMTK6M1), but has been re-posted to ensure customers are notified of the change in time.)",
+     "created_at": "2026-10-28T21:58:20Z",
+     "display_at": "2026-10-28T21:58:20Z",
+     "incident_id": "01M628AWD685G08CXQE5NFRZYC",
+     "status": "maintenance_scheduled",
+     "updated_at": "2026-10-28T21:58:20Z"
+    }
+   ]
+  }
+ ]
+}

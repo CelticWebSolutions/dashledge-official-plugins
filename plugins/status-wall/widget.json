@@ -1,0 +1,172 @@
+{
+  "apiVersion": 2,
+  "id": "plugin.dashledge.status-wall",
+  "title": "Status Wall",
+  "description": "The health of the services you rely on, on one wall: live status, incidents and maintenance from GitHub, AWS, Slack and more.",
+  "version": "1.0.0",
+  "category": "AI & development",
+  "icon": "icon.svg",
+  "license": "MIT",
+  "homepage": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/status-wall",
+  "minAppVersion": "0.29.0",
+  "view": {
+    "entry": "view/index.html",
+    "viewport": "native",
+    "theme": true
+  },
+  "permissions": [
+    "settings",
+    "settings.choices",
+    "ui"
+  ],
+  "sources": {
+    "min": 0,
+    "max": 20,
+    "auth": "none",
+    "address": "origin",
+    "types": [
+      {
+        "id": "statuspage",
+        "label": "Atlassian Statuspage or incident.io",
+        "test": [
+          "api/v2/summary.json"
+        ]
+      },
+      {
+        "id": "instatus",
+        "label": "Instatus",
+        "test": [
+          "summary.json"
+        ]
+      },
+      {
+        "id": "betterstack",
+        "label": "Better Stack",
+        "test": [
+          "index.json"
+        ]
+      }
+    ],
+    "setup": {
+      "intro": "Adds a status page of your own to Status Wall, beside the built-in services. It reads the page's public status data, so it needs no key.",
+      "steps": [
+        "Open the status page in your browser and copy its address, such as https://status.example.com.",
+        "Paste the address exactly as the browser shows it after the page loads. Status Wall doesn't follow redirects, so use the final address.",
+        "Choose the kind of page. Most pages that show “Powered by Atlassian Statuspage” or “Powered by incident.io” are the first kind. Status Wall also recognises the format on its own after Test."
+      ]
+    }
+  },
+  "settings": [
+    {
+      "id": "services",
+      "label": "Services",
+      "type": "multi",
+      "dynamic": true,
+      "ordered": true,
+      "default": [
+        "github",
+        "cloudflare",
+        "vercel",
+        "openai",
+        "anthropic",
+        "slack"
+      ],
+      "help": "Tick the services to show, and arrange them. Your own status pages are listed too."
+    },
+    {
+      "id": "ownPages",
+      "label": "Always show my status pages",
+      "type": "toggle",
+      "default": true,
+      "help": "Shows every status page you've added, after the ticked services, even when it isn't ticked."
+    },
+    {
+      "id": "look",
+      "label": "Look",
+      "type": "choice",
+      "default": "board",
+      "options": [
+        {
+          "value": "board",
+          "label": "Board: a tile per service"
+        },
+        {
+          "value": "list",
+          "label": "List: a row per service"
+        },
+        {
+          "value": "spotlight",
+          "label": "Spotlight: what's wrong, large"
+        }
+      ]
+    },
+    {
+      "id": "appearance",
+      "label": "Appearance",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        {
+          "value": "auto",
+          "label": "Automatic"
+        },
+        {
+          "value": "light",
+          "label": "Light"
+        },
+        {
+          "value": "dark",
+          "label": "Dark"
+        }
+      ]
+    }
+  ],
+  "connector": {
+    "entry": "connector.js",
+    "hosts": [
+      "https://bitbucket.status.atlassian.com",
+      "https://confluence.status.atlassian.com",
+      "https://discordstatus.com",
+      "https://health.aws.amazon.com",
+      "https://jira-software.status.atlassian.com",
+      "https://linearstatus.com",
+      "https://slack-status.com",
+      "https://status.1password.com",
+      "https://status.box.com",
+      "https://status.circleci.com",
+      "https://status.claude.com",
+      "https://status.cloud.google.com",
+      "https://status.digitalocean.com",
+      "https://status.dropbox.com",
+      "https://status.figma.com",
+      "https://status.flyio.net",
+      "https://status.grafana.com",
+      "https://status.hashicorp.com",
+      "https://status.heroku.com",
+      "https://status.mongodb.com",
+      "https://status.npmjs.org",
+      "https://status.openai.com",
+      "https://status.postman.com",
+      "https://status.render.com",
+      "https://status.sentry.io",
+      "https://status.supabase.com",
+      "https://status.tailscale.com",
+      "https://status.twilio.com",
+      "https://trello.status.atlassian.com",
+      "https://www.cloudflarestatus.com",
+      "https://www.dockerstatus.com",
+      "https://www.githubstatus.com",
+      "https://www.netlifystatus.com",
+      "https://www.notion-status.com",
+      "https://www.redditstatus.com",
+      "https://www.shopifystatus.com",
+      "https://www.vercel-status.com",
+      "https://www.zoomstatus.com",
+      "https://api.status.io"
+    ],
+    "commands": [
+      "watch"
+    ],
+    "storage": 524288
+  }
+}
