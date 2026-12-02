@@ -1,0 +1,36 @@
+/* Deuce: shared tokens, surfaces, fonts and states. Fonts are ones macOS ships: DIN Condensed
+   and DIN Alternate for boards and digits, Avenir Next for text, the system serif for the
+   Draw sheet. Sizes follow --dl-scale; taps are at least --dl-tap. No gradients anywhere. */
+:root{
+  --dc-s:var(--dl-scale,1);
+  --dc-ball:#d9ef3c; --dc-board:#0c110e; --dc-ink:#f6f4ec; --dc-live:#d8352a;
+  --dc-cond:"DIN Condensed","Avenir Next Condensed","Arial Narrow",sans-serif;
+  --dc-digits:"DIN Alternate","Avenir Next",sans-serif;
+  --dc-text:"Avenir Next",-apple-system,system-ui,sans-serif;
+  --dc-serif:ui-serif,"New York","Iowan Old Style",Georgia,serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden}
+body{background:var(--dc-court,#2c5c98);font-family:var(--dc-text);-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit}
+.deuce{position:relative;width:100%;height:100%;overflow:hidden;color:var(--dc-line)}
+/* Court colours: the court itself, its surround, the deep panel, the lines and an accent. */
+.s-hard{--dc-court:#2c5c98;--dc-surround:#3d7a52;--dc-deep:#0f2140;--dc-line:#eef3fa;--dc-acc:#c9e84a;--dc-acc-ink:#0f2140}
+.s-indoor{--dc-court:#24456f;--dc-surround:#1b2433;--dc-deep:#0d1622;--dc-line:#eef3fa;--dc-acc:#c9e84a;--dc-acc-ink:#0d1622}
+.s-clay{--dc-court:#b8552c;--dc-surround:#a94c27;--dc-deep:#3e1a0d;--dc-line:#f8efe4;--dc-acc:#f1c46b;--dc-acc-ink:#3e1a0d}
+.s-grass{--dc-court:#3f6f34;--dc-surround:#356030;--dc-deep:#14301a;--dc-line:#f3f0e4;--dc-acc:#e4dcc0;--dc-acc-ink:#14301a}
+.dc-ball{display:inline-block;flex:none;width:calc(18px*var(--dc-s));height:calc(18px*var(--dc-s));border-radius:50%;background:var(--dc-ball);box-shadow:inset calc(-3px*var(--dc-s)) calc(-3px*var(--dc-s)) 0 #0002}
+.dc-seed{color:var(--dc-acc)}
+.dc-live{display:inline-flex;align-items:center;gap:.4em;background:var(--dc-live);color:#fff;border-radius:calc(6px*var(--dc-s));padding:.12em .55em;font-weight:700;letter-spacing:.08em;font-size:.8em;white-space:nowrap}
+.dc-live::before{content:"";width:.5em;height:.5em;border-radius:50%;background:#fff}
+[data-match]{cursor:pointer}
+[data-match]:focus-visible,.dc-btn:focus-visible,.dc-link:focus-visible{outline:3px solid var(--dc-acc);outline-offset:2px}
+/* States */
+.deuce>.dl-loading{position:absolute;inset:0}
+.dc-state{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(12px*var(--dc-s));padding:calc(24px*var(--dc-s));text-align:center;background:var(--dc-deep);color:var(--dc-line)}
+.dc-state h2{font-family:var(--dc-cond);text-transform:uppercase;font-size:calc(40px*var(--dc-s));letter-spacing:.03em;line-height:1;padding-top:.1em}
+.dc-state p{font-size:calc(20px*var(--dc-s));max-width:36em;opacity:.85}
+.dc-btn{min-width:var(--dl-tap,44px);min-height:var(--dl-tap,44px);padding:0 1.2em;border:0;border-radius:calc(10px*var(--dc-s));background:var(--dc-acc);color:var(--dc-acc-ink);font-weight:700;font-size:calc(19px*var(--dc-s));cursor:pointer}
+.dc-btn:active{transform:translateY(1px);filter:brightness(.92)}
+.dc-stale{position:absolute;right:calc(12px*var(--dc-s));bottom:calc(10px*var(--dc-s));display:flex;align-items:center;gap:.6em;padding:calc(4px*var(--dc-s)) calc(12px*var(--dc-s));border-radius:999px;background:#000a;color:#fff;font-size:calc(15px*var(--dc-s));z-index:5}
+.dc-link{min-height:var(--dl-tap,44px);background:none;border:0;color:var(--dc-acc);font-weight:700;cursor:pointer;text-decoration:underline}
