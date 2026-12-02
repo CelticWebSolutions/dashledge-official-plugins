@@ -44,7 +44,8 @@
   function offerPlayers(raw) {
     if (!raw?.boards || !D.settings?.offer) return;
     const options = M.choices(raw.boards, toursOf(state.settings));
-    const sig = JSON.stringify(options);
+    // Offer again only when who's listed changes, not each time a score moves.
+    const sig = JSON.stringify(options.map(o => [o.value, o.label]));
     if (!options.length || sig === offered) return;
     offered = sig;
     D.settings.offer('follow', options).catch(() => { offered = ''; });

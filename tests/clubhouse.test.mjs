@@ -343,3 +343,50 @@ test('all four tours fit in storage and in one update', async () => {
   assert.ok(emitted < 500_000, `emitted ${emitted} bytes`);
   assert.equal(Object.keys(c.last().boards).length, 4);
 });
+
+test('a week with two events: the primary one leads, and scorecards come from the right one', () => {
+  const json = espn('eur-pre-leaderboard');
+  assert.equal(json.events.length, 2, 'the Australian Open and the Nedbank Golf Challenge');
+  json.events.reverse(); // the co-sanctioned event first
+  const {event} = A.normalizeLeaderboard(json, 'eur');
+  assert.equal(event.name, 'Capital.com Australian Open');
+  const board = espn('pga-final-scoreboard');
+  const thor = board.events[0].competitions[0].competitors.find(p => p.athlete.displayName === 'Michael Thorbjornsen');
+  const decoy = structuredClone(board.events[0]);
+  decoy.id = '1';
+  decoy.competitions[0].competitors = [{...structuredClone(thor), linescores: []}];
+  board.events.unshift(decoy);
+  const card = A.normalizeCard(board, thor.id, '401850981');
+  assert.equal(card.event, '401850981');
+  assert.equal(card.rounds.length, 4);
+});
+
+test('a failing scoreboard read backs off too: no second ask inside Retry-After', async () => {
+  let n = 0;
+  const c = load({respond: url => {
+    if (url.includes('/golf/leaderboard?')) return {json: espn('pga-pre-leaderboard')};
+    n++;
+    return {status: 429, headers: {'retry-after': '600'}};
+  }});
+  await watch(c);
+  await c.advance(1000);
+  const id = c.last().boards.pga.players[0].id;
+  await assert.rejects(c.command('card', {tour: 'pga', player: id}), /429/);
+  await keep(c, 9 * MIN);
+  await assert.rejects(c.command('card', {tour: 'pga', player: id}), /try again/);
+  assert.equal(n, 1, 'ESPN asked once');
+  await keep(c, 2 * MIN);
+  await assert.rejects(c.command('card', {tour: 'pga', player: id}));
+  assert.equal(n, 2, 'asked again after ten minutes');
+});
+
+test('a tour nobody watches is let go from memory, and shows again from storage', async () => {
+  const storage = {};
+  const c = load({storage, respond: espnRoutes()});
+  await watch(c);
+  await c.advance(1000);
+  await c.advance(7 * HOUR); // the lease lapsed; the next poll finds nobody
+  assert.deepEqual(c.last().boards, {});
+  await watch(c);
+  assert.equal(c.last().boards.pga.event.name, 'Hero World Challenge', 'from storage at once');
+});

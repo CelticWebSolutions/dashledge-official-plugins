@@ -125,8 +125,11 @@ function cutOf(t, event, players) {
 
 // One tour's leaderboard reply → {tour, event, players}. Never throws on a strange player;
 // that player is skipped and the rest kept.
+// A tour can hold two events in one week (the DP World Tour co-sanctions); ESPN marks the
+// one its leaderboard leads with as `primary`.
 function normalizeLeaderboard(json, tour) {
-  const e = Array.isArray(json?.events) ? json.events[0] : null;
+  const events = Array.isArray(json?.events) ? json.events.filter(e => e && typeof e === 'object') : [];
+  const e = events.find(x => x.primary === true) || events[0] || null;
   if (!e) return {tour, event: null, players: []};
   const comp = Array.isArray(e.competitions) ? e.competitions[0] || {} : {};
   const players = [];
@@ -177,9 +180,12 @@ function normalizeCalendar(json) {
 }
 
 // One player's hole-by-hole from the scoreboard reply, for the scorecard.
-function normalizeCard(json, playerId) {
-  const e = json?.events?.[0];
-  const p = (e?.competitions?.[0]?.competitors || []).find(c => id(c?.id) === playerId);
+// The board's own event when the reply holds several, else whichever has the player.
+function normalizeCard(json, playerId, eventId = '') {
+  const events = (Array.isArray(json?.events) ? json.events : []).filter(e => e && typeof e === 'object');
+  const has = e => (e?.competitions?.[0]?.competitors || []).find(c => id(c?.id) === playerId);
+  const e = (eventId && events.find(x => id(x.id) === eventId && has(x))) || events.find(has);
+  const p = e && has(e);
   if (!p) return null;
   const rounds = [];
   for (const l of Array.isArray(p.linescores) ? p.linescores : []) {
@@ -207,7 +213,8 @@ const KEEP = 12 * HOUR;             // boards older than this don't come back af
 const ROSTER = 2000;                // names of players seen, for followed players' names
 
 const S = {leases: new Map(), boards: {}, calendars: {}, timers: {}, fails: {}, errors: {}, loading: new Set(),
-  roster: new Map(), cards: new Map(), refreshedAt: 0};
+  roster: new Map(), cards: new Map(), cardFails: {}, cardRetryAt: {}, refreshedAt: 0};
+const CARD_KEEP = 30 * MIN;         // a scoreboard nobody has asked for in this long is let go
 
 function watched(now = Date.now()) {
   const out = new Set();
@@ -304,7 +311,14 @@ function remember(players) {
 
 async function poll(tour) {
   S.timers[tour] = 0;
-  if (!watched().has(tour)) { publish(); return; } // nobody is looking: stop until a view asks again
+  if (!watched().has(tour)) {
+    // Nobody is looking: stop until a view asks again, and let go of what's held in memory.
+    // The board stays in storage, so a view that comes back sees it at once.
+    delete S.boards[tour];
+    S.cards.delete(tour);
+    publish();
+    return;
+  }
   try {
     const board = normalizeLeaderboard(await getJson(`${SITE}/leaderboard?league=${tour}`), tour);
     const now = Date.now();
@@ -336,6 +350,10 @@ function start() {
   const now = Date.now();
   for (const tour of watched(now)) {
     if (S.timers[tour]) continue;
+    if (!S.boards[tour]) {
+      const kept = dashledge.storage.get('board:' + tour);
+      if (kept && Array.isArray(kept.players) && now - kept.at < KEEP) S.boards[tour] = kept;
+    }
     const board = S.boards[tour];
     const due = board ? board.at + interval(board, board.at) - now : 0;
     schedule(tour, Math.max(due, 0) + (due > 0 ? 0 : STAGGER * n++));
@@ -381,11 +399,12 @@ dashledge.onCommand('watch', (args = {}) => {
   if (!lease) throw new Error('watch needs an id');
   const tours = (Array.isArray(args.tours) ? args.tours : []).filter(t => TOURS[t]);
   const follow = (Array.isArray(args.follow) ? args.follow : []).map(id).filter(Boolean).slice(0, 64);
-  const before = [...watched()].sort().join();
+  const sig = () => [...watched()].sort().join() + '|' + [...followedIds()].sort().join();
+  const before = sig();
   if (tours.length) S.leases.set(lease, {tours, follow, until: Date.now() + LEASE});
   else S.leases.delete(lease);
   start();
-  if ([...watched()].sort().join() !== before || follow.length) publish();
+  if (sig() !== before) publish();
   return {tours: [...watched()]};
 });
 
@@ -403,22 +422,40 @@ dashledge.onCommand('refresh', () => {
 // it). The scoreboard is large, so one read serves every card for a minute while golf is
 // live and half an hour otherwise.
 const pendingCards = new Map();
+function readCards(tour) {
+  if (!pendingCards.has(tour)) {
+    pendingCards.set(tour, getJson(`${SITE}/${tour}/scoreboard`)
+      .then(json => { S.cardFails[tour] = 0; S.cards.set(tour, {at: Date.now(), json}); return S.cards.get(tour); })
+      .catch(error => {
+        // The same backoff and Retry-After as the boards, so a failing ESPN isn't asked
+        // for this large reply every time a scorecard is tapped.
+        const n = S.cardFails[tour] = (S.cardFails[tour] || 0) + 1;
+        let wait = BACKOFF[Math.min(n, BACKOFF.length) - 1];
+        if (error.status === 429 || error.status === 503) wait = retryAfter(error.retry) ?? 15 * MIN;
+        S.cardRetryAt[tour] = Date.now() + wait;
+        throw error;
+      })
+      .finally(() => pendingCards.delete(tour)));
+  }
+  return pendingCards.get(tour);
+}
 dashledge.onCommand('card', async (args = {}) => {
   const tour = TOURS[args.tour] ? args.tour : '';
   const player = id(args.player);
   if (!tour || !player) throw new Error('Not a player');
+  const now = Date.now();
+  for (const [t, c] of S.cards) if (now - c.at > CARD_KEEP) S.cards.delete(t);
   const board = S.boards[tour];
   const live = ['live', 'between', 'suspended'].includes(board?.event?.phase);
   let cached = S.cards.get(tour);
-  if (!cached || Date.now() - cached.at >= (live ? MIN : 30 * MIN)) {
-    if (!pendingCards.has(tour)) {
-      pendingCards.set(tour, getJson(`${SITE}/${tour}/scoreboard`)
-        .then(json => { S.cards.set(tour, {at: Date.now(), json}); return S.cards.get(tour); })
-        .finally(() => pendingCards.delete(tour)));
+  if (!cached || now - cached.at >= (live ? MIN : 30 * MIN)) {
+    if ((S.cardRetryAt[tour] || 0) > now) {
+      if (!cached) throw new Error('ESPN isn’t answering; try again in a few minutes');
+    } else {
+      try { cached = await readCards(tour); } catch (error) { if (!cached) throw error; }
     }
-    cached = await pendingCards.get(tour);
   }
-  const card = normalizeCard(cached.json, player);
+  const card = normalizeCard(cached.json, player, board?.event?.id || '');
   if (!card) throw new Error('No scorecard for this player yet');
   // The card belongs to the shown event only; another week's scoreboard isn't it.
   if (board?.event?.id && card.event && card.event !== board.event.id) throw new Error('No scorecard for this event yet');
