@@ -216,19 +216,19 @@
         <p>${off.map(([k, o]) => (o.back ? `${esc(LEAGUE[k].label)} is back ${esc(dateOf(o.back))}.` : `The ${esc(LEAGUE[k].label)} season is over.`)).join(' ')}</p></div></section>`;
     }
     if (d.failing.length) {
-      return `<section class="court quietcourt"><div class="state"><h1>ESPN isn’t answering</h1><p>${esc(d.errors[d.failing[0]] || '')}. Sideout tries again on its own.</p>
+      return `<section class="court quietcourt"><div class="state"><h1>Scores aren’t loading</h1><p>${esc(d.errors[d.failing[0]] || '')}. Sideout tries again on its own.</p>
         <button class="act" data-act="retry">Retry</button></div></section>`;
     }
     const filtered = state.settings.followOnly === true && Object.values(d.follows).some(x => x.length);
     return `<section class="court quietcourt"><div class="state"><h1>${filtered ? 'Your teams are off today' : 'No matches today'}</h1>
-      <p>${filtered ? 'Turn off Only teams I follow to see every match.' : 'The next matches show here as soon as ESPN lists them.'}</p></div></section>`;
+      <p>${filtered ? 'Turn off Only teams I follow to see every match.' : 'The next matches show here as soon as they’re scheduled.'}</p></div></section>`;
   }
   function staleNote() {
     const d = state.data;
     const age = state.now() - (d.updated || 0);
     const live = d.matches.some(m => m.state === 'in');
     if (!d.updated || age < (live ? 3 : 90) * 60_000) return '';
-    return `<div class="stale" role="status">Updated ${Math.round(age / 60_000)} min ago${d.failing.length ? ' · ESPN isn’t answering' : ''}</div>`;
+    return `<div class="stale" role="status">Updated ${Math.round(age / 60_000)} min ago${d.failing.length ? ' · the scores service isn’t answering' : ''}</div>`;
   }
 
   // ── Small layouts: the court in one line, or just the points ──────────────────────

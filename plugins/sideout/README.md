@@ -1,13 +1,13 @@
 # Sideout
 
-NCAA volleyball on the XENEON EDGE, from ESPN. Live matches set by set, the AVCA Top 25, the NCAA tournament bracket and the teams you follow. There's nothing to connect and no key to enter.
+NCAA volleyball on the XENEON EDGE, from a free public sports feed. Live matches set by set, the AVCA Top 25, the NCAA tournament bracket and the teams you follow. There's nothing to connect and no key to enter.
 
 - **The featured match.** The closest live match fills the court: the points in the current set in big digits, three pips for the sets each team has won, the set-by-set score, and a callout on set point and match point.
 - **Match rail.** Every other match, live first, then upcoming with start time and TV, then results.
 - **Top 25.** The AVCA coaches' poll, with each team's record and how far it moved this week.
 - **Bracket.** During the NCAA tournament: each round with its dates, the round being played, and the seeded matchups.
-- **Following.** Pick your teams and their matches lead, even when ESPN's main scoreboard leaves them out.
-- **Match detail.** Tap a match for its set-by-set table, venue, TV and ESPN's highlight clips.
+- **Following.** Pick your teams and their matches lead, even when the main scoreboard leaves them out.
+- **Match detail.** Tap a match for its set-by-set table, venue, TV and highlight clips.
 
 It fits every Dashledge layout: the full Edge, a split page, a tall column and the thin strips. Small placements keep the featured match and leave the rest out.
 
@@ -34,43 +34,43 @@ Each placement has its own:
 
 Needs Dashledge 0.13.0 or later, for highlight clips.
 
-## What ESPN doesn't carry
+## What the data source doesn't carry
 
-- **Who's serving.** ESPN's volleyball data has no serve or play-by-play, so Sideout doesn't show one.
-- **Pro and beach leagues.** ESPN's free data covers only NCAA women's and men's volleyball.
-- **Every match.** ESPN's main scoreboard lists a selection of matches each day. Matches your teams play are fetched from their own schedules.
+- **Who's serving.** The feed has no serve or play-by-play for volleyball, so Sideout doesn't show one.
+- **Pro and beach leagues.** The feed covers only NCAA women's and men's volleyball.
+- **Every match.** The main scoreboard lists a selection of matches each day. Matches your teams play are fetched from their own schedules.
 
 ## Being a good guest
 
-ESPN's scoreboard API is free, keyless and undocumented. Sideout keeps its requests small:
+The scores service is free, keyless and undocumented. Sideout keeps its requests small:
 
-- It asks ESPN only for the leagues your Sideout placements show. With no Sideout on any page, it makes no requests at all. Two placements showing the same league share one request.
+- It asks the scores service only for the leagues your Sideout placements show. With no Sideout on any page, it makes no requests at all. Two placements showing the same league share one request.
 - **How often:** every 30 seconds while a match is live, every 2 minutes in the 15 minutes before first serve, every 15 minutes when matches are later today, hourly otherwise, and twice a day out of season. Each wait gets up to 20 % random jitter.
-- **When ESPN fails:** it waits 1, 2, 5, 10, then 15 minutes, and follows `Retry-After` on 429 and 503.
+- **When the service fails:** it waits 1, 2, 5, 10, then 15 minutes, and follows `Retry-After` on 429 and 503.
 - The Top 25 is read twice a day and each followed team's schedule every three hours. A followed team's match that the scoreboard leaves out is read once a minute while it's on. The bracket's days are read only while a placement shows the bracket: each day once after it's played, days to come twice a day.
 
-ESPN can change or close its API without notice. If it does, the scores stop until Sideout is updated.
+The service can change or close without notice. If it does, the scores stop until Sideout is updated.
 
 ## What it may do
 
 | Grant | Why |
 |---|---|
-| Connector host `https://site.api.espn.com` | ESPN's volleyball scoreboards, rankings, followed teams' schedules and match summaries, only for the leagues your placements show, on the timings above. |
+| Connector host `https://site.api.espn.com` | The scores service's volleyball scoreboards, rankings, followed teams' schedules and match summaries, only for the leagues your placements show, on the timings above. |
 | Connector hosts `https://a.espncdn.com` and `https://espnmedia-cdn.akamaized.net` | Where the team logos, highlight posters and clips below come from. Sideout sends nothing to them but those requests. |
-| Command `watch` | Each placement tells the connector which leagues, panels and teams it shows, so it asks ESPN for those and no others. |
-| Command `refresh` | **Retry** after ESPN fails: reads the watched leagues again now. |
-| Command `detail` | Opening a match: reads that match's summary from ESPN. |
+| Command `watch` | Each placement tells the connector which leagues, panels and teams it shows, so it asks the scores service for those and no others. |
+| Command `refresh` | **Retry** after the scores service fails: reads the watched leagues again now. |
+| Command `detail` | Opening a match: reads that match's summary from the scores service. |
 | `images` | Team logos from `a.espncdn.com` and highlight posters from `espnmedia-cdn.akamaized.net`. |
 | `media` | Highlight clips (`.mp4`) from `espnmedia-cdn.akamaized.net`, played in the match detail. |
 | `settings` | Each placement keeps its own leagues, look, results and teams. |
-| `settings.choices` | Fills each league's Teams to follow list with the poll's teams and teams seen on ESPN's scoreboards. |
+| `settings.choices` | Fills each league's Teams to follow list with the poll's teams and teams seen on the scoreboards. |
 | `ui` | Dashledge's sizing tokens, behind Sideout's court looks. |
 
 The connector stores the teams it has seen, rankings, followed teams' schedules, bracket days and the last scoreboards, up to 1 MiB, so a restart shows scores at once.
 
 ## Not affiliated
 
-Sideout isn't made or endorsed by ESPN, the NCAA or the AVCA. Team names, logos and highlight clips belong to their owners and are shown as ESPN serves them. The looks use only fonts that ship with macOS.
+Sideout isn't made or endorsed by the data source, the NCAA or the AVCA. Team names, logos and highlight clips belong to their owners and are shown as the data source serves them. The looks use only fonts that ship with macOS.
 
 ## Changes
 

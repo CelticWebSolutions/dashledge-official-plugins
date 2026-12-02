@@ -60,7 +60,7 @@
       S.data = data; S.error = '';
     } catch {
       if (S.id !== id) return;
-      S.error = 'ESPN didn’t send this match’s details.';
+      S.error = 'The scores service didn’t send this match’s details.';
     }
     render();
   }

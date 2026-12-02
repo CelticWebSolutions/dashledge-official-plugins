@@ -207,7 +207,7 @@ test('a failure backs off 1, 2, 5 minutes, says so, and recovers on the next try
   const c = load({respond: espn({scoreboard: () => (fail-- > 0 ? {status: 500} : file('w-scoreboard-20261128'))})});
   await watch(c);
   await c.advance(5_000);
-  assert.equal(c.last().errors[W], 'ESPN answered 500');
+  assert.equal(c.last().errors[W], 'The scores service answered 500');
   assert.equal(c.last().matches.length, 0);
   await keep(c, MIN);       // 1st retry
   await keep(c, 2 * MIN);   // 2nd
@@ -226,7 +226,7 @@ test('429 follows Retry-After; Retry resets the backoff at most every 30 seconds
   await watch(c);
   await c.advance(5_000);
   await keep(c, 9 * MIN);
-  assert.equal(boards(c).length, 1, 'waits the ten minutes ESPN asked for');
+  assert.equal(boards(c).length, 1, 'waits the ten minutes the service asked for');
   assert.deepEqual(await c.command('refresh'), {ok: true});
   assert.deepEqual(await c.command('refresh'), {ok: false});
   await c.advance(3_000);

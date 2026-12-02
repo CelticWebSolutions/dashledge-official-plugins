@@ -2,7 +2,7 @@
   "apiVersion": 2,
   "id": "plugin.dashledge.sideout",
   "title": "Sideout",
-  "description": "NCAA volleyball from ESPN: live set scores, the AVCA Top 25, the NCAA bracket and your teams, on a hardwood, sand or arena court.",
+  "description": "NCAA volleyball: live set scores, the AVCA Top 25, the NCAA bracket and your teams, on a hardwood, sand or arena court.",
   "version": "1.0.0",
   "category": "Sports",
   "icon": "icon.svg",
@@ -39,7 +39,7 @@
       "default": [
         "womens-college-volleyball"
       ],
-      "help": "Sideout asks ESPN only for leagues your placements show. The men's season runs January to May."
+      "help": "Sideout asks the scores service only for leagues your placements show. The men's season runs January to May."
     },
     {
       "id": "look",
@@ -99,7 +99,7 @@
       "type": "multi",
       "dynamic": true,
       "default": [],
-      "help": "Turn on NCAA Women above; its teams show up here once Sideout has loaded them. Your teams' matches lead, even when ESPN's scoreboard leaves them out."
+      "help": "Turn on NCAA Women above; its teams show up here once Sideout has loaded them. Your teams' matches lead, even when the main scoreboard leaves them out."
     },
     {
       "id": "favMen",
