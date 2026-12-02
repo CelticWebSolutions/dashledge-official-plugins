@@ -300,3 +300,14 @@ test('detail reads a tapped match once, and refuses anything that isn’t a matc
   assert.equal(summaries(c), 1, 'cached');
   await assert.rejects(c.command('detail', {id: '../x:1'}), /Not a match/);
 });
+
+test('a view features its board and its scorecard: both summaries, a finished one read once, a third ignored', async () => {
+  const c = load({respond: espn({panel: () => file('scorepanel-20261129'), summaries: {1528709: 'summary-1528709-t20i-result', 1539443: 'summary-1539443-test-drawn'}})});
+  const ids = ['24469:1539443', '24273:1528709', '20921:1'];
+  await watch(c, ['tests', 't20is', 'franchise'], ids);
+  await c.advance(1000);
+  assert.deepEqual(Object.keys(c.last().details).sort(), ['24273:1528709', '24469:1539443']);
+  assert.ok(!c.requests.some(r => r.url.endsWith('event=1')), 'only two per view');
+  await onScreen(c, 60 * MIN, () => watch(c, ['tests', 't20is', 'franchise'], ids));
+  assert.equal(summaries(c), 2, 'finished matches are read once');
+});

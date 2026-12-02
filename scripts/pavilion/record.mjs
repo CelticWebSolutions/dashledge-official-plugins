@@ -4,6 +4,7 @@
 //   node scripts/pavilion/record.mjs --live 6 2026-12-02T13:00Z 24273:1528710 …
 //                                                    every 6 minutes until then: the score panel
 //                                                    and each match's summary while it is on
+//   node scripts/pavilion/record.mjs --only <name> one fixture from the set below
 //   node scripts/pavilion/record.mjs --check         every fixture parses and is the state its name says
 // Replies are kept as ESPN sent them, less what Pavilion never reads (news, articles, leaders,
 // standings, player links and headshots, zero-valued player stats), to keep the files small.
@@ -17,12 +18,14 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const FIXED = {
   'scorepanel': ['scorepanel', ''],
   'scorepanel-20261215': ['scorepanel?dates=20261215', ''],
+  'scorepanel-20261129': ['scorepanel?dates=20261129', ''],
   'summary-1528709-t20i-result': ['24273/summary?event=1528709', 'post'],
   'summary-1528708-t20i-dls': ['24273/summary?event=1528708', 'post'],
   'summary-1528706-t20i-last-over': ['24273/summary?event=1528706', 'post'],
   'summary-1561030-fc-innings-win': ['1561011/summary?event=1561030', 'post'],
   'summary-1561032-fc-chase-win': ['1561011/summary?event=1561032', 'post'],
   'summary-1521255-hundred-result': ['19601/summary?event=1521255', 'post'],
+  'summary-1539443-test-drawn': ['24469/summary?event=1539443', 'post'],
   'summary-1561034-fc-stumps': ['1561011/summary?event=1561034', 'in'],
 };
 
@@ -82,5 +85,6 @@ else if (mode === '--live') {
     await sleep(Number(mins) * 60_000);
   }
 } else {
-  for (const [name, [path]] of Object.entries(FIXED)) { await save(name, await get(path)); await sleep(2000); }
+  const only = mode === '--only' ? rest[0] : '';
+  for (const [name, [path]] of Object.entries(FIXED).filter(([n]) => !only || n === only)) { await save(name, await get(path)); await sleep(2000); }
 }

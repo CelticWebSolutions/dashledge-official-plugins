@@ -243,7 +243,7 @@ const BACKOFF = [1, 2, 5, 10, 15].map(m => m * MIN);
 const AHEAD_TTL = 12 * HOUR;      // looking at coming days for the next match
 const AHEAD_DAYS = 7;
 const FORGET = 10 * MIN;          // a board's match nobody features any more
-const MAX_FEATURED = 2;
+const MAX_FEATURED = 4;          // across every view; each view features its board and its scorecard
 const SITE = 'https://site.api.espn.com/apis/site/v2/sports/cricket';
 
 const S = {leases: new Map(), panel: null, ahead: null, details: new Map(), teams: new Map(), timer: 0, fails: 0, error: '',
@@ -366,8 +366,8 @@ async function poll() {
     learnTeams(matches);
     save('panel', S.panel);
     save('teams', [...S.teams.values()]);
+    loadFeatured(); // the boards first; looking ahead can take a few requests
     if (!shownOf(matches, leased().competitions).some(m => m.state !== 'post')) await lookAhead();
-    loadFeatured();
     publish();
     schedule(jitter(interval()));
   } catch (error) {
@@ -431,7 +431,7 @@ dashledge.onCommand('watch', (args = {}) => {
   const lease = text(String(args.id ?? ''), 40);
   if (!lease) throw new Error('watch needs an id');
   const competitions = (Array.isArray(args.competitions) ? args.competitions : []).filter(c => COMPETITIONS.includes(c));
-  const featured = (Array.isArray(args.featured) ? args.featured : []).filter(matchIdOk).slice(0, 1);
+  const featured = (Array.isArray(args.featured) ? args.featured : []).filter(matchIdOk).slice(0, 2); // the board and the scorecard
   const before = JSON.stringify(leased());
   if (competitions.length) S.leases.set(lease, {competitions, featured, until: Date.now() + LEASE});
   else S.leases.delete(lease);
