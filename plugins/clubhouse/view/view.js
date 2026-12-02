@@ -271,7 +271,7 @@
         const favs = M.followSet(list);
         const body = board.event.phase === 'pre' ? teeSheet(board, layout, favs) : leaderboard(board, look, layout, favs);
         fill = body.fill;
-        const side = layout === 'edge' ? h('aside.side', null, look === 'yardage' ? h('section.card.scorecard-slot') : followPanel(list), cutCard(board))
+        const side = layout === 'edge' ? h('aside.side', null, look === 'yardage' ? h('section.card.scorecard-slot', null, followPanel(list)) : followPanel(list), cutCard(board))
           : layout === 'wide' ? h('aside.side', null, followPanel(list)) : null;
         main = h('main.ch.L-' + layout + '.P-' + board.event.phase, null, header(board, layout, on), body.node, side,
           layout === 'tile' && on.length > 1 ? tourTabs(on, tour) : null);

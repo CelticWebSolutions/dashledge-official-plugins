@@ -48,7 +48,7 @@ header.plaque .status { margin-top: auto; display: flex; flex-direction: column;
 
 .tee-rows { display: flex; gap: calc(40 * var(--u)); }
 .tee-col { flex: 1 1 0; min-width: 0; height: 100%; overflow: hidden; position: relative; }
-.tee { display: grid; grid-template-columns: calc(190 * var(--u)) minmax(0, 1fr); align-items: center; }
+.tee { display: grid; grid-template-columns: calc(190 * var(--u)) minmax(0, 1fr); align-items: center; column-gap: calc(12 * var(--u)); }
 .tee .group { min-width: 0; }
 
 .side { display: flex; flex-direction: column; gap: calc(18 * var(--u)); min-height: 0; overflow: hidden; }
