@@ -1,9 +1,9 @@
 # Pitchside
 
-Live football on the XENEON EDGE, in the same broadcast style as Scorebug: the Premier League, LaLiga, Bundesliga, Serie A, Ligue 1, MLS, the Champions League and the Europa League, from ESPN. There's nothing to connect and no key to enter.
+Live football on the XENEON EDGE, drawn like a floodlit touchline: pitch green, chalk markings and a stadium scoreboard in the centre circle. It covers the Premier League, LaLiga, Bundesliga, Serie A, Ligue 1, MLS, the Champions League and the Europa League, from ESPN. There's nothing to connect and no key to enter.
 
-- **Ticker.** Every match in club colours with crests, the score, the match clock with stoppage time (`90'+2'`), goal scorers and red cards. Live matches come first, then upcoming, then results. A goal flashes. Pause it with the button at its end.
-- **Spotlight.** On a full page or a big tile, the closest live matches in large type above the ticker, with scorers under each side, taking turns every 10 seconds. Before kick-off it shows each club's form (WWDLW).
+- **Ticker.** One match to a line, home side first: crests, the score on scoreboard panels, the match clock with stoppage time (`90'+2'`), the latest scorer and red cards. Live matches come first, then upcoming, then results. A goal flashes. Pause it with the button at its end.
+- **Spotlight.** On a full page or a big tile, the closest live matches on a pitch above the ticker, each side's scorers in its own half, taking turns every 10 seconds. Before kick-off it shows each club's form (WWDLW).
 - **Match detail.** Tap any match for its timeline of goals, cards and substitutions, both formations and starting elevens, the match stats (possession, shots, shots on target, corners, fouls), the venue and attendance, and the latest commentary.
 - **Highlights.** ESPN's clips play right in the detail, with controls sized for a finger.
 - **Table.** Tap a league's name for its table: position, played, won, drawn, lost, goal difference and points, with the Champions League, European and relegation places marked in ESPN's colours. The Champions League shows its league-phase table.
@@ -49,7 +49,7 @@ ESPN can change or close its API without notice. If it does, the scores stop unt
 | `media` | Highlight clips (`.mp4`) from `espnmedia-cdn.akamaized.net`, played in the match detail. |
 | `settings` | Each placement keeps its own leagues, wording, results and clubs. |
 | `settings.choices` | Fills each league's Clubs to follow list with that league's clubs, from ESPN's club list. |
-| `ui` | Dashledge's tokens, behind Pitchside's broadcast look. |
+| `ui` | Dashledge's sizing tokens, behind Pitchside's own look. |
 
 The connector stores club lists, tables and the last scoreboards, up to 1 MiB, so a restart shows scores at once.
 
@@ -57,7 +57,7 @@ The connector stores club lists, tables and the last scoreboards, up to 1 MiB, s
 
 Pitchside isn't made or endorsed by ESPN or any league or club. Club names, crests and highlight clips belong to their owners and are shown as ESPN serves them.
 
-Barlow Condensed is by Jeremy Tribby, under the SIL Open Font License (`view/fonts/OFL-barlow-condensed.txt`).
+Pitchside uses DIN Condensed and Avenir Next Condensed, which come with macOS. It ships no fonts.
 
 ## Changes
 
