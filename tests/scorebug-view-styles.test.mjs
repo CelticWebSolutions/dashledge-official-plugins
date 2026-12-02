@@ -53,3 +53,12 @@ test('a line score fits its panel by leaving out early periods, not by shrinking
   assert.match(css, /\.d-sec \{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)/, 'a section never grows past its panel');
   assert.match(css, /\.chips \.chip \{[^}]*max-width:\s*100%[^}]*text-overflow:\s*ellipsis/);
 });
+
+// The user asked that the widget never name its data provider. Host names stay where the
+// platform needs them (the manifest's grants, the README's grants table), always lowercase.
+test('nothing a user reads names the data provider', () => {
+  const plugin = name => readFileSync(new URL(`../plugins/scorebug/${name}`, import.meta.url), 'utf8');
+  const code = src => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+  for (const name of ['widget.json', 'README.md']) assert.doesNotMatch(plugin(name), /ESPN/, name);
+  for (const name of ['connector.js', 'view/view.js', 'view/detail.js']) assert.doesNotMatch(code(plugin(name)), /ESPN/, name);
+});

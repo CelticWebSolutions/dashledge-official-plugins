@@ -256,7 +256,7 @@
     }
     if (!state.data?.ready) {
       app.innerHTML = state.data?.failing?.length
-        ? `<div class="empty"><h2>ESPN isn’t answering</h2><p>Scorebug tries again on its own.</p><button type="button" class="choose" data-act="retry">Retry</button></div>`
+        ? `<div class="empty"><h2>Scores aren’t loading</h2><p>Scorebug tries again on its own.</p><button type="button" class="choose" data-act="retry">Retry</button></div>`
         : `<div class="empty"><h2>Scorebug</h2><p>Loading today’s games…</p></div>`;
       return;
     }

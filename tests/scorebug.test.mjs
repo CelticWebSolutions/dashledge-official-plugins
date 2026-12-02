@@ -197,7 +197,7 @@ test('failures back off 1, 2, 5, 10, then 15 minutes, and a success resets the l
   const times = scoreboardTimes(c);
   const gaps = times.slice(1).map((t, i) => (t - times[i]) / MIN);
   assert.deepEqual(gaps.slice(0, 6), [1, 2, 5, 10, 15, 15]);
-  assert.equal(c.last().errors.nfl, 'ESPN answered 500');
+  assert.equal(c.last().errors.nfl, 'The scores service answered 500');
   fail = false;
   await run(c, 18 * MIN);
   const after = scoreboardTimes(c);
