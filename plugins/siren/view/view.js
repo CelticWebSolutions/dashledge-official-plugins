@@ -123,7 +123,7 @@
     const look = lookOf();
     document.body.className = 'look-' + look;
     const data = state.raw;
-    let html;
+    let html, staleNow = false;
     if (!data && !state.error) html = stateView('loading', 'Finding the footy…');
     else if (!data || (!data.matches?.length && data.error)) html = stateView('error', data?.error || 'Siren can’t reach ESPN', 'Scores come from ESPN’s free scoreboard.', {act: 'retry', label: 'Retry'});
     else {
@@ -134,10 +134,12 @@
           : stateView('empty', 'No AFL matches on ESPN’s scoreboard right now.', '', {act: 'retry', label: 'Check again'});
       } else {
         html = LOOKS[look].render(ctx);
-        if (data.error || M.stale(data, state.now())) html += `<button class="stale" type="button" data-act="retry" aria-label="Scores are old: retry">${data.error ? esc(data.error) : 'Updated ' + ago(data.updated)} · Retry</button>`;
+        if (data.error || M.stale(data, state.now())) staleNow = true;
+        if (staleNow) html += `<button class="stale" type="button" data-act="retry" aria-label="Scores are old: retry">${data.error ? esc(data.error) : 'Updated ' + ago(data.updated)} · Retry</button>`;
       }
     }
     app.innerHTML = html;
+    app.classList.toggle('is-stale', staleNow);
     hydrate();
     fitRows();
     drawWorms();
@@ -155,7 +157,9 @@
     tickClocks();
   }
   function tickClocks() {
-    const since = Math.max(0, Math.min(90, Math.floor((state.now() - (state.raw?.updated || state.now())) / 1000)));
+    // Old or failing scores keep ESPN's last clock: a running one would claim it's live.
+    const old = app.classList.contains('is-stale');
+    const since = old ? 0 : Math.max(0, Math.min(90, Math.floor((state.now() - (state.raw?.updated || state.now())) / 1000)));
     for (const el of app.querySelectorAll('[data-base]')) {
       const s = Number(el.dataset.base) + since;
       el.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;

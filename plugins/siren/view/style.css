@@ -485,3 +485,7 @@ body.look-record { --sr-sheet: #f6efe0; --sr-accent: var(--sr-red); }
 .sheet.narrow .sh-tl { flex: none; overflow: visible; }
 .sheet.narrow .sh-side .nm { display: none; }
 .sheet.narrow .sh-head { gap: calc(12 * var(--u)); padding-right: calc(70 * var(--u)); }
+.o.wide .ov-end { width: 30%; } .o.wide .ov-end.h { left: 6%; } .o.wide .ov-end.aw { right: 6%; }
+.o.wide .ov-end .club { font-size: calc(36 * var(--u)); }
+#app.is-stale .g-sfoot .more { visibility: hidden; }
+#app.is-stale .o.small .ov-tag, #app.is-stale .rec.tiny .r-sf { visibility: hidden; }
