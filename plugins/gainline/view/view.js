@@ -305,7 +305,7 @@
   let frame = 0, settled = false;
   const schedule = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(render); };
   addEventListener('resize', schedule);
-  const apply = () => { offerTeams(state.raw); state.data = M.shown(state.raw, state.settings); if (settled) watch(); render(); window.GainlineDetail?.refresh(); };
+  const apply = () => { offerTeams(state.raw); state.data = M.shown(state.raw, state.settings, state.now()); if (settled) watch(); render(); window.GainlineDetail?.refresh(); };
   D.onData(({data, error}) => { state.raw = data; state.error = error; apply(); });
   // The first state may come before the placement's settings: lease only once they're
   // here, so a placement never makes the connector fetch a competition it doesn't show.

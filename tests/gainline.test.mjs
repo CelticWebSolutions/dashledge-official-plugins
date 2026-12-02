@@ -446,6 +446,7 @@ test('model: layout tiers for every Dashledge size, and words for each code', ()
   assert.deepEqual(plain(model.tallyLabels('league')), {T: 'T', C: 'G', P: 'PG', D: 'FG'});
   assert.equal(model.nameOf({short: 'Bath Rugby'}), 'Bath');
   assert.equal(model.nameOf({short: 'Montpellier Herault Rugby Club', abbr: 'MON'}, 'narrow'), 'MON');
+  assert.equal(model.nameOf({short: 'Northampton Saints', abbr: 'NOR'}, 'narrow'), 'Northampton Saints');
   assert.deepEqual(plain(model.statusOf({state: 'in', phase: 'half'})), {cls: 'live', text: 'HT'});
   assert.deepEqual(plain(model.statusOf({state: 'in', phase: 'live', minute: 63})), {cls: 'live', text: "63'"});
   assert.deepEqual(plain(model.statusOf({state: 'post', phase: 'off', detail: 'Postponed'})), {cls: 'off', text: 'Postponed'});
@@ -456,4 +457,34 @@ test('model: Teams to follow options keep only clean IDs', () => {
   const model = M();
   const options = plain(model.teamOptions({favPrem: [{id: '25898', name: 'Bath Rugby', abbr: 'BAT'}, {id: 'x/y', name: 'Bad'}], bogus: [{id: '1', name: 'No'}]}));
   assert.deepEqual(options, {favPrem: [{value: '25898', label: 'Bath Rugby', detail: 'BAT'}]});
+});
+
+test('model: months-old results never pass for current, and a finished season says so', async () => {
+  const model = M();
+  // 1 December 2026: ESPN's default Six Nations board still holds the 14 March matches.
+  const c = load({start: DEC1, respond: espn()});
+  await watch(c, ['six-nations', 'premiership', 'urc', 'nrl']);
+  await c.advance(15_000);
+  const raw = c.last();
+  assert.ok(raw.matches.some(m => m.comp === 'six-nations' && m.final), 'the connector passes ESPN’s board on');
+  const view = plain(model.shown(raw, {competitions: ['six-nations', 'premiership', 'urc', 'nrl']}, DEC1));
+  assert.ok(!view.matches.some(m => m.comp === 'six-nations'), 'no March result shown');
+  assert.notEqual(model.featured(view.matches, DEC1)?.comp, 'six-nations', 'nor featured');
+  assert.deepEqual(view.between, ['six-nations']);
+  assert.ok(view.matches.length > 0, 'the other competitions still show');
+  // Two days after kick-off a result goes; within them it stays.
+  const first = Math.min(...raw.matches.filter(m => m.comp === 'six-nations').map(m => m.start));
+  const last = Math.max(...raw.matches.filter(m => m.comp === 'six-nations').map(m => m.start));
+  assert.equal(plain(model.shown(raw, {competitions: ['six-nations']}, first + 47 * 3_600_000)).matches.length, 3);
+  assert.equal(plain(model.shown(raw, {competitions: ['six-nations']}, last + 49 * 3_600_000)).matches.length, 0);
+  // A competition that is failing isn't “between seasons”.
+  assert.deepEqual(plain(model.shown({...raw, errors: {'six-nations': 'ESPN answered 500'}}, {competitions: ['six-nations']}, DEC1)).between, []);
+});
+
+test('a finished season with no fixtures yet is read twice a day', async () => {
+  const c = load({start: DEC1, respond: espn()});
+  await watch(c, ['rugby-championship']);
+  await c.advance(5_000);
+  for (let i = 0; i < 6 * 11; i++) { await watch(c, ['rugby-championship']); await c.advance(10 * 60_000); }
+  assert.equal(boardsAsked(c, 'rugby/244293'), 1);
 });

@@ -9,7 +9,7 @@ Live rugby on the XENEON EDGE, union and league in one widget, from ESPN. There'
 - **The table.** The featured competition's table: played, won, points difference, bonus points and points. Tap a competition's name to see its table. Pool competitions such as the Champions Cup show their pools.
 - **Match detail.** Tap a match for its full scoring timeline by half, both line-ups with the bench, and the ground.
 - **Teams you follow.** Pick your teams and their matches lead the round, with a mark in the table. ESPN gives a team one ID in every competition, so following Leinster marks them in the URC and the Champions Cup.
-- **Out of season,** a competition says when it's back instead of going blank.
+- **Out of season,** a competition says when it's back. When ESPN hasn't published the next season yet, it says it's between seasons.
 
 It fits every Dashledge layout. The full Edge shows the match, the round and the table side by side. Smaller tiles keep the match and leave out the table, then the round, before the numbers shrink.
 
@@ -29,7 +29,7 @@ Each placement has its own:
 
 - **Competitions.** Union: the Six Nations, the Rugby Championship, the Rugby World Cup, Test matches, the Premiership, the United Rugby Championship, Top 14, Super Rugby Pacific, the Champions Cup and the Challenge Cup. League: the NRL. The Six Nations, Premiership, URC and NRL are on by default. ESPN doesn't carry the Super League, so Gainline can't show it.
 - **Look:** Chalk, Clubhouse or Programme.
-- **Show results:** finished matches stay on for the rest of the day.
+- **Show results:** finished matches stay on for two days after kick-off. Older results never show, even when ESPN still lists a competition's last round months later.
 - **Teams to follow:**
   - one list each for the Premiership, URC, Top 14, Super Rugby and NRL;
   - one list of nations, taken from the Six Nations and the Rugby Championship.

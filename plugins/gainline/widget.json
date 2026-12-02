@@ -105,7 +105,7 @@
       "label": "Show results",
       "type": "toggle",
       "default": true,
-      "help": "Finished matches stay on for the rest of the day."
+      "help": "Finished matches stay on for two days after kick-off."
     },
     {
       "id": "favNations",

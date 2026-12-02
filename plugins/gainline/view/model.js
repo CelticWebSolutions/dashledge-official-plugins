@@ -41,21 +41,31 @@
       || (rank(a) === 2 ? (b.start || 0) - (a.start || 0) : (a.start || 0) - (b.start || 0)) || String(a.id).localeCompare(String(b.id)));
   }
 
-  // What this placement shows of the connector's data: its competitions, results unless it
-  // turned them off, and only followed teams' matches when it asked for that.
-  function shown(raw, settings) {
+  // Results stay this long after kick-off. ESPN's default board can still hold a competition's
+  // last round months later (the Six Nations' March matches, in December), and those must
+  // never pass for current.
+  const RESULTS_FOR = 48 * 3_600_000;
+  const fresh = (m, now) => m.state !== 'post' || !m.start || now - m.start < RESULTS_FOR;
+
+  // What this placement shows of the connector's data: its competitions, recent results unless
+  // it turned them off, and only followed teams' matches when it asked for that.
+  function shown(raw, settings, now = Date.now()) {
     if (!raw) return null;
     const mine = competitionsOf(settings);
     const favs = followed(settings);
     const mark = m => ({...m, home: {...m.home, fav: favs.has(m.home.id)}, away: {...m.away, fav: favs.has(m.away.id)}, fav: favs.has(m.home.id) || favs.has(m.away.id)});
-    const all = (raw.matches || []).filter(m => mine.includes(m.comp) && (settings?.finals !== false || m.state !== 'post' || m.phase === 'off')).map(mark);
+    const current = (raw.matches || []).filter(m => mine.includes(m.comp) && fresh(m, now));
+    const all = current.filter(m => settings?.finals !== false || m.state !== 'post' || m.phase === 'off').map(mark);
     const onlyFavs = settings?.followOnly === true && favs.size > 0;
     const matches = order(onlyFavs ? all.filter(m => m.fav) : all);
     const breaks = Object.fromEntries(Object.entries(raw.breaks || {}).filter(([key]) => mine.includes(key)));
     const failing = Object.keys(raw.errors || {}).filter(key => mine.includes(key));
+    // Polled, answering, with nothing current and no date to come back: between seasons, as
+    // when ESPN hasn't published next season's fixtures yet.
+    const between = mine.filter(key => (raw.competitions || []).includes(key) && !failing.includes(key) && !breaks[key] && !current.some(m => m.comp === key));
     // Until the connector has polled every competition this placement asked for, it's loading.
     const ready = mine.every(key => (raw.competitions || []).includes(key)) && Boolean(raw.updated || matches.length);
-    return {matches, breaks, failing, competitions: mine, favs, ready, updated: raw.updated || 0, hidden: matches.length < all.length, tables: raw.tables || {}};
+    return {matches, breaks, between, failing, competitions: mine, favs, ready, updated: raw.updated || 0, hidden: matches.length < all.length, tables: raw.tables || {}};
   }
 
   // The match the hero shows: a followed live match, any live match, the next to come within
@@ -143,6 +153,6 @@
     return out;
   }
 
-  globalThis.GainlineModel = {COMPETITIONS, ALL, FAVS, LOOKS, DEFAULTS, competitionsOf, lookOf, followed, order, shown, featured, groups, sinBin, tier,
+  globalThis.GainlineModel = {COMPETITIONS, ALL, FAVS, LOOKS, DEFAULTS, RESULTS_FOR, competitionsOf, lookOf, followed, order, shown, featured, groups, sinBin, tier,
     tallyLabels, nameOf, kickoff, statusOf, teamOptions};
 })();
