@@ -1,0 +1,99 @@
+{
+  "apiVersion": 2,
+  "id": "plugin.dashledge.deuce",
+  "title": "Deuce",
+  "description": "Live ATP and WTA tennis from ESPN: an umpire's scoreboard, the order of play by court, results and the players you follow.",
+  "version": "1.0.0",
+  "category": "Sports",
+  "icon": "icon.svg",
+  "license": "MIT",
+  "homepage": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/deuce",
+  "minAppVersion": "0.13.0",
+  "view": {
+    "entry": "view/index.html",
+    "viewport": "native",
+    "theme": true
+  },
+  "permissions": [
+    "settings",
+    "settings.choices",
+    "ui"
+  ],
+  "settings": [
+    {
+      "id": "look",
+      "label": "Look",
+      "type": "choice",
+      "options": [
+        {"value": "centre", "label": "Centre Court"},
+        {"value": "board", "label": "Scoreboard"},
+        {"value": "sheet", "label": "Draw sheet"}
+      ],
+      "default": "centre",
+      "help": "Centre Court: one match on an umpire's board beside the order of play. Scoreboard: a board per live court. Draw sheet: a printed results sheet."
+    },
+    {
+      "id": "tours",
+      "label": "Tours",
+      "type": "multi",
+      "options": [
+        {"value": "atp", "label": "ATP (men)"},
+        {"value": "wta", "label": "WTA (women)"}
+      ],
+      "default": ["atp", "wta"],
+      "help": "Deuce asks ESPN only for the tours your placements show. The Grand Slams come from either."
+    },
+    {
+      "id": "doubles",
+      "label": "Include doubles",
+      "type": "toggle",
+      "default": false
+    },
+    {
+      "id": "follow",
+      "label": "Players to follow",
+      "type": "multi",
+      "dynamic": true,
+      "default": [],
+      "help": "Lists the singles players in this week's draws. A player you follow stays picked between tournaments."
+    },
+    {
+      "id": "followOnly",
+      "label": "Only players I follow",
+      "type": "toggle",
+      "default": false,
+      "help": "Show just the matches your players play. With nobody picked, every match shows."
+    },
+    {
+      "id": "results",
+      "label": "Show results",
+      "type": "toggle",
+      "default": true
+    },
+    {
+      "id": "court",
+      "label": "Court colour",
+      "type": "choice",
+      "options": [
+        {"value": "auto", "label": "Follow the tournament"},
+        {"value": "hard", "label": "Hard court"},
+        {"value": "clay", "label": "Clay"},
+        {"value": "grass", "label": "Grass"},
+        {"value": "indoor", "label": "Indoor"}
+      ],
+      "default": "auto",
+      "help": "Deuce colours the court for the tournament's surface. A tournament it doesn't know shows as a hard court."
+    }
+  ],
+  "connector": {
+    "entry": "connector.js",
+    "hosts": [
+      "https://site.api.espn.com"
+    ],
+    "commands": [
+      "watch",
+      "refresh"
+    ],
+    "storage": 1048576
+  }
+}
