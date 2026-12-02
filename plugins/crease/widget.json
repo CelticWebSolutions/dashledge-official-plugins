@@ -57,11 +57,11 @@
       "options": [
         {
           "value": "crease",
-          "label": "Night Crease: dark, with the crease round the score"
+          "label": "Night Crease: dark, the crease round the score"
         },
         {
           "value": "paper",
-          "label": "Sideline Paper: light, editorial"
+          "label": "Sideline Paper: light and editorial"
         },
         {
           "value": "stick",
@@ -77,7 +77,7 @@
       "options": [
         {
           "value": "auto",
-          "label": "Automatic: the poll for college, standings for the pros"
+          "label": "Automatic"
         },
         {
           "value": "standings",
@@ -93,7 +93,7 @@
         }
       ],
       "default": "auto",
-      "help": "Shown where the placement has room."
+      "help": "Shown where the placement has room. Automatic shows the poll for a college game and standings for the pros."
     },
     {
       "id": "finals",
