@@ -1,0 +1,48 @@
+{
+ "status": 200,
+ "json": [
+  {
+   "entity_id": "light.bed_light",
+   "state": "on",
+   "attributes": {
+    "min_color_temp_kelvin": 2000,
+    "max_color_temp_kelvin": 6535,
+    "effect_list": [
+     "rainbow",
+     "off"
+    ],
+    "supported_color_modes": [
+     "color_temp",
+     "hs"
+    ],
+    "effect": "rainbow",
+    "color_mode": "hs",
+    "brightness": 153,
+    "color_temp_kelvin": null,
+    "hs_color": [
+     30.769,
+     76.471
+    ],
+    "rgb_color": [
+     255,
+     160,
+     60
+    ],
+    "xy_color": [
+     0.551,
+     0.396
+    ],
+    "friendly_name": "Bed Light",
+    "supported_features": 4
+   },
+   "last_changed": "2026-12-02T05:33:01.636011+00:00",
+   "last_reported": "2026-12-02T05:33:01.636011+00:00",
+   "last_updated": "2026-12-02T05:33:01.636011+00:00",
+   "context": {
+    "id": "01M8TKVWA2BHTG03E7DKSJZ0JV",
+    "parent_id": null,
+    "user_id": "d656b8aa3c5f4a499b49ffc26a8d9469"
+   }
+  }
+ ]
+}

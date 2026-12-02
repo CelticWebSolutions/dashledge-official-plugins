@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Home Assistant</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="icons.js"></script>
+<script defer src="model.js"></script>
+<script defer src="view.js"></script>
+</head>
+<body class="dl-surface">
+<main class="ha" id="main">
+  <header class="toolbar" id="toolbar">
+    <h1 class="title" id="title">Home</h1>
+    <p class="fresh" id="fresh" role="status" hidden><span class="dot" aria-hidden="true"></span><span id="freshText"></span></p>
+    <button class="icon-button" id="gear" type="button" aria-label="Choose entities" data-settings><svg viewBox="0 0 24 24" aria-hidden="true"><path id="gearPath"/></svg></button>
+  </header>
+  <div class="board" id="board" hidden></div>
+
+  <div class="whole" id="loading" role="status"><p class="dl-loading">Connecting to Home Assistant…</p></div>
+  <div class="whole" id="empty" hidden>
+    <span class="whole-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path id="emptyPath"/></svg></span>
+    <p class="whole-title">Choose what to show</p>
+    <p class="whole-text">Pick lights, climate, locks, sensors and more from your Home Assistant, in the order you want them.</p>
+    <button class="ha-button primary" type="button" data-settings>Choose entities</button>
+  </div>
+  <div class="whole failure" id="refused" role="alert" hidden>
+    <span class="whole-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path id="refusedPath"/></svg></span>
+    <p class="whole-text" id="refusedText"></p>
+    <div class="actions"><button class="ha-button" type="button" data-retry>Retry</button><button class="ha-button primary" type="button" data-settings>Check connection</button></div>
+  </div>
+  <div class="whole failure" id="unavailable" role="alert" hidden>
+    <span class="whole-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path id="unavailablePath"/></svg></span>
+    <p class="whole-text" id="unavailableText"></p>
+    <div class="actions"><button class="ha-button primary" type="button" data-retry>Retry</button></div>
+  </div>
+  <div class="whole failure" id="stopped" role="alert" hidden>
+    <p class="whole-text" id="stoppedText"></p>
+    <div class="actions"><button class="ha-button primary" type="button" data-retry>Retry</button></div>
+  </div>
+
+  <div class="scrim" id="scrim" hidden>
+    <section class="dialog" id="dialog" role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
+      <header class="dialog-head">
+        <span class="dialog-icon" id="dialogIcon" aria-hidden="true"></span>
+        <div class="dialog-names"><h2 id="dialogTitle"></h2><p id="dialogState"></p></div>
+        <button class="icon-button" id="dialogClose" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="closePath"/></svg></button>
+      </header>
+      <div class="dialog-body" id="dialogBody"></div>
+      <p class="dialog-note" id="dialogNote" role="status"></p>
+    </section>
+  </div>
+</main>
+</body>
+</html>
