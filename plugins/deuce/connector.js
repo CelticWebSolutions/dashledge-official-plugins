@@ -173,9 +173,13 @@ function playersOf(matches) {
 }
 
 // ── Polling ─────────────────────────────────────────────────────────────────────────
-const LEASE = 5 * MIN; // views renew every 2 minutes
+// ESPN's API is free and keyless; Deuce asks only for the tours a placement on screen shows.
+const LEASE = 5 * MIN;           // views renew every 2 minutes
+const BACKOFF = [1, 2, 5, 10, 15].map(m => m * MIN);
+const BREAK = 8 * DAY;           // the next tournament further off than this: the off-season
+const STAGGER = 2000;
 const SITE = 'https://site.api.espn.com/apis/site/v2/sports/tennis';
-const S = {leases: new Map(), boards: {}, timers: {}, errors: {}};
+const S = {leases: new Map(), boards: {}, timers: {}, fails: {}, errors: {}, refreshedAt: 0};
 
 function watched(now = Date.now()) {
   const out = new Set();
@@ -192,23 +196,73 @@ async function getJson(url) {
   return r.json();
 }
 
-async function poll(tour) {
-  S.timers[tour] = 0;
-  if (!watched().has(tour)) { publish(); return; }
-  try {
-    const board = normalizeScoreboard(await getJson(`${SITE}/${tour}/scoreboard`), tour, Date.now());
-    board.at = Date.now();
-    S.boards[tour] = board;
-    delete S.errors[tour];
-  } catch (error) {
-    S.errors[tour] = error.status ? `ESPN answered ${error.status}` : 'ESPN didn’t answer';
+// How long until this tour's next poll, before jitter: 30 s while a match is live, 2 min in
+// the 15 minutes before the next start, every 15 minutes when play is later today, hourly
+// during an event, and twice a day when the next tournament is more than 8 days off.
+function interval(board, now = Date.now()) {
+  const matches = board.matches;
+  if (matches.some(m => m.state === 'in')) return 30_000;
+  const soonest = Math.min(...matches.filter(m => m.phase === 'pre' && m.start && m.start > now - 3 * HOUR).map(m => m.start));
+  if (Number.isFinite(soonest)) {
+    const until = soonest - now - 15 * MIN;
+    if (until <= 0) return 2 * MIN;
+    return Math.max(2 * MIN, Math.min(until, soonest - now <= 12 * HOUR ? 15 * MIN : HOUR));
   }
-  publish();
-  S.timers[tour] = setTimeout(() => poll(tour), 30_000);
+  const running = board.events.some(e => e.start != null && e.start <= now && (e.end == null || e.end > now));
+  const next = Math.min(...board.events.map(e => e.start).filter(t => t != null && t > now));
+  if (!running && (!Number.isFinite(next) || next - now > BREAK)) return 12 * HOUR;
+  return HOUR;
+}
+const jitter = ms => Math.round(ms * (1 + Math.random() * 0.2));
+
+// Retry-After in seconds or as an HTTP date, kept between a minute and six hours.
+function retryAfter(value, now = Date.now()) {
+  if (!value) return null;
+  const seconds = Number(value);
+  const ms = Number.isFinite(seconds) ? seconds * 1000 : Date.parse(value) - now;
+  return Number.isFinite(ms) ? Math.min(6 * HOUR, Math.max(MIN, ms)) : null;
 }
 
+function schedule(tour, ms) {
+  clearTimeout(S.timers[tour]);
+  S.timers[tour] = setTimeout(() => poll(tour), ms);
+}
+
+async function poll(tour) {
+  S.timers[tour] = 0;
+  if (!watched().has(tour)) { publish(); return; } // nobody is looking: stop until a view asks again
+  try {
+    const now = Date.now();
+    const board = normalizeScoreboard(await getJson(`${SITE}/${tour}/scoreboard`), tour, now);
+    board.at = now;
+    S.boards[tour] = board;
+    S.fails[tour] = 0;
+    delete S.errors[tour];
+    save('board:' + tour, board);
+    publish();
+    schedule(tour, jitter(interval(board, now)));
+  } catch (error) {
+    const n = S.fails[tour] = (S.fails[tour] || 0) + 1;
+    let wait = BACKOFF[Math.min(n, BACKOFF.length) - 1];
+    if (error.status === 429 || error.status === 503) wait = retryAfter(error.retry) ?? 15 * MIN;
+    S.errors[tour] = error.status ? `ESPN answered ${error.status}` : 'ESPN didn’t answer';
+    console.warn(`${tour}: ${error.message}; next try in ${Math.round(wait / 1000)} s`);
+    publish();
+    schedule(tour, wait);
+  }
+}
+
+// Start any watched tour that isn't polling: right away when its last scores are due,
+// otherwise when they would have been. A second tour waits a moment.
 function start() {
-  for (const tour of watched()) if (!S.timers[tour]) S.timers[tour] = setTimeout(() => poll(tour), 0);
+  let n = 0;
+  const now = Date.now();
+  for (const tour of watched(now)) {
+    if (S.timers[tour]) continue;
+    const board = S.boards[tour];
+    const due = board ? board.at + interval(board, board.at) - now : 0;
+    schedule(tour, Math.max(due, 0) + (due > 0 ? 0 : STAGGER * n++));
+  }
 }
 
 // One list for every placement: a Grand Slam comes back from both tours with the same ids.
@@ -228,19 +282,42 @@ function publish() {
   dashledge.emit({tours, events: [...events.values()], matches: list, players: playersOf(list), errors, updated});
 }
 
+function save(key, value) {
+  try { dashledge.storage.set(key, value); } catch (error) { console.warn(`storage: ${error.message}`); }
+}
+// Scores from the last 12 hours show at once after a restart; older ones would mislead.
+function restore() {
+  const now = Date.now();
+  for (const tour of TOURS) {
+    const board = dashledge.storage.get('board:' + tour);
+    if (board && Array.isArray(board.matches) && Array.isArray(board.events) && now - board.at < 12 * HOUR) S.boards[tour] = board;
+  }
+}
+
+// ── Commands ────────────────────────────────────────────────────────────────────────
+// watch: a placement's tours, renewed every two minutes. Settings reach only views, so
+// this is how the connector learns what to fetch.
 dashledge.onCommand('watch', (args = {}) => {
   const lease = text(String(args.id ?? ''), 40);
   if (!lease) throw new Error('watch needs an id');
   const tours = (Array.isArray(args.tours) ? args.tours : []).filter(key => TOURS.includes(key));
+  const before = [...watched()].sort().join();
   if (tours.length) S.leases.set(lease, {tours, until: Date.now() + LEASE});
   else S.leases.delete(lease);
   start();
+  if ([...watched()].sort().join() !== before) publish();
   return {tours: [...watched()]};
 });
 
+// refresh: the Retry button. Resets the backoff once; at most every 30 seconds.
 dashledge.onCommand('refresh', () => {
-  for (const tour of watched()) { clearTimeout(S.timers[tour]); S.timers[tour] = setTimeout(() => poll(tour), 0); }
+  const now = Date.now();
+  if (now - S.refreshedAt < 30_000) return {ok: false};
+  S.refreshedAt = now;
+  let n = 0;
+  for (const tour of watched(now)) { S.fails[tour] = 0; schedule(tour, STAGGER * n++); }
   return {ok: true};
 });
 
+restore();
 publish();

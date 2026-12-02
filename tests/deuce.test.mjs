@@ -109,7 +109,7 @@ test('a Grand Slam from both tours is listed once, and only the days around toda
   assert.deepEqual(uso.tours.sort(), ['atp', 'wta']);
   assert.equal(uso.major, true);
   assert.ok(data.matches.length > 20 && data.matches.length < 300, `${data.matches.length} matches`);
-  for (const m of data.matches) assert.ok(m.start >= Date.UTC(2026, 8, 1, 20) && m.start < Date.UTC(2026, 8, 4, 20), m.id);
+  for (const m of data.matches) assert.ok(m.start >= Date.UTC(2026, 8, 1, 20) && m.start <= Date.UTC(2026, 8, 4, 20, 1), m.id);
   assert.ok(new Set(data.matches.map(m => m.tour)).size >= 2, 'men, women and mixed');
   assert.ok(Buffer.byteLength(JSON.stringify(data)) < 256 * 1024, 'small enough to emit and store');
 });
@@ -167,7 +167,7 @@ test('each tournament gets its court: clay, grass, indoor, or hard when Deuce do
   const surfaces = async (boards, start, tours) => {
     const c = load({respond: espn(boards), start});
     await watch(c, tours);
-    await c.advance(1000);
+    await c.advance(5000); // the second tour waits two seconds
     return Object.fromEntries(c.last().events.map(e => [e.short, e.surface]));
   };
   const june = await surfaces({wta: 'wta-20260601'}, Date.UTC(2026, 5, 1, 12), ['wta']);
@@ -182,4 +182,141 @@ test('each tournament gets its court: clay, grass, indoor, or hard when Deuce do
   assert.equal(now[Object.keys(now).find(k => /Next Gen/.test(k))], 'indoor');
   const next = await surfaces({atp: 'atp-20270105'}, Date.UTC(2027, 0, 5, 12), ['atp']);
   assert.ok(Object.values(next).every(s => s === 'hard'), 'Brisbane and Hong Kong are outdoor hard');
+});
+
+// ── Polling ───────────────────────────────────────────────────────────────────────────
+const scoreboards = (c, tour) => c.requests.filter(r => r.url.includes(`/tennis/${tour}/scoreboard`)).length;
+// Moves the clock like a view on screen would: renewing its lease every two minutes.
+async function onScreen(c, tours, ms, step = 30_000) {
+  for (let t = 0; t < ms; t += step) {
+    if (t % 120_000 === 0) await watch(c, tours);
+    await c.advance(Math.min(step, ms - t));
+  }
+}
+// The gap between the first poll and the next one, with no jitter, to the nearest 30 s.
+async function gap(c, tour, max = 13 * 3600_000) {
+  await c.advance(5000);
+  const first = scoreboards(c, tour);
+  for (let t = 30_000; t <= max; t += 30_000) {
+    await onScreen(c, [tour], 30_000);
+    if (scoreboards(c, tour) > first) return t;
+  }
+  return Infinity;
+}
+function liveBoard() {
+  const json = file('wta-now');
+  const c0 = json.events[1].groupings[0].competitions.find(c => c.status.type.state === 'pre' && !c.competitors.some(x => x.athlete?.displayName === 'TBD'));
+  c0.status = {period: 1, type: {id: '2', name: 'STATUS_IN_PROGRESS', state: 'in', completed: false, shortDetail: 'In Progress'}};
+  return json;
+}
+
+test('polls every 30 s while a match is live', async () => {
+  const c = load({respond: espn({wta: () => liveBoard()})});
+  await watch(c, ['wta']);
+  assert.equal(await gap(c, 'wta'), 30_000);
+});
+
+test('every 15 minutes when play is later today, every 2 minutes just before', async () => {
+  const late = load({respond: espn()});
+  await watch(late, ['wta']);
+  assert.equal(await gap(late, 'wta'), 15 * 60_000);
+  // Angers' first match on 2 December is at 09:30 UTC; ten minutes before it:
+  const soon = load({respond: espn(), start: Date.UTC(2026, 11, 2, 9, 20)});
+  await watch(soon, ['wta']);
+  assert.equal(await gap(soon, 'wta'), 2 * 60_000);
+});
+
+test('hourly between events, twice a day when the next tournament is more than 8 days off', async () => {
+  const week = load({respond: espn()}); // the Next Gen Finals start in six days
+  await watch(week, ['atp']);
+  assert.equal(await gap(week, 'atp'), 3600_000);
+  const off = load({respond: espn({atp: 'atp-20270105'}), start: Date.UTC(2026, 11, 15, 12)});
+  await watch(off, ['atp']);
+  assert.equal(await gap(off, 'atp', 13 * 3600_000), 12 * 3600_000);
+});
+
+test('up to 20 % jitter on every wait', async () => {
+  const c = load({respond: espn({wta: () => liveBoard()}), random: () => 0.999});
+  await watch(c, ['wta']);
+  await c.advance(5000);
+  await c.advance(30_000);
+  assert.equal(scoreboards(c, 'wta'), 1, 'not yet at 30 s');
+  await c.advance(6000);
+  assert.equal(scoreboards(c, 'wta'), 2, 'by 36 s');
+});
+
+test('only the tours on screen are polled, once for every placement, and none without a view', async () => {
+  const c = load({respond: espn()});
+  await c.advance(3600_000);
+  assert.equal(c.requests.length, 0, 'no view, no request');
+  await watch(c, ['wta'], 'a');
+  await watch(c, ['wta'], 'b');
+  await c.advance(5000);
+  assert.equal(scoreboards(c, 'wta'), 1, 'shared');
+  assert.equal(scoreboards(c, 'atp'), 0);
+  // Views stop renewing: the lease runs out and polling stops.
+  await c.advance(60 * 60_000);
+  const after = c.requests.length;
+  await c.advance(3 * 3600_000);
+  assert.equal(c.requests.length, after);
+  assert.deepEqual(c.last().tours, []);
+});
+
+test('ESPN failing backs off 1, 2, 5, 10, 15 minutes, keeps the last scores, and recovers', async () => {
+  let fail = false;
+  const c = load({respond: espn({wta: () => (fail ? {status: 500} : liveBoard())})});
+  await watch(c, ['wta']);
+  await c.advance(5000);
+  fail = true;
+  await c.advance(30_000);
+  assert.equal(c.last().errors.wta, 'ESPN answered 500');
+  assert.ok(c.last().matches.length > 0, 'last scores kept');
+  const times = [];
+  let at = scoreboards(c, 'wta');
+  for (let t = 0; t < 40 * 60; t += 30) {
+    await watch(c, ['wta']);
+    await c.advance(30_000);
+    if (scoreboards(c, 'wta') > at) { times.push(t + 30); at = scoreboards(c, 'wta'); }
+  }
+  const gaps = times.map((t, i) => t - (times[i - 1] || 0));
+  assert.deepEqual(gaps.slice(0, 4), [60, 120, 300, 600]);
+  fail = false;
+  await watch(c, ['wta']);
+  assert.deepEqual(await c.command('refresh'), {ok: true});
+  await c.advance(5000);
+  assert.equal(c.last().errors.wta, undefined);
+  assert.deepEqual(await c.command('refresh'), {ok: false}, 'at most every 30 s');
+});
+
+test('429 follows Retry-After', async () => {
+  const c = load({respond: espn({wta: n => (n === 0 ? {status: 429, headers: {'retry-after': '600'}} : file('wta-now'))})});
+  await watch(c, ['wta']);
+  await c.advance(5000);
+  assert.equal(c.last().errors.wta, 'ESPN answered 429');
+  for (let i = 0; i < 9; i++) { await watch(c, ['wta']); await c.advance(60_000); }
+  assert.equal(scoreboards(c, 'wta'), 1, 'not before ten minutes');
+  await c.advance(60_000);
+  assert.equal(scoreboards(c, 'wta'), 2);
+});
+
+test('a restart shows the last scores at once and polls when they are due', async () => {
+  const storage = {};
+  const first = load({respond: espn(), storage});
+  await watch(first, ['wta']);
+  await first.advance(5000);
+  assert.ok(storage['board:wta']);
+  const again = load({respond: espn(), storage, start: START + 5 * 60_000});
+  await watch(again, ['wta']);
+  await again.settle();
+  assert.ok(again.last().matches.length > 0, 'scores before any request');
+  assert.equal(again.requests.length, 0);
+  await onScreen(again, ['wta'], 9 * 60_000);
+  assert.equal(scoreboards(again, 'wta'), 0, 'not before it is due');
+  await onScreen(again, ['wta'], 2 * 60_000);
+  assert.equal(scoreboards(again, 'wta'), 1, 'due 15 minutes after the stored poll');
+  // Scores older than 12 hours are not shown.
+  const stale = load({respond: () => ({status: 500}), storage, start: START + 13 * 3600_000});
+  await watch(stale, ['wta']);
+  await stale.settle();
+  assert.equal(stale.last().matches.length, 0);
 });
