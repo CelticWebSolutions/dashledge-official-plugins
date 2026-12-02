@@ -8,7 +8,7 @@ body[data-look="board"] {
 }
 [data-look="board"] .under { color: var(--red); }
 [data-look="board"] .ch { background: var(--frame); padding: calc(18 * var(--u)); gap: calc(18 * var(--u)); }
-[data-look="board"] .ch.L-edge { grid-template-columns: calc(500 * var(--u)) minmax(0, 1fr) calc(640 * var(--u)); }
+[data-look="board"] .ch.L-edge:not(.between) { grid-template-columns: calc(500 * var(--u)) minmax(0, 1fr) calc(640 * var(--u)); }
 [data-look="board"] .ch.L-tile, [data-look="board"] .ch.L-strip { padding: calc(14 * var(--u)) calc(16 * var(--u)); gap: calc(10 * var(--u)); }
 
 [data-look="board"] .plaque { background: var(--frame2); border: calc(2 * var(--u)) solid var(--brass); border-radius: calc(6 * var(--u)); color: #efe9d7; padding: calc(34 * var(--u)); }
