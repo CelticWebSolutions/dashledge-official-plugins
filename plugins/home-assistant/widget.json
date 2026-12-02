@@ -1,0 +1,107 @@
+{
+  "apiVersion": 2,
+  "id": "plugin.dashledge.home-assistant",
+  "title": "Home Assistant",
+  "description": "The Home Assistant entities you pick, as tiles by room: lights, climate, covers, locks, media, sensors with history, scenes and people.",
+  "version": "1.0.0",
+  "category": "Home",
+  "icon": "icon.svg",
+  "license": "MIT",
+  "homepage": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/home-assistant",
+  "minAppVersion": "0.29.0",
+  "view": {
+    "entry": "view/index.html",
+    "viewport": "native",
+    "theme": true
+  },
+  "displayName": {
+    "serverField": "server.name"
+  },
+  "sources": {
+    "min": 1,
+    "max": 1,
+    "auth": "bearer",
+    "address": "origin",
+    "test": ["api/"],
+    "setup": {
+      "intro": "Shows the Home Assistant entities you choose as tiles, grouped by area: lights, switches, climate, covers, locks, media players, sensors with their history, scenes, scripts and people. Tap a tile to control it from the Edge.",
+      "steps": [
+        "Copy the address you open Home Assistant at, such as http://homeassistant.local:8123/ or http://192.168.1.20:8123/. Use https:// only if this Mac trusts its certificate.",
+        "In Home Assistant, select your user name at the bottom of the sidebar to open your Profile, then open the Security tab.",
+        "Under Long-lived access tokens, select Create token, name it Dashledge, and copy the token. Home Assistant shows it only once.",
+        "Paste the token here. Use an administrator’s token to group entities by area; any user’s token works without areas."
+      ],
+      "link": {
+        "label": "Home Assistant’s authentication guide",
+        "url": "https://www.home-assistant.io/docs/authentication/#your-account-profile"
+      },
+      "address": {
+        "label": "Home Assistant address",
+        "placeholder": "http://homeassistant.local:8123/",
+        "hint": "The address of its web interface, with the port, usually 8123."
+      },
+      "credential": {
+        "label": "Long-lived access token",
+        "hint": "Profile → Security → Long-lived access tokens → Create token."
+      }
+    }
+  },
+  "permissions": [
+    "settings",
+    "settings.choices",
+    "ui"
+  ],
+  "settings": [
+    {
+      "id": "entities",
+      "label": "Entities",
+      "type": "multi",
+      "dynamic": true,
+      "ordered": true,
+      "default": [],
+      "help": "The entities this placement shows, in this order. Search by name, area or entity ID."
+    },
+    {
+      "id": "look",
+      "label": "Look",
+      "type": "choice",
+      "options": [
+        {"value": "tiles", "label": "Tiles"},
+        {"value": "entities", "label": "Entities card"}
+      ],
+      "default": "tiles",
+      "help": "Tiles are Home Assistant’s tile cards, with controls on each. The entities card is a compact list with a switch or reading on each row."
+    },
+    {
+      "id": "areas",
+      "label": "Group by area",
+      "type": "toggle",
+      "default": true,
+      "help": "A heading for each area, in the order its first entity appears in your list."
+    },
+    {
+      "id": "history",
+      "label": "Sensor history",
+      "type": "toggle",
+      "default": true,
+      "help": "A line of the last 24 hours on number sensors."
+    },
+    {
+      "id": "appearance",
+      "label": "Appearance",
+      "type": "choice",
+      "options": [
+        {"value": "auto", "label": "Automatic"},
+        {"value": "light", "label": "Light"},
+        {"value": "dark", "label": "Dark"}
+      ],
+      "default": "auto",
+      "help": "Automatic follows Dashledge’s appearance."
+    }
+  ],
+  "connector": {
+    "entry": "connector.js",
+    "commands": ["refresh", "watch", "call"],
+    "touchCommands": ["call"]
+  }
+}

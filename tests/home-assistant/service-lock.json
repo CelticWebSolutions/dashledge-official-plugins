@@ -1,0 +1,37 @@
+{
+ "status": 200,
+ "json": [
+  {
+   "entity_id": "lock.kitchen_door",
+   "state": "locking",
+   "attributes": {
+    "friendly_name": "Kitchen Door",
+    "supported_features": 0
+   },
+   "last_changed": "2026-12-02T05:33:01.639105+00:00",
+   "last_reported": "2026-12-02T05:33:01.639105+00:00",
+   "last_updated": "2026-12-02T05:33:01.639105+00:00",
+   "context": {
+    "id": "01M8TKVWA6JT4V9PY6QZMS69NW",
+    "parent_id": null,
+    "user_id": "d656b8aa3c5f4a499b49ffc26a8d9469"
+   }
+  },
+  {
+   "entity_id": "lock.kitchen_door",
+   "state": "locked",
+   "attributes": {
+    "friendly_name": "Kitchen Door",
+    "supported_features": 0
+   },
+   "last_changed": "2026-12-02T05:33:03.650506+00:00",
+   "last_reported": "2026-12-02T05:33:03.650506+00:00",
+   "last_updated": "2026-12-02T05:33:03.650506+00:00",
+   "context": {
+    "id": "01M8TKVWA6JT4V9PY6QZMS69NW",
+    "parent_id": null,
+    "user_id": "d656b8aa3c5f4a499b49ffc26a8d9469"
+   }
+  }
+ ]
+}

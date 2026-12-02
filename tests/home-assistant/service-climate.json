@@ -1,0 +1,31 @@
+{
+ "status": 200,
+ "json": [
+  {
+   "entity_id": "climate.heatpump",
+   "state": "heat",
+   "attributes": {
+    "hvac_modes": [
+     "heat",
+     "off"
+    ],
+    "min_temp": 7,
+    "max_temp": 35,
+    "current_temperature": 25,
+    "temperature_unit": "°C",
+    "temperature": 21,
+    "hvac_action": "heating",
+    "friendly_name": "HeatPump",
+    "supported_features": 385
+   },
+   "last_changed": "2026-12-02T05:28:47.215101+00:00",
+   "last_reported": "2026-12-02T05:33:01.637688+00:00",
+   "last_updated": "2026-12-02T05:33:01.637688+00:00",
+   "context": {
+    "id": "01M8TKVWA5M59DCAJQCZAWXX0E",
+    "parent_id": null,
+    "user_id": "d656b8aa3c5f4a499b49ffc26a8d9469"
+   }
+  }
+ ]
+}

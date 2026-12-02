@@ -1,0 +1,2873 @@
+[
+ {
+  "entity_id": "conversation.home_assistant",
+  "state": "unknown",
+  "attributes": {
+   "friendly_name": "Home Assistant",
+   "supported_features": 1
+  },
+  "last_changed": "2026-12-02T05:28:46.764394+00:00",
+  "last_reported": "2026-12-02T05:28:46.764394+00:00",
+  "last_updated": "2026-12-02T05:28:46.764394+00:00",
+  "context": {
+   "id": "01M8TKM3DCK329DPHEY6TJXSSX",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "event.backup_automatic_backup",
+  "state": "unknown",
+  "attributes": {
+   "event_types": [
+    "completed",
+    "failed",
+    "in_progress"
+   ],
+   "event_type": null,
+   "friendly_name": "Backup Automatic backup"
+  },
+  "last_changed": "2026-12-02T05:28:46.789979+00:00",
+  "last_reported": "2026-12-02T05:28:46.789979+00:00",
+  "last_updated": "2026-12-02T05:28:46.789979+00:00",
+  "context": {
+   "id": "01M8TKM3E5967BWTDA7RZ0WSGN",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "sensor.backup_backup_manager_state",
+  "state": "idle",
+  "attributes": {
+   "options": [
+    "idle",
+    "create_backup",
+    "blocked",
+    "receive_backup",
+    "restore_backup"
+   ],
+   "device_class": "enum",
+   "friendly_name": "Backup Backup Manager state"
+  },
+  "last_changed": "2026-12-02T05:28:47.555608+00:00",
+  "last_reported": "2026-12-02T05:28:47.555608+00:00",
+  "last_updated": "2026-12-02T05:28:47.555608+00:00",
+  "context": {
+   "id": "01M8TKM463HE2EE0YXBDT0DX63",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "sensor.backup_next_scheduled_automatic_backup",
+  "state": "unknown",
+  "attributes": {
+   "device_class": "timestamp",
+   "friendly_name": "Backup Next scheduled automatic backup"
+  },
+  "last_changed": "2026-12-02T05:28:46.790385+00:00",
+  "last_reported": "2026-12-02T05:28:47.555630+00:00",
+  "last_updated": "2026-12-02T05:28:46.790385+00:00",
+  "context": {
+   "id": "01M8TKM3E6FW88JYMBFN3DJQE0",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "sensor.backup_last_successful_automatic_backup",
+  "state": "unknown",
+  "attributes": {
+   "device_class": "timestamp",
+   "friendly_name": "Backup Last successful automatic backup"
+  },
+  "last_changed": "2026-12-02T05:28:46.790443+00:00",
+  "last_reported": "2026-12-02T05:28:47.555640+00:00",
+  "last_updated": "2026-12-02T05:28:46.790443+00:00",
+  "context": {
+   "id": "01M8TKM3E6P8A859R2EA2NF02D",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "sensor.backup_last_attempted_automatic_backup",
+  "state": "unknown",
+  "attributes": {
+   "device_class": "timestamp",
+   "friendly_name": "Backup Last attempted automatic backup"
+  },
+  "last_changed": "2026-12-02T05:28:46.790502+00:00",
+  "last_reported": "2026-12-02T05:28:47.555650+00:00",
+  "last_updated": "2026-12-02T05:28:46.790502+00:00",
+  "context": {
+   "id": "01M8TKM3E61ZKNHD8NM0SZN4JP",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "sensor.backup_last_successful_automatic_backup_size",
+  "state": "unknown",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "MiB",
+   "device_class": "data_size",
+   "friendly_name": "Backup Last successful automatic backup size"
+  },
+  "last_changed": "2026-12-02T05:28:46.790634+00:00",
+  "last_reported": "2026-12-02T05:28:47.555662+00:00",
+  "last_updated": "2026-12-02T05:28:46.790634+00:00",
+  "context": {
+   "id": "01M8TKM3E6CHWKMP1HX5Q1RWNC",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "scene.movie_night",
+  "state": "unknown",
+  "attributes": {
+   "entity_id": [
+    "light.living_room_rgbww_lights",
+    "light.ceiling_lights"
+   ],
+   "icon": "mdi:movie-open",
+   "friendly_name": "Movie night"
+  },
+  "last_changed": "2026-12-02T05:28:46.868719+00:00",
+  "last_reported": "2026-12-02T05:28:46.868719+00:00",
+  "last_updated": "2026-12-02T05:28:46.868719+00:00",
+  "context": {
+   "id": "01M8TKM3GMEQ70XR2FB84PVGVP",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "scene.good_morning",
+  "state": "unknown",
+  "attributes": {
+   "entity_id": [
+    "light.kitchen_lights"
+   ],
+   "icon": "mdi:weather-sunny",
+   "friendly_name": "Good morning"
+  },
+  "last_changed": "2026-12-02T05:28:46.868840+00:00",
+  "last_reported": "2026-12-02T05:28:46.868840+00:00",
+  "last_updated": "2026-12-02T05:28:46.868840+00:00",
+  "context": {
+   "id": "01M8TKM3GM5RHHJEGJ6TFM48KQ",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "zone.home",
+  "state": "2",
+  "attributes": {
+   "latitude": 32.87336,
+   "longitude": 117.22743,
+   "radius": 100,
+   "passive": false,
+   "persons": [
+    "person.alex",
+    "person.jordan"
+   ],
+   "device_trackers": [],
+   "editable": true,
+   "icon": "mdi:home",
+   "friendly_name": "Demo Home"
+  },
+  "last_changed": "2026-12-02T05:30:25.575215+00:00",
+  "last_reported": "2026-12-02T05:30:25.575215+00:00",
+  "last_updated": "2026-12-02T05:30:25.575215+00:00",
+  "context": {
+   "id": "01M8TKQ3X7X5R1CTVQDH263P1V",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "script.bedtime",
+  "state": "off",
+  "attributes": {
+   "last_triggered": null,
+   "mode": "single",
+   "current": 0,
+   "icon": "mdi:bed",
+   "friendly_name": "Bedtime"
+  },
+  "last_changed": "2026-12-02T05:28:46.878885+00:00",
+  "last_reported": "2026-12-02T05:28:46.878885+00:00",
+  "last_updated": "2026-12-02T05:28:46.878885+00:00",
+  "context": {
+   "id": "01M8TKM3GYC3KRGPT0DQQ54GA6",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "person.demo",
+  "state": "unknown",
+  "attributes": {
+   "editable": true,
+   "id": "demo",
+   "device_trackers": [],
+   "in_zones": [],
+   "user_id": "d656b8aa3c5f4a499b49ffc26a8d9469",
+   "friendly_name": "Demo"
+  },
+  "last_changed": "2026-12-02T05:28:46.881088+00:00",
+  "last_reported": "2026-12-02T05:28:47.553331+00:00",
+  "last_updated": "2026-12-02T05:28:47.553331+00:00",
+  "context": {
+   "id": "01M8TKM461N2SH2FK88004WXPN",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "input_boolean.guest_mode",
+  "state": "off",
+  "attributes": {
+   "editable": false,
+   "icon": "mdi:account-multiple",
+   "friendly_name": "Guest mode"
+  },
+  "last_changed": "2026-12-02T05:28:46.881308+00:00",
+  "last_reported": "2026-12-02T05:28:46.881308+00:00",
+  "last_updated": "2026-12-02T05:28:46.881308+00:00",
+  "context": {
+   "id": "01M8TKM3H16FV7XCV827HXBJVS",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "device_tracker.demo_paulus",
+  "state": "home",
+  "attributes": {
+   "source_type": "gps",
+   "battery": 60,
+   "friendly_name": "Paulus"
+  },
+  "last_changed": "2026-12-02T05:30:25.566452+00:00",
+  "last_reported": "2026-12-02T05:30:25.566452+00:00",
+  "last_updated": "2026-12-02T05:30:25.566452+00:00",
+  "context": {
+   "id": "01M8TKQ3WY2YP32RT66R6R5JQ4",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "device_tracker.demo_anne_therese",
+  "state": "not_home",
+  "attributes": {
+   "source_type": "gps",
+   "latitude": 32.88284,
+   "longitude": 117.22109499999999,
+   "gps_accuracy": 118,
+   "battery": 68,
+   "friendly_name": "Anne Therese"
+  },
+  "last_changed": "2026-12-02T05:28:46.892381+00:00",
+  "last_reported": "2026-12-02T05:28:47.208827+00:00",
+  "last_updated": "2026-12-02T05:28:47.208827+00:00",
+  "context": {
+   "id": "01M8TKM3V8597MHY1FSXDXGAHB",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "device_tracker.demo_home_boy",
+  "state": "home",
+  "attributes": {
+   "source_type": "gps",
+   "battery": 53,
+   "friendly_name": "Home Boy"
+  },
+  "last_changed": "2026-12-02T05:30:25.575097+00:00",
+  "last_reported": "2026-12-02T05:30:25.575097+00:00",
+  "last_updated": "2026-12-02T05:30:25.575097+00:00",
+  "context": {
+   "id": "01M8TKQ3X7SZW3BAFJRKBEVRAJ",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "sun.sun",
+  "state": "above_horizon",
+  "attributes": {
+   "next_dawn": "2026-12-02T22:29:42.293328+00:00",
+   "next_dusk": "2026-12-02T09:31:38.667516+00:00",
+   "next_midnight": "2026-12-02T16:00:46+00:00",
+   "next_noon": "2026-12-03T04:00:41+00:00",
+   "next_rising": "2026-12-02T22:57:13.163252+00:00",
+   "next_setting": "2026-12-02T09:04:10.243883+00:00",
+   "elevation": 30.93,
+   "azimuth": 205.09,
+   "rising": false,
+   "friendly_name": "Sun"
+  },
+  "last_changed": "2026-12-02T05:28:47.552515+00:00",
+  "last_reported": "2026-12-02T05:32:47.563900+00:00",
+  "last_updated": "2026-12-02T05:32:47.563900+00:00",
+  "context": {
+   "id": "01M8TKVEJBXQ8TZHTJRS640A5A",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "sensor.sun_next_dawn",
+  "state": "2026-12-02T22:29:42+00:00",
+  "attributes": {
+   "device_class": "timestamp",
+   "friendly_name": "Sun Next dawn"
+  },
+  "last_changed": "2026-12-02T05:28:47.552600+00:00",
+  "last_reported": "2026-12-02T05:28:47.552600+00:00",
+  "last_updated": "2026-12-02T05:28:47.552600+00:00",
+  "context": {
+   "id": "01M8TKM460QV6PAT8RTPPT8K44",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "sensor.sun_next_dusk",
+  "state": "2026-12-02T09:31:38+00:00",
+  "attributes": {
+   "device_class": "timestamp",
+   "friendly_name": "Sun Next dusk"
+  },
+  "last_changed": "2026-12-02T05:28:47.552631+00:00",
+  "last_reported": "2026-12-02T05:28:47.552631+00:00",
+  "last_updated": "2026-12-02T05:28:47.552631+00:00",
+  "context": {
+   "id": "01M8TKM460V08N740JXJT6HJBC",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "sensor.sun_next_midnight",
+  "state": "2026-12-02T16:00:46+00:00",
+  "attributes": {
+   "device_class": "timestamp",
+   "friendly_name": "Sun Next midnight"
+  },
+  "last_changed": "2026-12-02T05:28:47.552654+00:00",
+  "last_reported": "2026-12-02T05:28:47.552654+00:00",
+  "last_updated": "2026-12-02T05:28:47.552654+00:00",
+  "context": {
+   "id": "01M8TKM460GZZCM8NE1Z3NQ1VA",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "sensor.sun_next_noon",
+  "state": "2026-12-03T04:00:41+00:00",
+  "attributes": {
+   "device_class": "timestamp",
+   "friendly_name": "Sun Next noon"
+  },
+  "last_changed": "2026-12-02T05:28:47.552674+00:00",
+  "last_reported": "2026-12-02T05:28:47.552674+00:00",
+  "last_updated": "2026-12-02T05:28:47.552674+00:00",
+  "context": {
+   "id": "01M8TKM460QP02B0T8GXWCRNFV",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "sensor.sun_next_rising",
+  "state": "2026-12-02T22:57:13+00:00",
+  "attributes": {
+   "device_class": "timestamp",
+   "friendly_name": "Sun Next rising"
+  },
+  "last_changed": "2026-12-02T05:28:47.552692+00:00",
+  "last_reported": "2026-12-02T05:28:47.552692+00:00",
+  "last_updated": "2026-12-02T05:28:47.552692+00:00",
+  "context": {
+   "id": "01M8TKM46036Z0SE080S6RVA8P",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "sensor.sun_next_setting",
+  "state": "2026-12-02T09:04:10+00:00",
+  "attributes": {
+   "device_class": "timestamp",
+   "friendly_name": "Sun Next setting"
+  },
+  "last_changed": "2026-12-02T05:28:47.552712+00:00",
+  "last_reported": "2026-12-02T05:28:47.552712+00:00",
+  "last_updated": "2026-12-02T05:28:47.552712+00:00",
+  "context": {
+   "id": "01M8TKM460A3X5AXXT6JHGG2VX",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "todo.shopping_list",
+  "state": "0",
+  "attributes": {
+   "friendly_name": "Shopping list",
+   "supported_features": 15
+  },
+  "last_changed": "2026-12-02T05:28:47.202985+00:00",
+  "last_reported": "2026-12-02T05:28:47.202985+00:00",
+  "last_updated": "2026-12-02T05:28:47.202985+00:00",
+  "context": {
+   "id": "01M8TKM3V2YYRDNHPY56ASY2YH",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "tts.google_translate_en_com",
+  "state": "unknown",
+  "attributes": {
+   "friendly_name": "Google Translate en com"
+  },
+  "last_changed": "2026-12-02T05:28:47.207010+00:00",
+  "last_reported": "2026-12-02T05:28:47.207010+00:00",
+  "last_updated": "2026-12-02T05:28:47.207010+00:00",
+  "context": {
+   "id": "01M8TKM3V7Q90QGX7XE5NCZDMP",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "image_processing.demo_face",
+  "state": "Hans",
+  "attributes": {
+   "faces": [
+    {
+     "confidence": 98.34,
+     "name": "Hans",
+     "age": 16,
+     "gender": "male",
+     "entity_id": "image_processing.demo_face"
+    },
+    {
+     "name": "Helena",
+     "age": 28,
+     "gender": "female",
+     "entity_id": "image_processing.demo_face"
+    },
+    {
+     "confidence": 62.53,
+     "name": "Luna"
+    }
+   ],
+   "total_faces": 4,
+   "device_class": "face",
+   "friendly_name": "Demo Face"
+  },
+  "last_changed": "2026-12-02T05:28:57.219515+00:00",
+  "last_reported": "2026-12-02T05:30:17.279114+00:00",
+  "last_updated": "2026-12-02T05:28:57.219515+00:00",
+  "context": {
+   "id": "01M8TKMDM3078WXF9EZCKGJ9PJ",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "air_quality.demo_air_quality_home",
+  "state": "14",
+  "attributes": {
+   "nitrogen_oxide": 100,
+   "particulate_matter_10": 23,
+   "particulate_matter_2_5": 14,
+   "unit_of_measurement": "μg/m³",
+   "attribution": "Powered by Home Assistant",
+   "friendly_name": "Demo Air Quality Home"
+  },
+  "last_changed": "2026-12-02T05:28:47.213534+00:00",
+  "last_reported": "2026-12-02T05:28:47.213534+00:00",
+  "last_updated": "2026-12-02T05:28:47.213534+00:00",
+  "context": {
+   "id": "01M8TKM3VDP0B33Y1FXMSFSGT0",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "air_quality.demo_air_quality_office",
+  "state": "4",
+  "attributes": {
+   "particulate_matter_10": 16,
+   "particulate_matter_2_5": 4,
+   "unit_of_measurement": "μg/m³",
+   "attribution": "Powered by Home Assistant",
+   "friendly_name": "Demo Air Quality Office"
+  },
+  "last_changed": "2026-12-02T05:28:47.213573+00:00",
+  "last_reported": "2026-12-02T05:28:47.213573+00:00",
+  "last_updated": "2026-12-02T05:28:47.213573+00:00",
+  "context": {
+   "id": "01M8TKM3VD01SXGVJ4B2NN68XY",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "alarm_control_panel.security",
+  "state": "disarmed",
+  "attributes": {
+   "code_format": "number",
+   "changed_by": null,
+   "code_arm_required": true,
+   "previous_state": null,
+   "next_state": null,
+   "friendly_name": "Security",
+   "supported_features": 63
+  },
+  "last_changed": "2026-12-02T05:28:47.213715+00:00",
+  "last_reported": "2026-12-02T05:28:47.213715+00:00",
+  "last_updated": "2026-12-02T05:28:47.213715+00:00",
+  "context": {
+   "id": "01M8TKM3VDJ2BTC899Y5YAE1N7",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "binary_sensor.basement_floor_wet",
+  "state": "off",
+  "attributes": {
+   "device_class": "moisture",
+   "friendly_name": "Basement Floor Wet"
+  },
+  "last_changed": "2026-12-02T05:28:47.213832+00:00",
+  "last_reported": "2026-12-02T05:28:47.213832+00:00",
+  "last_updated": "2026-12-02T05:28:47.213832+00:00",
+  "context": {
+   "id": "01M8TKM3VDJS2B9W97ZDMZWCMD",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "binary_sensor.movement_backyard",
+  "state": "on",
+  "attributes": {
+   "device_class": "motion",
+   "friendly_name": "Movement Backyard"
+  },
+  "last_changed": "2026-12-02T05:28:47.213877+00:00",
+  "last_reported": "2026-12-02T05:28:47.213877+00:00",
+  "last_updated": "2026-12-02T05:28:47.213877+00:00",
+  "context": {
+   "id": "01M8TKM3VDMK0J7T9BSPJHJTHD",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "binary_sensor.outside_temperature_battery_charging",
+  "state": "off",
+  "attributes": {
+   "device_class": "battery_charging",
+   "friendly_name": "Outside Temperature Battery Charging"
+  },
+  "last_changed": "2026-12-02T05:28:47.213915+00:00",
+  "last_reported": "2026-12-02T05:28:47.213915+00:00",
+  "last_updated": "2026-12-02T05:28:47.213915+00:00",
+  "context": {
+   "id": "01M8TKM3VDCJ0ESBXC2YZCW6FR",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "button.push",
+  "state": "unknown",
+  "attributes": {
+   "friendly_name": "Push"
+  },
+  "last_changed": "2026-12-02T05:28:47.214020+00:00",
+  "last_reported": "2026-12-02T05:28:47.214020+00:00",
+  "last_updated": "2026-12-02T05:28:47.214020+00:00",
+  "context": {
+   "id": "01M8TKM3VETMA3KDZRHR2RWKHJ",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "camera.demo_camera",
+  "state": "streaming",
+  "attributes": {
+   "access_token": "83d1d37cf6dfc47ef806010a19269e58d19e4abd80c2d8f5749ed722456cf707",
+   "entity_picture": "/api/camera_proxy/camera.demo_camera?token=83d1d37cf6dfc47ef806010a19269e58d19e4abd80c2d8f5749ed722456cf707",
+   "friendly_name": "Demo camera",
+   "supported_features": 3
+  },
+  "last_changed": "2026-12-02T05:28:47.214125+00:00",
+  "last_reported": "2026-12-02T05:28:47.214125+00:00",
+  "last_updated": "2026-12-02T05:28:47.214125+00:00",
+  "context": {
+   "id": "01M8TKM3VERRXA4HQSA0EEWVJ1",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "camera.demo_camera_png",
+  "state": "streaming",
+  "attributes": {
+   "access_token": "a549ae2fd7fe1a08f00ddc305590c845bfcdcfc490b0fcc4564be60d35815d34",
+   "entity_picture": "/api/camera_proxy/camera.demo_camera_png?token=a549ae2fd7fe1a08f00ddc305590c845bfcdcfc490b0fcc4564be60d35815d34",
+   "friendly_name": "Demo camera png",
+   "supported_features": 3
+  },
+  "last_changed": "2026-12-02T05:28:47.214158+00:00",
+  "last_reported": "2026-12-02T05:28:47.214158+00:00",
+  "last_updated": "2026-12-02T05:28:47.214158+00:00",
+  "context": {
+   "id": "01M8TKM3VEXZ926HYYS7A060QA",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "camera.demo_camera_without_stream",
+  "state": "streaming",
+  "attributes": {
+   "access_token": "27acdb31f05434a4289c05c66f9e0154f95b130d64be5828ba690fcfe55e185",
+   "entity_picture": "/api/camera_proxy/camera.demo_camera_without_stream?token=27acdb31f05434a4289c05c66f9e0154f95b130d64be5828ba690fcfe55e185",
+   "friendly_name": "Demo camera without stream",
+   "supported_features": 1
+  },
+  "last_changed": "2026-12-02T05:28:47.214188+00:00",
+  "last_reported": "2026-12-02T05:28:47.214188+00:00",
+  "last_updated": "2026-12-02T05:28:47.214188+00:00",
+  "context": {
+   "id": "01M8TKM3VEX1XK4ZQ9N0EVTFF5",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "calendar.calendar_1",
+  "state": "off",
+  "attributes": {
+   "message": "Future Event",
+   "all_day": false,
+   "start_time": "2026-12-02 00:58:47",
+   "end_time": "2026-12-02 01:58:47",
+   "location": "Future Location",
+   "description": "Future Description",
+   "friendly_name": "Calendar 1"
+  },
+  "last_changed": "2026-12-02T05:28:47.214695+00:00",
+  "last_reported": "2026-12-02T05:28:47.214695+00:00",
+  "last_updated": "2026-12-02T05:28:47.214695+00:00",
+  "context": {
+   "id": "01M8TKM3VEFTPHK721AY5FNMVR",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "calendar.calendar_2",
+  "state": "on",
+  "attributes": {
+   "message": "Current Event",
+   "all_day": false,
+   "start_time": "2026-12-01 23:58:47",
+   "end_time": "2026-12-02 00:58:47",
+   "location": "",
+   "description": "",
+   "friendly_name": "Calendar 2"
+  },
+  "last_changed": "2026-12-02T05:28:47.214876+00:00",
+  "last_reported": "2026-12-02T05:28:47.214876+00:00",
+  "last_updated": "2026-12-02T05:28:47.214876+00:00",
+  "context": {
+   "id": "01M8TKM3VE68ZEDVBPZCZWT1V6",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "climate.heatpump",
+  "state": "heat",
+  "attributes": {
+   "hvac_modes": [
+    "heat",
+    "off"
+   ],
+   "min_temp": 7,
+   "max_temp": 35,
+   "current_temperature": 25,
+   "temperature_unit": "°C",
+   "temperature": 20,
+   "hvac_action": "heating",
+   "friendly_name": "HeatPump",
+   "supported_features": 385
+  },
+  "last_changed": "2026-12-02T05:28:47.215101+00:00",
+  "last_reported": "2026-12-02T05:28:47.215101+00:00",
+  "last_updated": "2026-12-02T05:28:47.215101+00:00",
+  "context": {
+   "id": "01M8TKM3VFJSNJFWZPS5QB3A5K",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "climate.hvac",
+  "state": "cool",
+  "attributes": {
+   "hvac_modes": [
+    "off",
+    "heat",
+    "cool",
+    "auto",
+    "dry",
+    "fan_only"
+   ],
+   "min_temp": 7,
+   "max_temp": 35,
+   "min_humidity": 30,
+   "max_humidity": 99,
+   "target_humidity_step": 5,
+   "fan_modes": [
+    "on_low",
+    "on_high",
+    "auto_low",
+    "auto_high",
+    "off"
+   ],
+   "swing_modes": [
+    "auto",
+    "1",
+    "2",
+    "3",
+    "off"
+   ],
+   "swing_horizontal_modes": [
+    "auto",
+    "rangefull",
+    "off"
+   ],
+   "current_temperature": 22,
+   "temperature_unit": "°C",
+   "temperature": 21,
+   "target_temp_high": null,
+   "target_temp_low": null,
+   "current_humidity": 54.2,
+   "humidity": 67.4,
+   "fan_mode": "on_high",
+   "hvac_action": "cooling",
+   "swing_mode": "off",
+   "swing_horizontal_mode": "auto",
+   "friendly_name": "Hvac",
+   "supported_features": 943
+  },
+  "last_changed": "2026-12-02T05:28:47.215174+00:00",
+  "last_reported": "2026-12-02T05:28:47.215174+00:00",
+  "last_updated": "2026-12-02T05:28:47.215174+00:00",
+  "context": {
+   "id": "01M8TKM3VFQF9XZPB5RNJ7F33D",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "climate.ecobee",
+  "state": "heat_cool",
+  "attributes": {
+   "hvac_modes": [
+    "off",
+    "cool",
+    "heat_cool",
+    "auto",
+    "dry",
+    "fan_only"
+   ],
+   "min_temp": 7,
+   "max_temp": 35,
+   "fan_modes": [
+    "on_low",
+    "on_high",
+    "auto_low",
+    "auto_high",
+    "off"
+   ],
+   "preset_modes": [
+    "home",
+    "eco",
+    "away"
+   ],
+   "swing_modes": [
+    "auto",
+    "1",
+    "2",
+    "3",
+    "off"
+   ],
+   "current_temperature": 23,
+   "temperature_unit": "°C",
+   "target_temp_high": 24,
+   "target_temp_low": 21,
+   "fan_mode": "auto_low",
+   "preset_mode": "home",
+   "swing_mode": "auto",
+   "friendly_name": "Ecobee",
+   "supported_features": 442
+  },
+  "last_changed": "2026-12-02T05:28:47.215229+00:00",
+  "last_reported": "2026-12-02T05:28:47.215229+00:00",
+  "last_updated": "2026-12-02T05:28:47.215229+00:00",
+  "context": {
+   "id": "01M8TKM3VFNEDK4WF9X6D8YSA0",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "cover.kitchen_window",
+  "state": "closed",
+  "attributes": {
+   "is_closed": true,
+   "friendly_name": "Kitchen Window",
+   "supported_features": 11
+  },
+  "last_changed": "2026-12-02T05:28:47.215368+00:00",
+  "last_reported": "2026-12-02T05:28:47.215368+00:00",
+  "last_updated": "2026-12-02T05:28:47.215368+00:00",
+  "context": {
+   "id": "01M8TKM3VFVA1C4Y2FXP5NRJRP",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "cover.hall_window",
+  "state": "open",
+  "attributes": {
+   "is_closed": false,
+   "current_position": 10,
+   "friendly_name": "Hall Window",
+   "supported_features": 15
+  },
+  "last_changed": "2026-12-02T05:28:47.215419+00:00",
+  "last_reported": "2026-12-02T05:28:47.215419+00:00",
+  "last_updated": "2026-12-02T05:28:47.215419+00:00",
+  "context": {
+   "id": "01M8TKM3VFC2RCW7A7BJ08ZQZJ",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "cover.living_room_window",
+  "state": "open",
+  "attributes": {
+   "supported_speeds": [
+    "slow",
+    "fast"
+   ],
+   "is_closed": false,
+   "current_position": 70,
+   "current_tilt_position": 50,
+   "friendly_name": "Living Room Window",
+   "supported_features": 511
+  },
+  "last_changed": "2026-12-02T05:28:47.215480+00:00",
+  "last_reported": "2026-12-02T05:28:47.215480+00:00",
+  "last_updated": "2026-12-02T05:28:47.215480+00:00",
+  "context": {
+   "id": "01M8TKM3VFHV6G8E5V46XAHXTX",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "cover.garage_door",
+  "state": "closed",
+  "attributes": {
+   "is_closed": true,
+   "device_class": "garage",
+   "friendly_name": "Garage Door",
+   "supported_features": 3
+  },
+  "last_changed": "2026-12-02T05:28:47.215586+00:00",
+  "last_reported": "2026-12-02T05:28:47.215586+00:00",
+  "last_updated": "2026-12-02T05:28:47.215586+00:00",
+  "context": {
+   "id": "01M8TKM3VF9JVM730ZES5G5V8N",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "cover.pergola_roof",
+  "state": "closed",
+  "attributes": {
+   "is_closed": true,
+   "current_tilt_position": 60,
+   "friendly_name": "Pergola Roof",
+   "supported_features": 240
+  },
+  "last_changed": "2026-12-02T05:28:47.215664+00:00",
+  "last_reported": "2026-12-02T05:28:47.215664+00:00",
+  "last_updated": "2026-12-02T05:28:47.215664+00:00",
+  "context": {
+   "id": "01M8TKM3VFG26P8XQQGEJGQKY6",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "date.date",
+  "state": "2020-01-01",
+  "attributes": {
+   "icon": "mdi:calendar",
+   "friendly_name": "Date"
+  },
+  "last_changed": "2026-12-02T05:28:47.215852+00:00",
+  "last_reported": "2026-12-02T05:28:47.215852+00:00",
+  "last_updated": "2026-12-02T05:28:47.215852+00:00",
+  "context": {
+   "id": "01M8TKM3VF5XV5GKBZ4H0WDESY",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "datetime.date_and_time",
+  "state": "2020-01-01T12:00:00+00:00",
+  "attributes": {
+   "icon": "mdi:calendar-clock",
+   "friendly_name": "Date and Time"
+  },
+  "last_changed": "2026-12-02T05:28:47.215999+00:00",
+  "last_reported": "2026-12-02T05:28:47.215999+00:00",
+  "last_updated": "2026-12-02T05:28:47.215999+00:00",
+  "context": {
+   "id": "01M8TKM3VFWM6QA92DCWQNC4DV",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "event.push_button_press",
+  "state": "unknown",
+  "attributes": {
+   "event_types": [
+    "pressed"
+   ],
+   "event_type": null,
+   "device_class": "button",
+   "friendly_name": "Push Button press"
+  },
+  "last_changed": "2026-12-02T05:28:47.216121+00:00",
+  "last_reported": "2026-12-02T05:28:47.216121+00:00",
+  "last_updated": "2026-12-02T05:28:47.216121+00:00",
+  "context": {
+   "id": "01M8TKM3VG98R7SXM467525S0B",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "fan.living_room_fan",
+  "state": "off",
+  "attributes": {
+   "preset_modes": [
+    "auto",
+    "smart",
+    "sleep",
+    "on"
+   ],
+   "direction": "forward",
+   "oscillating": false,
+   "percentage": null,
+   "percentage_step": 33.333333333333336,
+   "preset_mode": null,
+   "friendly_name": "Living Room Fan",
+   "supported_features": 55
+  },
+  "last_changed": "2026-12-02T05:28:47.216247+00:00",
+  "last_reported": "2026-12-02T05:28:47.216247+00:00",
+  "last_updated": "2026-12-02T05:28:47.216247+00:00",
+  "context": {
+   "id": "01M8TKM3VGZZGJEV7H2SMBKHZ0",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "fan.ceiling_fan",
+  "state": "off",
+  "attributes": {
+   "preset_modes": null,
+   "percentage": null,
+   "percentage_step": 33.333333333333336,
+   "preset_mode": null,
+   "friendly_name": "Ceiling Fan",
+   "supported_features": 49
+  },
+  "last_changed": "2026-12-02T05:28:47.216280+00:00",
+  "last_reported": "2026-12-02T05:28:47.216280+00:00",
+  "last_updated": "2026-12-02T05:28:47.216280+00:00",
+  "context": {
+   "id": "01M8TKM3VG2Z27KP11ZKJ6YCYT",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "fan.percentage_full_fan",
+  "state": "off",
+  "attributes": {
+   "preset_modes": [
+    "auto",
+    "smart",
+    "sleep",
+    "on"
+   ],
+   "direction": "forward",
+   "oscillating": false,
+   "percentage": null,
+   "percentage_step": 33.333333333333336,
+   "preset_mode": null,
+   "friendly_name": "Percentage Full Fan",
+   "supported_features": 55
+  },
+  "last_changed": "2026-12-02T05:28:47.216313+00:00",
+  "last_reported": "2026-12-02T05:28:47.216313+00:00",
+  "last_updated": "2026-12-02T05:28:47.216313+00:00",
+  "context": {
+   "id": "01M8TKM3VGN57G7645NS14XNC6",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "fan.percentage_limited_fan",
+  "state": "off",
+  "attributes": {
+   "preset_modes": [
+    "auto",
+    "smart",
+    "sleep",
+    "on"
+   ],
+   "percentage": null,
+   "percentage_step": 33.333333333333336,
+   "preset_mode": null,
+   "friendly_name": "Percentage Limited Fan",
+   "supported_features": 49
+  },
+  "last_changed": "2026-12-02T05:28:47.216344+00:00",
+  "last_reported": "2026-12-02T05:28:47.216344+00:00",
+  "last_updated": "2026-12-02T05:28:47.216344+00:00",
+  "context": {
+   "id": "01M8TKM3VG27VAAH8707KK6S9B",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "fan.preset_only_limited_fan",
+  "state": "off",
+  "attributes": {
+   "preset_modes": [
+    "auto",
+    "smart",
+    "sleep",
+    "on"
+   ],
+   "preset_mode": null,
+   "friendly_name": "Preset Only Limited Fan",
+   "supported_features": 56
+  },
+  "last_changed": "2026-12-02T05:28:47.216368+00:00",
+  "last_reported": "2026-12-02T05:28:47.216368+00:00",
+  "last_updated": "2026-12-02T05:28:47.216368+00:00",
+  "context": {
+   "id": "01M8TKM3VGZJ6CTGZD867GYCJN",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "humidifier.humidifier",
+  "state": "on",
+  "attributes": {
+   "min_humidity": 0,
+   "max_humidity": 100,
+   "target_humidity_step": 5,
+   "action": "humidifying",
+   "current_humidity": 45,
+   "humidity": 65,
+   "device_class": "humidifier",
+   "friendly_name": "Humidifier",
+   "supported_features": 0
+  },
+  "last_changed": "2026-12-02T05:28:47.216469+00:00",
+  "last_reported": "2026-12-02T05:28:47.216469+00:00",
+  "last_updated": "2026-12-02T05:28:47.216469+00:00",
+  "context": {
+   "id": "01M8TKM3VGQ0Y61AQYS01SRZXT",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "humidifier.dehumidifier",
+  "state": "on",
+  "attributes": {
+   "min_humidity": 0,
+   "max_humidity": 100,
+   "action": "drying",
+   "current_humidity": 59.4,
+   "humidity": 54.2,
+   "device_class": "dehumidifier",
+   "friendly_name": "Dehumidifier",
+   "supported_features": 0
+  },
+  "last_changed": "2026-12-02T05:28:47.216494+00:00",
+  "last_reported": "2026-12-02T05:28:47.216494+00:00",
+  "last_updated": "2026-12-02T05:28:47.216494+00:00",
+  "context": {
+   "id": "01M8TKM3VG22YCAJ3D15QH1PN0",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "humidifier.hygrostat",
+  "state": "on",
+  "attributes": {
+   "min_humidity": 0,
+   "max_humidity": 100,
+   "available_modes": [
+    "home",
+    "eco"
+   ],
+   "humidity": 50,
+   "mode": "home",
+   "friendly_name": "Hygrostat",
+   "supported_features": 1
+  },
+  "last_changed": "2026-12-02T05:28:47.216514+00:00",
+  "last_reported": "2026-12-02T05:28:47.216514+00:00",
+  "last_updated": "2026-12-02T05:28:47.216514+00:00",
+  "context": {
+   "id": "01M8TKM3VG4NWMYNVGASCPHVEX",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "lawn_mower.my_lawn_mower",
+  "state": "docked",
+  "attributes": {
+   "friendly_name": "My Lawn Mower",
+   "supported_features": 15
+  },
+  "last_changed": "2026-12-02T05:28:47.216609+00:00",
+  "last_reported": "2026-12-02T05:28:47.216609+00:00",
+  "last_updated": "2026-12-02T05:28:47.216609+00:00",
+  "context": {
+   "id": "01M8TKM3VGC1Y0Z2VKT7Q7TSGG",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "light.bed_light",
+  "state": "off",
+  "attributes": {
+   "min_color_temp_kelvin": 2000,
+   "max_color_temp_kelvin": 6535,
+   "effect_list": [
+    "rainbow",
+    "off"
+   ],
+   "supported_color_modes": [
+    "color_temp",
+    "hs"
+   ],
+   "effect": null,
+   "color_mode": null,
+   "brightness": null,
+   "color_temp_kelvin": null,
+   "hs_color": null,
+   "rgb_color": null,
+   "xy_color": null,
+   "friendly_name": "Bed Light",
+   "supported_features": 4
+  },
+  "last_changed": "2026-12-02T05:28:47.216750+00:00",
+  "last_reported": "2026-12-02T05:28:47.216750+00:00",
+  "last_updated": "2026-12-02T05:28:47.216750+00:00",
+  "context": {
+   "id": "01M8TKM3VGBZ529EJEF4VR8WG4",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "light.ceiling_lights",
+  "state": "on",
+  "attributes": {
+   "min_color_temp_kelvin": 2000,
+   "max_color_temp_kelvin": 6535,
+   "supported_color_modes": [
+    "color_temp",
+    "hs"
+   ],
+   "color_mode": "color_temp",
+   "brightness": 180,
+   "color_temp_kelvin": 2631,
+   "hs_color": [
+    28.55,
+    67.974
+   ],
+   "rgb_color": [
+    255,
+    164,
+    82
+   ],
+   "xy_color": [
+    0.532,
+    0.388
+   ],
+   "friendly_name": "Ceiling Lights",
+   "supported_features": 0
+  },
+  "last_changed": "2026-12-02T05:28:47.216823+00:00",
+  "last_reported": "2026-12-02T05:28:47.216823+00:00",
+  "last_updated": "2026-12-02T05:28:47.216823+00:00",
+  "context": {
+   "id": "01M8TKM3VGCE2V0054WJZ6KFT0",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "light.kitchen_lights",
+  "state": "on",
+  "attributes": {
+   "min_color_temp_kelvin": 2000,
+   "max_color_temp_kelvin": 6535,
+   "supported_color_modes": [
+    "color_temp",
+    "hs"
+   ],
+   "color_mode": "hs",
+   "brightness": 180,
+   "color_temp_kelvin": null,
+   "hs_color": [
+    345,
+    75
+   ],
+   "rgb_color": [
+    255,
+    64,
+    112
+   ],
+   "xy_color": [
+    0.588,
+    0.274
+   ],
+   "friendly_name": "Kitchen Lights",
+   "supported_features": 0
+  },
+  "last_changed": "2026-12-02T05:28:47.216877+00:00",
+  "last_reported": "2026-12-02T05:28:47.216877+00:00",
+  "last_updated": "2026-12-02T05:28:47.216877+00:00",
+  "context": {
+   "id": "01M8TKM3VGXCV6XPJFCWHXZM98",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "light.office_rgbw_lights",
+  "state": "on",
+  "attributes": {
+   "supported_color_modes": [
+    "rgbw"
+   ],
+   "color_mode": "rgbw",
+   "brightness": 180,
+   "hs_color": [
+    0,
+    49.804
+   ],
+   "rgb_color": [
+    255,
+    128,
+    128
+   ],
+   "xy_color": [
+    0.524,
+    0.313
+   ],
+   "rgbw_color": [
+    255,
+    0,
+    0,
+    255
+   ],
+   "friendly_name": "Office RGBW Lights",
+   "supported_features": 0
+  },
+  "last_changed": "2026-12-02T05:28:47.216932+00:00",
+  "last_reported": "2026-12-02T05:28:47.216932+00:00",
+  "last_updated": "2026-12-02T05:28:47.216932+00:00",
+  "context": {
+   "id": "01M8TKM3VGA1C6C0D4NV0H717K",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "light.living_room_rgbww_lights",
+  "state": "on",
+  "attributes": {
+   "supported_color_modes": [
+    "rgbww"
+   ],
+   "color_mode": "rgbww",
+   "brightness": 180,
+   "hs_color": [
+    0.923,
+    50.98
+   ],
+   "rgb_color": [
+    255,
+    127,
+    125
+   ],
+   "xy_color": [
+    0.528,
+    0.315
+   ],
+   "rgbww_color": [
+    255,
+    0,
+    0,
+    255,
+    0
+   ],
+   "friendly_name": "Living Room RGBWW Lights",
+   "supported_features": 0
+  },
+  "last_changed": "2026-12-02T05:28:47.216990+00:00",
+  "last_reported": "2026-12-02T05:28:47.216990+00:00",
+  "last_updated": "2026-12-02T05:28:47.216990+00:00",
+  "context": {
+   "id": "01M8TKM3VGZKEABCTR8B1BZCMB",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "light.entrance_color_white_lights",
+  "state": "on",
+  "attributes": {
+   "supported_color_modes": [
+    "hs",
+    "white"
+   ],
+   "color_mode": "hs",
+   "brightness": 180,
+   "hs_color": [
+    345,
+    75
+   ],
+   "rgb_color": [
+    255,
+    64,
+    112
+   ],
+   "xy_color": [
+    0.588,
+    0.274
+   ],
+   "friendly_name": "Entrance Color + White Lights",
+   "supported_features": 0
+  },
+  "last_changed": "2026-12-02T05:28:47.217035+00:00",
+  "last_reported": "2026-12-02T05:28:47.217035+00:00",
+  "last_updated": "2026-12-02T05:28:47.217035+00:00",
+  "context": {
+   "id": "01M8TKM3VH8EAFY31J0PPC71EA",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "lock.front_door",
+  "state": "locked",
+  "attributes": {
+   "friendly_name": "Front Door",
+   "supported_features": 0
+  },
+  "last_changed": "2026-12-02T05:28:47.217113+00:00",
+  "last_reported": "2026-12-02T05:28:47.217113+00:00",
+  "last_updated": "2026-12-02T05:28:47.217113+00:00",
+  "context": {
+   "id": "01M8TKM3VHV1DKPPJWEBPWGGGZ",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "lock.kitchen_door",
+  "state": "unlocked",
+  "attributes": {
+   "friendly_name": "Kitchen Door",
+   "supported_features": 0
+  },
+  "last_changed": "2026-12-02T05:28:47.217136+00:00",
+  "last_reported": "2026-12-02T05:28:47.217136+00:00",
+  "last_updated": "2026-12-02T05:28:47.217136+00:00",
+  "context": {
+   "id": "01M8TKM3VHA3VCSC7RRGJSNE35",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "lock.poorly_installed_door",
+  "state": "unlocked",
+  "attributes": {
+   "friendly_name": "Poorly Installed Door",
+   "supported_features": 0
+  },
+  "last_changed": "2026-12-02T05:28:47.217153+00:00",
+  "last_reported": "2026-12-02T05:28:47.217153+00:00",
+  "last_updated": "2026-12-02T05:28:47.217153+00:00",
+  "context": {
+   "id": "01M8TKM3VHSMCF2FYMFQK85GY8",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "lock.openable_lock",
+  "state": "locked",
+  "attributes": {
+   "friendly_name": "Openable Lock",
+   "supported_features": 1
+  },
+  "last_changed": "2026-12-02T05:28:47.217169+00:00",
+  "last_reported": "2026-12-02T05:28:47.217169+00:00",
+  "last_updated": "2026-12-02T05:28:47.217169+00:00",
+  "context": {
+   "id": "01M8TKM3VH7QTV2XVG23DPYSDN",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "media_player.living_room",
+  "state": "playing",
+  "attributes": {
+   "sound_mode_list": [
+    "Music",
+    "Movie"
+   ],
+   "volume_level": 1,
+   "is_volume_muted": false,
+   "media_content_id": "eyU3bRy2x44",
+   "media_content_type": "movie",
+   "media_duration": 300,
+   "media_position": 45,
+   "media_position_updated_at": "2026-12-02T05:28:47.217219+00:00",
+   "media_title": "♥♥ The Best Fireplace Video (3 hours)",
+   "app_name": "YouTube",
+   "sound_mode": "Music",
+   "shuffle": false,
+   "entity_picture": "/api/media_player_proxy/media_player.living_room?token=8bdc057cc62995101486d23989807b1c3a60ca4dee5d225608bd8ba8bda8d92e&cache=bc2ffb49c4f67034",
+   "friendly_name": "Living Room",
+   "supported_features": 119695
+  },
+  "last_changed": "2026-12-02T05:28:47.217323+00:00",
+  "last_reported": "2026-12-02T05:28:47.217323+00:00",
+  "last_updated": "2026-12-02T05:28:47.217323+00:00",
+  "context": {
+   "id": "01M8TKM3VHY7HMGVQNGV5HMJ2S",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "media_player.bedroom",
+  "state": "playing",
+  "attributes": {
+   "sound_mode_list": [
+    "Music",
+    "Movie"
+   ],
+   "volume_level": 1,
+   "is_volume_muted": false,
+   "media_content_id": "kxopViU98Xo",
+   "media_content_type": "movie",
+   "media_duration": 360000,
+   "media_position": 54000,
+   "media_position_updated_at": "2026-12-02T05:28:47.217223+00:00",
+   "media_title": "Epic sax guy 10 hours",
+   "app_name": "YouTube",
+   "sound_mode": "Music",
+   "shuffle": false,
+   "entity_picture": "/api/media_player_proxy/media_player.bedroom?token=14bcaec6df6b031c98c4517c615f10f5cd1ec7824c403e3a609c86ccd1f55e76&cache=e4513ed94ec89151",
+   "friendly_name": "Bedroom",
+   "supported_features": 119695
+  },
+  "last_changed": "2026-12-02T05:28:47.217366+00:00",
+  "last_reported": "2026-12-02T05:28:47.217366+00:00",
+  "last_updated": "2026-12-02T05:28:47.217366+00:00",
+  "context": {
+   "id": "01M8TKM3VH2CQVBSQTR2H54AWT",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "media_player.walkman",
+  "state": "playing",
+  "attributes": {
+   "sound_mode_list": [
+    "Music",
+    "Movie"
+   ],
+   "group_members": [],
+   "volume_level": 1,
+   "is_volume_muted": false,
+   "media_content_id": "bounzz-1",
+   "media_content_type": "music",
+   "media_duration": 213,
+   "media_title": "I Wanna Be A Hippy (Flamman & Abraxas Radio Mix)",
+   "media_artist": "Technohead",
+   "media_album_name": "Bounzz",
+   "media_track": 1,
+   "sound_mode": "Music",
+   "shuffle": false,
+   "repeat": "off",
+   "entity_picture": "/api/media_player_proxy/media_player.walkman?token=a2f28292db73c6ac4eb217a53d68998ccd237c3d26f844e5d67f64b7a5201e84&cache=62c0c516acbc53a9",
+   "friendly_name": "Walkman",
+   "supported_features": 914877
+  },
+  "last_changed": "2026-12-02T05:28:47.217407+00:00",
+  "last_reported": "2026-12-02T05:28:47.217407+00:00",
+  "last_updated": "2026-12-02T05:28:47.217407+00:00",
+  "context": {
+   "id": "01M8TKM3VHC8AECYJ598RYTDE5",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "media_player.kitchen",
+  "state": "playing",
+  "attributes": {
+   "sound_mode_list": [
+    "Music",
+    "Movie"
+   ],
+   "group_members": [],
+   "volume_level": 1,
+   "is_volume_muted": false,
+   "media_content_id": "bounzz-1",
+   "media_content_type": "music",
+   "media_duration": 213,
+   "media_title": "I Wanna Be A Hippy (Flamman & Abraxas Radio Mix)",
+   "media_artist": "Technohead",
+   "media_album_name": "Bounzz",
+   "media_track": 1,
+   "sound_mode": "Music",
+   "shuffle": false,
+   "repeat": "off",
+   "entity_picture": "/api/media_player_proxy/media_player.kitchen?token=c5af265eb17d2a06a87fea3698c4eb594098449d2532e99e717a4a7b62d317c0&cache=62c0c516acbc53a9",
+   "friendly_name": "Kitchen",
+   "supported_features": 914877
+  },
+  "last_changed": "2026-12-02T05:28:47.217435+00:00",
+  "last_reported": "2026-12-02T05:28:47.217435+00:00",
+  "last_updated": "2026-12-02T05:28:47.217435+00:00",
+  "context": {
+   "id": "01M8TKM3VH1H4F6GWY6Y31SPAT",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "media_player.lounge_room",
+  "state": "playing",
+  "attributes": {
+   "source_list": [
+    "dvd",
+    "youtube"
+   ],
+   "sound_mode_list": [
+    "Music",
+    "Movie"
+   ],
+   "volume_level": 1,
+   "is_volume_muted": false,
+   "media_content_id": "house-of-cards-1",
+   "media_content_type": "tvshow",
+   "media_duration": 3600,
+   "media_title": "Chapter 1",
+   "media_series_title": "House of Cards",
+   "media_season": "1",
+   "media_episode": "1",
+   "app_name": "Netflix",
+   "source": "dvd",
+   "sound_mode": "Music",
+   "shuffle": false,
+   "device_class": "tv",
+   "entity_picture": "/api/media_player_proxy/media_player.lounge_room?token=ff298eb1d61b8c036f5a4c3ab1634142d55de302a0361c5c32b2cd589d32355c&cache=cb9d84451faf9351",
+   "friendly_name": "Lounge room",
+   "supported_features": 121265
+  },
+  "last_changed": "2026-12-02T05:28:47.217472+00:00",
+  "last_reported": "2026-12-02T05:28:47.217472+00:00",
+  "last_updated": "2026-12-02T05:28:47.217472+00:00",
+  "context": {
+   "id": "01M8TKM3VHK5BHHV2H55QG8YMZ",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "media_player.browse",
+  "state": "playing",
+  "attributes": {
+   "volume_level": 1,
+   "is_volume_muted": false,
+   "sound_mode": "Music",
+   "shuffle": false,
+   "friendly_name": "Browse",
+   "supported_features": 4325376
+  },
+  "last_changed": "2026-12-02T05:28:47.217503+00:00",
+  "last_reported": "2026-12-02T05:28:47.217503+00:00",
+  "last_updated": "2026-12-02T05:28:47.217503+00:00",
+  "context": {
+   "id": "01M8TKM3VHRJRX634P8828VX56",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "media_player.group",
+  "state": "playing",
+  "attributes": {
+   "sound_mode_list": [
+    "Music",
+    "Movie"
+   ],
+   "group_members": null,
+   "volume_level": 1,
+   "is_volume_muted": false,
+   "sound_mode": "Music",
+   "shuffle": false,
+   "friendly_name": "Group",
+   "supported_features": 643983
+  },
+  "last_changed": "2026-12-02T05:28:47.217526+00:00",
+  "last_reported": "2026-12-02T05:28:47.217526+00:00",
+  "last_updated": "2026-12-02T05:28:47.217526+00:00",
+  "context": {
+   "id": "01M8TKM3VHVGZQQ7VMNMK5FHCJ",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "media_player.search",
+  "state": "playing",
+  "attributes": {
+   "volume_level": 1,
+   "is_volume_muted": false,
+   "sound_mode": "Music",
+   "shuffle": false,
+   "friendly_name": "Search",
+   "supported_features": 4194304
+  },
+  "last_changed": "2026-12-02T05:28:47.217548+00:00",
+  "last_reported": "2026-12-02T05:28:47.217548+00:00",
+  "last_updated": "2026-12-02T05:28:47.217548+00:00",
+  "context": {
+   "id": "01M8TKM3VHX04DS5H71SN92D0F",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "notify.notifier",
+  "state": "unknown",
+  "attributes": {
+   "friendly_name": "Notifier",
+   "supported_features": 1
+  },
+  "last_changed": "2026-12-02T05:28:47.217650+00:00",
+  "last_reported": "2026-12-02T05:28:47.217650+00:00",
+  "last_updated": "2026-12-02T05:28:47.217650+00:00",
+  "context": {
+   "id": "01M8TKM3VH1QYKVEQS0DJYV389",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "number.volume",
+  "state": "42.0",
+  "attributes": {
+   "min": 0,
+   "max": 100,
+   "step": 1,
+   "mode": "slider",
+   "friendly_name": "volume"
+  },
+  "last_changed": "2026-12-02T05:28:47.217769+00:00",
+  "last_reported": "2026-12-02T05:28:47.217769+00:00",
+  "last_updated": "2026-12-02T05:28:47.217769+00:00",
+  "context": {
+   "id": "01M8TKM3VH9FFSJMM2SYP0PRKY",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "number.pwm_1",
+  "state": "0.42",
+  "attributes": {
+   "min": 0,
+   "max": 1,
+   "step": 0.01,
+   "mode": "box",
+   "friendly_name": "PWM 1"
+  },
+  "last_changed": "2026-12-02T05:28:47.217817+00:00",
+  "last_reported": "2026-12-02T05:28:47.217817+00:00",
+  "last_updated": "2026-12-02T05:28:47.217817+00:00",
+  "context": {
+   "id": "01M8TKM3VHSA543DCG8XJ38QQM",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "number.large_range",
+  "state": "500",
+  "attributes": {
+   "min": 1,
+   "max": 1000,
+   "step": 1,
+   "mode": "auto",
+   "friendly_name": "Large Range"
+  },
+  "last_changed": "2026-12-02T05:28:47.217857+00:00",
+  "last_reported": "2026-12-02T05:28:47.217857+00:00",
+  "last_updated": "2026-12-02T05:28:47.217857+00:00",
+  "context": {
+   "id": "01M8TKM3VHJ6DNM2W8E0CM2P33",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "number.small_range",
+  "state": "128",
+  "attributes": {
+   "min": 1,
+   "max": 255,
+   "step": 1,
+   "mode": "auto",
+   "friendly_name": "Small Range"
+  },
+  "last_changed": "2026-12-02T05:28:47.217897+00:00",
+  "last_reported": "2026-12-02T05:28:47.217897+00:00",
+  "last_updated": "2026-12-02T05:28:47.217897+00:00",
+  "context": {
+   "id": "01M8TKM3VH99XJQXYQB02KGNMP",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "number.temperature_setting",
+  "state": "22",
+  "attributes": {
+   "min": 15,
+   "max": 35,
+   "step": 1,
+   "mode": "box",
+   "unit_of_measurement": "°C",
+   "device_class": "temperature",
+   "friendly_name": "Temperature setting"
+  },
+  "last_changed": "2026-12-02T05:28:47.217942+00:00",
+  "last_reported": "2026-12-02T05:28:47.217942+00:00",
+  "last_updated": "2026-12-02T05:28:47.217942+00:00",
+  "context": {
+   "id": "01M8TKM3VHCSAV9DQ7GNPSSXWV",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "remote.remote_one",
+  "state": "off",
+  "attributes": {
+   "friendly_name": "Remote One",
+   "supported_features": 0
+  },
+  "last_changed": "2026-12-02T05:28:47.218007+00:00",
+  "last_reported": "2026-12-02T05:28:47.218007+00:00",
+  "last_updated": "2026-12-02T05:28:47.218007+00:00",
+  "context": {
+   "id": "01M8TKM3VJ6S7Q9X5JPXFM3EVX",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "remote.remote_two",
+  "state": "on",
+  "attributes": {
+   "friendly_name": "Remote Two",
+   "supported_features": 0
+  },
+  "last_changed": "2026-12-02T05:28:47.218026+00:00",
+  "last_reported": "2026-12-02T05:28:47.218026+00:00",
+  "last_updated": "2026-12-02T05:28:47.218026+00:00",
+  "context": {
+   "id": "01M8TKM3VJ0PF6P32VE4ZM9788",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "select.speed",
+  "state": "ridiculous_speed",
+  "attributes": {
+   "options": [
+    "light_speed",
+    "ridiculous_speed",
+    "ludicrous_speed"
+   ],
+   "friendly_name": "Speed"
+  },
+  "last_changed": "2026-12-02T05:28:47.218199+00:00",
+  "last_reported": "2026-12-02T05:28:47.218199+00:00",
+  "last_updated": "2026-12-02T05:28:47.218199+00:00",
+  "context": {
+   "id": "01M8TKM3VJ3AHQJWDQMXW5CASX",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "sensor.outside_temperature",
+  "state": "20.9",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "°C",
+   "device_class": "temperature",
+   "friendly_name": "Outside Temperature"
+  },
+  "last_changed": "2026-12-02T05:32:33.244096+00:00",
+  "last_reported": "2026-12-02T05:32:33.244096+00:00",
+  "last_updated": "2026-12-02T05:32:33.244096+00:00",
+  "context": {
+   "id": "01M8TKV0JW58245DS2MDKR2Q05",
+   "parent_id": null,
+   "user_id": "d656b8aa3c5f4a499b49ffc26a8d9469"
+  }
+ },
+ {
+  "entity_id": "sensor.outside_temperature_battery",
+  "state": "12",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "%",
+   "device_class": "battery",
+   "friendly_name": "Outside Temperature Battery"
+  },
+  "last_changed": "2026-12-02T05:28:47.218406+00:00",
+  "last_reported": "2026-12-02T05:28:47.218406+00:00",
+  "last_updated": "2026-12-02T05:28:47.218406+00:00",
+  "context": {
+   "id": "01M8TKM3VJRVFGWKH0EDEPHNN0",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "sensor.outside_humidity",
+  "state": "61",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "%",
+   "device_class": "humidity",
+   "friendly_name": "Outside Humidity"
+  },
+  "last_changed": "2026-12-02T05:32:33.245189+00:00",
+  "last_reported": "2026-12-02T05:32:33.245189+00:00",
+  "last_updated": "2026-12-02T05:32:33.245189+00:00",
+  "context": {
+   "id": "01M8TKV0JXZ5RHD29WW4SQWY70",
+   "parent_id": null,
+   "user_id": "d656b8aa3c5f4a499b49ffc26a8d9469"
+  }
+ },
+ {
+  "entity_id": "sensor.carbon_monoxide",
+  "state": "54",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "ppm",
+   "device_class": "carbon_monoxide",
+   "friendly_name": "Carbon monoxide"
+  },
+  "last_changed": "2026-12-02T05:28:47.218495+00:00",
+  "last_reported": "2026-12-02T05:28:47.218495+00:00",
+  "last_updated": "2026-12-02T05:28:47.218495+00:00",
+  "context": {
+   "id": "01M8TKM3VJG2JP7E4XV6N6Z0QK",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "sensor.carbon_dioxide",
+  "state": "703",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "ppm",
+   "device_class": "carbon_dioxide",
+   "friendly_name": "Carbon dioxide"
+  },
+  "last_changed": "2026-12-02T05:32:33.246819+00:00",
+  "last_reported": "2026-12-02T05:32:33.246819+00:00",
+  "last_updated": "2026-12-02T05:32:33.246819+00:00",
+  "context": {
+   "id": "01M8TKV0JYK03B00MNXS8BMRJR",
+   "parent_id": null,
+   "user_id": "d656b8aa3c5f4a499b49ffc26a8d9469"
+  }
+ },
+ {
+  "entity_id": "sensor.carbon_dioxide_battery",
+  "state": "99",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "%",
+   "device_class": "battery",
+   "friendly_name": "Carbon dioxide Battery"
+  },
+  "last_changed": "2026-12-02T05:28:47.218576+00:00",
+  "last_reported": "2026-12-02T05:28:47.218576+00:00",
+  "last_updated": "2026-12-02T05:28:47.218576+00:00",
+  "context": {
+   "id": "01M8TKM3VJYK5H6KKH0R38Q62C",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "sensor.power_consumption",
+  "state": "286",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "W",
+   "device_class": "power",
+   "friendly_name": "Power consumption"
+  },
+  "last_changed": "2026-12-02T05:32:33.246042+00:00",
+  "last_reported": "2026-12-02T05:32:33.246042+00:00",
+  "last_updated": "2026-12-02T05:32:33.246042+00:00",
+  "context": {
+   "id": "01M8TKV0JYC5ZB9WRS1X6YZBGR",
+   "parent_id": null,
+   "user_id": "d656b8aa3c5f4a499b49ffc26a8d9469"
+  }
+ },
+ {
+  "entity_id": "sensor.total_energy_kwh",
+  "state": "0",
+  "attributes": {
+   "state_class": "total",
+   "unit_of_measurement": "kWh",
+   "device_class": "energy",
+   "friendly_name": "Total energy 1"
+  },
+  "last_changed": "2026-12-02T05:28:47.218692+00:00",
+  "last_reported": "2026-12-02T05:28:47.218692+00:00",
+  "last_updated": "2026-12-02T05:28:47.218692+00:00",
+  "context": {
+   "id": "01M8TKM3VJXGSAZTBZM36G9AMK",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "sensor.total_energy_mwh",
+  "state": "0",
+  "attributes": {
+   "state_class": "total",
+   "unit_of_measurement": "MWh",
+   "device_class": "energy",
+   "friendly_name": "Total energy 2"
+  },
+  "last_changed": "2026-12-02T05:28:47.218754+00:00",
+  "last_reported": "2026-12-02T05:28:47.218754+00:00",
+  "last_updated": "2026-12-02T05:28:47.218754+00:00",
+  "context": {
+   "id": "01M8TKM3VJJ5HBFWM7VTVWAQ9W",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "sensor.total_gas_m3",
+  "state": "0",
+  "attributes": {
+   "state_class": "total",
+   "unit_of_measurement": "m³",
+   "device_class": "gas",
+   "friendly_name": "Total gas 1"
+  },
+  "last_changed": "2026-12-02T05:28:47.218809+00:00",
+  "last_reported": "2026-12-02T05:28:47.218809+00:00",
+  "last_updated": "2026-12-02T05:28:47.218809+00:00",
+  "context": {
+   "id": "01M8TKM3VJWWWT0YD1BHB8VMXZ",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "sensor.total_gas_ft3",
+  "state": "0.0",
+  "attributes": {
+   "state_class": "total",
+   "unit_of_measurement": "m³",
+   "device_class": "gas",
+   "friendly_name": "Total gas 2"
+  },
+  "last_changed": "2026-12-02T05:28:47.218862+00:00",
+  "last_reported": "2026-12-02T05:28:47.218862+00:00",
+  "last_updated": "2026-12-02T05:28:47.218862+00:00",
+  "context": {
+   "id": "01M8TKM3VJ7C6VB2FC1TSSRX3P",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "sensor.thermostat",
+  "state": "eco",
+  "attributes": {
+   "options": [
+    "away",
+    "comfort",
+    "eco",
+    "sleep"
+   ],
+   "device_class": "enum",
+   "friendly_name": "Thermostat"
+  },
+  "last_changed": "2026-12-02T05:28:47.218907+00:00",
+  "last_reported": "2026-12-02T05:28:47.218907+00:00",
+  "last_updated": "2026-12-02T05:28:47.218907+00:00",
+  "context": {
+   "id": "01M8TKM3VJ9A3T37Q9N91TH97B",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "siren.siren",
+  "state": "on",
+  "attributes": {
+   "friendly_name": "Siren",
+   "supported_features": 3
+  },
+  "last_changed": "2026-12-02T05:28:47.218997+00:00",
+  "last_reported": "2026-12-02T05:28:47.218997+00:00",
+  "last_updated": "2026-12-02T05:28:47.218997+00:00",
+  "context": {
+   "id": "01M8TKM3VJY0JNM0ZGGE368755",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "siren.siren_with_all_features",
+  "state": "on",
+  "attributes": {
+   "available_tones": [
+    "fire",
+    "alarm"
+   ],
+   "friendly_name": "Siren with all features",
+   "supported_features": 31
+  },
+  "last_changed": "2026-12-02T05:28:47.219022+00:00",
+  "last_reported": "2026-12-02T05:28:47.219022+00:00",
+  "last_updated": "2026-12-02T05:28:47.219022+00:00",
+  "context": {
+   "id": "01M8TKM3VKSKZTCEMP1B81ZCQX",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "stt.demo_stt",
+  "state": "unknown",
+  "attributes": {
+   "friendly_name": "Demo STT"
+  },
+  "last_changed": "2026-12-02T05:28:47.219082+00:00",
+  "last_reported": "2026-12-02T05:28:47.219082+00:00",
+  "last_updated": "2026-12-02T05:28:47.219082+00:00",
+  "context": {
+   "id": "01M8TKM3VKQ1EZ4VNSDG9QXZBT",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "switch.decorative_lights",
+  "state": "on",
+  "attributes": {
+   "assumed_state": true,
+   "friendly_name": "Decorative Lights"
+  },
+  "last_changed": "2026-12-02T05:28:47.219174+00:00",
+  "last_reported": "2026-12-02T05:28:47.219174+00:00",
+  "last_updated": "2026-12-02T05:28:47.219174+00:00",
+  "context": {
+   "id": "01M8TKM3VKWX42WTKM15P86F4F",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "switch.ac",
+  "state": "off",
+  "attributes": {
+   "device_class": "outlet",
+   "friendly_name": "AC"
+  },
+  "last_changed": "2026-12-02T05:28:47.219215+00:00",
+  "last_reported": "2026-12-02T05:28:47.219215+00:00",
+  "last_updated": "2026-12-02T05:28:47.219215+00:00",
+  "context": {
+   "id": "01M8TKM3VKAKG4SKZXEHHMRNMK",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "text.text",
+  "state": "Hello world",
+  "attributes": {
+   "mode": "text",
+   "min": 0,
+   "max": 255,
+   "pattern": null,
+   "friendly_name": "Text"
+  },
+  "last_changed": "2026-12-02T05:28:47.219311+00:00",
+  "last_reported": "2026-12-02T05:28:47.219311+00:00",
+  "last_updated": "2026-12-02T05:28:47.219311+00:00",
+  "context": {
+   "id": "01M8TKM3VK1CSWWK7FZ23AFRTJ",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "text.password",
+  "state": "Hello world",
+  "attributes": {
+   "mode": "password",
+   "min": 0,
+   "max": 255,
+   "pattern": null,
+   "friendly_name": "Password"
+  },
+  "last_changed": "2026-12-02T05:28:47.219354+00:00",
+  "last_reported": "2026-12-02T05:28:47.219354+00:00",
+  "last_updated": "2026-12-02T05:28:47.219354+00:00",
+  "context": {
+   "id": "01M8TKM3VKX75B65FEKEJ08T2N",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "text.text_with_1_to_5_characters",
+  "state": "Hello",
+  "attributes": {
+   "mode": "text",
+   "min": 1,
+   "max": 5,
+   "pattern": null,
+   "friendly_name": "Text with 1 to 5 characters"
+  },
+  "last_changed": "2026-12-02T05:28:47.219390+00:00",
+  "last_reported": "2026-12-02T05:28:47.219390+00:00",
+  "last_updated": "2026-12-02T05:28:47.219390+00:00",
+  "context": {
+   "id": "01M8TKM3VKTP8755T31APHZBMR",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "text.text_with_only_lower_case_characters",
+  "state": "world",
+  "attributes": {
+   "mode": "text",
+   "min": 0,
+   "max": 255,
+   "pattern": "[a-z]+",
+   "friendly_name": "Text with only lower case characters"
+  },
+  "last_changed": "2026-12-02T05:28:47.219465+00:00",
+  "last_reported": "2026-12-02T05:28:47.219465+00:00",
+  "last_updated": "2026-12-02T05:28:47.219465+00:00",
+  "context": {
+   "id": "01M8TKM3VKQC49VQFMHEJ4AA0Y",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "time.time",
+  "state": "12:00:00",
+  "attributes": {
+   "friendly_name": "Time"
+  },
+  "last_changed": "2026-12-02T05:28:47.219555+00:00",
+  "last_reported": "2026-12-02T05:28:47.219555+00:00",
+  "last_updated": "2026-12-02T05:28:47.219555+00:00",
+  "context": {
+   "id": "01M8TKM3VKBVFJB70KD2B825RS",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "update.demo_update_no_install",
+  "state": "on",
+  "attributes": {
+   "auto_update": false,
+   "display_precision": 0,
+   "installed_version": "1.0.0",
+   "in_progress": false,
+   "latest_version": "1.0.1",
+   "release_summary": "Awesome update, fixing everything!",
+   "release_url": "https://www.example.com/release/1.0.1",
+   "skipped_version": null,
+   "title": "Awesomesoft Inc.",
+   "update_percentage": null,
+   "entity_picture": "/api/brands/integration/demo/icon.png",
+   "friendly_name": "Demo Update No Install",
+   "supported_features": 0
+  },
+  "last_changed": "2026-12-02T05:28:47.219735+00:00",
+  "last_reported": "2026-12-02T05:28:47.219735+00:00",
+  "last_updated": "2026-12-02T05:28:47.219735+00:00",
+  "context": {
+   "id": "01M8TKM3VKXKTY8F1Y120YYF49",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "update.demo_no_update",
+  "state": "off",
+  "attributes": {
+   "auto_update": false,
+   "display_precision": 0,
+   "installed_version": "1.0.0",
+   "in_progress": false,
+   "latest_version": "1.0.0",
+   "release_summary": null,
+   "release_url": null,
+   "skipped_version": null,
+   "title": "AdGuard Home",
+   "update_percentage": null,
+   "entity_picture": "/api/brands/integration/demo/icon.png",
+   "friendly_name": "Demo No Update",
+   "supported_features": 11
+  },
+  "last_changed": "2026-12-02T05:28:47.219784+00:00",
+  "last_reported": "2026-12-02T05:28:47.219784+00:00",
+  "last_updated": "2026-12-02T05:28:47.219784+00:00",
+  "context": {
+   "id": "01M8TKM3VK2QBB38E5NPHGBYR1",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "update.demo_add_on",
+  "state": "on",
+  "attributes": {
+   "auto_update": false,
+   "display_precision": 0,
+   "installed_version": "1.0.0",
+   "in_progress": false,
+   "latest_version": "1.0.1",
+   "release_summary": "Awesome update, fixing everything!",
+   "release_url": "https://www.example.com/release/1.0.1",
+   "skipped_version": null,
+   "title": "AdGuard Home",
+   "update_percentage": null,
+   "entity_picture": "/api/brands/integration/demo/icon.png",
+   "friendly_name": "Demo add-on",
+   "supported_features": 11
+  },
+  "last_changed": "2026-12-02T05:28:47.219825+00:00",
+  "last_reported": "2026-12-02T05:28:47.219825+00:00",
+  "last_updated": "2026-12-02T05:28:47.219825+00:00",
+  "context": {
+   "id": "01M8TKM3VKMC0VMVP9R032EHV9",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "update.demo_living_room_bulb_update",
+  "state": "on",
+  "attributes": {
+   "auto_update": false,
+   "display_precision": 0,
+   "installed_version": "1.93.3",
+   "in_progress": false,
+   "latest_version": "1.94.2",
+   "release_summary": "Added support for effects",
+   "release_url": "https://www.example.com/release/1.93.3",
+   "skipped_version": null,
+   "title": "Philips Lamps Firmware",
+   "update_percentage": null,
+   "device_class": "firmware",
+   "entity_picture": "/api/brands/integration/demo/icon.png",
+   "friendly_name": "Demo Living Room Bulb Update",
+   "supported_features": 11
+  },
+  "last_changed": "2026-12-02T05:28:47.219880+00:00",
+  "last_reported": "2026-12-02T05:28:47.219880+00:00",
+  "last_updated": "2026-12-02T05:28:47.219880+00:00",
+  "context": {
+   "id": "01M8TKM3VK50ZD63BEYHYQMR8Y",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "update.demo_update_with_progress",
+  "state": "on",
+  "attributes": {
+   "auto_update": false,
+   "display_precision": 0,
+   "installed_version": "1.93.3",
+   "in_progress": false,
+   "latest_version": "1.94.2",
+   "release_summary": "Added support for effects",
+   "release_url": "https://www.example.com/release/1.93.3",
+   "skipped_version": null,
+   "title": "Philips Lamps Firmware",
+   "update_percentage": null,
+   "device_class": "firmware",
+   "entity_picture": "/api/brands/integration/demo/icon.png",
+   "friendly_name": "Demo Update with Progress",
+   "supported_features": 31
+  },
+  "last_changed": "2026-12-02T05:28:47.219923+00:00",
+  "last_reported": "2026-12-02T05:28:47.219923+00:00",
+  "last_updated": "2026-12-02T05:28:47.219923+00:00",
+  "context": {
+   "id": "01M8TKM3VKJ4TXVV58A2ZNJNHB",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "update.demo_update_with_decimal_progress",
+  "state": "on",
+  "attributes": {
+   "auto_update": false,
+   "display_precision": 2,
+   "installed_version": "1.93.3",
+   "in_progress": false,
+   "latest_version": "1.94.2",
+   "release_summary": "Added support for effects",
+   "release_url": "https://www.example.com/release/1.93.3",
+   "skipped_version": null,
+   "title": "Philips Lamps Firmware",
+   "update_percentage": null,
+   "device_class": "firmware",
+   "entity_picture": "/api/brands/integration/demo/icon.png",
+   "friendly_name": "Demo Update with Decimal Progress",
+   "supported_features": 31
+  },
+  "last_changed": "2026-12-02T05:28:47.219965+00:00",
+  "last_reported": "2026-12-02T05:28:47.219965+00:00",
+  "last_updated": "2026-12-02T05:28:47.219965+00:00",
+  "context": {
+   "id": "01M8TKM3VK7RQFBWT9177DFCWD",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "vacuum.demo_vacuum_0_ground_floor",
+  "state": "docked",
+  "attributes": {
+   "fan_speed_list": [
+    "min",
+    "medium",
+    "high",
+    "max"
+   ],
+   "fan_speed": "medium",
+   "cleaned_area": 0,
+   "friendly_name": "Demo vacuum 0 ground floor",
+   "supported_features": 32700
+  },
+  "last_changed": "2026-12-02T05:28:47.220066+00:00",
+  "last_reported": "2026-12-02T05:28:47.220066+00:00",
+  "last_updated": "2026-12-02T05:28:47.220066+00:00",
+  "context": {
+   "id": "01M8TKM3VMHFX3GPRN6W9Y1H2X",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "vacuum.demo_vacuum_1_first_floor",
+  "state": "docked",
+  "attributes": {
+   "fan_speed_list": [
+    "min",
+    "medium",
+    "high",
+    "max"
+   ],
+   "fan_speed": "medium",
+   "cleaned_area": 0,
+   "friendly_name": "Demo vacuum 1 first floor",
+   "supported_features": 12348
+  },
+  "last_changed": "2026-12-02T05:28:47.220107+00:00",
+  "last_reported": "2026-12-02T05:28:47.220107+00:00",
+  "last_updated": "2026-12-02T05:28:47.220107+00:00",
+  "context": {
+   "id": "01M8TKM3VM9WS6JNFSGPAN5F8X",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "vacuum.demo_vacuum_2_second_floor",
+  "state": "docked",
+  "attributes": {
+   "cleaned_area": 0,
+   "friendly_name": "Demo vacuum 2 second floor",
+   "supported_features": 12296
+  },
+  "last_changed": "2026-12-02T05:28:47.220143+00:00",
+  "last_reported": "2026-12-02T05:28:47.220143+00:00",
+  "last_updated": "2026-12-02T05:28:47.220143+00:00",
+  "context": {
+   "id": "01M8TKM3VMMB22QYE8AGHQ6X0K",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "vacuum.demo_vacuum_3_third_floor",
+  "state": "docked",
+  "attributes": {
+   "cleaned_area": 0,
+   "friendly_name": "Demo vacuum 3 third floor",
+   "supported_features": 3
+  },
+  "last_changed": "2026-12-02T05:28:47.220178+00:00",
+  "last_reported": "2026-12-02T05:28:47.220178+00:00",
+  "last_updated": "2026-12-02T05:28:47.220178+00:00",
+  "context": {
+   "id": "01M8TKM3VMYQF68ZQJM3TS1RVK",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "vacuum.demo_vacuum_4_fourth_floor",
+  "state": "docked",
+  "attributes": {
+   "cleaned_area": 0,
+   "friendly_name": "Demo vacuum 4 fourth floor",
+   "supported_features": 0
+  },
+  "last_changed": "2026-12-02T05:28:47.220211+00:00",
+  "last_reported": "2026-12-02T05:28:47.220211+00:00",
+  "last_updated": "2026-12-02T05:28:47.220211+00:00",
+  "context": {
+   "id": "01M8TKM3VM9826TSXY7YD0ZP33",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "valve.front_garden",
+  "state": "open",
+  "attributes": {
+   "is_closed": false,
+   "friendly_name": "Front Garden",
+   "supported_features": 3
+  },
+  "last_changed": "2026-12-02T05:28:47.220315+00:00",
+  "last_reported": "2026-12-02T05:28:47.220315+00:00",
+  "last_updated": "2026-12-02T05:28:47.220315+00:00",
+  "context": {
+   "id": "01M8TKM3VMYSK9MHBYAR3FKCBC",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "valve.orchard",
+  "state": "closed",
+  "attributes": {
+   "is_closed": true,
+   "friendly_name": "Orchard",
+   "supported_features": 3
+  },
+  "last_changed": "2026-12-02T05:28:47.220355+00:00",
+  "last_reported": "2026-12-02T05:28:47.220355+00:00",
+  "last_updated": "2026-12-02T05:28:47.220355+00:00",
+  "context": {
+   "id": "01M8TKM3VMBRYGC2WRDNK3GNJD",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "valve.back_garden",
+  "state": "open",
+  "attributes": {
+   "is_closed": false,
+   "current_position": 70,
+   "friendly_name": "Back Garden",
+   "supported_features": 15
+  },
+  "last_changed": "2026-12-02T05:28:47.220392+00:00",
+  "last_reported": "2026-12-02T05:28:47.220392+00:00",
+  "last_updated": "2026-12-02T05:28:47.220392+00:00",
+  "context": {
+   "id": "01M8TKM3VMAT7TAAEYZKCDB188",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "valve.trees",
+  "state": "open",
+  "attributes": {
+   "is_closed": false,
+   "current_position": 30,
+   "friendly_name": "Trees",
+   "supported_features": 15
+  },
+  "last_changed": "2026-12-02T05:28:47.220431+00:00",
+  "last_reported": "2026-12-02T05:28:47.220431+00:00",
+  "last_updated": "2026-12-02T05:28:47.220431+00:00",
+  "context": {
+   "id": "01M8TKM3VM1YPFPWNG01Z1W5ZH",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "water_heater.demo_water_heater",
+  "state": "eco",
+  "attributes": {
+   "min_temp": 43.3,
+   "max_temp": 60,
+   "target_temp_step": 1,
+   "operation_list": [
+    "eco",
+    "electric",
+    "performance",
+    "high_demand",
+    "heat_pump",
+    "gas",
+    "off"
+   ],
+   "current_temperature": null,
+   "temperature": 48.3,
+   "target_temp_high": null,
+   "target_temp_low": null,
+   "temperature_unit": "°C",
+   "operation_mode": "eco",
+   "away_mode": "off",
+   "friendly_name": "Demo Water Heater",
+   "supported_features": 15
+  },
+  "last_changed": "2026-12-02T05:28:47.220536+00:00",
+  "last_reported": "2026-12-02T05:28:47.220536+00:00",
+  "last_updated": "2026-12-02T05:28:47.220536+00:00",
+  "context": {
+   "id": "01M8TKM3VMN04WXM5XG67N9GGA",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "water_heater.demo_water_heater_celsius",
+  "state": "eco",
+  "attributes": {
+   "min_temp": 43.3,
+   "max_temp": 60,
+   "target_temp_step": 1,
+   "operation_list": [
+    "eco",
+    "electric",
+    "performance",
+    "high_demand",
+    "heat_pump",
+    "gas",
+    "off"
+   ],
+   "current_temperature": null,
+   "temperature": 45,
+   "target_temp_high": null,
+   "target_temp_low": null,
+   "temperature_unit": "°C",
+   "operation_mode": "eco",
+   "away_mode": "on",
+   "friendly_name": "Demo Water Heater Celsius",
+   "supported_features": 15
+  },
+  "last_changed": "2026-12-02T05:28:47.220575+00:00",
+  "last_reported": "2026-12-02T05:28:47.220575+00:00",
+  "last_updated": "2026-12-02T05:28:47.220575+00:00",
+  "context": {
+   "id": "01M8TKM3VMAA3GF3XDJTMDNDD9",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "weather.demo_weather_south",
+  "state": "sunny",
+  "attributes": {
+   "temperature": 21.6,
+   "temperature_unit": "°C",
+   "humidity": 92,
+   "pressure": 1099,
+   "pressure_unit": "hPa",
+   "wind_speed": 1.8,
+   "wind_speed_unit": "km/h",
+   "visibility_unit": "km",
+   "precipitation_unit": "mm",
+   "attribution": "Powered by Home Assistant",
+   "friendly_name": "Demo Weather South",
+   "supported_features": 1
+  },
+  "last_changed": "2026-12-02T05:28:47.220765+00:00",
+  "last_reported": "2026-12-02T05:28:47.220765+00:00",
+  "last_updated": "2026-12-02T05:28:47.220765+00:00",
+  "context": {
+   "id": "01M8TKM3VMA8M62PDM2VDHS0CD",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "weather.demo_weather_north",
+  "state": "rainy",
+  "attributes": {
+   "temperature": -24.4,
+   "temperature_unit": "°C",
+   "humidity": 54,
+   "pressure": 33423.66,
+   "pressure_unit": "hPa",
+   "wind_speed": 7.72,
+   "wind_speed_unit": "km/h",
+   "visibility_unit": "km",
+   "precipitation_unit": "mm",
+   "attribution": "Powered by Home Assistant",
+   "friendly_name": "Demo Weather North",
+   "supported_features": 7
+  },
+  "last_changed": "2026-12-02T05:28:47.220813+00:00",
+  "last_reported": "2026-12-02T05:28:47.220813+00:00",
+  "last_updated": "2026-12-02T05:28:47.220813+00:00",
+  "context": {
+   "id": "01M8TKM3VMY7SD4QFA3GHSFJ95",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "weather.demo_home",
+  "state": "unavailable",
+  "attributes": {
+   "restored": true,
+   "friendly_name": "Demo Home",
+   "supported_features": 3
+  },
+  "last_changed": "2026-12-02T05:28:47.552825+00:00",
+  "last_reported": "2026-12-02T05:28:47.552825+00:00",
+  "last_updated": "2026-12-02T05:28:47.552825+00:00",
+  "context": {
+   "id": "01M8TKM460K8W06BGPQSND1V67",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "person.alex",
+  "state": "home",
+  "attributes": {
+   "editable": true,
+   "id": "alex",
+   "device_trackers": [
+    "device_tracker.demo_paulus"
+   ],
+   "in_zones": [
+    "zone.home"
+   ],
+   "latitude": 32.87336,
+   "longitude": 117.22743,
+   "source": "device_tracker.demo_paulus",
+   "friendly_name": "Alex"
+  },
+  "last_changed": "2026-12-02T05:30:25.566574+00:00",
+  "last_reported": "2026-12-02T05:30:25.566574+00:00",
+  "last_updated": "2026-12-02T05:30:25.566574+00:00",
+  "context": {
+   "id": "01M8TKQ3WYEEDRK5MT4TNV54S9",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "person.sam",
+  "state": "not_home",
+  "attributes": {
+   "editable": true,
+   "id": "sam",
+   "device_trackers": [
+    "device_tracker.demo_anne_therese"
+   ],
+   "in_zones": [],
+   "latitude": 32.88284,
+   "longitude": 117.22109499999999,
+   "gps_accuracy": 118,
+   "source": "device_tracker.demo_anne_therese",
+   "friendly_name": "Sam"
+  },
+  "last_changed": "2026-12-02T05:30:25.542628+00:00",
+  "last_reported": "2026-12-02T05:30:25.542825+00:00",
+  "last_updated": "2026-12-02T05:30:25.542628+00:00",
+  "context": {
+   "id": "01M8TKQ3W6ZR7S8J1FCWVN0HBZ",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "person.jordan",
+  "state": "home",
+  "attributes": {
+   "editable": true,
+   "id": "jordan",
+   "device_trackers": [
+    "device_tracker.demo_home_boy"
+   ],
+   "in_zones": [
+    "zone.home"
+   ],
+   "latitude": 32.87336,
+   "longitude": 117.22743,
+   "source": "device_tracker.demo_home_boy",
+   "friendly_name": "Jordan"
+  },
+  "last_changed": "2026-12-02T05:30:25.575174+00:00",
+  "last_reported": "2026-12-02T05:30:25.575174+00:00",
+  "last_updated": "2026-12-02T05:30:25.575174+00:00",
+  "context": {
+   "id": "01M8TKQ3X7CHRECVNXBH273CKV",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "geo_location.structure_fire",
+  "state": "13.0",
+  "attributes": {
+   "source": "demo",
+   "latitude": 32.99077,
+   "longitude": 117.23429,
+   "unit_of_measurement": "km",
+   "icon": "mdi:wall-fire",
+   "friendly_name": "Structure Fire"
+  },
+  "last_changed": "2026-12-02T05:30:47.227022+00:00",
+  "last_reported": "2026-12-02T05:30:47.227022+00:00",
+  "last_updated": "2026-12-02T05:30:47.227022+00:00",
+  "context": {
+   "id": "01M8TKQS1VFT4AVN7JVV97GVVZ",
+   "parent_id": null,
+   "user_id": null
+  }
+ },
+ {
+  "entity_id": "geo_location.structure_fire_2",
+  "state": "30.9",
+  "attributes": {
+   "source": "demo",
+   "latitude": 32.98396,
+   "longitude": 117.5313,
+   "unit_of_measurement": "km",
+   "icon": "mdi:wall-fire",
+   "friendly_name": "Structure Fire"
+  },
+  "last_changed": "2026-12-02T05:32:47.240231+00:00",
+  "last_reported": "2026-12-02T05:32:47.240231+00:00",
+  "last_updated": "2026-12-02T05:32:47.240231+00:00",
+  "context": {
+   "id": "01M8TKVE885B7MVNRKYH97CT35",
+   "parent_id": null,
+   "user_id": null
+  }
+ }
+]

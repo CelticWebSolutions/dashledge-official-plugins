@@ -1,0 +1,218 @@
+/* Home Assistant, as its own dashboards look: the tile card and the entities card on
+   Home Assistant's surfaces, in its light and dark themes.
+
+   Tokens (sources, home-assistant/frontend main branch, read 2026-12-02):
+   - src/resources/theme/color/color.globals.ts, light: --primary-background-color #fafafa,
+     --card-background-color #ffffff, --secondary-background-color #e5e5e5,
+     --divider-color rgba(0,0,0,.12), --disabled-color #bdbdbd, --rgb-primary-text-color
+     33,33,33 and --rgb-secondary-text-color 114,114,114; dark (darkColorStyles):
+     --primary-background-color #111111, --card-background-color #1c1c1c,
+     --secondary-background-color #282828, --primary-text-color #e1e1e1,
+     --secondary-text-color #9b9b9b, --disabled-text-color #6f6f6f, --divider-color
+     rgba(225,225,225,.12), --disabled-color #464646.
+   - color/core.globals.ts: --ha-color-primary-40 #009ac7 (--primary-color).
+   - The palette (--red-color #f44336 … --grey-color #9e9e9e) and the state colours that
+     point at it: light and switch on amber, climate heat deep orange #ff6f22, cool blue,
+     heat/cool amber, auto green, dry orange, fan only cyan; lock locked green, unlocked,
+     open and jammed red, locking orange; cover blue; media player light blue #03a9f4;
+     fan cyan; person home green, away blue; alerting binary sensors red, others amber;
+     battery high green, medium orange, low red; inactive grey; unavailable the disabled
+     text colour.
+   - core.globals.ts: --ha-border-radius-lg 12px (ha-card), pill radius for buttons.
+   - components/tile/ha-tile-icon.ts: a 36px icon whose background is the state colour at
+     20% opacity (35% pressed), 24px glyph; ha-tile-container.ts: 10px padding, 10px gap,
+     56px rows; ha-card.ts: 1px divider-colour border, 12px radius, no shadow.
+   - typography.globals.ts: Roboto; 14px body, 12px secondary, 16px/20px/24px headings,
+     weights 400 and 500. Roboto from @fontsource/roboto 5.3.0 (Latin 400 and 500), SIL
+     Open Font License 1.1 (fonts/OFL-roboto.txt).
+   - Icons: Material Design Icons (icons.js), Apache 2.0.
+
+   Every view token is prefixed --hass-. Sizes are reference pixels times --dl-scale, with
+   touch targets raised to 44px where Home Assistant's own are smaller. Nothing here is a
+   gradient; sliders and sparklines are flat fills and strokes. */
+@font-face{font-family:"Roboto";font-style:normal;font-weight:400;font-display:block;src:url("fonts/roboto-latin-400-normal.woff2") format("woff2")}
+@font-face{font-family:"Roboto";font-style:normal;font-weight:500;font-display:block;src:url("fonts/roboto-latin-500-normal.woff2") format("woff2")}
+
+:root{
+  --s:var(--dl-scale,1);
+  --hass-font:"Roboto","Noto",-apple-system,"Helvetica Neue",sans-serif;
+  --hass-red:#f44336;--hass-blue:#2196f3;--hass-light-blue:#03a9f4;--hass-cyan:#00bcd4;--hass-green:#4caf50;
+  --hass-amber:#ffc107;--hass-orange:#ff9800;--hass-deep-orange:#ff6f22;--hass-grey:#9e9e9e;--hass-indigo:#3f51b5;
+  --hass-primary:#009ac7;
+  --hass-radius:calc(12px*var(--s));
+  --hass-tap:calc(44px*var(--s));
+  --tile:var(--hass-grey);
+}
+html[data-mode=light]{
+  --hass-bg:#fafafa;--hass-card:#ffffff;--hass-raised:#e5e5e5;--hass-line:rgba(0,0,0,.12);
+  --hass-text:#212121;--hass-muted:#727272;--hass-faint:#9e9e9e;--hass-disabled:#bdbdbd;
+  --hass-scrim:rgba(0,0,0,.32);--hass-feature:rgba(33,33,33,.06);
+  color-scheme:light;
+}
+html[data-mode=dark],html:not([data-mode]){
+  --hass-bg:#111111;--hass-card:#1c1c1c;--hass-raised:#282828;--hass-line:rgba(225,225,225,.12);
+  --hass-text:#e1e1e1;--hass-muted:#9b9b9b;--hass-faint:#6f6f6f;--hass-disabled:#464646;
+  --hass-scrim:rgba(0,0,0,.6);--hass-feature:rgba(225,225,225,.06);
+  color-scheme:dark;
+}
+/* State colours by token name, from model.js color(). */
+[data-color=light],[data-color=climate-heat_cool]{--tile:var(--hass-amber)}
+[data-color=climate-heat]{--tile:var(--hass-deep-orange)}
+[data-color=climate-cool]{--tile:var(--hass-blue)}
+[data-color=climate-auto],[data-color=lock-locked],[data-color=home],[data-color=battery-high]{--tile:var(--hass-green)}
+[data-color=climate-dry],[data-color=lock-locking],[data-color=battery-medium]{--tile:var(--hass-orange)}
+[data-color=climate-fan_only],[data-color=fan]{--tile:var(--hass-cyan)}
+[data-color=lock-unlocked],[data-color=lock-open],[data-color=lock-jammed],[data-color=alert],[data-color=battery-low]{--tile:var(--hass-red)}
+[data-color=cover],[data-color=away]{--tile:var(--hass-blue)}
+[data-color=media]{--tile:var(--hass-light-blue)}
+[data-color=active]{--tile:var(--hass-amber)}
+[data-color=sensor],[data-color=action]{--tile:var(--hass-primary)}
+[data-color=inactive]{--tile:var(--hass-grey)}
+[data-color=unavailable]{--tile:var(--hass-faint)}
+
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--hass-bg)}
+body.dl-surface{background:var(--hass-bg);color:var(--hass-text);font-family:var(--hass-font);font-size:calc(14px*var(--s));line-height:1.43;-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:calc(2px*var(--s)) solid var(--hass-primary);outline-offset:calc(2px*var(--s))}
+svg{display:block;fill:currentColor}
+[hidden]{display:none!important}
+.num{font-variant-numeric:tabular-nums}
+
+.ha{position:relative;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+
+/* The dashboard's toolbar: the home's name, freshness and the gear. */
+.toolbar{flex:none;display:flex;align-items:center;gap:calc(12px*var(--s));padding:calc(6px*var(--s)) calc(8px*var(--s)) calc(2px*var(--s)) calc(20px*var(--s));min-height:calc(52px*var(--s))}
+.title{margin:0;font-size:calc(20px*var(--s));font-weight:400;flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fresh{display:flex;align-items:center;gap:calc(6px*var(--s));margin:0;color:var(--hass-muted);font-size:calc(12px*var(--s));white-space:nowrap}
+.fresh .dot{width:calc(8px*var(--s));height:calc(8px*var(--s));border-radius:50%;background:var(--hass-orange)}
+.icon-button{flex:none;width:var(--hass-tap);height:var(--hass-tap);display:grid;place-items:center;border-radius:50%;color:var(--hass-muted)}
+.icon-button svg{width:calc(24px*var(--s));height:calc(24px*var(--s))}
+.icon-button:active{background:var(--hass-feature)}
+
+/* Sections, as Home Assistant's sections view lays them out. */
+.board{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;padding:calc(4px*var(--s)) calc(16px*var(--s)) calc(16px*var(--s));
+  display:flex;gap:calc(16px*var(--s));align-items:flex-start;scrollbar-width:none}
+.column{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:calc(16px*var(--s))}
+.board::-webkit-scrollbar{display:none}
+.section{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:calc(8px*var(--s))}
+.section-title{margin:0;padding:calc(8px*var(--s)) calc(4px*var(--s)) 0;font-size:calc(16px*var(--s));font-weight:500;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(190px*var(--s)),1fr));gap:calc(8px*var(--s))}
+
+/* The tile card. */
+.tile{position:relative;min-width:0;background:var(--hass-card);border:1px solid var(--hass-line);border-radius:var(--hass-radius);display:flex;flex-direction:column}
+.tile-main{display:flex;align-items:center;gap:calc(10px*var(--s));padding:0 calc(10px*var(--s)) 0 calc(4px*var(--s));min-height:calc(60px*var(--s))}
+.tile-icon{flex:none;width:var(--hass-tap);height:var(--hass-tap);display:grid;place-items:center;border-radius:50%;margin-left:calc(2px*var(--s))}
+.tile-icon .disc{position:relative;width:calc(36px*var(--s));height:calc(36px*var(--s));border-radius:50%;display:grid;place-items:center;color:var(--tile);transition:transform 180ms ease-in-out}
+.tile-icon .disc::before{content:"";position:absolute;inset:0;border-radius:50%;background:var(--tile);opacity:.2}
+.tile-icon .disc svg{position:relative;width:calc(24px*var(--s));height:calc(24px*var(--s))}
+.tile-icon:active .disc{transform:scale(1.2)}
+.tile-icon:active .disc::before{opacity:.35}
+.tile-icon:disabled{cursor:default}
+.tile-icon:disabled .disc{transform:none}
+.tile-info{flex:1 1 auto;min-width:0;min-height:var(--hass-tap);display:flex;flex-direction:column;justify-content:center;text-align:left;padding:calc(4px*var(--s)) 0}
+.primary,.secondary{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.primary{font-size:calc(14px*var(--s));font-weight:500;line-height:calc(20px*var(--s));letter-spacing:.1px}
+.secondary{font-size:calc(12px*var(--s));line-height:calc(16px*var(--s));color:var(--hass-muted);letter-spacing:.4px;font-variant-numeric:tabular-nums}
+.tile[data-off] .primary{color:var(--hass-text)}
+.tile[data-gone]{opacity:.6}
+.tile[data-pending] .disc{animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.55}}
+@media (prefers-reduced-motion:reduce){.tile[data-pending] .disc{animation:none;opacity:.7}.tile-icon .disc{transition:none}}
+
+/* Tile features: a row of controls under the tile, as Home Assistant's tile features. */
+.features{display:flex;gap:calc(8px*var(--s));padding:0 calc(10px*var(--s)) calc(10px*var(--s))}
+.feature-button{flex:1 1 0;min-width:0;height:var(--hass-tap);border-radius:var(--hass-radius);background:var(--hass-feature);display:grid;place-items:center;color:var(--hass-text);font-weight:500;font-size:calc(14px*var(--s))}
+.feature-button svg{width:calc(22px*var(--s));height:calc(22px*var(--s))}
+.feature-button:active{background:color-mix(in srgb,var(--tile) 30%,transparent)}
+.feature-button[aria-pressed=true]{background:color-mix(in srgb,var(--tile) 22%,transparent);color:var(--tile)}
+.feature-value{flex:1.4 1 0;min-width:0;display:grid;place-items:center;font-size:calc(18px*var(--s));font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.slider{position:relative;flex:1 1 auto;height:var(--hass-tap);border-radius:var(--hass-radius);background:color-mix(in srgb,var(--tile) 20%,transparent);overflow:hidden;touch-action:none;cursor:pointer}
+.slider .fill{position:absolute;left:0;top:0;bottom:0;background:var(--tile);border-radius:inherit}
+.slider .fill::after{content:"";position:absolute;right:calc(6px*var(--s));top:25%;bottom:25%;width:calc(4px*var(--s));border-radius:2px;background:var(--hass-card);opacity:.9}
+.slider[data-empty] .fill::after{display:none}
+.slider .label{position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-end;padding-right:calc(18px*var(--s));font-size:calc(13px*var(--s));font-weight:500;font-variant-numeric:tabular-nums;color:var(--hass-text);pointer-events:none}
+.spark{flex:1 1 auto;height:calc(44px*var(--s));min-width:0}
+.spark svg{width:100%;height:100%;overflow:visible}
+.spark path{fill:none;stroke:var(--tile);stroke-width:calc(2px*var(--s));stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+
+/* The entities card. */
+.card{background:var(--hass-card);border:1px solid var(--hass-line);border-radius:var(--hass-radius);padding:calc(4px*var(--s)) 0 calc(8px*var(--s))}
+.card-title{margin:0;padding:calc(12px*var(--s)) calc(16px*var(--s)) calc(4px*var(--s));font-size:calc(20px*var(--s));font-weight:400;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row{display:flex;align-items:center;gap:calc(12px*var(--s));min-height:calc(52px*var(--s));padding:0 calc(12px*var(--s)) 0 calc(8px*var(--s))}
+.row .tile-icon .disc::before{display:none}
+.row .tile-icon .disc{width:calc(40px*var(--s));height:calc(40px*var(--s))}
+.row-name{flex:1 1 auto;min-width:0;text-align:left;min-height:var(--hass-tap);display:flex;flex-direction:column;justify-content:center}
+.row-name .primary{font-weight:400}
+.row-value{flex:none;max-width:45%;text-align:right;color:var(--hass-text);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row-actions{display:flex;gap:calc(4px*var(--s));flex:none}
+.text-button{min-height:var(--hass-tap);min-width:var(--hass-tap);padding:0 calc(12px*var(--s));border-radius:calc(22px*var(--s));color:var(--hass-primary);font-weight:500;text-transform:uppercase;letter-spacing:.09em;font-size:calc(13px*var(--s))}
+.text-button:active{background:color-mix(in srgb,var(--hass-primary) 14%,transparent)}
+.round-button{width:var(--hass-tap);height:var(--hass-tap);border-radius:50%;display:grid;place-items:center;color:var(--hass-text)}
+.round-button svg{width:calc(24px*var(--s));height:calc(24px*var(--s))}
+.round-button:active{background:var(--hass-feature)}
+/* Home Assistant's switch (ha-switch): a 36×14 track and a 20px thumb, in a 44px target. */
+.switch{flex:none;width:calc(56px*var(--s));height:var(--hass-tap);display:grid;place-items:center}
+.switch .track{position:relative;width:calc(36px*var(--s));height:calc(14px*var(--s));border-radius:calc(7px*var(--s));background:var(--hass-faint);transition:background 120ms}
+.switch .thumb{position:absolute;top:50%;left:0;width:calc(20px*var(--s));height:calc(20px*var(--s));margin-top:calc(-10px*var(--s));border-radius:50%;background:#fafafa;box-shadow:0 1px 3px rgba(0,0,0,.4);transition:transform 120ms}
+.switch[aria-checked=true] .track{background:color-mix(in srgb,var(--hass-primary) 50%,transparent)}
+.switch[aria-checked=true] .thumb{background:var(--hass-primary);transform:translateX(calc(16px*var(--s)))}
+@media (prefers-reduced-motion:reduce){.switch .thumb,.switch .track{transition:none}}
+
+/* Whole-widget states. */
+.whole{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(10px*var(--s));padding:calc(16px*var(--s));text-align:center}
+.whole-icon{width:calc(56px*var(--s));height:calc(56px*var(--s));border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--hass-primary) 20%,transparent);color:var(--hass-primary)}
+.whole.failure .whole-icon{background:color-mix(in srgb,var(--hass-red) 20%,transparent);color:var(--hass-red)}
+.whole-icon svg{width:calc(30px*var(--s));height:calc(30px*var(--s))}
+.whole-title{margin:0;font-size:calc(20px*var(--s));font-weight:400}
+.whole-text{margin:0;max-width:calc(520px*var(--s));color:var(--hass-muted)}
+.whole .dl-loading{color:var(--hass-muted)}
+.actions{display:flex;gap:calc(8px*var(--s));flex-wrap:wrap;justify-content:center}
+.ha-button{min-height:var(--hass-tap);padding:0 calc(20px*var(--s));border-radius:calc(22px*var(--s));font-weight:500;color:var(--hass-primary);border:1px solid var(--hass-line)}
+.ha-button.primary{background:var(--hass-primary);color:#fff;border-color:transparent}
+.ha-button:active{filter:brightness(.92)}
+
+/* The more-info dialog. */
+.scrim{position:absolute;inset:0;background:var(--hass-scrim);display:grid;place-items:center;padding:calc(12px*var(--s));z-index:5}
+.dialog{width:min(calc(560px*var(--s)),100%);max-height:100%;overflow:auto;background:var(--hass-card);border-radius:calc(28px*var(--s));padding:calc(12px*var(--s)) calc(16px*var(--s)) calc(16px*var(--s));display:flex;flex-direction:column;gap:calc(12px*var(--s));scrollbar-width:none}
+.dialog-head{display:flex;align-items:center;gap:calc(12px*var(--s))}
+.dialog-icon .disc{position:relative;width:calc(40px*var(--s));height:calc(40px*var(--s));border-radius:50%;display:grid;place-items:center;color:var(--tile)}
+.dialog-icon .disc::before{content:"";position:absolute;inset:0;border-radius:50%;background:var(--tile);opacity:.2}
+.dialog-icon svg{position:relative;width:calc(24px*var(--s));height:calc(24px*var(--s))}
+.dialog-names{flex:1 1 auto;min-width:0}
+.dialog-names h2{margin:0;font-size:calc(20px*var(--s));font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dialog-names p{margin:0;color:var(--hass-muted);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dialog-body{display:flex;flex-direction:column;gap:calc(12px*var(--s));align-items:stretch}
+.dialog-note{margin:0;min-height:calc(20px*var(--s));color:var(--hass-red);text-align:center;font-size:calc(13px*var(--s))}
+.dialog-note:empty{display:none}
+.big-value{text-align:center;font-size:calc(44px*var(--s));font-weight:400;font-variant-numeric:tabular-nums;line-height:1.1}
+.big-value small{font-size:calc(20px*var(--s));color:var(--hass-muted)}
+.big-row{display:flex;gap:calc(10px*var(--s));justify-content:center;align-items:center}
+.big-row .feature-button{flex:0 0 calc(72px*var(--s));height:calc(56px*var(--s))}
+.big-row .feature-value{font-size:calc(44px*var(--s));font-weight:400}
+.big-row .slider{height:calc(56px*var(--s))}
+.chips{display:flex;flex-wrap:wrap;gap:calc(8px*var(--s));justify-content:center}
+.chip{min-height:var(--hass-tap);padding:0 calc(14px*var(--s));border-radius:calc(22px*var(--s));border:1px solid var(--hass-line);display:flex;align-items:center;gap:calc(6px*var(--s));font-weight:500}
+.chip svg{width:calc(18px*var(--s));height:calc(18px*var(--s))}
+.chip[aria-pressed=true]{background:color-mix(in srgb,var(--tile) 20%,transparent);border-color:transparent;color:var(--tile)}
+.swatches{display:flex;gap:calc(10px*var(--s));justify-content:center;flex-wrap:wrap}
+.swatch{width:var(--hass-tap);height:var(--hass-tap);border-radius:50%;border:2px solid var(--hass-line)}
+.chart{height:calc(140px*var(--s))}
+.chart svg{width:100%;height:100%;overflow:visible}
+.chart path{fill:none;stroke:var(--tile);stroke-width:calc(2.5px*var(--s));stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.chart-axis{display:flex;justify-content:space-between;color:var(--hass-muted);font-size:calc(12px*var(--s));font-variant-numeric:tabular-nums}
+.confirm-text{margin:0;text-align:center;color:var(--hass-muted)}
+.big-lock{align-self:center;width:calc(120px*var(--s));height:calc(120px*var(--s));border-radius:50%;display:grid;place-items:center;color:var(--tile);position:relative}
+.big-lock::before{content:"";position:absolute;inset:0;border-radius:50%;background:var(--tile);opacity:.2}
+.big-lock svg{position:relative;width:calc(56px*var(--s));height:calc(56px*var(--s))}
+.big-lock:active::before{opacity:.35}
+
+/* Compact placements: drop the toolbar and features before shrinking a reading. */
+.ha[data-h=short] .toolbar{display:none}
+.ha[data-h=short] .board{padding-top:calc(10px*var(--s))}
+.ha[data-h=short] .features,.ha[data-h=mid] .features[data-optional]{display:none}
+.ha[data-w=xs] .board{padding-left:calc(10px*var(--s));padding-right:calc(10px*var(--s))}
+.ha[data-w=xs] .tiles{grid-template-columns:1fr}
+.ha[data-h=short] .section-title{display:none}
+.ha[data-h=short] .card-title{display:none}
+.ha[data-w=xs] .row-value{max-width:40%}

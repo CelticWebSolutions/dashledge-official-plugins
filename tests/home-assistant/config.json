@@ -1,0 +1,16 @@
+{
+ "location_name": "Demo Home",
+ "version": "2026.11.3",
+ "unit_system": {
+  "length": "km",
+  "accumulated_precipitation": "mm",
+  "area": "m²",
+  "mass": "g",
+  "pressure": "Pa",
+  "temperature": "°C",
+  "volume": "L",
+  "wind_speed": "m/s"
+ },
+ "time_zone": "America/New_York",
+ "state": "RUNNING"
+}

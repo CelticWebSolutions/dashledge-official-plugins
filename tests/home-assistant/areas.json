@@ -1,0 +1,36 @@
+{
+ "areas": {
+  "bedroom": "Bedroom",
+  "garage": "Garage",
+  "hallway": "Hallway",
+  "kitchen": "Kitchen",
+  "living_room": "Living Room",
+  "office": "Office",
+  "outside": "Outside"
+ },
+ "entities": {
+  "binary_sensor.basement_floor_wet": "garage",
+  "binary_sensor.movement_backyard": "outside",
+  "binary_sensor.outside_temperature_battery_charging": "outside",
+  "climate.ecobee": "office",
+  "climate.heatpump": "bedroom",
+  "climate.hvac": "living_room",
+  "cover.garage_door": "garage",
+  "cover.hall_window": "hallway",
+  "cover.kitchen_window": "kitchen",
+  "cover.living_room_window": "living_room",
+  "cover.pergola_roof": "outside",
+  "light.bed_light": "bedroom",
+  "light.ceiling_lights": "living_room",
+  "light.entrance_color_white_lights": "hallway",
+  "light.kitchen_lights": "kitchen",
+  "light.living_room_rgbww_lights": "living_room",
+  "light.office_rgbw_lights": "office",
+  "script.bedtime": "bedroom",
+  "sensor.outside_humidity": "outside",
+  "sensor.outside_temperature": "outside",
+  "sensor.outside_temperature_battery": "outside",
+  "switch.ac": "bedroom",
+  "switch.decorative_lights": "living_room"
+ }
+}
