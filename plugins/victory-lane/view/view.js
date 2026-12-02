@@ -309,8 +309,8 @@
     const failing = keys.filter(k => raw?.errors?.[k]);
     const key = M.pickSeries(series, keys, state.now(), state.chosen);
     if (!key) {
-      if (failing.length || state.error) app.innerHTML = message('error', 'ESPN isn’t answering', raw?.errors?.[failing[0]] || 'Victory Lane will try again shortly.', '<button type="button" class="btn" data-act="retry">Retry</button>');
-      else app.innerHTML = message('loading', 'Warming up the engines', 'Reading the scoreboard from ESPN…');
+      if (failing.length || state.error) app.innerHTML = message('error', 'The scores service isn’t answering', raw?.errors?.[failing[0]] || 'Victory Lane will try again shortly.', '<button type="button" class="btn" data-act="retry">Retry</button>');
+      else app.innerHTML = message('loading', 'Warming up the engines', 'Reading the scoreboard…');
       return;
     }
     const s = series[key];
@@ -319,7 +319,7 @@
     const x = compose(s, ph, now, M.followed(state.settings, key));
     const look = M.board(state.settings.look, ph);
     const html = look === 'pitboard' ? pitboard(x, s, f, keys, key) : look === 'pylon' ? pylon(x, s, f, keys, key) : victory(x, s, f, keys, key);
-    const stale = failing.includes(key) ? `<button type="button" class="stale" data-act="retry" title="Retry">ESPN didn’t answer · ${esc(ago(s.at))} · Retry</button>` : '';
+    const stale = failing.includes(key) ? `<button type="button" class="stale" data-act="retry" title="Retry">No answer · ${esc(ago(s.at))} · Retry</button>` : '';
     app.innerHTML = html + stale;
   }
 

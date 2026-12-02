@@ -2,7 +2,7 @@
   "apiVersion": 2,
   "id": "plugin.dashledge.victory-lane",
   "title": "Victory Lane",
-  "description": "IndyCar and NASCAR from ESPN: countdown to green, the running order in big car numbers, results and points.",
+  "description": "IndyCar and NASCAR from a free public sports feed: countdown to green, the running order in big car numbers, results and points.",
   "version": "1.0.0",
   "category": "Sports",
   "icon": "icon.svg",
@@ -46,7 +46,7 @@
         "irl",
         "nascar-premier"
       ],
-      "help": "Victory Lane asks ESPN only for the series your placements show."
+      "help": "Victory Lane asks the scores service only for the series your placements show."
     },
     {
       "id": "look",

@@ -255,7 +255,7 @@ test('ESPN failing: an error, the backoff ladder, then the board again', async (
   const c = load({respond: espn({board: () => (fail ? {status: 500} : undefined)})});
   await watch(c);
   await c.advance(10_000);
-  assert.equal(c.last().errors['nascar-premier'], 'ESPN answered 500');
+  assert.equal(c.last().errors['nascar-premier'], 'The scores service answered 500');
   assert.equal(c.last().series['nascar-premier'], undefined);
   await c.advance(60_000);
   assert.equal(count(c, '/scoreboard'), 2, 'one minute');
@@ -449,4 +449,22 @@ test('a delayed race stays the current race', async () => {
   const r = c.last().series['nascar-premier'].race;
   assert.equal(r.state, 'pre');
   assert.equal(r.detail, 'Delayed');
+});
+
+test('user-facing text never names the data source', () => {
+  const dir = pluginDir('victory-lane');
+  const m = manifest('victory-lane');
+  const words = [m.description, ...m.settings.flatMap(s => [s.label, s.help, ...(s.options || []).map(o => o.label)])].filter(Boolean).join('\n');
+  assert.doesNotMatch(words, /espn/i);
+  // README: only the grants table names the hosts.
+  const readme = readFileSync(join(dir, 'README.md'), 'utf8').split('\n').filter(line => !line.startsWith('| Connector host'));
+  assert.doesNotMatch(readme.join('\n'), /espn/i);
+  // Strings the view and connector show: everything outside comments.
+  for (const f of ['view/view.js', 'view/model.js', 'connector.js']) {
+    const code = readFileSync(join(dir, f), 'utf8').replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
+    for (const str of code.match(/(['"`])(?:(?!\1)[^\\]|\\.)*\1/g) || []) {
+      if (/^.https:\/\//.test(str)) continue; // host URLs the manifest declares
+      assert.doesNotMatch(str, /espn/i, `${f}: ${str}`);
+    }
+  }
 });
