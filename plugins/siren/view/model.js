@@ -30,8 +30,8 @@
     const d = new Date(start), today = new Date(now);
     const time = d.toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}).replace(/\s?([AP]M)$/i, (_, x) => ' ' + x.toLowerCase());
     const days = Math.round((new Date(d.toDateString()) - new Date(today.toDateString())) / DAY);
-    const day = days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : days > 1 && days < 7 ? d.toLocaleDateString([], {weekday: 'short'})
-      : d.toLocaleDateString([], {weekday: 'short', day: 'numeric', month: 'short'});
+    const day = days === 0 ? 'Today' : days > 0 && days < 7 ? d.toLocaleDateString([], {weekday: 'short'})
+      : `${d.toLocaleDateString([], {weekday: 'short'})} ${d.getDate()}`; // "Wed 17": fits a fixture's status cell
     return {day, time};
   }
   // {cls, line1, line2}: what a fixture's status cell says, on one or two lines.
