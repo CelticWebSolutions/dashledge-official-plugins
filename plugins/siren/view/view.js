@@ -300,5 +300,66 @@
     },
   };
 
+  // ════════ The Oval ═══════════════════════════════════════════════════════════════
+  // A night match from the top deck: the ground under lights, a goal square at each end,
+  // each club at its own end. The oval stretches to its box; strokes keep their width.
+  function ovalSvg() {
+    const W = 1360, H = 672, cx = W / 2, cy = H / 2, rx = W / 2 - 8, ry = H / 2 - 8;
+    const stripes = Array.from({length: 9}, (_, i) => `<rect x="${(i * W / 9).toFixed(1)}" y="0" width="${(W / 18).toFixed(1)}" height="${H}" fill="var(--sr-turf2)"/>`).join('');
+    const arc = s => { const x0 = cx + s * rx, r = ry * .72; return `<path d="M${x0} ${cy - r} A ${r * .95} ${r} 0 0 ${s > 0 ? 0 : 1} ${x0} ${cy + r}" class="ln"/>`; };
+    const posts = s => { const x0 = cx + s * rx; return [-21, -7, 7, 21].map((o, i) => `<line x1="${x0}" x2="${x0 + s * (i === 1 || i === 2 ? 26 : 16)}" y1="${cy + o}" y2="${cy + o}" class="post${i === 1 || i === 2 ? ' goal' : ''}"/>`).join('') + `<rect x="${s > 0 ? x0 - 30 : x0}" y="${cy - 21}" width="30" height="42" class="ln"/>`; };
+    return `<svg class="ov-ground" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><defs><clipPath id="sr-ov"><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/></clipPath></defs>
+      <ellipse cx="${cx}" cy="${cy}" rx="${rx + 6}" ry="${ry + 6}" fill="var(--sr-fence)"/><g clip-path="url(#sr-ov)"><rect width="${W}" height="${H}" fill="var(--sr-turf)"/>${stripes}</g>
+      <ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" class="ln b"/><rect x="${cx - 70}" y="${cy - 70}" width="140" height="140" class="ln"/><ellipse cx="${cx}" cy="${cy}" rx="46" ry="46" class="ln"/>
+      ${arc(-1)}${arc(1)}${posts(-1)}${posts(1)}</svg>`;
+  }
+  function ovalEnd(t, side, ctx, {score = true} = {}) {
+    return `<div class="ov-end ${side}${ctx.follow.includes(t.id) ? ' mine' : ''}">${ctx.pieces.crests ? crest(t) : ''}<div class="club">${esc(ctx.tier === 'tiny' ? t.abbr : t.short)}</div>
+      ${score ? `<div class="pts fig">${t.pts ?? '–'}</div><div class="gb">${esc(M.gb(t))}</div>` : ''}</div>`;
+  }
+  function ovalGround(ctx) {
+    const small = ctx.tier === 'strip' || ctx.tier === 'tiny';
+    if (ctx.off) {
+      const p = ctx.premiers;
+      const first = ctx.first ? new Date(ctx.first.start).toLocaleDateString([], {weekday: 'short', day: 'numeric', month: 'short'}) : '';
+      return `<section class="ov">${ovalSvg()}${p ? ovalEnd(p.home, 'h', ctx) + ovalEnd(p.away, 'aw', ctx) : ''}
+        <div class="ov-mid"><div class="q">Off-season${first ? ' · back ' + esc(first) : ''}</div>${ctx.days != null ? `<div class="ck fig">${ctx.days}</div><div class="sub">${ctx.days === 1 ? 'day' : 'days'} to the first bounce</div>` : ''}</div>
+        ${p && !small ? `<div class="ov-tag">${esc(p.season)} Grand Final · ${esc((p.home.winner ? p.home : p.away).short)} premiers</div>` : ''}</section>`;
+    }
+    const m = ctx.feat, mg = M.margin(m), live = m.state === 'in' && m.phase === 'live';
+    const q = live ? `<i class="dot"></i>${small ? 'Q' + m.quarter : esc(M.ordinal(m.quarter)) + ' quarter'}` : esc(M.phaseWords(m, ctx.now));
+    const tag = m.state === 'pre' ? esc(m.venue) : mg.leader ? `${ball(small ? 36 : 44)}${esc(m[mg.leader][small ? 'abbr' : 'short'])} ${m.state === 'post' ? 'won by' : 'by'} ${mg.by}` : 'Scores level';
+    return `<button type="button" class="ov" data-match="${esc(m.id)}" aria-label="${esc(m.home.name)} ${esc(M.scoreText(m.home))}, ${esc(m.away.name)} ${esc(M.scoreText(m.away))}. Open match detail">${ovalSvg()}
+      ${ovalEnd(m.home, 'h', ctx, {score: m.state !== 'pre'})}${ovalEnd(m.away, 'aw', ctx, {score: m.state !== 'pre'})}
+      <div class="ov-mid"><div class="q">${q}${small || ctx.tier === 'tall' ? '' : ' · ' + esc(m.venue)}</div>${live ? `<div class="ck fig" data-clock="${esc(m.clock)}">${esc(m.clock)}</div>` : ''}</div>
+      ${ctx.pieces.worm && m.worm?.length ? `<div class="worm" data-match="${esc(m.id)}" style="--worm-line:#fff;--worm-home:#f4c95d;--worm-away:#fff;--worm-grid:rgba(255,255,255,.18)"></div>` : ''}
+      <div class="ov-tag">${tag}</div></button>`;
+  }
+  function ovalFixtures(ctx) {
+    const rows = ctx.matches.map(m => {
+      const st = M.status(m, ctx.now), done = m.state !== 'pre' && m.home.pts != null;
+      return `<button type="button" class="o-fx${m.state === 'in' ? ' on' : ''}${ctx.mine(m) ? ' me' : ''}" data-match="${esc(m.id)}" aria-label="${esc(m.home.name)} v ${esc(m.away.name)}"><span class="st ${st.cls}">${esc(st.line1)}<br>${st.line2 ? `<span${m.state === 'in' && m.phase === 'live' && m.clock ? ` data-clock="${esc(m.clock)}"` : ''}>${esc(st.line2)}</span>` : ''}</span>
+        <span class="t">${crest(m.home)}${esc(m.home.abbr)}</span>${done ? `<span class="s${m.home.pts >= m.away.pts ? '' : ' l'}">${m.home.pts}</span><span class="s${m.away.pts > m.home.pts ? '' : ' l'}">${m.away.pts}</span>` : '<span class="s v">v</span>'}<span class="t r">${crest(m.away)}${esc(m.away.abbr)}</span></button>`;
+    }).join('');
+    return `<section class="o-panel"><h2>${esc(m0(ctx))}<span>${esc(ctx.off ? 'Fixtures' : ctx.dates)}</span></h2><div class="o-list" data-fit>${rows}</div></section>`;
+  }
+  function ovalLadder(ctx) {
+    const team = id => ctx.all.concat(ctx.premiers ? [ctx.premiers] : []).flatMap(m => [m.home, m.away]).find(t => t.id === id);
+    const rows = ctx.ladder.map(r => { const t = team(r.id); return `<div class="o-lad ${r.cut}${r.me ? ' me' : ''}"><span class="rk">${r.rank}</span><span class="nm">${t ? crest(t) : ''}${esc(t?.short || r.name)}</span><span>${r.played ?? ''}</span><span>${esc(r.pctText)}</span><span class="pt">${r.points ?? ''}</span></div>`; }).join('');
+    return `<section class="o-panel" data-panel><h2>Ladder<span>${ctx.off ? 'Final · ' : ''}${esc(ctx.season || '')}</span></h2><div class="o-lad hd" aria-hidden="true"><span></span><span>Club</span><span>P</span><span>%</span><span>Pts</span></div><div class="o-list ladder" data-fit>${rows}</div></section>`;
+  }
+  LOOKS.oval = {
+    render(ctx) {
+      const t = ctx.tier, p = ctx.pieces;
+      if (t === 'strip' || t === 'tiny') return `<div class="o small ${t}">${ovalGround(ctx)}</div>`;
+      const parts = [];
+      if (t === 'edge' && p.fixtures) parts.push(ovalFixtures(ctx));
+      parts.push(ovalGround(ctx));
+      if (t !== 'edge' && p.fixtures) parts.push(ovalFixtures(ctx));
+      if (p.ladder && ctx.ladder.length) parts.push(ovalLadder(ctx));
+      return `<div class="o ${t} parts-${parts.length}">${parts.join('')}</div>`;
+    },
+  };
+
   if (!state.raw) render();
 })();
