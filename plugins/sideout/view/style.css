@@ -1,8 +1,8 @@
 /* Sideout: volleyball on a court. One markup, three looks, chosen per placement (Look):
    - Hardwood: a maple indoor court, white lines, the net as a black mesh band, team bars.
-   - Sand: a beach court, navy rope, coral and sea blue (in the looks commit).
+   - Sand: a beach court, navy rope, coral and sea blue, Futura.
    - Arena Night: a dark broadcast court, each team on its colour, the net standing between
-     them (in the looks commit).
+     them.
    No brand's palette: every colour here is Sideout's own. Every surface behind a live value
    is a flat colour or a static SVG pattern: no gradients (WebKit repaints them per frame).
    Sizes in --u, Dashledge's scale, so a placement keeps its physical size on the Edge. */
@@ -49,6 +49,106 @@ body, body.so-hardwood {
   --so-mesh: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='9'><path d='M0 .75H12M.75 0V9' stroke='%23111' stroke-width='1.5'/></svg>");
   --so-net-top: #fffdf8;
 }
+
+/* ── Sand ───────────────────────────────────────────────────────────────────────────── */
+body.so-sand {
+  --so-bg: #efe2c8;            /* dry sand beyond the court */
+  --so-ink: #10324a;           /* navy rope */
+  --so-dim: rgba(16, 50, 74, .66);
+  --so-faint: rgba(16, 50, 74, .38);
+  --so-card: #fff8ea;
+  --so-card-line: #e3d3b4;
+  --so-edge: #0e6e8c;          /* sea blue */
+  --so-accent: #0e6e8c;
+  --so-live: #e1462a;          /* coral */
+  --so-live-ink: #fff;
+  --so-court: #e6cf9f;         /* raked sand */
+  --so-court-ink: #10324a;
+  --so-court-dim: rgba(16, 50, 74, .66);
+  --so-line: #10324a;
+  --so-net: #10324a;
+  --so-net-top: #10324a;
+  --so-cell: #f6ead0;
+  --so-cell-ink: #10324a;
+  --so-win: #10324a;
+  --so-win-ink: #f6ead0;
+  --so-callout: #10324a;
+  --so-callout-ink: #fff8ea;
+  --so-point: #ff6b4a;
+  --so-point-ink: #fff8ea;
+  --so-tab: #fff8ea;
+  --so-tab-on: #10324a;
+  --so-tab-on-ink: #fff8ea;
+  --so-up: #1f8a4c;
+  --so-down: #c63a1e;
+  --so-display: "Futura", "Avenir Next", -apple-system, sans-serif;
+  --so-floor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14'><rect width='14' height='14' fill='%23e6cf9f'/><circle cx='3' cy='4' r='.9' fill='%23d4b67c'/><circle cx='10' cy='10' r='.8' fill='%23f3e2bd'/><circle cx='11' cy='3' r='.5' fill='%23cfae72'/></svg>");
+  --so-mesh: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='10'><path d='M.75 0V10' stroke='%2310324a' stroke-width='1.5'/></svg>");
+}
+.so-sand .court { box-shadow: inset 0 0 0 calc(6 * var(--u)) var(--so-line); }
+.so-sand .who b { font-weight: 700; letter-spacing: .02em; }
+.so-sand .side .logo { border-radius: 50%; background: #fff8ea; padding: calc(5 * var(--u)); }
+.so-sand .side .slab { display: none; }
+.so-sand .pips { color: var(--so-live); }
+.so-sand .card { border-left: 0; box-shadow: 0 0 0 calc(2 * var(--u)) var(--so-card-line); }
+.so-sand .card.live { box-shadow: 0 0 0 calc(3 * var(--u)) var(--so-live); }
+.so-sand .rail h2, .so-sand .panel-head, .so-sand .tab, .so-sand .chip { font-family: var(--so-display); }
+
+/* ── Arena Night ───────────────────────────────────────────────────────────────────── */
+body.so-arena {
+  --so-bg: #07080b;
+  --so-ink: #f2f4f8;
+  --so-dim: rgba(242, 244, 248, .6);
+  --so-faint: rgba(242, 244, 248, .34);
+  --so-card: #11141b;
+  --so-card-line: #161a22;
+  --so-edge: #2a303c;
+  --so-accent: #8a93a6;
+  --so-live: #ff2d3d;
+  --so-live-ink: #fff;
+  --so-court: #11141b;
+  --so-court-ink: #f2f4f8;
+  --so-court-dim: rgba(242, 244, 248, .7);
+  --so-line: #11141b;
+  --so-net: #f2f4f8;
+  --so-net-top: #f2f4f8;
+  --so-cell: #1b2029;
+  --so-cell-ink: #f2f4f8;
+  --so-win: #ff7a1a;           /* the attack line */
+  --so-win-ink: #07080b;
+  --so-callout: #1b2029;
+  --so-callout-ink: #ff7a1a;
+  --so-point: #ff7a1a;
+  --so-point-ink: #07080b;
+  --so-tab: #11141b;
+  --so-tab-on: #f2f4f8;
+  --so-tab-on-ink: #07080b;
+  --so-up: #38d27a;
+  --so-down: #ff5466;
+  --so-floor: none;
+  --so-mesh: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'><path d='M0 .75H10M.75 0V10' stroke='%23f2f4f8' stroke-width='1.2' opacity='.55'/></svg>");
+}
+.so-arena .pr .n { color: var(--so-win); }
+.so-arena .card.live { border-left-color: var(--so-win); }
+.so-arena .cr .pts span.now { color: var(--so-win); }
+.so-arena .sets .cell.now { box-shadow: inset 0 0 0 calc(3 * var(--u)) var(--so-win); }
+/* The court: two team slabs cut on a diagonal, the net standing between them. */
+.so-arena .court:not(.strip-court) .floor { display: grid; grid-template-columns: minmax(0, 1fr) calc(18 * var(--u)) minmax(0, 1fr); padding: calc(8 * var(--u)) 0; }
+.so-arena .court:not(.strip-court) .side { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(6 * var(--u)); padding: calc(10 * var(--u)) calc(24 * var(--u)); text-align: center; color: #fff; }
+.so-arena .court:not(.strip-court) .side .slab { inset: 0; width: auto; top: 0; bottom: 0; background: var(--tc); clip-path: polygon(7% 0, 100% 0, 93% 100%, 0 100%); }
+.so-arena .court:not(.strip-court) .side > :not(.slab) { position: relative; }
+.so-arena .court:not(.strip-court) .side .logo { background: #fff; border-radius: 50%; padding: calc(6 * var(--u)); }
+.so-arena .court:not(.strip-court) .who { align-items: center; max-width: 100%; }
+.so-arena .court:not(.strip-court) .who small { color: rgba(255, 255, 255, .78); }
+.so-arena .court:not(.strip-court) .big { order: 3; text-align: center; padding-top: calc(8 * var(--u)); font-size: calc(104 * var(--u)); color: #fff; }
+.so-arena .court:not(.strip-court) .pips { order: 4; color: #fff; }
+.so-arena .court:not(.strip-court) .net { height: auto; margin: calc(10 * var(--u)) 0; border: 0; border-left: calc(3 * var(--u)) solid var(--so-net); border-right: calc(3 * var(--u)) solid var(--so-net); }
+.so-arena .court:not(.strip-court) .sets { justify-content: center; }
+.so-arena .side.lost { opacity: .45; }
+.so-arena .court:not(.strip-court) .side.pale, .so-arena .court:not(.strip-court) .side.pale .big { color: #111; }
+.so-arena .court:not(.strip-court) .side.pale .pips { color: #111; }
+.so-arena .court:not(.strip-court) .side.pale .who small { color: rgba(0, 0, 0, .7); }
+.so-arena .strip-court .ln .pips { color: var(--tc); }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--so-bg); color: var(--so-ink); }
@@ -241,3 +341,6 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 
 .so-tile .sets { padding: calc(2 * var(--u)) calc(18 * var(--u)) calc(10 * var(--u)); }
 .so-tile .sets .row { grid-template-columns: calc(52 * var(--u)) repeat(5, calc(48 * var(--u))); }
+/* A quiet court takes the rail's room too on the Edge, and the whole width with nothing beside it. */
+.so-edge .quietcourt { grid-column: 1 / 3; }
+.so-wide .quietcourt, .quietcourt:only-child { grid-column: 1 / -1; }

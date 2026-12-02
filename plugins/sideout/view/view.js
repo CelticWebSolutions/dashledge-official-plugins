@@ -86,6 +86,10 @@
   const pips = (m, side) => `<span class="pips" aria-label="${m[side].sets ?? 0} sets">${M.pips(m, side).map(on => `<i class="${on ? 'on' : ''}"></i>`).join('')}</span>`;
   const where = m => [m.round ? m.round.label + (m.round.place ? ` · ${m.round.place}` : '') : m.note || LEAGUE[m.league]?.label, m.venue].filter(Boolean).join(' · ');
   const teamColor = (t, o) => (t.color && o.color && t.color === o.color && t.alt ? t.alt : t.color || '#555');
+  // A pale team colour (white, gold) takes dark text on Arena Night's slabs.
+  const pale = hex => { const n = parseInt(String(hex).slice(1), 16); if (!Number.isFinite(n)) return false;
+    const [r, g, b] = [n >> 16, (n >> 8) & 255, n & 255].map(v => { v /= 255; return v <= .04 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; });
+    return .2126 * r + .7152 * g + .0722 * b > .45; };
 
   function tag(m) {
     const s = M.status(m, state.now());
@@ -103,7 +107,8 @@
     const side = s => {
       const t = m[s], o = m[s === 'home' ? 'away' : 'home'];
       const won = m.final && t.winner ? ' won' : m.final ? ' lost' : '';
-      return `<div class="side ${s}${won}" style="--tc:${teamColor(t, o)}"><span class="slab"></span>${logo(t, darkCourt())}
+      const tc = teamColor(t, o);
+      return `<div class="side ${s}${won}${pale(tc) ? ' pale' : ''}" style="--tc:${tc}"><span class="slab"></span>${logo(t, darkCourt())}
         <span class="who"><b>${mark(t)}${esc(t.name || t.abbr)}${star(t)}</b><small>${esc(t.record)}</small></span>${pips(m, s)}${big(m, s)}</div>`;
     };
     const grid = L.grid && m.state !== 'pre' ? setGrid(m) : '';
