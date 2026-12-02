@@ -32,6 +32,8 @@
     </div>
   </template>
 
+  <template id="renameIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></template>
+  <template id="deleteIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg></template>
   <template id="findIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5l5 5"/></svg></template>
 
   <header class="top">
@@ -84,6 +86,7 @@
       <section class="week-box" id="weekBox" aria-labelledby="weekTitle" hidden>
         <h3 class="label" id="weekTitle">This week <span class="label-value" id="weekToday"></span></h3>
         <div class="week" id="week"></div>
+        <p class="streak" id="streak" hidden></p>
       </section>
     </aside>
     <div class="dl-empty center" id="playerEmpty" hidden>
@@ -127,6 +130,7 @@
           <p class="sheet-episode" id="sheetEpisode"></p>
           <p class="sheet-author" id="sheetAuthor"></p>
           <dl class="facts" id="sheetFacts"></dl>
+          <div class="more-chips" id="sheetMore" role="group" aria-label="More like this" hidden></div>
           <div class="sheet-progress" id="sheetProgress">
             <div class="bar thick" id="sheetBar"><span class="fill"></span></div>
             <p class="times"><span id="sheetElapsed"></span><span id="sheetLeft"></span></p>
@@ -146,8 +150,14 @@
   <!-- The playing book's chapters: tap one to go there. -->
   <div class="sheet chapters" id="chapters" hidden>
     <div class="sheet-card chapters-card" role="dialog" aria-modal="true" aria-labelledby="chaptersTitle">
-      <h2 class="chapters-title" id="chaptersTitle">Chapters</h2>
-      <div class="chapter-list" id="chapterList"></div>
+      <h2 class="chapters-title" id="chaptersTitle">Contents</h2>
+      <div class="contents-tabs" id="contentsTabs" role="tablist" aria-labelledby="chaptersTitle">
+        <button class="chip" type="button" role="tab" data-tab="chapters">Chapters</button>
+        <button class="chip" type="button" role="tab" data-tab="bookmarks">Bookmarks</button>
+        <button class="chip" type="button" role="tab" data-tab="history">History</button>
+      </div>
+      <div class="chapter-list" id="chapterList" role="tabpanel"></div>
+      <p class="contents-empty" id="contentsEmpty" hidden></p>
       <button class="btn icon close" type="button" id="chaptersClose" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
   </div>

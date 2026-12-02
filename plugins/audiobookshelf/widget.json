@@ -108,6 +108,29 @@
       "help": "Which libraries the shelves and totals cover. All of them unless you choose."
     },
     {
+      "id": "rewind",
+      "label": "Rewind a little on resume",
+      "type": "toggle",
+      "default": true,
+      "help": "After time away, start a little back: 10 seconds after 5 minutes away, 20 after an hour, 30 after a day. Never past the chapter's start."
+    },
+    {
+      "id": "goal",
+      "label": "Daily listening goal",
+      "type": "choice",
+      "options": [
+        {"value": "0", "label": "Off"},
+        {"value": "15", "label": "15 minutes"},
+        {"value": "30", "label": "30 minutes"},
+        {"value": "45", "label": "45 minutes"},
+        {"value": "60", "label": "1 hour"},
+        {"value": "90", "label": "1.5 hours"},
+        {"value": "120", "label": "2 hours"}
+      ],
+      "default": "30",
+      "help": "A line across This week, and whether today reached it."
+    },
+    {
       "id": "users",
       "label": "Show who's listening",
       "type": "toggle",
@@ -122,11 +145,20 @@
       "prepare",
       "bookmark",
       "finish",
-      "browse"
+      "browse",
+      "related",
+      "nextInSeries",
+      "bookmarks",
+      "renameBookmark",
+      "removeBookmark",
+      "history",
+      "restore",
+      "stream"
     ],
     "storage": 262144
   },
   "media": [
-    "api/items/*/file/*"
+    "api/items/*/file/*",
+    "hls/*/*"
   ]
 }

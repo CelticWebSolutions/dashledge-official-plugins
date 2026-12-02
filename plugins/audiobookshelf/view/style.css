@@ -416,3 +416,29 @@ p,h2,h3,dl,dd{margin:0}
 .chapter-at{font-variant-numeric:tabular-nums;color:var(--muted);font-size:calc(16px*var(--s))}
 .abs[data-w="tiny"] .switch span{display:none}
 .abs[data-w="tiny"] .switch{padding:0;min-width:var(--dl-tap);justify-content:center}
+
+/* ---- Contents: tabs, rows with edit buttons, empty text */
+.contents-tabs{display:flex;gap:calc(6px*var(--s));padding:0 calc(8px*var(--s));flex-wrap:wrap}
+.contents-tabs .chip[aria-pressed="true"]{background:var(--fg);color:var(--page)}
+.chapter-row{display:flex;align-items:center;gap:calc(6px*var(--s))}
+.chapter-row .chapter{flex:1;min-width:0}
+.small-icon{min-width:var(--dl-tap);min-height:var(--dl-tap);background:transparent;color:var(--muted)}
+.small-icon svg{width:calc(22px*var(--s));height:calc(22px*var(--s));fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.small-icon.danger{background:var(--abs-error);color:#fff;padding:0 calc(14px*var(--s));border-radius:999px;font-size:calc(16px*var(--s))}
+.contents-empty{padding:calc(24px*var(--s)) calc(12px*var(--s));color:var(--muted);font-size:calc(18px*var(--s))}
+
+/* ---- Books like this one, in the sheet */
+.more-chips{display:flex;gap:calc(8px*var(--s));flex-wrap:wrap;margin-top:calc(10px*var(--s))}
+.more-chips .chip{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+
+/* ---- The daily goal across This week, and the streak */
+.day-stem{position:relative}
+.day-stem.goal::after{content:"";position:absolute;left:0;right:0;bottom:calc(var(--goal)*100%);border-top:2px dashed var(--muted);opacity:.7;pointer-events:none}
+.label-value[data-met="yes"]{color:var(--abs-accent-text)}
+.streak{margin-top:calc(6px*var(--s));font-size:calc(15px*var(--s));font-weight:600;color:var(--muted)}
+
+/* ---- A sheet's text scrolls rather than clipping its last lines */
+.sheet-copy{max-height:100%;overflow-y:auto;scrollbar-width:none}
+.sheet-copy::-webkit-scrollbar{display:none}
+.chapter-list:not([data-tab="chapters"]) .chapter{grid-template-columns:calc(96px*var(--s)) minmax(0,1fr) auto}
+.chapter-list[data-tab="history"] .chapter-at{color:var(--abs-accent-text);font-weight:600}

@@ -247,11 +247,15 @@ function parseListening(reply, now) {
     const date = day(now - i * 86400000);
     week.push({date, seconds: pos(days[date])});
   }
+  // Days in a row with some listening, up to today (or yesterday, before today's first).
+  let streak = 0;
+  for (let i = pos(days[day(now)]) > 0 ? 0 : 1; i < 3660 && pos(days[day(now - i * 86400000)]) > 0; i++) streak++;
   return {
     today: pos(r.today),
     total: pos(r.totalTime),
     week,
     days: Object.values(days).filter(v => pos(v) > 0).length,
+    streak,
   };
 }
 
@@ -268,7 +272,7 @@ const state = {
   live: Object.assign(section(), {items: [], scope: '', route: 'api/sessions/open'}),
   progress: Object.assign(section(), {items: [], finished: null}),
   recent: Object.assign(section(), {byLibrary: {}}),
-  listening: Object.assign(section(), {today: 0, total: 0, week: [], days: 0}),
+  listening: Object.assign(section(), {today: 0, total: 0, week: [], days: 0, streak: 0}),
 };
 // Sections that read per library wait for the library list.
 const NEEDS_LIBRARIES = new Set(['stats', 'recent']);
@@ -277,7 +281,7 @@ const NEEDS_LIBRARIES = new Set(['stats', 'recent']);
 const saved = dashledge.storage.get('last');
 if (saved && typeof saved === 'object') {
   for (const [name, fields] of Object.entries({server: ['version'], libraries: ['items'], stats: ['byLibrary'], live: ['items', 'scope'],
-    progress: ['items', 'finished'], recent: ['byLibrary'], listening: ['today', 'total', 'week', 'days']})) {
+    progress: ['items', 'finished'], recent: ['byLibrary'], listening: ['today', 'total', 'week', 'days', 'streak']})) {
     const s = saved[name];
     if (!s || typeof s !== 'object') continue;
     for (const f of fields) if (s[f] !== undefined) state[name][f] = s[f];
@@ -302,7 +306,7 @@ function snapshot() {
     statsAt: state.stats.at, statsError: state.stats.error, recentAt: state.recent.at, recentError: state.recent.error};
   out.live = pick('live', ['items', 'scope']);
   out.progress = pick('progress', ['items', 'finished']);
-  out.listening = pick('listening', ['today', 'total', 'week', 'days']);
+  out.listening = pick('listening', ['today', 'total', 'week', 'days', 'streak']);
   return out;
 }
 
@@ -466,14 +470,25 @@ function due() {
 
 // Who Audiobookshelf's Sessions page says is listening when this Mac plays.
 const PLAYER = {clientName: 'Dashledge', clientVersion: '1.1.0', manufacturer: 'Apple', model: 'Mac'};
-// What Dashledge's player streams as it is (direct play). Audiobookshelf would convert
-// anything else to HLS, which Dashledge doesn't play, so those are refused up front.
+// What Dashledge's player streams as it is (direct play). Anything else, Audiobookshelf
+// converts as it plays (HLS, through `stream`), as its own apps ask it to.
 const DIRECT = ['audio/mpeg', 'audio/mp3', 'audio/mp4', 'audio/x-m4a', 'audio/x-m4b', 'audio/aac', 'audio/x-aac', 'audio/flac', 'audio/x-flac',
   'audio/ogg', 'audio/opus', 'audio/wav', 'audio/x-wav'];
 const low = v => str(v, 60).toLowerCase();
 // v2.38.0 writes contentUrl as /api/items/:id/file/:ino; a base path in front is dropped,
 // since the manifest's media route already sits under the connection's address.
 const FILE = /(?:^|\/)(api\/items\/[A-Za-z0-9_-]{1,64}\/file\/\d{1,20})$/;
+// Audiobookshelf's converted stream for a session: /hls/<session>/output.m3u8.
+const HLS = /(?:^|\/)(hls\/[A-Za-z0-9_-]{1,64}\/[A-Za-z0-9_.-]{1,64}\.m3u8)$/;
+// Files Dashledge's player plays as they are, by extension and codec. A Matroska container
+// (whatever its extension says) and other codecs are converted instead.
+const PLAIN_EXT = ['.mp3', '.m4a', '.m4b', '.mp4', '.aac', '.flac', '.ogg', '.oga', '.opus', '.wav'];
+const PLAIN_CODEC = /^(mp3|aac|alac|flac|opus|vorbis|pcm_[a-z0-9]+)$/;
+function plain(t, file) {
+  const ext = low(obj(t.metadata).ext || obj(file?.metadata).ext), codec = low(t.codec || file?.codec), format = low(file?.format);
+  if (/matroska|webm/.test(format)) return false;
+  return (!ext || PLAIN_EXT.includes(ext)) && (!codec || PLAIN_CODEC.test(codec));
+}
 const playKey = (itemId, episodeId) => itemId + '/' + (episodeId || '');
 const fromKey = key => { const [itemId, episodeId] = String(key || '').split('/'); return id(itemId) ? {itemId: id(itemId), episodeId: id(episodeId)} : null; };
 
@@ -503,18 +518,22 @@ dashledge.onCommand('prepare', async args => {
   const item = obj(await get('api/items/' + itemId + '?expanded=1'));
   const media = obj(item.media), meta = obj(media.metadata);
   const podcast = str(item.mediaType) === 'podcast';
-  let tracks, chapters, title, artist, album = '';
+  let tracks, chapters, title, artist, album = '', convert = false;
   if (podcast) {
     const ep = list(media.episodes).find(e => id(e.id) === episodeId);
     if (!ep) throw new Error('That episode isn’t on the server any more.');
     const t = obj(ep.audioTrack);
     tracks = [track(t.contentUrl, t.duration || ep.duration, t.mimeType)];
+    convert = !plain(t, obj(ep.audioFile));
     chapters = list(ep.chapters);
     title = str(ep.title, 200) || 'Episode';
     artist = str(meta.author, 200);
     album = str(meta.title, 200);
   } else {
-    tracks = list(media.tracks).sort((a, b) => (num(a.startOffset) ?? 0) - (num(b.startOffset) ?? 0)).map(t => track(t.contentUrl, t.duration, t.mimeType));
+    const files = new Map(list(media.audioFiles).map(f => [str(f.ino, 30), f]));
+    const sorted = list(media.tracks).sort((a, b) => (num(a.startOffset) ?? 0) - (num(b.startOffset) ?? 0));
+    tracks = sorted.map(t => track(t.contentUrl, t.duration, t.mimeType));
+    convert = sorted.some(t => !plain(t, files.get(str(t.contentUrl, 300).match(/(\d{1,20})$/)?.[1])));
     chapters = list(media.chapters);
     title = str(meta.title, 200) || 'Untitled';
     artist = str(meta.authorName, 200) || list(meta.authors).map(a => str(a.name, 80)).filter(Boolean).join(', ');
@@ -522,27 +541,63 @@ dashledge.onCommand('prepare', async args => {
   }
   if (!tracks.length || tracks.some(t => !t)) throw new Error('This item has no audio Dashledge can stream.');
   if (tracks.length > 512) throw new Error('This book has more than 512 audio files.');
-  if (tracks.some(t => !t.direct)) throw new Error('Audiobookshelf would have to convert this file to play it here. Dashledge plays MP3, M4A/M4B, AAC, FLAC, Ogg and WAV.');
+  if (tracks.some(t => !t.direct)) convert = true;
   const duration = tracks.reduce((sum, t) => sum + t.duration, 0);
-  let position = 0;
+  let position = 0, updated = 0;
   try {
     const progress = obj(await get('api/me/progress/' + itemId + (episodeId ? '/' + episodeId : '')));
     if (progress.isFinished !== true) position = Math.min(pos(progress.currentTime), duration);
+    updated = pos(progress.lastUpdate);
   } catch (error) {
     if (error?.status !== 404) throw error;
   }
   return {
-    key: playKey(itemId, episodeId), position, duration,
+    key: playKey(itemId, episodeId), position, duration, updated, convert, about: podcast ? null : about(item),
     tracks: tracks.map(({path, duration: d}) => ({path, duration: d})),
     meta: {title, artist, album, chapters: chapters.slice(0, 2000).map(c => ({start: num(c.start) ?? 0, end: num(c.end) ?? 0, title: str(c.title, 160)})).filter(c => c.end > c.start)},
   };
 });
+
+// A book's series, first author and narrator, for "more like this".
+function about(item) {
+  const meta = obj(obj(item.media).metadata);
+  const series = list(meta.series).map(x => ({id: id(x.id), name: str(x.name, 160), sequence: str(x.sequence, 16)})).find(x => x.id && x.name) || null;
+  const author = list(meta.authors).map(a => ({id: id(a.id), name: str(a.name, 160)})).find(a => a.id && a.name) || null;
+  const narrator = list(meta.narrators).map(n => str(n, 160)).find(Boolean) || str(meta.narratorName, 160).split(',')[0].trim() || '';
+  return {libraryId: id(item.libraryId), series, author, narrator: narrator || null};
+}
 
 // The Audiobookshelf session for what this Mac plays, kept so a restart can still close it:
 // {key, session, listened (seconds not yet synced), position, duration}.
 let playback = dashledge.storage.get('playback') || null;
 let opening = null;
 const keepPlayback = () => dashledge.storage.set('playback', playback);
+
+// A session Audiobookshelf converts as it plays (HLS), for a file Dashledge can't play as
+// it is. Opened at the tap, since it starts the server converting; this Mac's playback then
+// reports to it like any other session, and closing it stops the conversion.
+dashledge.onCommand('stream', async args => {
+  const itemId = id(args?.itemId), episodeId = id(args?.episodeId);
+  if (!itemId) throw new Error('No item to play.');
+  const key = playKey(itemId, episodeId);
+  if (playback?.session) {
+    try { await sync('close'); } catch {}
+    playback = null;
+  }
+  const reply = obj(await send('api/items/' + itemId + '/play' + (episodeId ? '/' + episodeId : ''), 'POST', {
+    deviceInfo: PLAYER, mediaPlayer: 'Dashledge', forceDirectPlay: false, forceTranscode: true, supportedMimeTypes: [], startTime: pos(args?.position),
+  }));
+  const session = str(reply.id, 80);
+  const tracks = list(reply.audioTracks).map(t => ({path: str(t.contentUrl, 300).match(HLS)?.[1], duration: pos(t.duration) || pos(reply.duration)}));
+  if (!session || tracks.length !== 1 || !tracks[0].path) {
+    if (session) { try { await send('api/session/' + session + '/close', 'POST', {}); } catch {} }
+    throw new Error('Audiobookshelf didn’t start converting this book.');
+  }
+  const duration = pos(reply.duration) || tracks[0].duration;
+  playback = {key, session, listened: 0, position: pos(reply.currentTime), duration};
+  keepPlayback();
+  return {key, tracks, position: pos(reply.currentTime), duration};
+});
 
 async function openSession(key, position, duration) {
   const at = fromKey(key);
@@ -642,6 +697,105 @@ dashledge.onCommand('browse', async args => {
   const items = list(reply.results).filter(i => id(i.id) && str(i.mediaType) !== 'podcast').map(i => recentBook(i, libraryId));
   const total = pos(reply.total);
   return {items, total, page, more: (page + 1) * BROWSE_PAGE < total};
+});
+
+// Books in the same series (by sequence), by the same author, or read by the same narrator,
+// as Audiobookshelf's library filters find them.
+// Base64 of the UTF-8 text, as Audiobookshelf's filters take it (the connector has no btoa).
+function b64(text) {
+  const bytes = [];
+  for (const ch of String(text)) {
+    let c = ch.codePointAt(0);
+    if (c < 0x80) bytes.push(c);
+    else if (c < 0x800) bytes.push(0xc0 | (c >> 6), 0x80 | (c & 63));
+    else if (c < 0x10000) bytes.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63));
+    else bytes.push(0xf0 | (c >> 18), 0x80 | ((c >> 12) & 63), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63));
+  }
+  const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  let out = '';
+  for (let i = 0; i < bytes.length; i += 3) {
+    const n = (bytes[i] << 16) | ((bytes[i + 1] ?? 0) << 8) | (bytes[i + 2] ?? 0);
+    out += A[(n >> 18) & 63] + A[(n >> 12) & 63] + (i + 1 < bytes.length ? A[(n >> 6) & 63] : '=') + (i + 2 < bytes.length ? A[n & 63] : '=');
+  }
+  return out;
+}
+const seq = v => { const n = parseFloat(String(v).replace(',', '.')); return Number.isFinite(n) ? n : Infinity; };
+async function related(itemId, by) {
+  const item = obj(await get('api/items/' + itemId + '?expanded=1'));
+  const a = about(item);
+  if (!a.libraryId) throw new Error('No library for that book.');
+  const target = by === 'series' ? a.series : by === 'author' ? a.author : by === 'narrator' && a.narrator ? {id: a.narrator, name: a.narrator} : null;
+  if (!target) return {label: '', items: []};
+  const filter = (by === 'series' ? 'series.' : by === 'author' ? 'authors.' : 'narrators.') + b64(target.id);
+  const reply = obj(await get('api/libraries/' + a.libraryId + '/items?minified=1&limit=200&sort=media.metadata.title&filter=' + encodeURIComponent(filter)));
+  let items = list(reply.results).filter(i => id(i.id) && str(i.mediaType) !== 'podcast').map(i => {
+    const row = recentBook(i, a.libraryId);
+    if (by === 'series') {
+      const own = obj(obj(obj(i.media).metadata).series);
+      const named = str(obj(obj(i.media).metadata).seriesName, 400).match(new RegExp(target.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ' #([\\d.,]+)'));
+      row.sequence = str(own.sequence, 16) || (named ? named[1] : '');
+    }
+    return row;
+  });
+  if (by === 'series') items = items.sort((x, y) => seq(x.sequence) - seq(y.sequence));
+  const label = by === 'series' ? target.name : by === 'author' ? 'By ' + target.name : 'Read by ' + target.name;
+  return {label: str(label, 180), by, items};
+}
+dashledge.onCommand('related', async args => {
+  const itemId = id(args?.itemId), by = str(args?.by, 16);
+  if (!itemId || !['series', 'author', 'narrator'].includes(by)) throw new Error('No book to start from.');
+  return related(itemId, by);
+});
+
+// The next book in a finished book's series, if there is one.
+dashledge.onCommand('nextInSeries', async args => {
+  const itemId = id(args?.itemId);
+  if (!itemId) throw new Error('No book.');
+  const {label, items} = await related(itemId, 'series');
+  const at = items.findIndex(i => i.itemId === itemId);
+  const next = at >= 0 ? items[at + 1] : null;
+  return next ? {series: label, item: next} : null;
+});
+
+// The listener's bookmarks in one book, by time; rename and remove them.
+dashledge.onCommand('bookmarks', async args => {
+  const itemId = id(args?.itemId);
+  if (!itemId) throw new Error('No item.');
+  const me = obj(await get('api/me'));
+  return list(me.bookmarks).filter(b => id(b.libraryItemId) === itemId)
+    .map(b => ({time: pos(b.time), title: str(b.title, 160) || 'Bookmark', created: pos(b.createdAt)}))
+    .sort((x, y) => x.time - y.time).slice(0, 500);
+});
+dashledge.onCommand('renameBookmark', async args => {
+  const itemId = id(args?.itemId), title = str(args?.title, 120);
+  if (!itemId || !title) throw new Error('No bookmark.');
+  await send('api/me/item/' + itemId + '/bookmark', 'PATCH', {time: Math.floor(pos(args?.time)), title});
+  return {ok: true};
+});
+dashledge.onCommand('removeBookmark', async args => {
+  const itemId = id(args?.itemId);
+  if (!itemId) throw new Error('No bookmark.');
+  await send('api/me/item/' + itemId + '/bookmark/' + Math.floor(pos(args?.time)), 'DELETE');
+  return {ok: true};
+});
+
+// Where earlier listening sessions in this book stopped, newest first: a way back after an
+// accidental skip.
+dashledge.onCommand('history', async args => {
+  const itemId = id(args?.itemId), episodeId = id(args?.episodeId);
+  if (!itemId) throw new Error('No item.');
+  const reply = obj(await get('api/me/item/listening-sessions/' + itemId + (episodeId ? '/' + episodeId : '') + '?itemsPerPage=12&page=0'));
+  return list(reply.sessions).map(x => ({at: pos(x.currentTime), updated: pos(x.updatedAt), listened: pos(x.timeListening), device: device(x.deviceInfo)}))
+    .filter(x => x.updated).sort((a, b) => b.updated - a.updated).slice(0, 12);
+});
+
+// Set a book's place, for one not playing here (a playing one is just sought).
+dashledge.onCommand('restore', async args => {
+  const itemId = id(args?.itemId), episodeId = id(args?.episodeId);
+  if (!itemId) throw new Error('No item.');
+  await send('api/me/progress/' + itemId + (episodeId ? '/' + episodeId : ''), 'PATCH', {currentTime: pos(args?.time), isFinished: false});
+  state_now();
+  return {ok: true};
 });
 
 // Retry: read everything now, forgetting the backoff.

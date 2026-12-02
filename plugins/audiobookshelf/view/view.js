@@ -20,7 +20,11 @@
   let staged = null;
   const extra = new Map();
   const browsing = new Map(); // libraryId → {items, page, more, busy, error}
-  let search = null; // {query, libraryId, items, busy, error}
+  let search = null; // {label, query, libraryId, items, busy, error}: a search, or books like one
+  // The contents sheet's tab and what it read; books Audiobookshelf converts as they play;
+  // the end-of-chapter sleep timer; and when this Mac's book was paused, for the rewind.
+  let tab = 'chapters', marks = null, history = null, confirmDelete = -1, sleepChapter = false, pausedAt = 0, endedKey = '';
+  const converting = new Set();
   // Dashledge's player, as it reports this package's audio; and what a tap would play.
   let audioState = null, local = null, note = '', noteTimer = 0, lastRate = 1;
   const targets = {np: null, sheet: null};
@@ -168,7 +172,8 @@
       const r = f.row, isLive = f.kind !== 'resume';
       if (f.kind === 'live') featuredId = r.id;
       paint($('npCover'), r.cover, r.title, r.author, img => applyTint(img, r.cover));
-      set($('npPillText'), mine ? localLine(r) : isLive ? whoLine(r) : ['Pick up where you left off', r.when].filter(Boolean).join(' · '));
+      set($('npPillText'), mine ? localLine(r) : isLive ? whoLine(r) : r.upNext ? 'Up next in ' + r.upNext
+        : ['Pick up where you left off', r.when].filter(Boolean).join(' · '));
       set($('npTitle'), r.episode || r.title);
       set($('npEpisode'), r.episode ? r.title : '');
       $('npEpisode').hidden = !r.episode;
@@ -226,9 +231,15 @@
     });
     if (items.length !== list.children.length || items.some((c, i) => list.children[i] !== c)) list.replaceChildren(...items);
     $('upnext').hidden = !items.length;
-    const w = M.week(data.listening);
+    const w = M.week(data.listening, prefs.goal);
     $('weekBox').hidden = !w;
-    if (w) { set($('weekToday'), w.today + ' today'); drawWeek($('week'), w); }
+    if (w) {
+      set($('weekToday'), w.today + ' today' + (w.goal ? (w.goal.met ? ' · goal met' : ' of ' + w.goal.minutes + ' min') : ''));
+      $('weekToday').dataset.met = w.goal?.met ? 'yes' : 'no';
+      drawWeek($('week'), w);
+      set($('streak'), w.streak > 1 ? w.streak + '-day streak' : '');
+      $('streak').hidden = w.streak < 2;
+    }
     const side = !items.length && !w;
     main.dataset.side = side ? 'no' : 'yes';
   }
@@ -259,12 +270,13 @@
   }
 
   function drawWeek(box, w) {
-    const key = JSON.stringify(w.bars);
+    const key = JSON.stringify([w.bars, w.goal]);
     if (box.dataset.key === key) return;
     box.dataset.key = key;
     box.replaceChildren(...w.bars.map(b => {
       const col = el('div', 'day' + (b.today ? ' today' : ''));
-      const stem = el('span', 'day-stem');
+      const stem = el('span', 'day-stem' + (w.goal ? ' goal' : ''));
+      if (w.goal) stem.style.setProperty('--goal', w.goal.height.toFixed(3));
       const bar = el('span', 'day-bar');
       bar.style.transform = 'scaleY(' + Math.max(b.minutes ? 0.06 : 0, b.height).toFixed(3) + ')';
       stem.append(bar);
@@ -323,7 +335,8 @@
     if (rail?.library) more(rail.library, false);
     const pending = rail?.library ? browsing.get(rail.library) : rail?.id === 'search' ? search : null;
     const moreText = !pending ? '' : pending.error ? pending.error : pending.busy && !items.length ? 'Loading books…'
-      : rail.id === 'search' && !items.length ? 'No books match “' + search.query + '”.' : '';
+      : rail.id === 'search' && !items.length && search.busy ? 'Finding books…'
+      : rail.id === 'search' && !items.length ? (search.query ? 'No books match “' + search.query + '”.' : 'No other books found.') : '';
     $('browseMore').hidden = !moreText;
     set($('browseMore'), moreText);
     const old = new Map([...box.children].map(c => [c.dataset.id, c]));
@@ -371,7 +384,7 @@
     if (search) {
       const items = M.browseRows(search.items, going);
       for (const i of items) extra.set(i.id, i);
-      rails.push({id: 'search', label: '“' + search.query + '”', items, extra: true});
+      rails.push({id: 'search', label: search.query ? '“' + search.query + '”' : search.label, items, extra: true});
     }
     return rails;
   }
@@ -422,7 +435,7 @@
     if (picked && extra.has(picked)) { openSheet({kind: 'extra', id: picked}); return; }
     const query = String(text || '').trim();
     if (!query) return;
-    search = {query, libraryId, items: [], busy: true, error: ''};
+    search = {label: '', query, libraryId, items: [], busy: true, error: ''};
     railId = 'search';
     draw();
     try { search.items = await lookup(query); } catch (error) { search.error = reason(error); }
@@ -510,6 +523,7 @@
       fbox.dataset.key = fkey;
       fbox.replaceChildren(...facts.map(([k, v]) => { const d = el('div'); d.append(el('dt', '', k), el('dd', '', v)); return d; }));
     }
+    drawMore(r);
     const playing = here;
     const hasProgress = !playing && kind !== 'recent' && r.progress > 0;
     $('sheetProgress').hidden = !hasProgress;
@@ -532,26 +546,88 @@
     drawNote($('sheetNote'), true);
   }
 
-  // ---- The playing book's chapters, over either look.
+  // ---- The playing book's contents, over either look: its chapters, your bookmarks in it,
+  // and where earlier sessions stopped (to go back after an accidental skip).
+  function openContents(which) {
+    tab = which;
+    marks = null; history = null; confirmDelete = -1;
+    chaptersOpen = true;
+    draw();
+    loadTab();
+  }
+  async function loadTab() {
+    if (!local) return;
+    const itemId = local.itemId, episodeId = local.episodeId;
+    try {
+      if (tab === 'bookmarks' && !marks) { marks = 'loading'; draw(); marks = await D.command('bookmarks', {itemId}); }
+      if (tab === 'history' && !history) { history = 'loading'; draw(); history = await D.command('history', {itemId, episodeId}); }
+    } catch (error) {
+      if (tab === 'bookmarks') marks = {error: reason(error)}; else history = {error: reason(error)};
+    }
+    draw();
+  }
   function drawChapters() {
-    const list = local ? M.chapterList(audioState?.meta?.chapters, local.position) : [];
-    const open = chaptersOpen && list.length > 1;
+    const chapters = local ? M.chapterList(audioState?.meta?.chapters, local.position) : [];
+    const open = chaptersOpen && Boolean(local);
     const box = $('chapters');
     const opening = open && box.hidden;
     box.hidden = !open;
     if (!open) { chaptersOpen = false; return; }
+    if (tab === 'chapters' && chapters.length < 2) tab = 'bookmarks';
+    for (const b of $('contentsTabs').children) {
+      b.hidden = b.dataset.tab === 'chapters' && chapters.length < 2;
+      b.setAttribute('aria-selected', String(b.dataset.tab === tab));
+      b.setAttribute('aria-pressed', String(b.dataset.tab === tab));
+    }
+    const now = Date.now();
+    let rows = [], empty = '';
+    if (tab === 'chapters') {
+      rows = chapters.map(c => ({key: 'c' + c.start, start: c.start, n: String(c.index), title: c.title, at: c.at, current: c.current,
+        label: 'Chapter ' + c.index + ': ' + c.title + ', at ' + c.at}));
+    } else {
+      const got = tab === 'bookmarks' ? marks : history;
+      if (got === 'loading' || got === null) empty = 'Loading…';
+      else if (got?.error) empty = got.error;
+      else if (tab === 'bookmarks') {
+        rows = M.bookmarkRows(got).map((b, i) => ({key: 'b' + b.time + b.title, start: b.time, n: b.at, title: b.title, at: '', mark: i,
+          label: 'Bookmark ' + b.title + ' at ' + b.at}));
+        if (!rows.length) empty = 'No bookmarks in this book yet. Tap Bookmark while it plays.';
+      } else {
+        rows = M.historyRows(got, now).map(h => ({key: 'h' + h.time + h.when, start: h.time, n: h.at, title: [h.when, h.device].filter(Boolean).join(' · '),
+          at: 'Go back', label: 'Go back to ' + h.at + ', where you stopped ' + h.when}));
+        if (!rows.length) empty = 'No earlier listening in this book.';
+      }
+    }
+    $('contentsEmpty').hidden = !empty;
+    set($('contentsEmpty'), empty);
     const holder = $('chapterList');
-    const key = JSON.stringify(list.map(c => [c.start, c.title, c.current]));
+    holder.dataset.tab = tab;
+    const key = JSON.stringify([tab, rows.map(r => [r.key, r.current]), confirmDelete]);
     if (holder.dataset.key !== key) {
       holder.dataset.key = key;
-      holder.replaceChildren(...list.map(c => {
+      holder.replaceChildren(...rows.map(r => {
+        const row = el('div', 'chapter-row');
         const b = el('button', 'chapter');
         b.type = 'button';
-        b.dataset.start = String(c.start);
-        b.setAttribute('aria-current', c.current ? 'true' : 'false');
-        b.append(el('span', 'chapter-n', String(c.index)), el('span', 'chapter-title', c.title), el('span', 'chapter-at', c.at));
-        b.setAttribute('aria-label', 'Chapter ' + c.index + ': ' + c.title + ', at ' + c.at);
-        return b;
+        b.dataset.start = String(r.start);
+        b.setAttribute('aria-current', r.current ? 'true' : 'false');
+        b.append(el('span', 'chapter-n', r.n), el('span', 'chapter-title', r.title), el('span', 'chapter-at', r.at));
+        b.setAttribute('aria-label', r.label);
+        row.append(b);
+        if (r.mark !== undefined) {
+          const rename = el('button', 'btn icon small-icon', '');
+          rename.type = 'button';
+          rename.dataset.rename = String(r.mark);
+          rename.setAttribute('aria-label', 'Rename ' + r.title);
+          rename.append($('renameIcon').content.cloneNode(true));
+          const del = el('button', 'btn small-icon' + (confirmDelete === r.mark ? ' danger' : ' icon'), confirmDelete === r.mark ? 'Delete' : '');
+          del.type = 'button';
+          del.dataset.remove = String(r.mark);
+          del.setAttribute('aria-label', confirmDelete === r.mark ? 'Delete ' + r.title + ' now' : 'Delete ' + r.title);
+          if (confirmDelete !== r.mark) del.append($('deleteIcon').content.cloneNode(true));
+          row.append(rename, del);
+        }
+        return row;
       }));
     }
     if (opening) {
@@ -559,7 +635,63 @@
       $('chaptersClose').focus({preventScroll: true});
     }
   }
+  async function editMark(i, remove) {
+    const list = Array.isArray(marks) ? M.bookmarkRows(marks) : [];
+    const m = list[i];
+    if (!m || !local) return;
+    try {
+      if (remove) {
+        if (confirmDelete !== i) { confirmDelete = i; draw(); setTimeout(() => { if (confirmDelete === i) { confirmDelete = -1; draw(); } }, 4000); return; }
+        confirmDelete = -1;
+        await D.command('removeBookmark', {itemId: local.itemId, time: m.time});
+      } else {
+        const title = D.keyboard ? await D.keyboard.open({title: 'Rename bookmark', value: m.title, actionLabel: 'Rename'}) : null;
+        const text = String((typeof title === 'object' ? title?.text : title) || '').trim();
+        if (!text || text === m.title) return;
+        await D.command('renameBookmark', {itemId: local.itemId, time: m.time, title: text});
+      }
+      marks = null;
+      loadTab();
+    } catch (error) { say(reason(error)); }
+  }
   const closeChapters = () => { chaptersOpen = false; draw(); };
+
+  // Books like this one: its series, its author, its narrator (from `prepare`).
+  function drawMore(r) {
+    const box = $('sheetMore');
+    const entry = r.itemId && r.kind !== 'podcast' ? prepare(r) : null;
+    const a = entry?.value?.about;
+    if (entry && !entry.value && entry.pending) entry.promise.then(() => draw(), () => {});
+    const chips = [];
+    if (a?.series) chips.push(['series', a.series.name + (a.series.sequence ? ' · Book ' + a.series.sequence : '')]);
+    if (a?.author) chips.push(['author', 'More by ' + a.author.name]);
+    if (a?.narrator) chips.push(['narrator', 'Read by ' + a.narrator]);
+    box.hidden = !chips.length;
+    const key = JSON.stringify([r.itemId, chips]);
+    if (box.dataset.key === key) return;
+    box.dataset.key = key;
+    box.replaceChildren(...chips.map(([by, label]) => {
+      const b = el('button', 'chip more', label);
+      b.type = 'button';
+      b.addEventListener('click', () => showRelated(r.itemId, by));
+      return b;
+    }));
+  }
+  async function showRelated(itemId, by) {
+    search = {label: '…', query: '', items: [], busy: true, error: ''};
+    railId = 'search';
+    sheetItem = null;
+    page = 'library';
+    draw();
+    try {
+      const reply = await D.command('related', {itemId, by});
+      search.label = reply?.label || 'Related';
+      search.items = reply?.items || [];
+    } catch (error) { search.error = reason(error); }
+    search.busy = false;
+    $('carousel').scrollLeft = 0;
+    draw();
+  }
 
   // ---- Playing on this Mac
   // A transport, built once per box from the template.
@@ -583,11 +715,13 @@
       b.disabled = M.chapterJump(chapters, r.position, op === 'next' ? 1 : -1) === null;
     }
     // On the stage, the chapter line opens the list where it shows; the chip stands in elsewhere.
-    const lineShows = box.id === 'npTransport' && $('npChapterLine').getClientRects().length > 0;
-    box.querySelector('[data-op="chapters"]').hidden = !(chapters && chapters.length > 1) || lineShows;
+    const lineShows = box.id === 'npTransport' && $('npChapterLine').getClientRects().length > 0 && chapters?.length > 1;
+    const contents = box.querySelector('[data-op="chapters"]');
+    contents.hidden = lineShows;
+    set(contents, chapters?.length > 1 ? 'Chapters' : 'Bookmarks');
     drawToggle(box.querySelector('[data-op="toggle"]'), r);
     set(box.querySelector('.rate-label'), r.rateLabel);
-    set(box.querySelector('.sleep-label'), r.sleepLabel);
+    set(box.querySelector('.sleep-label'), sleepChapter && r.sleep != null ? 'End of chapter' : r.sleepLabel);
     box.querySelector('[data-op="sleep"]').setAttribute('aria-pressed', String(r.sleep != null));
     box.querySelector('[data-op="rate"]').setAttribute('aria-pressed', String(Math.abs(r.rate - 1) > 0.01));
     box.dataset.status = r.status;
@@ -641,7 +775,21 @@
     entry = entry || prepare(row);
     try {
       const p = entry.value || await entry.promise;
-      await D.audio.play({tracks: p.tracks, position: p.position, rate: lastRate, key: p.key, meta: p.meta});
+      const away = p.updated ? (Date.now() - p.updated) / 1000 : 0;
+      const position = prefs.rewind ? M.resumeAt(p.position, p.meta?.chapters, away) : p.position;
+      const start = async () => {
+        // A file this Mac can't play as it is: Audiobookshelf converts it as it plays.
+        if (!p.convert && !converting.has(key)) return D.audio.play({tracks: p.tracks, position, rate: lastRate, key: p.key, meta: p.meta});
+        say('Audiobookshelf is converting this book to play here…');
+        const s = await D.command('stream', {itemId: row.itemId, episodeId: row.episodeId || '', position});
+        await D.audio.play({tracks: s.tracks, position: s.position || position, rate: lastRate, key: p.key, meta: p.meta});
+        say('');
+      };
+      try { await start(); } catch (error) {
+        if (converting.has(key) || !/Matroska|format/i.test(reason(error))) throw error;
+        converting.add(key);
+        await start();
+      }
     } catch (error) {
       if (entry.error) prepared.delete(key);
       say(reason(error));
@@ -653,15 +801,30 @@
     try {
       // After a failure the player needs the book again, not a resume of what failed.
       if (op === 'toggle' && local.status === 'error') return play(local);
-      if (op === 'toggle') await (local.status === 'playing' || local.status === 'loading' ? a.pause() : a.resume());
-      else if (op === 'chapters') { chaptersOpen = true; draw(); }
+      if (op === 'toggle' && local.status === 'paused') {
+        // Back a little after time away, so the thread isn't lost.
+        const at = prefs.rewind && pausedAt ? M.resumeAt(local.position, audioState?.meta?.chapters, (Date.now() - pausedAt) / 1000) : local.position;
+        if (at < local.position - 0.5) await a.seek(at);
+        await a.resume();
+      } else if (op === 'toggle') await (local.status === 'playing' || local.status === 'loading' ? a.pause() : a.resume());
+      else if (op === 'chapters') openContents((audioState?.meta?.chapters?.length || 0) > 1 ? 'chapters' : 'bookmarks');
       else if (op === 'back') await a.skip(-15);
       else if (op === 'ahead') await a.skip(30);
       else if (op === 'prev' || op === 'next') {
         const to = M.chapterJump(audioState?.meta?.chapters, local.position, op === 'next' ? 1 : -1);
         if (to !== null) await a.seek(to);
       } else if (op === 'rate') await a.rate(M.nextRate(local.rate));
-      else if (op === 'sleep') await a.sleep(M.nextSleep(local.sleep));
+      else if (op === 'sleep') {
+        // 15, 30, 45, 60 minutes, then the end of this chapter, then off.
+        const chapters = audioState?.meta?.chapters;
+        let next = sleepChapter ? null : M.nextSleep(local.sleep);
+        if (!sleepChapter && next === null && (chapters?.length || 0) > 1) {
+          sleepChapter = true;
+          next = M.chapterSleep(chapters, local.position, local.rate);
+        } else sleepChapter = false;
+        await a.sleep(next);
+        draw();
+      }
       else if (op === 'stop') {
         // What stopped stays where it was, ready to resume, rather than the next book.
         staged = M.stoppedRow(local);
@@ -673,6 +836,7 @@
       else if (op === 'bookmark') {
         const at = local.position;
         await D.command('bookmark', {itemId: local.itemId, time: at, title: local.chapter?.title || 'Bookmark at ' + M.clock(at)});
+        marks = null;
         say('Bookmarked at ' + M.clock(at) + '.');
       }
     } catch (error) {
@@ -689,8 +853,36 @@
     }
   }
   function heard(state) {
+    const was = local;
     audioState = state && typeof state === 'object' ? state : null;
     local = M.localRow(audioState);
+    if (local?.status === 'paused' && was?.status !== 'paused') pausedAt = Date.now();
+    if (local?.status === 'playing') pausedAt = 0;
+    // A file the player couldn't read as it is plays converted next time.
+    if (local?.status === 'error' && /format|Matroska/i.test(local.error)) converting.add(local.key);
+    // The end-of-chapter timer follows speed changes and skips; it ends when it fires.
+    if (sleepChapter && local) {
+      if (local.sleep == null && local.status === 'paused') sleepChapter = false;
+      else if (local.status === 'playing') {
+        const want = M.chapterSleep(audioState?.meta?.chapters, local.position, local.rate);
+        if (want !== null && Math.abs(want * 60 - (local.sleep ?? 0)) > 20) D.audio.sleep(want).catch(() => {});
+      }
+    }
+    if (!local) sleepChapter = false;
+    // A book finished: offer the next in its series on the stage.
+    if (audioState?.status === 'ended' && audioState.key && audioState.key !== endedKey) {
+      endedKey = audioState.key;
+      const [itemId] = String(audioState.key).split('/');
+      D.command('nextInSeries', {itemId}).then(next => {
+        if (!next?.item) return;
+        const [row] = M.browseRows([next.item]);
+        if (!row) return;
+        staged = {...row, upNext: next.series};
+        resumeId = staged.id;
+        extra.set(staged.id, staged);
+        draw();
+      }, () => {});
+    }
     if (local) lastRate = local.rate;
     // What it last heard moves the book's position: read it again before the next play.
     if (audioState?.key) prepared.delete(audioState.key);
@@ -768,6 +960,10 @@
   $('chaptersClose').addEventListener('click', closeChapters);
   $('chapters').addEventListener('click', event => {
     if (event.target === $('chapters')) return closeChapters();
+    const t = event.target.closest('[data-tab]');
+    if (t) { tab = t.dataset.tab; confirmDelete = -1; draw(); return loadTab(); }
+    const edit = event.target.closest('[data-rename],[data-remove]');
+    if (edit) return editMark(Number(edit.dataset.rename ?? edit.dataset.remove), edit.hasAttribute('data-remove'));
     const b = event.target.closest('.chapter');
     if (b && D.audio && local) { D.audio.seek(Number(b.dataset.start)).catch(error => say(reason(error))); closeChapters(); }
   });
