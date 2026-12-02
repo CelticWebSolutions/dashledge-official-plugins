@@ -1,9 +1,9 @@
 {
   "apiVersion": 2,
   "id": "plugin.dashledge.audiobookshelf",
-  "title": "Audiobookshelf",
-  "description": "Play Audiobookshelf books and podcasts on this Mac, with chapters, speed and sleep, beside who's listening and Continue Listening.",
-  "version": "1.2.0",
+  "title": "ChapterCue",
+  "description": "An audiobook player for Audiobookshelf: your library, series and authors, and chapters, bookmarks, speed and sleep, played on this Mac.",
+  "version": "2.0.0",
   "category": "Music & media",
   "icon": "icon.svg",
   "license": "MIT",
@@ -52,7 +52,8 @@
     "ui"
   ],
   "images": [
-    "api/items/*/cover"
+    "api/items/*/cover",
+    "api/authors/*/image"
   ],
   "settings": [
     {
@@ -153,7 +154,10 @@
       "removeBookmark",
       "history",
       "restore",
-      "stream"
+      "stream",
+      "books",
+      "series",
+      "authors"
     ],
     "storage": 262144
   },

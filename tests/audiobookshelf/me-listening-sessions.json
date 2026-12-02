@@ -1,0 +1,84 @@
+{
+ "total": 4,
+ "numPages": 1,
+ "page": 0,
+ "itemsPerPage": 60,
+ "sessions": [
+  {
+   "id": "ls_1",
+   "userId": "usr1",
+   "libraryId": "4b5b5c2e-7f3a-4c51-9d0e-2a1f6b8c9d01",
+   "libraryItemId": "0f1e2d3c-4b5a-4968-8776-000000000002",
+   "episodeId": null,
+   "mediaType": "book",
+   "displayTitle": "Pride and Prejudice",
+   "currentTime": 27352,
+   "timeListening": 900,
+   "updatedAt": 1795802400000,
+   "deviceInfo": {
+    "id": "dev1",
+    "deviceId": "a1b2c3",
+    "ipAddress": "192.168.1.40",
+    "clientName": "Abs Android",
+    "clientVersion": "0.9.79",
+    "manufacturer": "Google",
+    "model": "Pixel 8",
+    "deviceName": "Pixel 8"
+   }
+  },
+  {
+   "id": "ls_2",
+   "userId": "usr1",
+   "libraryId": "4b5b5c2e-7f3a-4c51-9d0e-2a1f6b8c9d01",
+   "libraryItemId": "0f1e2d3c-4b5a-4968-8776-000000000002",
+   "episodeId": null,
+   "mediaType": "book",
+   "displayTitle": "Pride and Prejudice",
+   "currentTime": 25000,
+   "timeListening": 1200,
+   "updatedAt": 1795719600000,
+   "deviceInfo": {
+    "clientName": "Abs Web",
+    "browserName": "Safari",
+    "osName": "macOS",
+    "ipAddress": "192.168.1.41"
+   }
+  },
+  {
+   "id": "ls_3",
+   "userId": "usr1",
+   "libraryId": "4b5b5c2e-7f3a-4c51-9d0e-2a1f6b8c9d01",
+   "libraryItemId": "0f1e2d3c-4b5a-4968-8776-000000000003",
+   "episodeId": null,
+   "mediaType": "book",
+   "displayTitle": "Frankenstein",
+   "currentTime": 2000,
+   "timeListening": 600,
+   "updatedAt": 1795633200000,
+   "deviceInfo": {
+    "clientName": "Dashledge",
+    "clientVersion": "1.1.0",
+    "manufacturer": "Apple",
+    "model": "Mac",
+    "ipAddress": "192.168.1.42"
+   }
+  },
+  {
+   "id": "ls_4",
+   "userId": "usr1",
+   "libraryId": "8e2d1a6b-3c4f-4e7a-b9d2-5f6a7b8c9d02",
+   "libraryItemId": "0f1e2d3c-4b5a-4968-8776-000000000101",
+   "episodeId": "7a6b5c4d-3e2f-4a1b-8c9d-000000010312",
+   "mediaType": "podcast",
+   "displayTitle": "Night Trains",
+   "currentTime": 300,
+   "timeListening": 300,
+   "updatedAt": 1795798800000,
+   "deviceInfo": {
+    "clientName": "Abs iOS",
+    "deviceName": "Kitchen iPad",
+    "ipAddress": "192.168.1.43"
+   }
+  }
+ ]
+}

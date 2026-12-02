@@ -42,3 +42,13 @@ Browsing (1.2.0):
 | `library-search.json` | `GET /api/libraries/:id/search?limit=24&q=…` | `LibraryController.search` and `libraryItemsBookFilters.search`: `{book: [{libraryItem, matchKey, matchText}], podcast, tags, genres, authors, series, narrators}`. |
 
 Checked against the v2.38.0 source (2026-12-02): `server/routers/ApiRouter.js` has every route the plugin calls. `MeController.getBookmarksForLibraryItem` answers `{bookmarks}`, `getItemListeningSessions` answers `{total, numPages, page, itemsPerPage, sessions}`, and `DELETE /me/item/:id/bookmark/:time` removes one. `PlaybackSessionManager.startSession` honours `forceTranscode`. `Stream.clientPlaylistUri` is `/hls/<session>/output.m3u8`, and `hlsPlaylistGenerator` lists relative `output-N.ts` segments. `libraryFilters.decode` reads a filter value as URI-decoded base64.
+
+ChapterCue (2.0.0):
+
+| File | Route | Written from |
+|---|---|---|
+| `me-listening-sessions.json` | `GET /api/me/listening-sessions?itemsPerPage=60&page=0` | `MeController.getListeningSessions` with `ApiRouter.getUserListeningSessionsHelper` (newest `updatedAt` first): `{total, numPages, page, itemsPerPage, sessions}`, each a `PlaybackSession` with `deviceInfo`. |
+| `library-series.json` | `GET /api/libraries/:id/series?minified=1&sort=name&limit=36&page=0` | `LibraryController.getAllSeriesForLibrary` → `seriesFilters.getFilteredSeries`: `Series.toOldJSON()` with `books`, minified library items sorted by sequence. |
+| `library-authors.json` | `GET /api/libraries/:id/authors?sort=name&limit=60&page=0` | `LibraryController.getAuthors`, paginated: `Author.toOldJSONExpanded(numBooks)` with `lastFirst`. `imagePath` is a file path on the server and never leaves the connector. |
+
+`GET /api/authors/:id/image?width=320` answers the portrait from Audiobookshelf's cache (`AuthorController.getImage`, `width` clamped to 4096). Items listed with a `series.` filter carry their place as `series: {id, name, sequence}` on the item itself (`libraryItemsBookFilters`, "For showing sequence on book cover when filtering for series").

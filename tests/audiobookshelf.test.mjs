@@ -33,6 +33,9 @@ const abs = (over = {}) => (url, init) => {
     case `api/libraries/${BOOKS}/items`: return pick('recent', R('items-recent'));
     case `api/libraries/${BOOKS}/search`: return pick('search', R('library-search'));
     case `api/libraries/${PODS}/recent-episodes`: return pick('episodes', R('recent-episodes'));
+    case 'api/me/listening-sessions': return pick('devices', R('me-listening-sessions'));
+    case `api/libraries/${BOOKS}/series`: return pick('series', R('library-series'));
+    case `api/libraries/${BOOKS}/authors`: return pick('authors', R('library-authors'));
   }
   const method = init?.method || 'GET';
   if (route === `api/items/${BOOK}` && method === 'GET') return pick('book', R('item-book'));
@@ -67,10 +70,11 @@ test('the manifest is first-party and declares only what the connector reads', (
   assert.equal(m.id, 'plugin.dashledge.audiobookshelf');
   assert.equal(m.sources.auth, 'bearer');
   assert.deepEqual(m.sources.test, ['api/libraries']);
-  assert.deepEqual(m.images, ['api/items/*/cover']);
+  assert.deepEqual(m.images, ['api/items/*/cover', 'api/authors/*/image']);
+  assert.equal(m.title, 'ChapterCue');
   assert.ok(m.description.length <= 140);
   assert.deepEqual(m.connector.commands, ['refresh', 'prepare', 'bookmark', 'finish', 'browse', 'related', 'nextInSeries', 'bookmarks',
-    'renameBookmark', 'removeBookmark', 'history', 'restore', 'stream']);
+    'renameBookmark', 'removeBookmark', 'history', 'restore', 'stream', 'books', 'series', 'authors']);
   assert.deepEqual(m.media, ['api/items/*/file/*', 'hls/*/*'], 'files as they are, or Audiobookshelf’s converted stream');
   assert.ok(m.permissions.includes('keyboard'), 'search types on Dashledge’s keyboard');
   assert.ok(m.permissions.includes('audio'), 'it plays through Dashledge’s player');
@@ -664,7 +668,8 @@ test('related books: a series in order, an author, a narrator; and the next in t
   assert.deepEqual([next.series, next.item.itemId], ['Austen Novels', 'b3']);
   await assert.rejects(c.command('related', {itemId: BOOK, by: 'genre'}), /No book/);
   const p = await c.command('prepare', {itemId: BOOK});
-  assert.deepEqual(p.about, {libraryId: series.libraryId, series: {id: 'ser1', name: 'Austen Novels', sequence: '2'}, author: {id: 'aut1', name: 'Jane Austen'}, narrator: 'Karen Savage'});
+  const {description, year, genres, publisher, ...who} = p.about;
+  assert.deepEqual(who, {libraryId: series.libraryId, series: {id: 'ser1', name: 'Austen Novels', sequence: '2'}, author: {id: 'aut1', name: 'Jane Austen'}, narrator: 'Karen Savage'});
 });
 
 test('bookmarks list by time, rename and remove; history lists where sessions stopped; restore sets the place', async () => {
@@ -703,6 +708,63 @@ test('resume rewinds after time away, never past the chapter; chapter sleep; str
   const w = M.week({week: [{date: '2026-12-01', seconds: 1200}, {date: '2026-12-02', seconds: 2400}], today: 2400, streak: 4}, 30);
   assert.deepEqual([w.streak, w.goal.minutes, w.goal.met, w.goal.height], [4, 30, true, 0.75]);
   assert.equal(M.week({week: [{date: '2026-12-02', seconds: 60}], today: 60}, 0).goal, null);
+});
+
+test('each book says where it last played, newest session first, and nothing about the device’s network', async () => {
+  const c = start({respond: abs()});
+  await c.settle();
+  await c.advance(2000);
+  const items = Object.fromEntries(c.last().progress.items.map(i => [i.id, i]));
+  const pride = items['0f1e2d3c-4b5a-4968-8776-000000000002/'];
+  assert.equal(pride.lastDevice, 'Abs Android · Pixel 8', 'the newest of its two sessions');
+  assert.equal(pride.lastAt, START - 3600000);
+  assert.equal(items['0f1e2d3c-4b5a-4968-8776-000000000003/'].lastDevice, 'Dashledge');
+  assert.equal(items['0f1e2d3c-4b5a-4968-8776-000000000101/7a6b5c4d-3e2f-4a1b-8c9d-000000010312'].lastDevice, 'Abs iOS · Kitchen iPad', 'per episode');
+  assert.equal(items['0f1e2d3c-4b5a-4968-8776-000000000005/'].lastDevice, undefined);
+  const text = JSON.stringify(c.emitted) + JSON.stringify(c.storage);
+  assert.ok(!/192\.168\.|a1b2c3|ipAddress/.test(text));
+  assert.equal(count(c, 'api/me/listening-sessions'), 1);
+  await c.advance(5 * 60 * 1000);
+  assert.equal(count(c, 'api/me/listening-sessions'), 1, 'read every 10 minutes, not with each progress read');
+});
+
+test('series and authors list a page at a time; a series or author opens its books', async () => {
+  const c = start({respond: abs()});
+  await c.settle();
+  const s = await c.command('series', {libraryId: BOOKS});
+  assert.deepEqual(s.items.map(x => [x.name, x.count]), [['Gothic Classics', 3], ['Wells', 1]], 'a bad ID is dropped');
+  assert.equal(Math.round(s.items[0].duration), 96301);
+  assert.ok(s.items[0].covers.every(x => M_COVER.test(x)));
+  assert.equal(s.items[0].first.title, 'Frankenstein');
+  assert.equal(s.more, false);
+  const a = await c.command('authors', {libraryId: BOOKS, page: 0});
+  assert.deepEqual(a.items.map(x => [x.name, x.books, x.image]), [['Jane Austen', 4, 'api/authors/aut_austen/image?width=320'], ['Bram Stoker', 1, '']]);
+  assert.ok(!JSON.stringify(a).includes('/metadata/'), 'no file path leaves');
+  const recent = R('items-recent').json;
+  const seen = [];
+  const c2 = start({respond: abs({recent: url => { seen.push(url); return {json: {...recent, results: recent.results.slice(0, 2).map((r, i) => ({...r, series: {id: 'ser_gothic', name: 'Gothic Classics', sequence: ['2', '1'][i]}}))}}; }})});
+  await c2.settle();
+  const b = await c2.command('books', {libraryId: BOOKS, by: 'series', id: 'ser_gothic', name: 'Gothic Classics'});
+  assert.deepEqual(b.items.map(i => i.sequence), ['1', '2'], 'the place a series filter puts on the item');
+  assert.ok(seen.at(-1).includes('sort=sequence'));
+  assert.ok(seen.at(-1).includes('filter=' + encodeURIComponent('series.' + Buffer.from('ser_gothic').toString('base64'))));
+  await c2.command('books', {libraryId: BOOKS, by: 'author', id: 'aut_austen', name: 'Jane Austen'});
+  assert.ok(seen.at(-1).includes('filter=' + encodeURIComponent('authors.' + Buffer.from('aut_austen').toString('base64'))));
+  await assert.rejects(c2.command('books', {libraryId: BOOKS, by: 'series', id: '../x'}), /No series/);
+  await assert.rejects(c2.command('series', {libraryId: '../x'}), /No library/);
+});
+
+test('a book’s description comes as plain text, its markup and entities resolved', async () => {
+  const item = JSON.parse(JSON.stringify(R('item-book').json));
+  Object.assign(item.media.metadata, {publishedYear: '1813', genres: ['Classics', 'Romance', 'Fiction', 'Extra'],
+    description: '<p>It is a truth <b>universally</b> acknowledged&hellip;</p><p>Elizabeth &amp; Darcy.<br>Fin&#8217;</p><script>alert(1)</script>'});
+  const c = start({respond: abs({book: {json: item}})});
+  await c.settle();
+  const a = (await c.command('prepare', {itemId: BOOK})).about;
+  assert.equal(a.description, 'It is a truth universally acknowledged…\n\nElizabeth & Darcy.\n\nFin’', 'a script’s text is dropped too');
+  assert.ok(!/[<>]/.test(a.description));
+  assert.equal(a.year, '1813');
+  assert.deepEqual(a.genres, ['Classics', 'Romance', 'Fiction']);
 });
 
 test('the view has no gradients, no network and no markup sinks', async () => {
