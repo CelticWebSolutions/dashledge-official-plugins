@@ -7,7 +7,7 @@ import {loadConnector, sample, manifest} from './harness.mjs';
 // 19 December) and finished cards (UFC 21 November, UFC 334 on 14 November, PFL Dubai
 // 14 November). The test clock starts at 22:00 UTC on 1 December.
 const START = Date.UTC(2026, 11, 1, 22);
-const MIN = 60_000, HOUR = 60 * MIN;
+const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR;
 const file = name => sample('walkout', `espn/${name}.json`);
 const leagueOf = url => /\/mma\/(ufc|pfl)\//.exec(url)?.[1];
 const athleteOf = url => /\/athletes\/(\d+)/.exec(url)?.[1];
@@ -173,4 +173,169 @@ test('nothing usable in a reply is no card, not a crash', async () => {
   await watch(c);
   await c.advance(1000);
   assert.deepEqual(c.last().cards, []);
+});
+
+// ── Polling ─────────────────────────────────────────────────────────────────────────
+const boardRequests = (c, league = 'ufc') => c.requests.filter(r => r.url.endsWith(`/mma/${league}/scoreboard`)).length;
+
+test('the last finished card is found by its day and id, read once', async () => {
+  const c = load({respond: espn()});
+  await watch(c, ['ufc', 'pfl']);
+  await c.advance(5000);
+  const data = c.last();
+  assert.deepEqual(data.cards.map(x => x.id).sort(), ['pfl:600061421', 'pfl:600061422', 'ufc:600061665', 'ufc:600062700']);
+  const ufcLast = cardOf(data, 'ufc:600061665');
+  assert.equal(ufcLast.state, 'post');
+  assert.ok(c.requests.some(r => r.url.endsWith('/ufc/scoreboard?dates=20261121')));
+  const pflLast = data.cards.find(x => x.league === 'pfl' && x.state === 'post');
+  assert.match(pflLast.title, /Nemkov vs\. Bilostenniy/);
+  const dated = c.requests.filter(r => dateOf(r.url)).length;
+  await c.advance(7 * HOUR);
+  assert.equal(c.requests.filter(r => dateOf(r.url)).length, dated, 'a finished card is read once');
+});
+
+test('cadence: hourly in fight week, 15 minutes the day before, 2 minutes on the night, 30 s live', async () => {
+  // The recorded card starts 5 December 15:00 UTC; the clock starts 1 December 22:00.
+  let live = false;
+  const board = () => {
+    const json = file('ufc-scoreboard');
+    if (live) json.events[0].competitions[0].status = {period: 1, displayClock: '2:00', type: {state: 'in'}};
+    return json;
+  };
+  const c = load({respond: espn({ufc: board})});
+  await watch(c);
+  const renew = () => watch(c);
+  await c.advance(1000);
+  assert.equal(boardRequests(c), 1);
+  await c.advance(59 * MIN); await renew();
+  assert.equal(boardRequests(c), 1, 'nothing for most of an hour in fight week');
+  await c.advance(2 * MIN); await renew();
+  assert.equal(boardRequests(c), 2);
+  // To 13:30 UTC on the 4th: within a day of the first bout.
+  const toDayBefore = Date.UTC(2026, 11, 4, 16) - c.clock.now;
+  for (let t = 0; t < toDayBefore; t += 2 * MIN) { await c.advance(2 * MIN); await renew(); }
+  let n = boardRequests(c);
+  for (let t = 0; t < HOUR; t += 2 * MIN) { await c.advance(2 * MIN); await renew(); }
+  assert.ok(boardRequests(c) - n >= 3 && boardRequests(c) - n <= 5, `every ~15 min the day before (${boardRequests(c) - n})`);
+  // Fight night: from an hour before the first bout.
+  const toNight = Date.UTC(2026, 11, 5, 14, 5) - c.clock.now;
+  for (let t = 0; t < toNight; t += 2 * MIN) { await c.advance(2 * MIN); await renew(); }
+  n = boardRequests(c);
+  for (let t = 0; t < 20 * MIN; t += 2 * MIN) { await c.advance(2 * MIN); await renew(); }
+  assert.ok(boardRequests(c) - n >= 9, `every 2 min on the night (${boardRequests(c) - n})`);
+  live = true;
+  await c.advance(2 * MIN); await renew();
+  n = boardRequests(c);
+  await c.advance(2 * MIN); await renew();
+  assert.equal(boardRequests(c) - n, 4, 'every 30 s while a bout is on');
+});
+
+test('no event on the calendar: twice a day', async () => {
+  const c = load({respond: espn({ufc: {...file('ufc-scoreboard'), events: []}})});
+  await watch(c);
+  await c.advance(1000);
+  assert.deepEqual(c.last().cards.filter(x => x.state !== 'post'), []);
+  for (let t = 0; t < 11 * HOUR; t += 2 * MIN) { await c.advance(2 * MIN); await watch(c); }
+  assert.equal(boardRequests(c), 1);
+  for (let t = 0; t < 2 * HOUR; t += 2 * MIN) { await c.advance(2 * MIN); await watch(c); }
+  assert.equal(boardRequests(c), 2);
+});
+
+test('a failure keeps the card, backs off 1, 2, 5 minutes, and Retry recovers', async () => {
+  let failing = false;
+  const c = load({respond: espn({ufc: () => (failing ? {status: 500} : file('ufc-scoreboard'))})});
+  await watch(c);
+  await c.advance(1000);
+  failing = true;
+  await c.command('refresh');
+  await c.advance(3000);
+  let data = c.last();
+  assert.equal(data.errors.ufc, 'ESPN answered 500');
+  assert.ok(cardOf(data, 'ufc:600062700'), 'the last card stays');
+  const n = boardRequests(c);
+  await c.advance(MIN + 1000);
+  assert.equal(boardRequests(c), n + 1, 'after a minute');
+  await c.advance(2 * MIN + 1000); await watch(c);
+  assert.equal(boardRequests(c), n + 2, 'then two');
+  await c.advance(4 * MIN); await watch(c);
+  assert.equal(boardRequests(c), n + 2, 'then five');
+  failing = false;
+  await c.advance(31_000);
+  assert.deepEqual(await c.command('refresh'), {ok: true});
+  await c.advance(3000);
+  data = c.last();
+  assert.deepEqual(data.errors, {});
+  assert.deepEqual(await c.command('refresh'), {ok: false}, 'at most every 30 seconds');
+});
+
+test('429 follows Retry-After', async () => {
+  const c = load({respond: espn({ufc: () => ({status: 429, headers: {'retry-after': '600'}})})});
+  await watch(c);
+  await c.advance(1000);
+  assert.equal(c.last().errors.ufc, 'ESPN answered 429');
+  for (let t = 0; t < 8 * MIN; t += 2 * MIN) { await c.advance(2 * MIN); await watch(c); }
+  assert.equal(boardRequests(c), 1, 'waits the ten minutes ESPN asked for');
+  await c.advance(3 * MIN); await watch(c);
+  assert.equal(boardRequests(c), 2);
+});
+
+test('with no view on screen, nothing is fetched', async () => {
+  const c = load({respond: espn()});
+  await watch(c);
+  await c.advance(1000);
+  const n = c.requests.length;
+  await c.advance(7 * HOUR);
+  assert.equal(c.requests.length, n, 'the lease ran out after five minutes');
+  assert.deepEqual(c.last().leagues, []);
+  await c.command('watch', {id: 'view-1', leagues: []});
+  assert.deepEqual(await c.command('watch', {id: 'view-2', leagues: ['nope']}), {leagues: []});
+});
+
+test('the tale of the tape: read for the fighters asked about, kept a week, nothing else', async () => {
+  const c = load({respond: espn()});
+  await watch(c, ['ufc'], {tape: ['4285679', '4421784', 'x/../1']});
+  await c.advance(5000);
+  const tape = c.last().tape;
+  assert.deepEqual(Object.keys(tape).sort(), ['4285679', '4421784']);
+  assert.deepEqual({...tape['4285679'], at: 0, seen: 0}, {id: '4285679', nickname: 'The Last Stylebender', height: '6\' 4"', reach: '80"', weight: '185 lbs',
+    age: 37, stance: 'Switch', gym: 'Unity MMA', country: 'Nigeria', record: '24-6-0', ko: 16, sub: 0, at: 0, seen: 0});
+  const reads = c.requests.filter(r => athleteOf(r.url)).length;
+  assert.equal(reads, 2);
+  await c.advance(2 * MIN); await watch(c, ['ufc'], {tape: ['4285679', '4421784']});
+  assert.equal(c.requests.filter(r => athleteOf(r.url)).length, 2, 'cached');
+  // A fighter ESPN has no profile for is asked again only after an hour.
+  await watch(c, ['ufc'], {tape: ['999']});
+  await c.advance(3000);
+  await watch(c, ['ufc'], {tape: ['999']});
+  await c.advance(3000);
+  assert.equal(c.requests.filter(r => r.url.endsWith('/athletes/999')).length, 1);
+  assert.ok(Buffer.byteLength(JSON.stringify(c.storage)) < 64 * 1024, 'profiles are stored small');
+});
+
+test('a restart shows the stored cards and profiles at once, and polls when due', async () => {
+  const storage = {};
+  const first = load({respond: espn(), storage});
+  await watch(first, ['ufc'], {tape: ['4285679']});
+  await first.advance(5000);
+  const second = load({respond: () => ({status: 500}), storage, start: START + 10 * MIN});
+  await watch(second, ['ufc'], {tape: ['4285679']});
+  const data = second.last();
+  assert.ok(cardOf(data, 'ufc:600062700'));
+  assert.ok(cardOf(data, 'ufc:600061665'));
+  assert.equal(data.tape['4285679'].reach, '80"');
+  await second.advance(1000);
+  assert.equal(second.requests.length, 0, 'the stored card isn’t due for most of an hour');
+  // A day-old next card isn't shown; the finished one still is.
+  const third = load({respond: () => ({status: 500}), storage, start: START + 2 * DAY});
+  await watch(third);
+  assert.equal(cardOf(third.last(), 'ufc:600062700'), undefined);
+  assert.ok(cardOf(third.last(), 'ufc:600061665'));
+});
+
+test('storage that isn’t Walkout’s shape is ignored', async () => {
+  const storage = {'next:ufc': JSON.stringify({bouts: 'no'}), tape: JSON.stringify({'1': {id: '2'}}), 'last:pfl': JSON.stringify(null)};
+  const c = load({respond: () => ({status: 500}), storage});
+  await watch(c, ['ufc', 'pfl'], {tape: ['1']});
+  assert.deepEqual(c.last().cards, []);
+  assert.deepEqual(c.last().tape, {});
 });

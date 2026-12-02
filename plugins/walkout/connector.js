@@ -179,12 +179,22 @@ function normalizeTape(json) {
 }
 
 // ── Polling ─────────────────────────────────────────────────────────────────────────
+// ESPN is free and unauthenticated, so this is a polite guest: only promotions a view on
+// screen asks for, each at most once per interval however many placements show it, with
+// jitter, a backoff ladder and Retry-After.
 const SITE = 'https://site.api.espn.com/apis/site/v2/sports/mma';
 const ATHLETES = 'https://site.api.espn.com/apis/common/v3/sports/mma/athletes';
-const MIN = 60_000;
-const LEASE = 5 * MIN;
+const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR;
+const LEASE = 5 * MIN;            // views renew every 2 minutes
+const BACKOFF = [1, 2, 5, 10, 15].map(m => m * MIN);
+const STAGGER = 2000;
+const TAPE_TTL = 7 * DAY;         // height, reach and records barely move between fights
+const TAPE_RETRY = HOUR;          // a profile ESPN wouldn't give, asked again this much later
+const TAPE_MAX = 64;              // profiles kept
+const LAST_RETRY = 6 * HOUR;      // a finished card ESPN couldn't find, looked for again
 
-const S = {leases: new Map(), next: {}, last: {}, tape: {}, errors: {}, timers: {}};
+const S = {leases: new Map(), next: {}, last: {}, lastTried: {}, tape: {}, tapeFailed: {}, errors: {}, fails: {}, timers: {},
+  tapeQueue: [], tapeBusy: false, refreshedAt: 0};
 
 function watched(now = Date.now(), field = 'leagues') {
   const out = new Set();
@@ -201,48 +211,189 @@ async function getJson(url) {
   return r.json();
 }
 
+// How long until this promotion's next read, before jitter.
+function interval(card, now = Date.now()) {
+  if (!card) return 12 * HOUR;                                   // nothing scheduled
+  if (card.bouts.some(b => b.state === 'in')) return 30_000;      // a bout is on
+  if (card.state === 'post') return 6 * HOUR;                    // results are in; wait for the next card
+  const until = card.start - now;
+  if (card.state === 'in' || until <= HOUR) return until < -DAY ? 6 * HOUR : 2 * MIN;  // fight night
+  if (until <= DAY) return Math.max(2 * MIN, Math.min(15 * MIN, until - HOUR));
+  if (until <= 7 * DAY) return Math.min(HOUR, until - DAY + MIN);
+  return Math.min(6 * HOUR, until - 7 * DAY + MIN);
+}
+const jitter = ms => Math.round(ms * (1 + Math.random() * 0.2));
+
+// Retry-After in seconds or as an HTTP date, kept between a minute and six hours.
+function retryAfter(value, now = Date.now()) {
+  if (!value) return null;
+  const seconds = Number(value);
+  const ms = Number.isFinite(seconds) ? seconds * 1000 : Date.parse(value) - now;
+  return Number.isFinite(ms) ? Math.min(6 * HOUR, Math.max(MIN, ms)) : null;
+}
+
+function schedule(key, ms) {
+  clearTimeout(S.timers[key]);
+  S.timers[key] = setTimeout(() => poll(key), ms);
+}
+
+// The promotion's last finished card, once: the scoreboard shows only the next one, so the
+// card is read by its day and found by its id.
+async function loadLast(key, json, next, now) {
+  if (next?.state === 'post') { S.last[key] = next; save('last:' + key, next); return; }
+  const done = calendarOf(json).filter(e => e.end != null && e.end < now && e.event !== next?.event).at(-1);
+  if (!done || S.last[key]?.event === done.event) return;
+  if (S.lastTried[key]?.event === done.event && now - S.lastTried[key].at < LAST_RETRY) return;
+  S.lastTried[key] = {event: done.event, at: now};
+  const day = easternDay(done.start);
+  const before = easternDay(done.start - DAY);
+  for (const d of [day, before]) {
+    const reply = await getJson(`${SITE}/${key}/scoreboard?dates=${d}`);
+    const event = (reply?.events || []).find(e => id(e?.id) === done.event);
+    const card = event && normalizeCard(event, key);
+    if (card) { S.last[key] = {...card, at: Date.now()}; save('last:' + key, S.last[key]); return; }
+  }
+}
+
 async function poll(key) {
   S.timers[key] = 0;
-  if (!watched().has(key)) { publish(); return; }
+  if (!watched().has(key)) { publish(); return; } // nobody is looking: stop until a view asks again
   try {
     const json = await getJson(`${SITE}/${key}/scoreboard`);
+    const now = Date.now();
     const card = normalizeCard(json?.events?.[0], key);
-    S.next[key] = card ? {...card, at: Date.now()} : null;
+    S.next[key] = card ? {...card, at: now} : null;
+    S.fails[key] = 0;
     delete S.errors[key];
+    save('next:' + key, S.next[key]);
+    try { await loadLast(key, json, card, now); } catch (error) { console.warn(`${key} last card: ${error.message}`); }
     publish();
+    schedule(key, jitter(interval(card, now)));
   } catch (error) {
+    const n = S.fails[key] = (S.fails[key] || 0) + 1;
+    let wait = BACKOFF[Math.min(n, BACKOFF.length) - 1];
+    if (error.status === 429 || error.status === 503) wait = retryAfter(error.retry) ?? 15 * MIN;
     S.errors[key] = error.status ? `ESPN answered ${error.status}` : 'ESPN didn’t answer';
+    console.warn(`${key}: ${error.message}; next try in ${Math.round(wait / 1000)} s`);
     publish();
+    schedule(key, wait);
   }
-  S.timers[key] = setTimeout(() => poll(key), 30_000);
 }
 
+// Start any watched promotion that isn't polling: right away when its card is due,
+// otherwise when it would have been. New promotions are staggered.
 function start() {
-  for (const key of watched()) if (!S.timers[key]) S.timers[key] = setTimeout(() => poll(key), 0);
+  let n = 0;
+  const now = Date.now();
+  for (const key of watched(now)) {
+    if (S.timers[key]) continue;
+    const card = S.next[key];
+    const due = card?.at ? card.at + interval(card, card.at) - now : 0;
+    schedule(key, Math.max(due, 0) + (due > 0 ? 0 : STAGGER * n++));
+  }
 }
 
+// ── Tale of the tape ────────────────────────────────────────────────────────────────
+// Profiles only for fighters a view on screen asks about, one request at a time.
+function wantTape(now = Date.now()) {
+  for (const fighter of watched(now, 'tape')) {
+    const known = S.tape[fighter];
+    if (known && now - known.at < TAPE_TTL) { known.seen = now; continue; }
+    if (S.tapeFailed[fighter] && now - S.tapeFailed[fighter] < TAPE_RETRY) continue;
+    if (!S.tapeQueue.includes(fighter)) S.tapeQueue.push(fighter);
+  }
+  drainTape();
+}
+
+async function drainTape() {
+  if (S.tapeBusy) return;
+  S.tapeBusy = true;
+  try {
+    while (S.tapeQueue.length) {
+      const fighter = S.tapeQueue.shift();
+      if (!watched(Date.now(), 'tape').has(fighter)) continue;
+      try {
+        const tape = normalizeTape(await getJson(`${ATHLETES}/${fighter}`));
+        if (!tape || tape.id !== fighter) throw new Error('no profile in the reply');
+        const now = Date.now();
+        S.tape[fighter] = {...tape, at: now, seen: now};
+        delete S.tapeFailed[fighter];
+        keepTape();
+        publish();
+      } catch (error) {
+        S.tapeFailed[fighter] = Date.now();
+        console.warn(`tape ${fighter}: ${error.message}`);
+      }
+      if (S.tapeQueue.length) await new Promise(resolve => setTimeout(resolve, STAGGER));
+    }
+  } finally { S.tapeBusy = false; }
+}
+
+// Keep the profiles seen most recently, and forget any nobody has asked about for a week.
+function keepTape(now = Date.now()) {
+  const list = Object.values(S.tape).filter(t => now - (t.seen || t.at) < TAPE_TTL).sort((a, b) => (b.seen || 0) - (a.seen || 0)).slice(0, TAPE_MAX);
+  S.tape = Object.fromEntries(list.map(t => [t.id, t]));
+  save('tape', S.tape);
+}
+
+// ── Output and storage ──────────────────────────────────────────────────────────────
 function publish() {
-  const leagues = [...watched()];
-  const cards = [], errors = {};
+  const now = Date.now();
+  const leagues = [...watched(now)];
+  const wanted = watched(now, 'tape');
+  const cards = [], errors = {}, tape = {};
   for (const key of leagues) {
     if (S.errors[key]) errors[key] = S.errors[key];
     if (S.next[key]) cards.push(S.next[key]);
     if (S.last[key] && S.last[key].id !== S.next[key]?.id) cards.push(S.last[key]);
   }
-  dashledge.emit({leagues, cards, errors});
+  for (const fighter of wanted) if (S.tape[fighter]) tape[fighter] = S.tape[fighter];
+  dashledge.emit({leagues, cards, errors, tape});
+}
+
+function save(key, value) {
+  try { dashledge.storage.set(key, value ?? null); } catch (error) { console.warn(`storage: ${error.message}`); }
+}
+function restore() {
+  const now = Date.now();
+  const card = value => (value && typeof value === 'object' && Array.isArray(value.bouts) && Number.isFinite(value.at) ? value : null);
+  for (const key of Object.keys(LEAGUES)) {
+    const next = card(dashledge.storage.get('next:' + key)), last = card(dashledge.storage.get('last:' + key));
+    // A card read within the day shows at once, marked by its time; an older one would mislead.
+    if (next && now - next.at < DAY) S.next[key] = next;
+    if (last) S.last[key] = last;
+  }
+  const tape = dashledge.storage.get('tape');
+  if (tape && typeof tape === 'object') for (const [k, t] of Object.entries(tape)) if (id(k) && t?.id === k && Number.isFinite(t.at)) S.tape[k] = t;
 }
 
 // ── Commands ────────────────────────────────────────────────────────────────────────
+// watch: a view's promotions and the fighters whose tale of the tape it shows, renewed every
+// two minutes. The connector serves every placement, and settings reach only views, so this
+// is how it learns what to fetch.
 dashledge.onCommand('watch', (args = {}) => {
   const lease = text(String(args.id ?? ''), 40);
   if (!lease) throw new Error('watch needs an id');
   const leagues = (Array.isArray(args.leagues) ? args.leagues : []).filter(key => LEAGUES[key]);
-  if (leagues.length) S.leases.set(lease, {leagues, tape: [], until: Date.now() + LEASE});
+  const tape = [...new Set((Array.isArray(args.tape) ? args.tape : []).map(id).filter(Boolean))].slice(0, 8);
+  const before = [...watched()].sort().join() + '|' + [...watched(Date.now(), 'tape')].sort().join();
+  if (leagues.length) S.leases.set(lease, {leagues, tape, until: Date.now() + LEASE});
   else S.leases.delete(lease);
   start();
+  wantTape();
+  if ([...watched()].sort().join() + '|' + [...watched(Date.now(), 'tape')].sort().join() !== before) publish();
   return {leagues: [...watched()]};
 });
 
-dashledge.onCommand('refresh', () => ({ok: true}));
+// refresh: the Retry button. Resets the backoff once; at most every 30 seconds.
+dashledge.onCommand('refresh', () => {
+  const now = Date.now();
+  if (now - S.refreshedAt < 30_000) return {ok: false};
+  S.refreshedAt = now;
+  let n = 0;
+  for (const key of watched(now)) { S.fails[key] = 0; schedule(key, STAGGER * n++); }
+  return {ok: true};
+});
 
+restore();
 publish();

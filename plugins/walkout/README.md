@@ -25,7 +25,7 @@ Needs Dashledge 0.13.0 or later.
 ESPN's scoreboard API is free, keyless and undocumented. Walkout keeps its requests small:
 
 - It asks ESPN only for the promotions your Walkout placements show. With no Walkout on any page, it makes no requests at all. Two placements showing the UFC share one request.
-- **How often:** every 30 seconds while a bout is live, every 2 minutes on fight day, hourly in fight week, every 6 hours otherwise, and twice a day when no event is scheduled. Each wait gets up to 20 % random jitter.
+- **How often:** every 30 seconds while a bout is live, every 2 minutes from an hour before the first bout until the card ends, every 15 minutes the day before, hourly in fight week, every 6 hours further out or once a card is over, and twice a day when no event is scheduled. Each wait gets up to 20 % random jitter.
 - **When ESPN fails:** it waits 1, 2, 5, 10, then 15 minutes, and follows `Retry-After` on 429 and 503.
 - The last finished card is read once after it ends and kept.
 - A fighter's tale of the tape is read only for bouts a placement shows it for, and kept for a week.
