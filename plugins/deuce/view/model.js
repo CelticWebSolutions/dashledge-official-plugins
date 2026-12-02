@@ -99,7 +99,7 @@
     return m.sides.map((side, i) => ({
       side,
       sets: m.sets[i].map((x, k) => ({g: x.g, tb: x.tb, won: x.g > (m.sets[1 - i][k]?.g ?? 0) || x.won, current: k === current})),
-      point: m.point ? m.point[i] : null,
+      point: m.point ? (m.point[i] === 'A' ? 'AD' : m.point[i]) : null,
       serving: m.server === i,
       winner: m.winner === i,
     }));
