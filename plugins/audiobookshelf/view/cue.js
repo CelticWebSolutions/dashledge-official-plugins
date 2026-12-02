@@ -94,7 +94,7 @@
       if (foot.hidden) return;
       $('cueArc').style.strokeDasharray = r.dash + ' ' + r.length;
       foot.dataset.met = r.met ? 'yes' : 'no';
-      foot.dataset.goal = r.goal ? 'yes' : 'no';
+      foot.dataset.goal = r.goal && r.dash > 0 ? 'yes' : 'no';
       set($('cueToday'), String(r.minutes));
       set($('cueGoal'), r.goal ? 'of ' + r.goal + ' min' : 'min today');
       set($('cueStreak'), r.streak > 1 ? r.streak + '-day streak' : '');
@@ -116,13 +116,14 @@
       if (contents.size > 24) contents.delete(contents.keys().next().value);
       return c;
     }
-    async function loadContents(row) {
+    async function loadContents(row, which) {
       const c = contentState(row.itemId);
+      const tab = which || c.tab;
       try {
-        if (c.tab === 'bookmarks' && !c.marks) { c.marks = 'loading'; c.marks = await D.command('bookmarks', {itemId: row.itemId}); }
-        if (c.tab === 'history' && !c.history) { c.history = 'loading'; c.history = await D.command('history', {itemId: row.itemId, episodeId: row.episodeId || ''}); }
+        if (tab === 'bookmarks' && !c.marks) { c.marks = 'loading'; c.marks = await D.command('bookmarks', {itemId: row.itemId}); }
+        if (tab === 'history' && !c.history) { c.history = 'loading'; c.history = await D.command('history', {itemId: row.itemId, episodeId: row.episodeId || ''}); }
       } catch (error) {
-        if (c.tab === 'bookmarks') c.marks = {error: api.reason(error)}; else c.history = {error: api.reason(error)};
+        if (tab === 'bookmarks') c.marks = {error: api.reason(error)}; else c.history = {error: api.reason(error)};
       }
       api.redraw();
     }
@@ -181,24 +182,25 @@
       p._row = row;
       const c = contentState(row.itemId);
       const list = M.chapterList(chapters, position);
-      if (c.tab === 'chapters' && list.length < 2) c.tab = 'bookmarks';
-      if (c.tab !== 'chapters' && ((c.tab === 'bookmarks' && !c.marks) || (c.tab === 'history' && !c.history))) loadContents(row);
+      // Without chapters (or before they arrive) Bookmarks shows, but Chapters stays chosen.
+      const tab = c.tab === 'chapters' && list.length < 2 ? 'bookmarks' : c.tab;
+      if (tab !== 'chapters' && ((tab === 'bookmarks' && !c.marks) || (tab === 'history' && !c.history))) loadContents(row, tab);
       for (const b of p.querySelector('.cue-tabs').children) {
         b.hidden = b.dataset.tab === 'chapters' && list.length < 2;
-        const on = b.dataset.tab === c.tab;
+        const on = b.dataset.tab === tab;
         b.classList.toggle('on', on);
         b.setAttribute('aria-selected', String(on));
         set(b.querySelector('.n'), b.dataset.tab === 'chapters' ? String(list.length) : b.dataset.tab === 'bookmarks' && Array.isArray(c.marks) && c.marks.length ? String(c.marks.length) : '');
       }
       let rows = [], empty = '';
-      if (c.tab === 'chapters') {
+      if (tab === 'chapters') {
         rows = list.map(ch => ({key: 'c' + ch.start, at: ch.start, n: String(ch.index), title: ch.title, side: ch.at, current: ch.current,
           label: 'Chapter ' + ch.index + ': ' + ch.title + ', at ' + ch.at}));
       } else {
-        const got = c.tab === 'bookmarks' ? c.marks : c.history;
+        const got = tab === 'bookmarks' ? c.marks : c.history;
         if (got === 'loading' || got === null) empty = 'Loading…';
         else if (got?.error) empty = got.error;
-        else if (c.tab === 'bookmarks') {
+        else if (tab === 'bookmarks') {
           rows = M.bookmarkRows(got).map((b, i) => ({key: 'b' + b.time + b.title, at: b.time, n: b.at, title: b.title, side: '', mark: i, label: 'Bookmark ' + b.title + ' at ' + b.at}));
           if (!rows.length) empty = 'No bookmarks in this book yet. Tap the bookmark button while it plays.';
         } else {
@@ -211,11 +213,11 @@
       emptyLine.hidden = !empty;
       set(emptyLine, empty);
       const box = p.querySelector('.cue-list');
-      const key = JSON.stringify([row.itemId, c.tab, rows.map(r => [r.key, r.current]), c.confirm]);
+      const key = JSON.stringify([row.itemId, tab, rows.map(r => [r.key, r.current]), c.confirm]);
       if (box.dataset.key === key) return;
-      const fresh = box.dataset.item !== row.itemId + c.tab;
+      const fresh = box.dataset.item !== row.itemId + tab;
       box.dataset.key = key;
-      box.dataset.item = row.itemId + c.tab;
+      box.dataset.item = row.itemId + tab;
       box.replaceChildren(...rows.map(r => {
         const line = el('div', 'cue-line');
         const b = el('button', 'cue-ch');
@@ -394,8 +396,9 @@
       now.ctl.hidden = !mine;
       now.extras.hidden = !mine;
       if (mine) { drawTransport(now.transport, r); drawExtras(now.extras, r); }
-      now.resume.hidden = mine || live || !D.audio || !r.itemId;
-      set(now.play.querySelector('span'), r.progress > 0 ? 'Resume' : 'Play');
+      // Someone's paused session (often your own, from another app) can carry on here.
+      now.resume.hidden = mine || (live && r.state === 'playing') || !D.audio || !r.itemId;
+      set(now.play.querySelector('span'), live ? 'Play here' : r.progress > 0 ? 'Resume' : 'Play');
       if (!now.resume.hidden) api.prepare(r);
       const text = api.note();
       now.note.hidden = !text;
