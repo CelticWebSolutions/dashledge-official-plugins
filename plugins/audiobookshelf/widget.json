@@ -3,12 +3,12 @@
   "id": "plugin.dashledge.audiobookshelf",
   "title": "Audiobookshelf",
   "description": "Play Audiobookshelf books and podcasts on this Mac, with chapters, speed and sleep, beside who's listening and Continue Listening.",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "category": "Music & media",
   "icon": "icon.svg",
   "license": "MIT",
   "homepage": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/audiobookshelf",
-  "minAppVersion": "0.31.0",
+  "minAppVersion": "0.31.1",
   "view": {
     "entry": "view/index.html",
     "viewport": "native",
@@ -46,6 +46,7 @@
   "permissions": [
     "audio",
     "images",
+    "keyboard",
     "settings",
     "settings.choices",
     "ui"
@@ -120,7 +121,8 @@
       "refresh",
       "prepare",
       "bookmark",
-      "finish"
+      "finish",
+      "browse"
     ],
     "storage": 262144
   },

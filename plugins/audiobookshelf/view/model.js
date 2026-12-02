@@ -378,10 +378,48 @@
     };
   }
 
+  // Books from the connector's `browse` (a library page or a search), as tiles and the sheet
+  // draw them, with this user's progress where Continue listening has it.
+  function browseRows(items, going = []) {
+    const byId = new Map(going.map(g => [g.id, g]));
+    return (Array.isArray(items) ? items : []).filter(i => i && i.itemId).map(i => {
+      const g = byId.get(i.id);
+      return g ? {...g, chip: ''} : {
+        id: i.id, itemId: i.itemId, episodeId: i.episodeId || '', kind: i.kind || 'book', cover: isCover(i.cover) ? i.cover : '',
+        title: i.title || 'Untitled', episode: i.episode || '', author: i.author || '', narrator: i.narrator || '', series: i.series || '',
+        progress: 0, left: '', length: span(i.duration || 0), when: '', chip: '', updated: i.added || 0,
+      };
+    });
+  }
+
+  // The book libraries a placement browses whole: [{id, label}], named only when two would
+  // read alike.
+  function bookLibraries(data, libraries = null) {
+    const libs = (data?.libraries?.items || []).filter(l => l.type !== 'podcast' && inLibraries(l.id, libraries));
+    return libs.map(l => ({id: l.id, label: libs.length > 1 ? 'All books · ' + (l.name || 'Library') : 'All books'}));
+  }
+
+  // A book's chapters as the list draws them, with the one `at` is in marked.
+  function chapterList(chapters, at) {
+    const list = (Array.isArray(chapters) ? chapters : []).filter(c => c && c.end > c.start);
+    const ch = chapterOf(list, at);
+    return list.map((c, i) => ({index: i + 1, title: c.title || 'Chapter ' + (i + 1), start: c.start, at: clock(c.start),
+      length: span(c.end - c.start) || clock(c.end - c.start), current: Boolean(ch && ch.index === i + 1)}));
+  }
+
+  // The book that stopped, kept on the stage ready to resume rather than swapped for another.
+  function stoppedRow(local) {
+    if (!local || !local.itemId) return null;
+    return {id: local.key, itemId: local.itemId, episodeId: local.episodeId || '', kind: local.episodeId ? 'podcast' : 'book',
+      cover: local.cover, title: local.title, episode: local.episode, author: local.author, narrator: '', series: '',
+      length: local.length, progress: local.progress, left: local.left, elapsed: local.elapsed, total: local.total, when: '', chip: '', updated: 0};
+  }
+
   // Others' rows without the one this Mac plays (its session shows on the stage instead).
   const withoutLocal = (rows, local) => (local ? rows.filter(r => !(r.itemId === local.itemId && (r.episodeId || '') === local.episodeId)) : rows);
 
   root.AbsModel = {MAX_AGE, settings, mode, isCover, clock, span, left, hours, bytes, ageLabel, addedLabel, liveRows, progressRows,
     shelves, totals, week, paneState, shelfState, freshness, unavailable, firstPane, libraryOptions, featured, tint, initials, artCache,
-    playKey, RATES, nextRate, rateLabel, nextSleep, sleepLabel, chapterOf, chapterJump, localRow, withoutLocal};
+    playKey, RATES, nextRate, rateLabel, nextSleep, sleepLabel, chapterOf, chapterJump, localRow, withoutLocal, browseRows, bookLibraries,
+    chapterList, stoppedRow};
 })(globalThis);

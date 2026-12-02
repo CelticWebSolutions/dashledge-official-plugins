@@ -9,6 +9,7 @@ process.env.TZ = 'UTC';
 const ADDRESS = 'http://abs.test:13378/';
 const connections = [{address: ADDRESS, name: '', type: ''}];
 const START = Date.UTC(2026, 10, 27, 19);
+const M_COVER = /^api\/items\/[A-Za-z0-9_-]+\/cover\?width=480$/;
 const BOOKS = '4b5b5c2e-7f3a-4c51-9d0e-2a1f6b8c9d01', PODS = '8e2d1a6b-3c4f-4e7a-b9d2-5f6a7b8c9d02';
 const R = f => ({json: sample('audiobookshelf', f + '.json')});
 const BOOK = '0f1e2d3c-4b5a-4968-8776-000000000002', SHOW = '0f1e2d3c-4b5a-4968-8776-000000000101', EPISODE = '7a6b5c4d-3e2f-4a1b-8c9d-000000010312';
@@ -30,6 +31,7 @@ const abs = (over = {}) => (url, init) => {
     case `api/libraries/${BOOKS}/stats`: return pick('statsBooks', R('stats-books'));
     case `api/libraries/${PODS}/stats`: return pick('statsPods', R('stats-podcasts'));
     case `api/libraries/${BOOKS}/items`: return pick('recent', R('items-recent'));
+    case `api/libraries/${BOOKS}/search`: return pick('search', R('library-search'));
     case `api/libraries/${PODS}/recent-episodes`: return pick('episodes', R('recent-episodes'));
   }
   const method = init?.method || 'GET';
@@ -60,7 +62,8 @@ test('the manifest is first-party and declares only what the connector reads', (
   assert.deepEqual(m.sources.test, ['api/libraries']);
   assert.deepEqual(m.images, ['api/items/*/cover']);
   assert.ok(m.description.length <= 140);
-  assert.deepEqual(m.connector.commands, ['refresh', 'prepare', 'bookmark', 'finish']);
+  assert.deepEqual(m.connector.commands, ['refresh', 'prepare', 'bookmark', 'finish', 'browse']);
+  assert.ok(m.permissions.includes('keyboard'), 'search types on Dashledge’s keyboard');
   assert.ok(m.permissions.includes('audio'), 'it plays through Dashledge’s player');
   assert.deepEqual(m.media, ['api/items/*/file/*'], 'the player streams only Audiobookshelf’s file routes');
   assert.equal(m.connector.hosts, undefined, 'it reads only the connection');
@@ -563,6 +566,40 @@ test('this Mac’s own session isn’t listed again beside it', async () => {
   assert.equal(M.withoutLocal(rows, null).length, rows.length);
   const going = M.progressRows(c.last().progress, {now: START});
   assert.equal(M.playKey(going.find(g => g.episodeId)), SHOW + '/' + EPISODE);
+});
+
+test('browse pages through a book library by title, and searches it', async () => {
+  const c = start({respond: abs()});
+  await c.settle();
+  const page = await c.command('browse', {libraryId: BOOKS, page: 1});
+  const asked = c.requests.at(-1).url.slice(ADDRESS.length);
+  assert.equal(asked, `api/libraries/${BOOKS}/items?minified=1&sort=media.metadata.title&limit=48&page=1`);
+  assert.ok(page.items.length > 0 && page.items.every(i => i.itemId && M_COVER.test(i.cover) && i.title));
+  assert.equal(page.page, 1);
+  const found = await c.command('browse', {libraryId: BOOKS, query: 'moby dick & co'});
+  assert.equal(c.requests.at(-1).url.slice(ADDRESS.length), `api/libraries/${BOOKS}/search?limit=24&q=moby%20dick%20%26%20co`);
+  assert.equal(found.items.length, 2);
+  assert.equal(found.more, false);
+  await assert.rejects(c.command('browse', {libraryId: '../admin'}), /No library/);
+  assert.equal(posts(c).length, 0, 'browsing writes nothing');
+});
+
+test('browsed books carry Continue listening progress; chapters list with the current one marked; a stopped book stays', () => {
+  const M = model();
+  const going = [{id: 'b1/', itemId: 'b1', title: 'Dracula', progress: 0.4, left: '3 h left'}];
+  const rows = M.browseRows([{id: 'b1/', itemId: 'b1', title: 'Dracula', cover: 'api/items/b1/cover?width=480'},
+    {id: 'b2/', itemId: 'b2', title: 'Emma', duration: 3600, cover: 'nope'}], going);
+  assert.deepEqual(rows.map(r => [r.id, r.progress, r.left]), [['b1/', 0.4, '3 h left'], ['b2/', 0, '']]);
+  assert.equal(rows[1].cover, '', 'only cover paths the manifest allows');
+  const libs = M.bookLibraries({libraries: {items: [{id: 'a', type: 'book', name: 'Books'}, {id: 'p', type: 'podcast'}, {id: 'k', type: 'book', name: 'Kids'}]}});
+  assert.deepEqual(libs, [{id: 'a', label: 'All books · Books'}, {id: 'k', label: 'All books · Kids'}]);
+  assert.deepEqual(M.bookLibraries({libraries: {items: [{id: 'a', type: 'book'}]}}), [{id: 'a', label: 'All books'}]);
+  const list = M.chapterList([{start: 0, end: 600, title: 'Opening'}, {start: 600, end: 1500, title: ''}], 700);
+  assert.deepEqual(list.map(c => [c.index, c.title, c.at, c.current]), [[1, 'Opening', '0:00', false], [2, 'Chapter 2', '10:00', true]]);
+  const local = M.localRow(playing({meta: {title: 'Pride and Prejudice', artist: 'Jane Austen'}}));
+  const kept = M.stoppedRow(local);
+  assert.deepEqual([kept.id, kept.itemId, kept.title, kept.progress > 0], [`${BOOK}/`, BOOK, 'Pride and Prejudice', true]);
+  assert.equal(M.stoppedRow(null), null);
 });
 
 test('the view has no gradients, no network and no markup sinks', async () => {

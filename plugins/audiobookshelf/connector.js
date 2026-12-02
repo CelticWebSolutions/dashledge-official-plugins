@@ -623,6 +623,27 @@ dashledge.onCommand('finish', async args => {
   return {ok: true};
 });
 
+// A book library's books, a page at a time by title, or the ones matching a search, as
+// Audiobookshelf's Library and search show them. Podcast libraries list their shows' newest
+// episodes on the shelves instead, so only book libraries browse here.
+const BROWSE_PAGE = 48;
+dashledge.onCommand('browse', async args => {
+  const libraryId = id(args?.libraryId);
+  if (!libraryId) throw new Error('No library to browse.');
+  const query = str(args?.query, 100);
+  if (query) {
+    const reply = obj(await get('api/libraries/' + libraryId + '/search?limit=24&q=' + encodeURIComponent(query)));
+    const items = list(reply.book).map(b => obj(b.libraryItem)).filter(i => id(i.id) && str(i.mediaType) !== 'podcast')
+      .map(i => recentBook(i, libraryId));
+    return {items, total: items.length, page: 0, more: false};
+  }
+  const page = Math.max(0, Math.min(10000, Math.floor(num(args?.page) ?? 0)));
+  const reply = obj(await get('api/libraries/' + libraryId + '/items?minified=1&sort=media.metadata.title&limit=' + BROWSE_PAGE + '&page=' + page));
+  const items = list(reply.results).filter(i => id(i.id) && str(i.mediaType) !== 'podcast').map(i => recentBook(i, libraryId));
+  const total = pos(reply.total);
+  return {items, total, page, more: (page + 1) * BROWSE_PAGE < total};
+});
+
 // Retry: read everything now, forgetting the backoff.
 dashledge.onCommand('refresh', () => {
   for (const s of Object.values(state)) if (!s.busy) { s.next = 0; s.failures = 0; }

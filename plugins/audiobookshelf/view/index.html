@@ -25,15 +25,19 @@
       <div class="extras">
         <button class="chip" type="button" data-op="rate" aria-label="Playback speed"><span class="rate-label">1.0×</span></button>
         <button class="chip" type="button" data-op="sleep" aria-label="Sleep timer"><span class="sleep-label">Sleep</span></button>
+        <button class="chip" type="button" data-op="chapters">Chapters</button>
         <button class="chip" type="button" data-op="bookmark">Bookmark</button>
         <button class="chip" type="button" data-op="stop">Stop</button>
       </div>
     </div>
   </template>
 
+  <template id="findIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5l5 5"/></svg></template>
+
   <header class="top">
     <div class="brand"><img class="mark" src="mark.svg" alt=""><span class="name">audiobookshelf</span></div>
     <p class="server" id="server"></p>
+    <button class="chip switch" id="switch" type="button"><svg class="i-shelf" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v16M10 4v16M15.5 4.5l4 15"/></svg><svg class="i-np" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path class="solid" d="M10 8.5v7l6-3.5z"/></svg><span id="switchText">Library</span></button>
     <div class="chips" id="chips" role="group" aria-label="Show"></div>
     <dl class="totals" id="totals" aria-label="Library totals"></dl>
     <div class="status" id="status" data-kind="loading" role="status">
@@ -57,7 +61,7 @@
         <p class="np-episode" id="npEpisode"></p>
         <p class="np-author" id="npAuthor"></p>
         <div class="np-chapter" id="npChapter">
-          <p class="np-chapter-line"><span class="np-chapter-n" id="npChapterN"></span><span class="np-chapter-title" id="npChapterTitle"></span></p>
+          <button class="np-chapter-line" type="button" id="npChapterLine" data-op="chapters" disabled><span class="np-chapter-n" id="npChapterN"></span><span class="np-chapter-title" id="npChapterTitle"></span><svg class="np-chapter-more" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
           <div class="bar thick" id="npChapterBar"><span class="fill"></span></div>
           <p class="times"><span id="npChapterElapsed"></span><span id="npChapterLeft"></span></p>
         </div>
@@ -93,6 +97,7 @@
   <div class="stage library-stage" id="libraryStage" hidden>
     <section class="browse" id="browse" aria-label="Library">
       <div class="carousel" id="carousel" tabindex="0"></div>
+      <p class="browse-more" id="browseMore" role="status" hidden></p>
       <p class="dl-loading center" id="browseLoading" role="status">Loading your library…</p>
       <div class="dl-empty center" id="browseEmpty" hidden>
         <p id="browseEmptyText">Nothing here yet.</p>
@@ -135,6 +140,15 @@
         </div>
         <button class="btn icon close" type="button" id="sheetClose" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div>
+    </div>
+  </div>
+
+  <!-- The playing book's chapters: tap one to go there. -->
+  <div class="sheet chapters" id="chapters" hidden>
+    <div class="sheet-card chapters-card" role="dialog" aria-modal="true" aria-labelledby="chaptersTitle">
+      <h2 class="chapters-title" id="chaptersTitle">Chapters</h2>
+      <div class="chapter-list" id="chapterList"></div>
+      <button class="btn icon close" type="button" id="chaptersClose" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
   </div>
 
