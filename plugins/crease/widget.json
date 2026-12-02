@@ -1,0 +1,171 @@
+{
+  "apiVersion": 2,
+  "id": "plugin.dashledge.crease",
+  "title": "Crease",
+  "description": "Live lacrosse: the PLL, the NLL and NCAA men's and women's, with quarters, polls, standings and highlights.",
+  "version": "1.0.0",
+  "category": "Sports",
+  "icon": "icon.svg",
+  "license": "MIT",
+  "homepage": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/crease",
+  "minAppVersion": "0.13.0",
+  "view": {
+    "entry": "view/index.html",
+    "viewport": "native",
+    "theme": true
+  },
+  "permissions": [
+    "images",
+    "media",
+    "settings",
+    "settings.choices",
+    "ui"
+  ],
+  "settings": [
+    {
+      "id": "leagues",
+      "label": "Leagues",
+      "type": "multi",
+      "options": [
+        {
+          "value": "pll",
+          "label": "Premier Lacrosse League (PLL)"
+        },
+        {
+          "value": "nll",
+          "label": "National Lacrosse League (NLL)"
+        },
+        {
+          "value": "mens-college-lacrosse",
+          "label": "NCAA men's college"
+        },
+        {
+          "value": "womens-college-lacrosse",
+          "label": "NCAA women's college"
+        }
+      ],
+      "default": [
+        "pll",
+        "nll"
+      ],
+      "help": "Crease asks only for the leagues your placements show."
+    },
+    {
+      "id": "look",
+      "label": "Look",
+      "type": "choice",
+      "options": [
+        {
+          "value": "crease",
+          "label": "Night Crease: dark, the crease round the score"
+        },
+        {
+          "value": "paper",
+          "label": "Sideline Paper: light and editorial"
+        },
+        {
+          "value": "stick",
+          "label": "Stick: team-colour slabs"
+        }
+      ],
+      "default": "crease"
+    },
+    {
+      "id": "side",
+      "label": "Side panel",
+      "type": "choice",
+      "options": [
+        {
+          "value": "auto",
+          "label": "Automatic"
+        },
+        {
+          "value": "standings",
+          "label": "Standings"
+        },
+        {
+          "value": "rankings",
+          "label": "College poll"
+        },
+        {
+          "value": "off",
+          "label": "None"
+        }
+      ],
+      "default": "auto",
+      "help": "Shown where the placement has room. Automatic shows the poll for a college game and standings for the pros."
+    },
+    {
+      "id": "finals",
+      "label": "Show results",
+      "type": "toggle",
+      "default": true,
+      "help": "Finished games stay until the next match day."
+    },
+    {
+      "id": "favPll",
+      "label": "PLL teams to follow",
+      "type": "multi",
+      "dynamic": true,
+      "default": [],
+      "help": "Turn on the PLL above; its teams show up here once Crease has loaded them."
+    },
+    {
+      "id": "favNll",
+      "label": "NLL teams to follow",
+      "type": "multi",
+      "dynamic": true,
+      "default": [],
+      "help": "Turn on the NLL above; its teams show up here once Crease has loaded them."
+    },
+    {
+      "id": "favMcl",
+      "label": "Men's college teams to follow",
+      "type": "multi",
+      "dynamic": true,
+      "default": [],
+      "help": "Turn on men's college above. The scores service lists no college teams, so these come from the poll and the games Crease has seen."
+    },
+    {
+      "id": "favWcl",
+      "label": "Women's college teams to follow",
+      "type": "multi",
+      "dynamic": true,
+      "default": [],
+      "help": "Turn on women's college above. The scores service lists no college teams, so these come from the poll and the games Crease has seen."
+    },
+    {
+      "id": "followedOnly",
+      "label": "Only teams I follow",
+      "type": "toggle",
+      "default": false,
+      "help": "Show just the games your teams play. With no teams picked, every game shows."
+    }
+  ],
+  "connector": {
+    "entry": "connector.js",
+    "hosts": [
+      "https://site.api.espn.com",
+      "https://a.espncdn.com",
+      "https://espnmedia-cdn.akamaized.net"
+    ],
+    "commands": [
+      "watch",
+      "refresh",
+      "detail"
+    ],
+    "storage": 1048576
+  },
+  "images": [
+    "https://a.espncdn.com/i/teamlogos/pll/500/*.png",
+    "https://a.espncdn.com/i/teamlogos/pll/500/scoreboard/*.png",
+    "https://a.espncdn.com/i/teamlogos/nll/500/*.png",
+    "https://a.espncdn.com/i/teamlogos/nll/500-dark/*.png",
+    "https://a.espncdn.com/i/teamlogos/ncaa/500/*.png",
+    "https://a.espncdn.com/i/teamlogos/ncaa/500-dark/*.png",
+    "https://espnmedia-cdn.akamaized.net/espn/media/*/wsc/*/*/*/*.jpg"
+  ],
+  "media": [
+    "https://espnmedia-cdn.akamaized.net/espn/media/*/wsc/*/*/*/*.mp4"
+  ]
+}

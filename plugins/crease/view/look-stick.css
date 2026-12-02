@@ -1,0 +1,130 @@
+/* Crease, Stick look: box lacrosse at night, loud. Graphite, and each team in its own colour
+   as a full slab cut on the slant like a stick's shaft, the score set into it; the clock and
+   the quarters in the dark core between them; lime for live. Slants are clip-paths and every
+   fill is flat: no gradients. Futura and Avenir Next Condensed ship with macOS.
+   Everything here is scoped to body[data-look="stick"]; the structure is style.css's. */
+body[data-look="stick"] {
+  --cr-bg: #151618;
+  --cr-panel: #1e2023;
+  --cr-panel-2: #1e2023;
+  --cr-ink: #ffffff;
+  --cr-dim: rgba(255, 255, 255, .64);
+  --cr-faint: rgba(255, 255, 255, .36);
+  --cr-line: rgba(255, 255, 255, .1);
+  --cr-chalk: rgba(255, 255, 255, .08);
+  --cr-live: #c6ff2e;
+  --cr-live-soft: rgba(198, 255, 46, .18);
+  --cr-gold: #c6ff2e;
+  --cr-heavy: "Futura", "Avenir Next Condensed", -apple-system, sans-serif;
+  --cr-cut: calc(70 * var(--u));
+  --cr-radius: calc(20 * var(--u));
+  --cr-card-radius: calc(16 * var(--u));
+  background: var(--cr-bg);
+  color: var(--cr-ink);
+}
+
+/* The Edge: the featured game over a row of games, the standings beside them. */
+body[data-look="stick"] #app.t-edge { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1.55fr) minmax(0, 1fr); gap: calc(16 * var(--u)); padding: calc(20 * var(--u)); }
+body[data-look="stick"] #app.t-edge:has(> .panel) { grid-template-columns: minmax(0, 1fr) calc(560 * var(--u)); }
+body[data-look="stick"] #app.t-edge > .feat { grid-area: 1 / 1; }
+body[data-look="stick"] #app.t-edge > .games { grid-area: 2 / 1; }
+body[data-look="stick"] #app.t-edge > .panel { grid-area: 1 / 2 / 3 / 3; }
+body[data-look="stick"] #app.t-wide, body[data-look="stick"] #app.t-tall { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1.5fr) minmax(0, 1fr); }
+body[data-look="stick"] #app > .games > .hd { display: none; }
+body[data-look="stick"] #app > .games { grid-template-rows: minmax(0, 1fr); }
+/* One row of games, three across (two on a narrow frame); a lone game takes the row. */
+body[data-look="stick"] .cards { grid-template-rows: minmax(0, 1fr) !important; grid-template-columns: none !important; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: calc(16 * var(--u)); }
+body[data-look="stick"] .t-edge .cards > .card:nth-child(n + 4), body[data-look="stick"] .t-wide .cards > .card:nth-child(n + 4), body[data-look="stick"] .t-tall .cards > .card:nth-child(n + 3) { display: none; }
+body[data-look="stick"] .cards > .card.span { grid-column: auto; }
+body[data-look="stick"] .card.clips { display: none; }
+
+/* The featured game: away slab | dark core | home slab. */
+body[data-look="stick"] .feat { --cut: var(--cr-cut); padding: 0; gap: 0; background: var(--cr-panel); border-radius: var(--cr-radius);
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto auto minmax(0, 1fr);
+  grid-template-areas: "away . home" "away top home" "away core home" "away lines home" "away . home"; }
+body[data-look="stick"] .feat .net, body[data-look="stick"] .feat .ring { display: none; }
+body[data-look="stick"] .feat .mid { display: contents; }
+body[data-look="stick"] .feat .top { grid-area: top; justify-content: center; padding: 0 calc(16 * var(--u)) calc(10 * var(--u)); font-size: calc(var(--top) * .8); color: var(--cr-faint); }
+body[data-look="stick"] .feat .top .tag { background: transparent; color: var(--cr-faint); padding: 0; }
+body[data-look="stick"] .feat .top .meta { display: none; }
+body[data-look="stick"] .feat .core { grid-area: core; padding: 0 calc(18 * var(--u)); gap: calc(10 * var(--u)); }
+body[data-look="stick"] .feat .lines { grid-area: lines; }
+/* The slabs reach under the core along their slant: keep its contents above them and inside the dark. */
+body[data-look="stick"] .feat :is(.top, .core, .lines) { position: relative; z-index: 1; padding-left: calc(var(--cut) * .6); padding-right: calc(var(--cut) * .6); }
+body[data-look="stick"] .feat .side { position: relative; isolation: isolate; display: flex; align-items: center; justify-items: initial; gap: calc(24 * var(--u)); text-align: left; overflow: hidden; min-height: 0;
+  padding: 0 calc(40 * var(--u)); }
+body[data-look="stick"] .feat .side::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--ink); }
+body[data-look="stick"] .feat .side.away { grid-area: away; margin-right: calc(-1 * var(--cut)); padding-right: calc(var(--cut) + 30 * var(--u)); }
+body[data-look="stick"] .feat .side.away::before { clip-path: polygon(0 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%); }
+body[data-look="stick"] .feat .side.home { grid-area: home; flex-direction: row-reverse; text-align: right; margin-left: calc(-1 * var(--cut)); padding-left: calc(var(--cut) + 30 * var(--u)); }
+body[data-look="stick"] .feat .side.home::before { clip-path: polygon(var(--cut) 0, 100% 0, 100% 100%, 0 100%); }
+body[data-look="stick"] .feat .side.trail::before, body[data-look="stick"] .feat .side.lost::before { opacity: .6; }
+body[data-look="stick"] .feat .nm { flex: 1; min-width: 0; font: 700 var(--cr-italic) calc(var(--nm) * .86) / 1.1 var(--cr-cond); color: #fff; }
+body[data-look="stick"] .feat .nm .loc, body[data-look="stick"] .feat .nm .short { display: none; }
+body[data-look="stick"] .feat .nm .abbr { display: block; font: 800 italic calc(var(--nm) * 2.1) / .9 var(--cr-heavy); margin-bottom: calc(var(--nm) * .25); }
+body[data-look="stick"] .feat .nm .abbr sup { color: #fff; }
+body[data-look="stick"] .feat .nm .full { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body[data-look="stick"] .feat .rec { display: none; }
+body[data-look="stick"] .feat .side .sc { display: block; flex: none; font: 800 italic calc(var(--score) * .97) / .8 var(--cr-heavy); letter-spacing: -.04em; color: #fff; }
+body[data-look="stick"] .feat .core .score { display: none; }
+body[data-look="stick"] .feat .core .score.pre, body[data-look="stick"] .feat .core .score.small { display: flex; font-size: calc(var(--score) * .32); }
+body[data-look="stick"] .feat .clock { font: 800 italic calc(var(--clock) * 1.5) / 1 var(--cr-heavy); display: grid; justify-items: center; gap: calc(10 * var(--u)); }
+body[data-look="stick"] .feat .clock small { margin: 0; font-size: calc(var(--clock) * .44); letter-spacing: .24em; }
+body[data-look="stick"] .feat .lines { --cell: calc(44 * var(--u)); grid-template-columns: calc(70 * var(--u)) repeat(var(--n), var(--cell)) calc(50 * var(--u)); font-size: calc(18 * var(--u)); padding: calc(10 * var(--u)) calc(12 * var(--u)) 0; }
+body[data-look="stick"] .feat .lines > * { padding: calc(5 * var(--u)) 0; }
+body[data-look="stick"] .feat .lines .t { color: var(--cr-dim); }
+body[data-look="stick"] .feat .lines .t i { display: none; }
+body[data-look="stick"] .t-wide .feat .lines { --cell: calc(38 * var(--u)); grid-template-columns: calc(56 * var(--u)) repeat(var(--n), var(--cell)) calc(44 * var(--u)); font-size: calc(16 * var(--u)); }
+
+/* Narrow frames: logo over abbreviation in each slab, both scores in the core. */
+body[data-look="stick"] :is(.t-tall, .t-strip, .t-tiny) .feat { --cut: calc(36 * var(--u)); }
+body[data-look="stick"] :is(.t-tall, .t-strip, .t-tiny) .feat .side { flex-direction: column; justify-content: center; text-align: center; gap: calc(8 * var(--u)); padding-left: calc(14 * var(--u)); padding-right: calc(14 * var(--u)); }
+body[data-look="stick"] :is(.t-tall, .t-strip, .t-tiny) .feat .side.away { padding-right: calc(var(--cut) + 10 * var(--u)); }
+body[data-look="stick"] :is(.t-tall, .t-strip, .t-tiny) .feat .side.home { flex-direction: column; padding-left: calc(var(--cut) + 10 * var(--u)); }
+body[data-look="stick"] :is(.t-tall, .t-strip, .t-tiny) .feat .nm { flex: none; }
+body[data-look="stick"] :is(.t-tall, .t-strip, .t-tiny) .feat .nm .full, body[data-look="stick"] :is(.t-tall, .t-strip, .t-tiny) .feat .side .sc { display: none; }
+body[data-look="stick"] :is(.t-tall, .t-strip, .t-tiny) .feat .nm .abbr { font-size: calc(var(--nm) * 1.6); margin: 0; }
+body[data-look="stick"] :is(.t-tall, .t-strip, .t-tiny) .feat .core { padding: 0 calc(8 * var(--u)); }
+body[data-look="stick"] :is(.t-tall, .t-strip, .t-tiny) .feat .core .score { display: flex; gap: calc(var(--score) * .3); font: 800 italic calc(var(--score) * .9) / .85 var(--cr-heavy); }
+body[data-look="stick"] :is(.t-tall, .t-strip, .t-tiny) .feat .core .score .dash { display: none; }
+body[data-look="stick"] :is(.t-tall, .t-strip, .t-tiny) .feat .lines { display: none; }
+body[data-look="stick"] :is(.t-tall, .t-strip, .t-tiny) .feat .clock { font-size: var(--clock); }
+body[data-look="stick"] .t-tiny .feat .clock small, body[data-look="stick"] .t-tiny .feat .top { display: none; }
+body[data-look="stick"] .t-tiny .feat .nm .abbr { font-size: var(--nm); }
+body[data-look="stick"] .feat .mid.rest .side { padding: 0 calc(30 * var(--u)); margin: 0; }
+body[data-look="stick"] .feat .mid.rest .side::before { clip-path: none; background: transparent; }
+body[data-look="stick"] .feat .mid.rest .core { grid-column: 1 / -1; }
+
+/* Games: two slanted-stripe rows, the status underneath. */
+body[data-look="stick"] .card { grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 0; padding: 0; border: 0; background: var(--cr-panel); }
+body[data-look="stick"] .card .shaft { display: none; }
+body[data-look="stick"] .card .st { order: 3; padding: calc(10 * var(--u)) calc(26 * var(--u)) calc(12 * var(--u)); border-top: calc(1 * var(--u)) solid var(--cr-line); font-size: calc(15 * var(--u)); }
+body[data-look="stick"] .card .row { position: relative; isolation: isolate; padding: 0 calc(22 * var(--u)) 0 calc(28 * var(--u)); }
+body[data-look="stick"] .card .row::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: calc(12 * var(--u)); z-index: -1; background: var(--ink); clip-path: polygon(0 0, 100% 0, 0 100%); }
+body[data-look="stick"] .card .row .lo { display: none; }
+body[data-look="stick"] .card .row .ab { font: 800 italic calc(36 * var(--u)) / 1 var(--cr-heavy); }
+body[data-look="stick"] .card .row .sc { font: 800 italic calc(48 * var(--u)) / 1 var(--cr-heavy); }
+body[data-look="stick"] :is(.t-wide, .t-tall) .card .row .ab { font-size: calc(26 * var(--u)); }
+body[data-look="stick"] :is(.t-wide, .t-tall) .card .row .sc { font-size: calc(34 * var(--u)); }
+body[data-look="stick"] .card.rest .row .ab { font-size: calc(22 * var(--u)); }
+
+/* The standings or poll panel as one graphite slab. */
+body[data-look="stick"] .panel { background: var(--cr-panel); border-radius: var(--cr-radius); padding: calc(6 * var(--u)) calc(22 * var(--u)) calc(10 * var(--u)); gap: 0; }
+body[data-look="stick"] .panel .hd { font: 800 italic calc(30 * var(--u)) / 1 var(--cr-heavy); letter-spacing: 0; text-transform: none; color: var(--cr-ink); padding: calc(16 * var(--u)) 0 calc(10 * var(--u)); }
+body[data-look="stick"] .panel .hd em { font: 600 calc(15 * var(--u)) / 1 var(--cr-cond); letter-spacing: .18em; text-transform: uppercase; }
+body[data-look="stick"] .table { background: transparent; border: 0; border-radius: 0; padding: 0; }
+body[data-look="stick"] .tr { border-bottom: 0; border-top: calc(1 * var(--u)) solid var(--cr-line); }
+body[data-look="stick"] .tr.th { border-top: 0; }
+body[data-look="stick"] .tr .rk { font: 800 italic calc(20 * var(--u)) / 1 var(--cr-heavy); }
+body[data-look="stick"] .tr.is-fav { color: var(--cr-live); }
+body[data-look="stick"] .tr.is-fav .nm { color: var(--cr-live); }
+
+/* States and the detail. */
+body[data-look="stick"] .act, body[data-look="stick"] .warn button { background: var(--cr-live); color: #111; }
+body[data-look="stick"] .msg h2 { font-weight: 800; }
+body[data-look="stick"] .d-score .dash { background: var(--cr-live); }
+body[data-look="stick"] .chip { background: var(--cr-live); color: #111; }
+/* Narrow frames: the warning is just its Retry button, tucked in the home slab's corner. */
+body[data-look="stick"] :is(.t-tall, .t-strip, .t-tiny) .feat > .warn { top: calc(8 * var(--u)); right: calc(8 * var(--u)); padding: 0; border: 0; background: transparent; }
+body[data-look="stick"] :is(.t-tall, .t-strip, .t-tiny) .feat > .warn .why { display: none; }
+body[data-look="stick"] :is(.t-tall, .t-strip, .t-tiny) .feat .side.home { padding-top: calc(var(--dl-tap, 44px) + 8 * var(--u)); }
