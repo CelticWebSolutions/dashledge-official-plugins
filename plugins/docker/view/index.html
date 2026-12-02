@@ -9,10 +9,11 @@
 <script defer src="view.js"></script>
 </head>
 <body class="dl-surface">
-<main class="dk" id="main" data-look="table" data-state="loading" data-layout="columns">
+<main class="dk" id="main" data-look="command" data-state="loading" data-layout="columns">
   <header class="bar" id="bar">
-    <h1 class="page-title">Containers</h1>
+    <h1 class="page-title"><span class="brand-mark" aria-hidden="true"></span><span>Containers</span></h1>
     <div class="tabs" id="tabs" role="tablist" aria-label="Docker hosts" hidden></div>
+    <div class="chips" id="chips" aria-label="Docker hosts" hidden></div>
     <p class="attention" id="attention" role="status" hidden><span class="attention-text" id="attentionText"></span></p>
     <div class="status" id="status" data-kind="loading" role="status">
       <span class="dot" aria-hidden="true"></span><span class="status-text" id="statusText">Connecting</span>
@@ -21,6 +22,7 @@
   </header>
   <p class="note" id="note" role="status" hidden></p>
   <div class="hosts" id="hosts"></div>
+  <div class="board" id="board" hidden></div>
   <section class="message" id="message" hidden>
     <p class="message-title" id="messageTitle"></p>
     <p class="message-text" id="messageText"></p>
@@ -33,46 +35,49 @@
 </main>
 
 <template id="hostTemplate">
-  <section class="host" data-size="l">
-    <header class="host-head">
-      <h2 class="host-title"></h2>
-      <span class="host-engine"></span>
-      <span class="host-state" role="status"></span>
-      <button class="btn retry host-retry" type="button" data-retry hidden>Retry</button>
-    </header>
-    <div class="usage">
-      <div class="usage-card cpu">
-        <span class="usage-label">Container CPU usage</span>
-        <span class="usage-line"><b class="usage-value"></b><span class="usage-of"></span><span class="usage-note"></span></span>
-        <span class="meter" aria-hidden="true"><span class="meter-fill"></span></span>
+  <section class="host" data-size="l" data-height="tall">
+    <div class="side">
+      <header class="host-head">
+        <h2 class="host-title"></h2>
+        <span class="host-engine"></span>
+        <span class="host-state" role="status"></span>
+        <button class="btn retry host-retry" type="button" data-retry hidden>Retry</button>
+      </header>
+      <div class="band">
+        <svg class="band-chart" data-w="1000" data-h="100" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><path class="spark-area"/><path class="spark-line"/></svg>
+        <div class="figures">
+          <span class="fig cpu"><b></b><span>CPU</span></span>
+          <span class="fig mem"><b></b><span>Memory</span></span>
+          <span class="fig run"><b></b><span>Running</span></span>
+          <span class="fig stop"><b></b><span>Stopped</span></span>
+          <span class="fig bad"><b></b><span>Attention</span></span>
+        </div>
       </div>
-      <div class="usage-card memory">
-        <span class="usage-label">Container memory usage</span>
-        <span class="usage-line"><b class="usage-value"></b><span class="usage-of"></span></span>
-        <span class="meter" aria-hidden="true"><span class="meter-fill"></span></span>
+      <div class="rings">
+        <div class="ring cpu"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-track" cx="60" cy="60" r="50"/><circle class="ring-fill" cx="60" cy="60" r="50"/></svg><b></b><small>CPU</small></div>
+        <div class="ring mem"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-track" cx="60" cy="60" r="50"/><circle class="ring-fill" cx="60" cy="60" r="50"/></svg><b></b><small>Memory</small></div>
       </div>
-      <div class="usage-card counts">
-        <span class="count running"><b></b><span>Running</span></span>
-        <span class="count stopped"><b></b><span>Stopped</span></span>
-        <span class="count problems"><b></b><span>Need attention</span></span>
+      <div class="counts">
+        <span class="count run"><b></b><span>Running</span></span>
+        <span class="count stop"><b></b><span>Stopped</span></span>
+        <span class="count bad"><b></b><span>Attention</span></span>
       </div>
-      <div class="usage-card disk"></div>
+      <div class="disk"><div class="disk-bar"></div><div class="disk-legend"></div></div>
     </div>
     <div class="table" role="table">
       <div class="thead" role="row">
         <span class="c-dot" role="columnheader" aria-label="State"></span>
         <span class="c-name" role="columnheader">Name</span>
         <span class="c-image" role="columnheader">Image</span>
-        <span class="c-ports" role="columnheader">Port(s)</span>
+        <span class="c-trend" role="columnheader">CPU, last minutes</span>
         <span class="c-cpu" role="columnheader">CPU (%)</span>
         <span class="c-mem" role="columnheader">Memory</span>
         <span class="c-state" role="columnheader">Status</span>
-        <span class="c-restarts" role="columnheader">Restarts</span>
         <span class="c-actions" role="columnheader">Actions</span>
       </div>
       <div class="tbody" role="rowgroup"></div>
     </div>
-    <div class="tiles"></div>
+    <div class="grid"></div>
     <p class="host-empty" hidden></p>
   </section>
 </template>
