@@ -8,6 +8,7 @@ Not made by or affiliated with Datadog, Inc.
 
 It's drawn as one of Datadog's dashboards, in Datadog's own design tokens: the purple navigation rail with Monitors selected, a dashboard header with the template variable and the time frame, and widgets on Datadog's grey canvas. The colours are its surfaces, text, borders, Alert, Warn, No Data and OK, and its purple, and the type is its own (Noto Sans and Roboto Mono). Like Datadog it has a light theme and a dark one. It follows Dashledge's theme unless the placement's **Appearance** picks one.
 
+- **Rail:** Datadog's purple navigation rail with an original paw-print mark on top and Monitors selected; it's decoration, not navigation.
 - **Header:** **Monitors**, the placement's monitor filter as a template-variable pill, and the connection's name with the site (US1, EU1…). On the right, the time frame (**Past 1 Hour**, when a metric shows) and **Updated 20s ago**, or **Couldn't refresh** with **Retry**. A refused token reads **Token refused** with **Fix**; a token that lacks one section's scope reads **Missing a scope**.
 - **Query Value widgets** for Alert, Warn, No Data and OK, with Datadog's conditional formatting: white on red while anything alerts, white on yellow for warnings, white on grey for no data, green for OK. Each opens Datadog's monitor list filtered to that status. The number muted shows under them on the full Edge.
 - **Triggered monitors** (the **Monitor list** look), as Datadog's Monitor Summary table: the status pill, the monitor's name with its service, team and env tags, its priority, and how long it has been in that state. Most severe first, the longest in its state first. With nothing triggered it reads **All monitors OK**.
@@ -81,7 +82,7 @@ The last good monitors, incidents and SLOs are stored (within the manifest's 256
 
 ## Mark, colours and type
 
-The header and icon draw a plain hexagon in Datadog's purple (`#632CA6`). They aren't Datadog's logo, and imply no endorsement. The colours are Datadog's own design tokens, as its public sign-in page's stylesheet defines them; `view/style.css` lists each one.
+The rail and the icon draw an original paw print in Datadog's purple (`#632CA6`). It isn't Datadog's logo, and implies no endorsement. The colours are Datadog's own design tokens, as its public sign-in page's stylesheet defines them; `view/style.css` lists each one.
 
 The view bundles Noto Sans and Roboto Mono (Latin, variable weight, about 70 KB together) in `view/fonts/`, under the SIL Open Font License 1.1 (`view/fonts/OFL-noto-sans.txt`, from [notofonts/latin-greek-cyrillic](https://github.com/notofonts/latin-greek-cyrillic); `view/fonts/OFL-roboto-mono.txt`, from [googlefonts/RobotoMono](https://github.com/googlefonts/RobotoMono)). Views have no network, so the fonts ship with the plugin.
 

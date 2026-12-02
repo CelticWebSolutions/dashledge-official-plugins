@@ -12,7 +12,7 @@
 <main class="dd" id="main" data-look="console" data-layout="wide" data-overall="unknown">
   <!-- Datadog's navigation rail: the brand's purple, with the mark at the top. -->
   <nav class="rail" aria-hidden="true">
-    <svg class="mark" viewBox="0 0 24 24"><path d="M12 2.5 20.5 7.4v9.2L12 21.5l-8.5-4.9V7.4z"/><path class="mark-cut" d="m8 9.5 4 2.4 4-2.4M12 11.9v4.6"/></svg>
+    <svg class="mark" viewBox="0 0 24 24"><g class="paw"><path d="M12 11.3c-2.3 0-4.7 2.5-5.1 4.7-.3 1.9 1 2.9 2.6 2.5.9-.2 1.6-.6 2.5-.6s1.6.4 2.5.6c1.6.4 2.9-.6 2.6-2.5-.4-2.2-2.8-4.7-5.1-4.7z"/><ellipse cx="6.6" cy="10.1" rx="1.7" ry="2.25" transform="rotate(-22 6.6 10.1)"/><ellipse cx="9.95" cy="6.95" rx="1.7" ry="2.3" transform="rotate(-8 9.95 6.95)"/><ellipse cx="14.05" cy="6.95" rx="1.7" ry="2.3" transform="rotate(8 14.05 6.95)"/><ellipse cx="17.4" cy="10.1" rx="1.7" ry="2.25" transform="rotate(22 17.4 10.1)"/></g></svg>
     <span class="rail-item" data-on="true"><svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21h4"/></svg></span>
     <span class="rail-item"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></svg></span>
     <span class="rail-item"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8"/></svg></span>
@@ -105,7 +105,7 @@
       <p class="state-title">Connecting to Datadog</p>
     </div>
     <div class="whole state-panel" id="unconnected" hidden>
-      <svg class="state-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20.5 7.4v9.2L12 21.5l-8.5-4.9V7.4z"/></svg>
+      <svg class="state-mark" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5"/><g class="paw" fill="#fff"><path d="M12 11.3c-2.3 0-4.7 2.5-5.1 4.7-.3 1.9 1 2.9 2.6 2.5.9-.2 1.6-.6 2.5-.6s1.6.4 2.5.6c1.6.4 2.9-.6 2.6-2.5-.4-2.2-2.8-4.7-5.1-4.7z"/><ellipse cx="6.6" cy="10.1" rx="1.7" ry="2.25" transform="rotate(-22 6.6 10.1)"/><ellipse cx="9.95" cy="6.95" rx="1.7" ry="2.3" transform="rotate(-8 9.95 6.95)"/><ellipse cx="14.05" cy="6.95" rx="1.7" ry="2.3" transform="rotate(8 14.05 6.95)"/><ellipse cx="17.4" cy="10.1" rx="1.7" ry="2.25" transform="rotate(22 17.4 10.1)"/></g></svg>
       <p class="state-title">Connect Datadog</p>
       <p class="state-text">Add your site’s API address and an access token to see your monitors, incidents and SLOs.</p>
       <button class="dd-button primary" type="button" data-settings>Connect Datadog</button>

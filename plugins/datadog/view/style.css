@@ -19,7 +19,11 @@
      #632CA6 is also "Datadog Purple" on datadoghq.com/about/resources.
      --ui-interaction-primary #5458f2 / #7c7ff5 (links and the graph's line).
    - The canvas: in light, --ui-background-tertiary mixed 35% into white (Datadog's dashboards
-     sit on a pale grey the sign-in stylesheet doesn't name); in dark, a step below the widgets.
+     sit on a pale grey the sign-in stylesheet doesn't name).
+   - Dark is purple through and through: the canvas, widgets, borders and no-data grey are
+     --ui-brand #561d8c and the dashboards placeholder #320e51 darkened toward black, the rail is
+     #632ca6, and the graph's line and links are --code-text-purple (dark) #a26dd8 and a lighter
+     step of it. Status colours stay Datadog's.
    - Type: Datadog sets NotoSans (UI) and Roboto Mono (code), both bundled here under the SIL OFL
      1.1 (fonts/OFL-noto-sans.txt, fonts/OFL-roboto-mono.txt), Latin subset.
 
@@ -32,32 +36,36 @@
 /* Doubled so it wins over Dashledge's kit whichever stylesheet loads last. */
 :root:root{
   --s:var(--dl-scale,1);
-  --dd-canvas:#141316;
-  --dd-widget:#1d1c1f;
-  --dd-head:#1d1c1f;
-  --dd-bg-3:#3b393d;
-  --dd-border:#3b393d;
-  --dd-rule:#2c2b2e;
-  --dd-placeholder:#2c2b2bbf;
-  --dd-text:#ffffffc2;
-  --dd-text-2:#ffffff82;
+  /* Dark: Datadog's purple carried through the surfaces, from --ui-brand #561d8c and
+     --global_…dashboards-placeholder-background #320e51 darkened toward black. */
+  --dd-canvas:#0e0915;
+  --dd-widget:#18111f;
+  --dd-head:#140d1c;
+  --dd-bg-3:#33264a;
+  --dd-border:#2c2140;
+  --dd-rule:#231a33;
+  --dd-placeholder:#2a1f3d;
+  --dd-text:#ffffffd9;
+  --dd-text-2:#ffffff8c;
   --dd-text-3:#ffffff61;
   --dd-icon:#ffffff7a;
   --dd-knockout:#fff;
   --dd-alert:#d33043;
   --dd-warn:#cc9022;
   --dd-ok:#349c50;
-  --dd-nodata:#6b6a6e;
+  --dd-nodata:#5d5370;
   --dd-alert-soft:#2f0a0f;
   --dd-warn-soft:#332408;
   --dd-ok-soft:#0d2714;
   --dd-alert-text:#ed4f61;
-  --dd-warn-text:#cc9022;
+  --dd-warn-text:#e5a226;
   --dd-ok-text:#4cc06a;
-  --dd-brand:#561d8c;
-  --dd-brand-2:#67309e;
-  --dd-link:#7c7ff5;
+  --dd-brand:#632ca6;
+  --dd-brand-2:#a26dd8;
+  --dd-line:#a26dd8;
+  --dd-link:#b893ec;
   --dd-press:#ffffff12;
+  --dd-radius:calc(10px * var(--s));
   --sans:"DD Noto Sans",NotoSans,"Lucida Grande",Arial,sans-serif;
   --mono:"DD Roboto Mono","Roboto Mono",Menlo,monospace;
   color-scheme:dark;
@@ -86,7 +94,8 @@
   --dd-ok-text:#2a7e41;
   --dd-brand:#632ca6;
   --dd-brand-2:#451481;
-  --dd-link:#5458f2;
+  --dd-link:#632ca6;
+  --dd-line:#632ca6;
   --dd-press:#1c2b340d;
   color-scheme:light;
 }
@@ -107,25 +116,29 @@ ol{list-style:none}
 
 /* ---- The navigation rail: Datadog's purple, the mark on top, Monitors selected. Decorative. */
 .rail{flex:none;width:calc(56px * var(--s));display:flex;flex-direction:column;align-items:center;gap:calc(6px * var(--s));padding-top:calc(12px * var(--s));background:var(--dd-brand)}
-.mark{width:calc(32px * var(--s));height:calc(32px * var(--s));margin-bottom:calc(14px * var(--s))}
-.mark path:first-child{fill:var(--dd-knockout)}
-.mark .mark-cut{fill:none;stroke:var(--dd-brand);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mark{width:calc(36px * var(--s));height:calc(36px * var(--s));margin-bottom:calc(12px * var(--s))}
+.mark .paw{fill:var(--dd-knockout)}
 .rail-item{display:flex;align-items:center;justify-content:center;width:calc(40px * var(--s));height:calc(40px * var(--s));border-radius:calc(6px * var(--s))}
 .rail-item svg{width:calc(22px * var(--s));height:calc(22px * var(--s));fill:none;stroke:#ffffffb3;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.rail-item[data-on="true"]{background:#ffffff2e}
+.rail-item[data-on="true"]{background:#ffffff33;box-shadow:inset calc(3px * var(--s)) 0 0 #fff}
 .rail-item[data-on="true"] svg{stroke:#fff}
 .dd:not([data-layout="wide"]) .rail{display:none}
 
+/* The light theme's widgets have Datadog's flat cards; corners match the dark theme's. */
+:root:root[data-mode="light"]{--dd-radius:calc(10px * var(--s))}
+
 /* ---- Dashboard header: title, the template variable, the time frame. */
 .top{flex:none;display:flex;align-items:center;gap:calc(16px * var(--s));height:calc(60px * var(--s));padding:0 calc(20px * var(--s));background:var(--dd-head);border-bottom:1px solid var(--dd-border)}
+/* Away from the full Edge there's no rail: the brand's purple runs along the header's top. */
+.dd:not([data-layout="wide"]) .top{box-shadow:inset 0 calc(4px * var(--s)) 0 var(--dd-brand)}
 .ident{min-width:0;flex:1;display:flex;align-items:center;gap:calc(14px * var(--s))}
 .title{flex:none;font-size:calc(21px * var(--s));font-weight:600;color:var(--dd-text);white-space:nowrap}
-.tv{min-width:0;display:inline-flex;align-items:stretch;height:calc(32px * var(--s));border:1px solid var(--dd-border);border-radius:calc(4px * var(--s));overflow:hidden;font-size:calc(14px * var(--s))}
+.tv{min-width:0;display:inline-flex;align-items:stretch;height:calc(32px * var(--s));border:1px solid var(--dd-border);border-radius:calc(6px * var(--s));overflow:hidden;font-size:calc(14px * var(--s))}
 .tv-name{flex:none;display:flex;align-items:center;padding:0 calc(9px * var(--s));background:var(--dd-placeholder);color:var(--dd-text-2);border-right:1px solid var(--dd-border)}
 .tv-value{min-width:0;display:flex;align-items:center;padding:0 calc(10px * var(--s));font-family:var(--mono);color:var(--dd-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(380px * var(--s))}
 .server{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dd-text-2);font-size:calc(15px * var(--s))}
 .status{flex:none;display:flex;align-items:center;gap:calc(10px * var(--s));font-size:calc(14px * var(--s));white-space:nowrap;min-height:calc(44px * var(--s))}
-.timeframe{display:inline-flex;align-items:center;gap:calc(6px * var(--s));height:calc(32px * var(--s));padding:0 calc(10px * var(--s));border:1px solid var(--dd-border);border-radius:calc(4px * var(--s));color:var(--dd-text)}
+.timeframe{display:inline-flex;align-items:center;gap:calc(6px * var(--s));height:calc(32px * var(--s));padding:0 calc(10px * var(--s));border:1px solid var(--dd-border);border-radius:calc(6px * var(--s));color:var(--dd-text)}
 .clock{width:calc(16px * var(--s));height:calc(16px * var(--s));fill:none;stroke:var(--dd-icon);stroke-width:1.8;stroke-linecap:round}
 .live{display:inline-flex;align-items:center;gap:calc(7px * var(--s));color:var(--dd-text-2)}
 .live .dot{width:calc(8px * var(--s));height:calc(8px * var(--s));border-radius:50%;background:var(--dd-text-3)}
@@ -156,7 +169,7 @@ ol{list-style:none}
 .dd[data-layout="tiny"] .status-text{display:none}
 
 /* ---- Widgets: a card with a plain title, as on a Datadog dashboard. */
-.widget{min-width:0;min-height:0;background:var(--dd-widget);border:1px solid var(--dd-border);border-radius:calc(4px * var(--s));overflow:hidden}
+.widget{min-width:0;min-height:0;background:var(--dd-widget);border:1px solid var(--dd-border);border-radius:var(--dd-radius,calc(8px * var(--s)));overflow:hidden}
 .pane{display:flex;flex-direction:column}
 .pane-head{order:-2;flex:none;display:flex;align-items:center;gap:calc(8px * var(--s));min-height:calc(44px * var(--s));padding:0 calc(6px * var(--s)) 0 calc(14px * var(--s))}
 .pane-head h2{min-width:0;font-size:calc(15px * var(--s));font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -187,8 +200,8 @@ ol{list-style:none}
 .dd[data-layout="tiny"] .summary{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
 .tile{--fg:var(--dd-text-3);--fill:var(--dd-widget);display:flex;flex-direction:column;min-height:calc(44px * var(--s));text-align:left}
 .w-title{flex:none;padding:calc(10px * var(--s)) calc(14px * var(--s)) 0;font-size:calc(14px * var(--s));font-weight:600;color:var(--dd-text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.qv{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;margin:calc(6px * var(--s));border-radius:calc(3px * var(--s));background:var(--fill)}
-.tile-count{font-size:calc(64px * var(--s));font-weight:400;line-height:1;color:var(--fg)}
+.qv{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;margin:calc(8px * var(--s));border-radius:calc(7px * var(--s));background:var(--fill)}
+.tile-count{font-size:calc(72px * var(--s));font-weight:300;letter-spacing:-.02em;line-height:1;color:var(--fg)}
 .tile[data-status="alert"][data-zero="false"]{--fill:var(--dd-alert);--fg:var(--dd-knockout)}
 .tile[data-status="warn"][data-zero="false"]{--fill:var(--dd-warn);--fg:var(--dd-knockout)}
 .tile[data-status="nodata"][data-zero="false"]{--fill:var(--dd-nodata);--fg:var(--dd-knockout)}
@@ -209,7 +222,7 @@ ol{list-style:none}
 .rows{display:flex;flex-direction:column}
 .row{width:100%;display:grid;grid-template-columns:calc(92px * var(--s)) minmax(0,1fr) auto calc(92px * var(--s));align-items:center;gap:calc(14px * var(--s));min-height:calc(56px * var(--s));padding:calc(5px * var(--s)) calc(14px * var(--s));border-bottom:1px solid var(--dd-rule)}
 .row:active{background:var(--dd-press)}
-.pill{display:flex;justify-content:center;align-items:center;height:calc(24px * var(--s));border-radius:calc(3px * var(--s));background:var(--c);color:var(--dd-knockout);font-size:calc(12px * var(--s));font-weight:700;letter-spacing:.03em;white-space:nowrap}
+.pill{display:flex;justify-content:center;align-items:center;height:calc(24px * var(--s));border-radius:calc(5px * var(--s));background:var(--c);color:var(--dd-knockout);font-size:calc(12px * var(--s));font-weight:700;letter-spacing:.03em;white-space:nowrap}
 .item[data-status="alert"]{--c:var(--dd-alert)}
 .item[data-status="warn"]{--c:var(--dd-warn)}
 .item[data-status="nodata"]{--c:var(--dd-nodata)}
@@ -264,8 +277,8 @@ ol{list-style:none}
 .dd[data-layout="medium"] .chart{height:calc(120px * var(--s))}
 .spark{position:absolute;left:0;right:0;top:calc(6px * var(--s));width:100%;height:calc(100% - 28px * var(--s))}
 #grid path{stroke:var(--dd-rule);stroke-width:1;vector-effect:non-scaling-stroke}
-.spark-line{fill:none;stroke:var(--dd-link);stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round}
-.spark-area{fill:none}
+.spark-line{fill:none;stroke:var(--dd-line);stroke-width:2.5;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.spark-area{fill:var(--dd-line);opacity:.14}
 .y-axis{position:absolute;left:calc(-50px * var(--s));top:calc(6px * var(--s));height:calc(100% - 28px * var(--s));width:calc(42px * var(--s))}
 .y-axis span{position:absolute;right:0;transform:translateY(-50%);font-size:calc(12px * var(--s));color:var(--dd-text-3)}
 .x-axis{position:absolute;left:0;right:0;bottom:0;height:calc(18px * var(--s))}
