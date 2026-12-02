@@ -246,11 +246,15 @@
   }
   function fitRows() {
     const rows = $('rows');
-    if (rows.hidden || !rows.clientHeight) return;
+    if (rows.hidden) return;
     const first = rows.firstElementChild;
     const h = first ? first.getBoundingClientRect().height : 0;
     const gap = parseFloat(getComputedStyle(rows).rowGap) || 0;
-    const fit = h ? Math.max(1, Math.floor((rows.clientHeight + gap) / (h + gap))) : rows.children.length;
+    rows.style.maxHeight = '';
+    const room = rows.parentElement.clientHeight - rows.offsetTop; // The pane is the rows' offset parent.
+    const fit = h ? Math.max(1, Math.floor((room + gap) / (h + gap))) : rows.children.length;
+    // Whole rows only: the list is as tall as the rows that fit, and scrolls a row at a time.
+    if (h && rows.children.length > fit) rows.style.maxHeight = (fit * h + (fit - 1) * gap) + 'px';
     const hidden = Math.max(0, rows.children.length - fit);
     $('activityMore').hidden = !hidden;
     set($('activityMore'), hidden ? '+' + hidden + ' more' : '');
@@ -355,7 +359,10 @@
     const ready = s.kind === 'ready';
     const cards = ready ? M.statCards(data.stats, {users: prefs.users}) : [];
     // In the Overview's whole Edge, under the graph: the people and the shows only.
-    const list = look === 'overview' && size === 'edge' ? cards.filter(c => c.id === 'users' || c.id === 'tv' || c.id === 'movies').slice(0, 2) : cards;
+    // The whole Edge has room for two cards under the Overview's graph and three beside the
+    // Activity cards: the shows, the films and the people, in that order.
+    const keep = look === 'overview' ? 2 : 3;
+    const list = size === 'edge' ? cards.filter(c => ['tv', 'movies', 'users'].includes(c.id)).concat(cards.filter(c => !['tv', 'movies', 'users'].includes(c.id))).slice(0, keep) : cards;
     $('statCards').hidden = !ready || !list.length;
     $('statsEmpty').hidden = !ready || list.length > 0;
     set($('statsUnits'), 'Last ' + (data.stats?.days || 30) + ' days');
@@ -416,7 +423,11 @@
     }
     if (!plan.tabs.some(t => t.id === shown)) shown = M.firstPane(data, plan);
     for (const b of tabs.children) b.setAttribute('aria-pressed', String(b.dataset.pane === shown));
-    const visible = plan.tabs.find(t => t.id === shown).panes;
+    let visible = plan.tabs.find(t => t.id === shown).panes;
+    // Nobody watching on the whole Edge: Recently Added fills the room the cards would take.
+    const idle = Boolean(data?.activity?.at) && !(data.activity.items || []).length && look === 'activity' && size === 'edge';
+    main.dataset.idle = String(idle);
+    if (idle) visible = ['activity', 'stats', 'recent'];
     for (const pane of ['overview', 'plays', 'activity', 'stats', 'recent']) $(pane + 'Pane').hidden = !visible.includes(pane);
     main.dataset.show = shown;
     const count = data?.activity?.items?.length || 0;

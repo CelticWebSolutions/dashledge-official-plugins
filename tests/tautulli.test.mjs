@@ -154,7 +154,7 @@ test('artwork goes only through the pinned image proxy, by Plex’s own paths', 
   assert.equal(M.image('/library/metadata/5100/thumb/1763251300'),
     'api/v2?cmd=pms_image_proxy&img=%2Flibrary%2Fmetadata%2F5100%2Fthumb%2F1763251300&width=300&height=450&fallback=poster&img_format=jpg');
   assert.equal(M.image('/library/metadata/5100/art/1763251300', 'art', 'f2f2f2'),
-    'api/v2?cmd=pms_image_proxy&img=%2Flibrary%2Fmetadata%2F5100%2Fart%2F1763251300&width=800&height=450&opacity=40&blur=3&fallback=art&background=f2f2f2&img_format=jpg');
+    'api/v2?cmd=pms_image_proxy&img=%2Flibrary%2Fmetadata%2F5100%2Fart%2F1763251300&width=800&height=450&blur=3&fallback=art&opacity=22&background=f2f2f2&img_format=jpg');
   for (const bad of ['https://plex.tv/users/x/avatar', '/library/metadata/1/../../x', '/library/parts/1/file.mkv', '', null]) assert.equal(M.image(bad), '', String(bad));
   assert.equal(M.image('/library/metadata/1/art/2', 'art', 'x;y').includes('background=282828'), true, 'only a hex page colour');
   // Every route fits the query a Dashledge image request may carry.

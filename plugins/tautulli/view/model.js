@@ -30,11 +30,14 @@
   const SHAPES = {
     poster: 'width=300&height=450&fallback=poster',
     cover: 'width=300&height=300&fallback=cover',
-    art: 'width=800&height=450&opacity=40&blur=3&fallback=art',
+    art: 'width=800&height=450&blur=3&fallback=art',
   };
   function image(path, shape = 'poster', page = '282828') {
     if (!isArt(path) || !SHAPES[shape]) return '';
-    const bg = shape === 'art' ? '&background=' + (/^[0-9a-f]{6}$/i.test(page) ? page : '282828') : '';
+    // Dimmed onto the page: 40% on Tautulli's charcoal, as its own cards are; paler on the light
+    // page, so dark text stays readable over it.
+    const hex = /^[0-9a-f]{6}$/i.test(page) ? page : '282828';
+    const bg = shape === 'art' ? '&opacity=' + (hex === '282828' ? 40 : 22) + '&background=' + hex : '';
     return 'api/v2?cmd=pms_image_proxy&img=' + encodeURIComponent(path) + '&' + SHAPES[shape] + bg + '&img_format=jpg';
   }
 
@@ -210,8 +213,8 @@
   const CARDS = [
     {id: 'tv', title: 'Most Watched TV Shows', unit: 'Plays'},
     {id: 'movies', title: 'Most Watched Movies', unit: 'Plays'},
-    {id: 'music', title: 'Most Played Artists', unit: 'Plays'},
     {id: 'users', title: 'Most Active Users', unit: 'Plays'},
+    {id: 'music', title: 'Most Played Artists', unit: 'Plays'},
     {id: 'platforms', title: 'Most Active Platforms', unit: 'Plays'},
   ];
   function statCards(stats, {users = true} = {}) {
