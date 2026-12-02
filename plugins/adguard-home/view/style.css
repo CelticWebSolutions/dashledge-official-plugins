@@ -1,0 +1,428 @@
+/* AdGuard Home, as its own dashboard draws it, in two looks a placement chooses between.
+
+   "AdGuard Home" (data-look=home) follows the dashboard AdGuard Home 1.0 serves: the big
+   "Protection" title with its green switch, four bordered stat cards with a figure, a coloured
+   share and a sparkline over a coloured label, and tables whose rows carry a value, its share
+   and a thin bar. "Classic" (data-look=classic) follows the 0.107 dashboard most servers still
+   show: Tabler cards on a tinted page, square corners, and the blue, red, green and yellow
+   charts.
+
+   Tokens (sources, AdGuardTeam/AdGuardHome on GitHub):
+   - Palette: client_v2/src/common/styles/colors/adg.css. Product green --product-primary-50
+     #67b279 (hover -60 #5b9f6b, pressed -70 #4e8c5d, dark -60 #589968); greys --gray-0…100
+     (#fff #f6f6f6 #e4e4e4 #d2d2d2 #c0c0c0 #a4a4a4 #7f7f7f #5b5b5b #3d3d3d #1f1f1f #0a0a0a);
+     red-50 #e9653a (dark #f67247), orange-50 #d58500, secondary-50 #a870b2.
+   - Roles: client_v2/src/common/styles/colors/light.css and dark.css. Light: page gray-0,
+     dividers gray-30, main text gray-80, description gray-70, stat track gray-20. Dark: page
+     gray-90, cards gray-80, dividers gray-70, main text gray-20, description gray-30, stat
+     track gray-70. Switch on product-primary-50, off gray-40 (light) / gray-70 (dark).
+   - Stat cards: client/src/components/Dashboard/StatsCard.css (accents #f67247 ads, #d58500
+     threats, #a870b2 adult; figure 24px, share 14px; 4px radius) and client_v2 StatCard and
+     TableCard (8px and 16px radii, 1px divider borders, 40px rows, 16px gaps).
+   - Classic: client/src/components/App/index.css (light page #f5f7fb, cards #fff, borders
+     rgba(0,40,100,.12), text #495057; dark page #131313, cards #1c1c1c, borders #3d3d3d,
+     text #e6e6e6, muted #a5a5a5; success #5eba00, dark #67b279) and helpers/constants
+     STATUS_COLORS (blue #467fcf, red #cd201f, green #5eba00, yellow #f1c40f); Tabler's 3px
+     radius and system font stack (ui/Tabler.css).
+   - Type: Rubik (client_v2/src/common/styles/fonts), SIL Open Font License 1.1
+     (fonts/OFL-rubik.txt), subset to Latin. Weights 400, 500, 700. Tabular digits for every
+     live number. Classic uses the system stack, as Tabler does.
+   - Adjusted for contrast at desk distance (not in AdGuard's source): Home light faint text
+     #6b6b6b (between gray-60 and gray-70); Classic dark lifts the STATUS_COLORS for a dark page,
+     blue #6e9be0, red #e35d5c, green #79c93a; Classic light darkens the yellow to #c19d00 and
+     the success green's states to #4b9500, #407f00 and text #3d7a00, and uses #6e7687 for
+     faint text. The query log's row tints are the source colours at low opacity (dark) or
+     their -0/-10 steps (light: red-0, tertiary-10, primary-10; Classic: --logs__row--blue).
+   Light and dark each have their own tokens, so Dashledge's colours never leak in. Every
+   view token is prefixed --ag-. Sizes are reference pixels times --dl-scale. Nothing that
+   moves sits on a gradient, and there are no gradients at all. */
+@font-face{font-family:"Rubik";font-style:normal;font-weight:400;font-display:block;src:url("fonts/rubik-regular-latin.woff2") format("woff2")}
+@font-face{font-family:"Rubik";font-style:normal;font-weight:500;font-display:block;src:url("fonts/rubik-medium-latin.woff2") format("woff2")}
+@font-face{font-family:"Rubik";font-style:normal;font-weight:700;font-display:block;src:url("fonts/rubik-bold-latin.woff2") format("woff2")}
+
+:root{
+  --s:var(--dl-scale);
+  --ag-font:"Rubik",-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;
+  /* AdGuard Home 1.0, dark */
+  --ag-bg:#1f1f1f;
+  --ag-card:#1f1f1f;
+  --ag-raised:#3d3d3d;
+  --ag-pressed:#5b5b5b;
+  --ag-line:#5b5b5b;
+  --ag-line-soft:#3d3d3d;
+  --ag-text:#e4e4e4;
+  --ag-muted:#d2d2d2;
+  --ag-faint:#a4a4a4;
+  --ag-green:#67b279;
+  --ag-green-hover:#589968;
+  --ag-green-pressed:#4e8c5d;
+  --ag-green-text:#84c193;
+  --ag-queries:#c0c0c0;
+  --ag-ads:#f67247;
+  --ag-threats:#d58500;
+  --ag-adult:#a870b2;
+  --ag-attention:#de9e33;
+  --ag-track:#5b5b5b;
+  --ag-bar:#a4a4a4;
+  --ag-switch-off:#5b5b5b;
+  --ag-fill:.10;
+  --ag-radius:calc(16px*var(--s));
+  --ag-radius-sm:calc(8px*var(--s));
+  --ag-blocked-row:rgba(246,114,71,.12);
+  --ag-rewritten-row:rgba(120,132,203,.16);
+  --ag-allowed-row:rgba(103,178,121,.14);
+  --dl-panel:var(--ag-card);
+  --dl-bg:var(--ag-bg);
+  --dl-text:var(--ag-text);
+  --dl-sub:var(--ag-faint);
+  --dl-accent:var(--ag-green);
+  --dl-danger:var(--ag-ads);
+  --dl-border:var(--ag-line);
+  color-scheme:dark;
+}
+:root[data-mode=light]{
+  --ag-bg:#ffffff;
+  --ag-card:#ffffff;
+  --ag-raised:#f6f6f6;
+  --ag-pressed:#e4e4e4;
+  --ag-line:#d2d2d2;
+  --ag-line-soft:#e4e4e4;
+  --ag-text:#3d3d3d;
+  --ag-muted:#5b5b5b;
+  --ag-faint:#6b6b6b;
+  --ag-green-text:#4e8c5d;
+  --ag-queries:#7f7f7f;
+  --ag-ads:#dc4918;
+  --ag-threats:#b76c01;
+  --ag-adult:#92549c;
+  --ag-attention:#b76c01;
+  --ag-track:#e4e4e4;
+  --ag-bar:#7f7f7f;
+  --ag-switch-off:#c0c0c0;
+  --ag-fill:.08;
+  --ag-blocked-row:#fcece6;
+  --ag-rewritten-row:#ecedf6;
+  --ag-allowed-row:#d9ecde;
+  color-scheme:light;
+}
+/* Classic (0.107), dark then light. */
+:root:has(.agh[data-look=classic]){
+  --ag-font:-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Arial,sans-serif;
+  --ag-bg:#131313;
+  --ag-card:#1c1c1c;
+  --ag-raised:#2d2d2d;
+  --ag-pressed:#3d3d3d;
+  --ag-line:#3d3d3d;
+  --ag-line-soft:#2d2d2d;
+  --ag-text:#e6e6e6;
+  --ag-muted:#c8c8c8;
+  --ag-faint:#a5a5a5;
+  --ag-green:#67b279;
+  --ag-green-hover:#5b9f6b;
+  --ag-green-pressed:#4e8c5d;
+  --ag-green-text:#84c193;
+  --ag-queries:#6e9be0;
+  --ag-ads:#e35d5c;
+  --ag-threats:#79c93a;
+  --ag-adult:#f1c40f;
+  --ag-track:#3d3d3d;
+  --ag-bar:#467fcf;
+  --ag-fill:.16;
+  --ag-radius:calc(3px*var(--s));
+  --ag-radius-sm:calc(3px*var(--s));
+  --ag-blocked-row:rgba(205,32,31,.18);
+  --ag-rewritten-row:#2f4f80;
+  --ag-allowed-row:rgba(94,186,0,.16);
+}
+:root[data-mode=light]:has(.agh[data-look=classic]){
+  --ag-bg:#f5f7fb;
+  --ag-card:#ffffff;
+  --ag-raised:#e9ecef;
+  --ag-pressed:#dee2e6;
+  --ag-line:rgba(0,40,100,.12);
+  --ag-line-soft:rgba(0,40,100,.08);
+  --ag-text:#495057;
+  --ag-muted:#495057;
+  --ag-faint:#6e7687;
+  --ag-green:#5eba00;
+  --ag-green-hover:#4b9500;
+  --ag-green-pressed:#407f00;
+  --ag-green-text:#3d7a00;
+  --ag-queries:#467fcf;
+  --ag-ads:#cd201f;
+  --ag-threats:#5eba00;
+  --ag-adult:#c19d00;
+  --ag-track:#e9ecef;
+  --ag-bar:#467fcf;
+  --ag-switch-off:#c0c4cc;
+  --ag-fill:.12;
+  --ag-blocked-row:#fbe9e9;
+  --ag-rewritten-row:#e5effd;
+  --ag-allowed-row:#eaf6dc;
+}
+
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:var(--ag-bg);color:var(--ag-text);font-family:var(--ag-font);-webkit-font-smoothing:antialiased}
+.agh{box-sizing:border-box;height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr);font-family:var(--ag-font);font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;touch-action:manipulation}
+p,h1,h2,ol{margin:0}
+ol{padding:0;list-style:none}
+[hidden],.dropped{display:none!important}
+.panel{box-sizing:border-box;min-width:0;min-height:0;background:var(--ag-card);border:1px solid var(--ag-line);border-radius:var(--ag-radius);overflow:hidden}
+
+/* Buttons: AdGuard Home's secondary (outlined) and main (green) buttons. */
+.dl-button{display:inline-flex;align-items:center;justify-content:center;min-height:var(--dl-tap);min-width:var(--dl-tap);box-sizing:border-box;padding:0 calc(18px*var(--s));border:1px solid var(--ag-line);border-radius:var(--ag-radius-sm);background:transparent;color:var(--ag-text);font-weight:500;font-size:calc(16px*var(--s));white-space:nowrap;cursor:pointer}
+.dl-button:active:not(:disabled),.dl-button.edge-pressed{background:var(--ag-raised)}
+.dl-button.primary{background:var(--ag-green);border-color:transparent;color:#fff}
+.dl-button.primary:active:not(:disabled),.dl-button.primary.edge-pressed{background:var(--ag-green-pressed)}
+.dl-button:disabled{opacity:.5;cursor:default}
+.dl-button:focus-visible,.tab:focus-visible,.toggle:focus-visible{outline:calc(2px*var(--s)) solid var(--ag-green);outline-offset:calc(2px*var(--s))}
+.dl-loading,.dl-empty{color:var(--ag-faint);font-size:calc(16px*var(--s))}
+.dl-loading::before{border-color:var(--ag-track);border-top-color:var(--ag-green)}
+
+/* ---- Header: "Protection" and its switch first, then the state, the pauses, the servers. */
+.top{display:flex;align-items:center;gap:calc(20px*var(--s));min-width:0;min-height:calc(84px*var(--s));padding:0 calc(28px*var(--s));overflow:hidden}
+.head{display:flex;align-items:center;gap:calc(14px*var(--s));flex:none}
+.title{font-size:calc(32px*var(--s));font-weight:700;letter-spacing:-.01em;line-height:1.1;white-space:nowrap;color:var(--ag-text)}
+.toggle{--w:calc(60px*var(--s));--h:calc(34px*var(--s));--k:calc(var(--h) - 8px*var(--s));position:relative;flex:none;width:var(--w);height:var(--h);margin:calc((var(--dl-tap) - var(--h))/-2) 0;padding:0;border:0;border-radius:999px;background:var(--ag-switch-off);cursor:pointer;box-sizing:content-box;border-top:calc((var(--dl-tap) - var(--h))/2) solid transparent;border-bottom:calc((var(--dl-tap) - var(--h))/2) solid transparent;background-clip:padding-box}
+.toggle .knob{position:absolute;top:calc(4px*var(--s));left:calc(4px*var(--s));width:var(--k);height:var(--k);border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.toggle[aria-checked=true]{background-color:var(--ag-green)}
+.toggle[aria-checked=true] .knob{transform:translateX(calc(var(--w) - var(--h)))}
+.toggle[data-kind=paused]{background-color:var(--ag-attention)}
+.toggle[data-kind=mixed]{background-color:var(--ag-green-pressed)}
+.toggle[data-kind=mixed] .knob{transform:translateX(calc((var(--w) - var(--h))/2))}
+.toggle:disabled{cursor:default;opacity:.55}
+.toggle:active:not(:disabled) .knob{width:calc(var(--k) + 6px*var(--s))}
+.toggle[aria-checked=true]:active:not(:disabled) .knob{transform:translateX(calc(var(--w) - var(--h) - 6px*var(--s)))}
+.detail{flex:none;color:var(--ag-faint);font-size:calc(17px*var(--s));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.detail:empty{display:none}
+.agh[data-protection=paused] .detail{color:var(--ag-attention)}
+.agh[data-protection=off] .detail{color:var(--ag-ads)}
+.controls{display:flex;align-items:center;gap:calc(8px*var(--s));flex:none}
+.controls:empty{display:none}
+.controls.folded:not(.open){display:none}
+.controls.open{position:fixed;z-index:10;flex-direction:column;align-items:stretch;gap:calc(6px*var(--s));padding:calc(8px*var(--s));background:var(--ag-card);border:1px solid var(--ag-line);border-radius:var(--ag-radius-sm);box-shadow:0 calc(8px*var(--s)) calc(24px*var(--s)) rgba(0,0,0,.3)}
+.controls.open .controls-label{padding:calc(4px*var(--s)) calc(6px*var(--s))}
+.more{flex:none;gap:calc(8px*var(--s));padding:0 calc(14px*var(--s))}
+.more svg{width:calc(18px*var(--s));height:calc(18px*var(--s));fill:currentColor}
+.more.primary svg{display:none}
+.tab .short{display:none}
+.controls-label{color:var(--ag-faint);font-size:calc(15px*var(--s));white-space:nowrap;margin-right:calc(2px*var(--s))}
+.control{font-size:calc(16px*var(--s))}
+.chips{display:flex;gap:calc(8px*var(--s));flex:none}
+.chip{display:inline-flex;align-items:center;gap:calc(8px*var(--s));min-width:0;max-width:calc(260px*var(--s));height:calc(34px*var(--s));padding:0 calc(12px*var(--s));border:1px solid var(--ag-line);border-radius:999px;color:var(--ag-muted);font-size:calc(14px*var(--s));white-space:nowrap}
+.chip-name{overflow:hidden;text-overflow:ellipsis}
+.dot{flex:none;width:calc(8px*var(--s));height:calc(8px*var(--s));border-radius:50%;background:var(--ag-faint)}
+.chip[data-kind=on] .dot{background:var(--ag-green)}
+.chip[data-kind=paused] .dot{background:var(--ag-attention)}
+.chip:is([data-kind=off],[data-kind=down],[data-kind=auth]) .dot{background:var(--ag-ads)}
+.tabs{display:none;flex:none;gap:calc(2px*var(--s));padding:calc(3px*var(--s));border:1px solid var(--ag-line);border-radius:calc(10px*var(--s));margin-left:auto}
+.tab{display:inline-flex;align-items:center;min-height:var(--dl-tap);min-width:var(--dl-tap);justify-content:center;padding:0 calc(14px*var(--s));border:0;border-radius:calc(7px*var(--s));background:none;color:var(--ag-faint);font-size:calc(15px*var(--s));font-weight:500;white-space:nowrap;cursor:pointer}
+.tab[aria-pressed=true]{background:var(--ag-raised);color:var(--ag-text)}
+.agh:not([data-state=ready]) .tabs{display:none!important}
+.status{display:flex;align-items:center;gap:calc(8px*var(--s));flex:none;margin-left:auto;color:var(--ag-faint);font-size:calc(15px*var(--s));white-space:nowrap}
+.tabs+.status{margin-left:0}
+.status-text{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.status[data-kind=live] .dot{background:var(--ag-green)}
+.status[data-kind=stale]{color:var(--ag-attention)}
+.status[data-kind=stale] .dot{background:var(--ag-attention)}
+.retry{font-size:calc(15px*var(--s))}
+.control-note{padding:0 calc(28px*var(--s)) calc(8px*var(--s));color:var(--ag-ads);font-size:calc(15px*var(--s));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.control-note:empty{display:none}
+
+/* ---- The stage on the whole Edge: cards and upstreams, the chart, both tables, the log. */
+.stage{display:grid;grid-row:3;min-height:0;gap:calc(20px*var(--s));padding:0 calc(28px*var(--s)) calc(24px*var(--s));
+  grid-template-columns:calc(520px*var(--s)) minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.15fr);
+  grid-template-rows:auto minmax(0,1fr);
+  grid-template-areas:"cards chart blocked clients log" "ups chart blocked clients log"}
+.cards{grid-area:cards}
+.chart-pane{grid-area:chart}
+.blocked-pane{grid-area:blocked}
+.clients-pane{grid-area:clients}
+.upstreams-pane{grid-area:ups}
+.log-pane{grid-area:log}
+.agh[data-stale=true] .stage{opacity:.55}
+
+/* Stat cards: the figure and its coloured share above a sparkline, the label below. */
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(14px*var(--s)) calc(14px*var(--s));min-width:0}
+.stat{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:calc(6px*var(--s));min-width:0;min-height:0}
+.stat-box{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:calc(76px*var(--s));border:1px solid var(--ag-line);border-radius:var(--ag-radius-sm);background:var(--ag-card);overflow:hidden}
+.stat-head{display:flex;align-items:flex-start;justify-content:space-between;gap:calc(10px*var(--s));min-width:0;padding:calc(12px*var(--s)) calc(14px*var(--s)) 0}
+.stat-value{font-size:calc(28px*var(--s));font-weight:500;line-height:1.1;white-space:nowrap;color:var(--ag-text)}
+.stat-pct{font-size:calc(15px*var(--s));line-height:1.3;white-space:nowrap;color:var(--accent)}
+.spark{display:block;width:100%;height:100%;min-height:calc(20px*var(--s));overflow:visible}
+.spark-line{fill:none;stroke:var(--accent);stroke-width:1.5;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.spark-area{fill:var(--accent);fill-opacity:0}
+.stat-label{font-size:calc(14px*var(--s));color:var(--accent-text,var(--accent));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat[data-id=queries]{--accent:var(--ag-queries);--accent-text:var(--ag-text)}
+.stat[data-id=ads]{--accent:var(--ag-ads)}
+.stat[data-id=threats]{--accent:var(--ag-threats)}
+.stat[data-id=adult]{--accent:var(--ag-adult)}
+.agh[data-look=classic] .spark-area{fill-opacity:var(--ag-fill)}
+.agh[data-look=classic] .stat-label{color:var(--ag-faint)}
+
+/* Panels: AdGuard Home's card header, column heads and 40px rows. */
+.chart-pane,.table-pane,.log-pane{display:grid;grid-template-rows:auto auto minmax(0,1fr);padding:calc(6px*var(--s)) calc(8px*var(--s))}
+.panel-head{display:flex;align-items:center;gap:calc(12px*var(--s));min-width:0;padding:calc(12px*var(--s)) calc(14px*var(--s)) calc(10px*var(--s))}
+.panel-title{flex:0 1 auto;min-width:0;font-size:calc(19px*var(--s));font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.panel-sub{margin-left:auto;flex:none;color:var(--ag-faint);font-size:calc(14px*var(--s));white-space:nowrap}
+.thead{display:flex;justify-content:space-between;gap:calc(12px*var(--s));padding:0 calc(14px*var(--s)) calc(6px*var(--s));color:var(--ag-text);font-size:calc(13px*var(--s));font-weight:500;white-space:nowrap}
+.thead span:nth-child(2){margin-left:auto}
+.rows{display:grid;align-content:start;min-height:0;overflow:hidden}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:calc(14px*var(--s));row-gap:calc(6px*var(--s));min-height:calc(48px*var(--s));padding:calc(5px*var(--s)) calc(14px*var(--s));box-sizing:border-box;border-radius:var(--ag-radius-sm)}
+.row .bar{grid-column:1/-1}
+.row .name{display:grid;min-width:0}
+.row b{font-weight:400;font-size:calc(15px*var(--s));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row small{color:var(--ag-faint);font-size:calc(12.5px*var(--s));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .value{display:flex;gap:calc(5px*var(--s));justify-content:flex-end;font-size:calc(14px*var(--s));white-space:nowrap}
+.row .p{color:var(--ag-faint)}
+.bar{display:block;height:calc(4px*var(--s));border-radius:999px;background:var(--ag-track);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:inherit;background:var(--ag-bar)}
+.blocked-pane .n{color:var(--ag-ads)}
+.blocked-pane .bar i{background:var(--ag-ads)}
+.table-pane>.dl-loading,.table-pane>.dl-empty,.log-pane>.dl-loading,.log-pane>.dl-empty,.chart-pane>.dl-loading,.chart-pane>.dl-empty{grid-row:3;align-self:start;padding:calc(8px*var(--s)) calc(14px*var(--s));white-space:normal}
+
+/* Upstreams: a dot for each (answering green, quiet amber), queries and response time. */
+.upstreams-pane{grid-template-rows:auto auto minmax(0,1fr)}
+.upstreams-pane .thead span:nth-child(2){margin-left:auto}
+.upstreams-pane .thead span:nth-child(3){width:calc(110px*var(--s));text-align:right}
+.upstream{grid-template-columns:minmax(0,1fr) auto calc(110px*var(--s));min-height:calc(36px*var(--s));padding-top:0;padding-bottom:0}
+.upstream .name{grid-template-columns:auto minmax(0,1fr);column-gap:calc(10px*var(--s));align-items:center}
+.upstream .name small{grid-column:2}
+.upstream .n{font-size:calc(14px*var(--s));white-space:nowrap}
+.upstream .time{text-align:right;font-size:calc(14px*var(--s));white-space:nowrap}
+.upstream[data-state=answering] .dot{background:var(--ag-green)}
+.upstream[data-state=quiet] .dot{background:var(--ag-attention)}
+
+/* The chart: queries in the main text grey, blocked in AdGuard's red, a faint fill under each. */
+.chart-pane{grid-template-rows:auto minmax(0,1fr) auto}
+.legend{position:absolute;top:0;left:0;z-index:1;display:inline-flex;align-items:center;gap:calc(8px*var(--s));color:var(--ag-faint);font-size:calc(14px*var(--s));white-space:nowrap}
+.key{display:inline-block;width:calc(14px*var(--s));height:calc(3px*var(--s));border-radius:2px;background:var(--c)}
+.key+.key,.legend .key:nth-of-type(2){margin-left:calc(8px*var(--s))}
+.key.queries{--c:var(--ag-queries)}
+.key.blocked{--c:var(--ag-ads)}
+.chart{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:calc(8px*var(--s));min-height:0;padding:calc(4px*var(--s)) calc(14px*var(--s)) calc(4px*var(--s))}
+.plot{--top:calc(22px*var(--s));position:relative;min-height:0;border-bottom:1px solid var(--ag-line)}
+.gridline{position:absolute;left:0;right:0;height:0;border-top:1px dashed var(--ag-line-soft)}
+.gridline b{position:absolute;right:0;bottom:calc(3px*var(--s));color:var(--ag-faint);font-size:calc(12.5px*var(--s));font-weight:400}
+.top-line{top:var(--top)}
+.mid-line{top:calc(var(--top) + (100% - var(--top))/2)}
+.lines{position:absolute;left:0;right:0;bottom:0;top:var(--top);width:100%;height:calc(100% - var(--top));overflow:visible}
+.line{fill:none;stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.line.queries{stroke:var(--ag-queries)}
+.line.blocked{stroke:var(--ag-ads)}
+.area{stroke:none;fill-opacity:var(--ag-fill)}
+.area.queries{fill:var(--ag-queries)}
+.area.blocked{fill:var(--ag-ads)}
+.axis{display:flex;justify-content:space-between;color:var(--ag-faint);font-size:calc(12.5px*var(--s));white-space:nowrap}
+.avg{display:flex;justify-content:space-between;gap:calc(12px*var(--s));margin:calc(4px*var(--s)) calc(14px*var(--s)) calc(8px*var(--s));padding-top:calc(10px*var(--s));border-top:1px solid var(--ag-line-soft);color:var(--ag-muted);font-size:calc(14px*var(--s));white-space:nowrap}
+.avg b{font-weight:500;color:var(--ag-text)}
+
+/* The query log: time, domain over client, AdGuard Home's verdict, rows tinted as its log is. */
+.log{display:grid;align-content:start;gap:calc(2px*var(--s));min-height:0;overflow:hidden}
+.entry{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:calc(12px*var(--s));min-height:calc(46px*var(--s));padding:0 calc(12px*var(--s));border-radius:var(--ag-radius-sm)}
+.when{color:var(--ag-faint);font-size:calc(13px*var(--s))}
+.what{display:grid;min-width:0}
+.what b{font-weight:400;font-size:calc(15px*var(--s));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.what small{color:var(--ag-faint);font-size:calc(12.5px*var(--s));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.verdict{font-size:calc(13px*var(--s));color:var(--ag-faint);white-space:nowrap}
+.entry:is([data-tone=blocked],[data-tone=threat],[data-tone=adult]){background:var(--ag-blocked-row)}
+.entry:is([data-tone=blocked],[data-tone=threat],[data-tone=adult]) .verdict{color:var(--ag-ads)}
+.entry[data-tone=rewritten]{background:var(--ag-rewritten-row)}
+.entry[data-tone=allowed]{background:var(--ag-allowed-row)}
+.entry[data-tone=allowed] .verdict{color:var(--ag-green-text)}
+
+/* Classic: Tabler cards on the tinted page, square corners, rows divided by hairlines. */
+.agh[data-look=classic] .panel,.agh[data-look=classic] .stat-box{box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.agh[data-look=classic] .row,.agh[data-look=classic] .entry{border-radius:0;border-top:1px solid var(--ag-line)}
+.agh[data-look=classic] .title{font-weight:500;font-size:calc(28px*var(--s))}
+.agh[data-look=classic] .panel-title{font-weight:500;font-size:calc(18px*var(--s))}
+.agh[data-look=classic] .thead{color:var(--ag-faint);text-transform:uppercase;letter-spacing:.04em;font-size:calc(12px*var(--s))}
+
+/* ---- Whole-widget states. */
+.whole{grid-row:3;display:grid;place-content:center;justify-items:center;gap:calc(16px*var(--s));margin:0 calc(28px*var(--s)) calc(24px*var(--s));padding:calc(24px*var(--s));text-align:center;font-size:calc(18px*var(--s))}
+.whole p{max-width:calc(640px*var(--s));color:var(--ag-muted);line-height:1.4}
+.whole-mark{width:calc(56px*var(--s));height:calc(56px*var(--s))}
+.whole-icon{width:calc(40px*var(--s));height:calc(40px*var(--s));fill:none;stroke:var(--ag-ads);stroke-width:1.6;stroke-linecap:round}
+.actions{display:flex;gap:calc(10px*var(--s))}
+
+/* ---- Featured (about 1266 × 540): one pane at a time, chosen with the tabs. */
+@media (max-width:1799px){
+  .tabs{display:flex}
+  .stage{grid-template-columns:calc(480px*var(--s)) minmax(0,1fr);grid-template-rows:minmax(0,1fr);grid-template-areas:"cards chart"}
+  .agh[data-show=overview] :is(.blocked-pane,.clients-pane,.upstreams-pane,.log-pane){display:none}
+  .agh[data-show=top] .stage{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"blocked clients ups"}
+  .agh[data-show=top] :is(.cards,.chart-pane,.log-pane){display:none}
+  .agh[data-show=log] .stage{grid-template-columns:minmax(0,1fr);grid-template-areas:"log"}
+  .agh[data-show=log] :is(.cards,.chart-pane,.blocked-pane,.clients-pane,.upstreams-pane){display:none}
+  .agh[data-show=log] .log{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:calc(14px*var(--s))}
+}
+/* One of three (about 631 × 540): cards over the chart; two tables side by side. */
+@media (max-width:1099px){
+  .top{gap:calc(14px*var(--s));padding:0 calc(20px*var(--s))}
+  .more span{display:none}
+  .more.primary span{display:inline}
+  .more{padding:0 calc(12px*var(--s))}
+  .stage{padding:0 calc(20px*var(--s)) calc(20px*var(--s));gap:calc(14px*var(--s))}
+  .agh[data-show=overview] .stage{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"cards" "chart"}
+  .cards{grid-template-columns:repeat(4,minmax(0,1fr));gap:calc(10px*var(--s))}
+  .stat-box{min-height:calc(76px*var(--s))}
+  .stat-value{font-size:calc(22px*var(--s))}
+  .stat-head{padding:calc(10px*var(--s)) calc(10px*var(--s)) 0;flex-direction:column;gap:0}
+  .stat-label{font-size:calc(13px*var(--s))}
+  .agh[data-show=top] .stage{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"blocked clients"}
+  .agh[data-show=top] .upstreams-pane{display:none}
+  .agh[data-show=log] .log{grid-template-columns:minmax(0,1fr)}
+  .row .p{display:none}
+  .whole{margin:0 calc(20px*var(--s)) calc(20px*var(--s))}
+  .control-note{padding:0 calc(20px*var(--s)) calc(6px*var(--s))}
+}
+/* Strips (about 631 × 263): a slimmer header; the cards in a row with their sparklines. */
+@media (max-height:420px){
+  .top{min-height:calc(64px*var(--s))}
+  .more span{display:none}
+  .more.primary span{display:inline}
+  .more{padding:0 calc(12px*var(--s))}
+  .title{font-size:calc(24px*var(--s))}
+  .stage{padding-bottom:calc(14px*var(--s))}
+  .agh[data-show=overview] .stage{grid-template-rows:minmax(0,1fr);grid-template-areas:"cards"}
+  .agh[data-show=overview] .chart-pane{display:none}
+  .cards{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .panel-head{padding:calc(8px*var(--s)) calc(12px*var(--s)) calc(6px*var(--s))}
+  .panel-title{font-size:calc(16px*var(--s))}
+  .thead{display:none}
+  .row{min-height:calc(40px*var(--s))}
+  .chart-pane,.table-pane,.log-pane{grid-template-rows:auto minmax(0,1fr);padding:calc(4px*var(--s)) calc(6px*var(--s))}
+  .table-pane>.dl-loading,.table-pane>.dl-empty,.log-pane>.dl-loading,.log-pane>.dl-empty{grid-row:2}
+  .entry{min-height:calc(42px*var(--s))}
+  .whole{margin:0 calc(20px*var(--s)) calc(14px*var(--s));padding:calc(12px*var(--s));gap:calc(10px*var(--s));font-size:calc(16px*var(--s))}
+  .whole-mark{display:none}
+}
+/* The smallest tiles (about 373 × 263): two cards a row, figures without sparklines. */
+@media (max-width:520px){
+  .top{gap:calc(10px*var(--s));padding:0 calc(14px*var(--s))}
+  .tab .long{display:none}
+  .tab .short{display:inline}
+  .more span{display:none}
+  .more.primary span{display:inline}
+  .title{font-size:calc(22px*var(--s))}
+  .tab{padding:0 calc(10px*var(--s));font-size:calc(14px*var(--s))}
+  .stage{padding:0 calc(14px*var(--s)) calc(14px*var(--s));gap:calc(10px*var(--s))}
+  .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(8px*var(--s))}
+  .stat{gap:calc(3px*var(--s))}
+  .stat-box{min-height:0}
+  .spark{display:none}
+  .stat-head{flex-direction:row;align-items:baseline;padding:calc(8px*var(--s)) calc(10px*var(--s))}
+  .stat-value{font-size:calc(20px*var(--s))}
+  .stat-label{font-size:calc(12px*var(--s))}
+  .agh[data-show=top] .stage{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"blocked" "clients"}
+  .row{min-height:calc(36px*var(--s))}
+  .row .bar{display:none}
+  .whole{margin:0 calc(14px*var(--s)) calc(14px*var(--s))}
+}
+@media (max-width:520px) and (min-height:421px){
+  .spark{display:block}
+}
+
+.chart-pane .panel-title{flex:none}
+.chart-pane>.dl-loading,.chart-pane>.dl-empty{grid-row:2;align-self:center;text-align:center}
