@@ -106,3 +106,13 @@ test('finals carry their own names', () => {
   assert.equal(M.title({code: 'EF2', round: 'Qualifying & Elimination Finals'}), 'Elimination Final 2');
   assert.equal(M.title({code: '', round: 'Round 19'}), 'Round 19');
 });
+
+test('the view has no network of its own and no gradients', async () => {
+  const {readFileSync} = await import('node:fs');
+  const dir = new URL('../plugins/siren/view/', import.meta.url);
+  for (const f of ['view.js', 'detail.js', 'model.js']) {
+    const src = readFileSync(new URL(f, dir), 'utf8');
+    assert.doesNotMatch(src, /\bfetch\(|XMLHttpRequest|WebSocket|EventSource/, f);
+  }
+  assert.doesNotMatch(readFileSync(new URL('style.css', dir), 'utf8'), /gradient\(/, 'flat surfaces only');
+});
