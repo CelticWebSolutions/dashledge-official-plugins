@@ -118,7 +118,7 @@ test('view states: empty, loading, error, ready and stale', () => {
   const now = Date.UTC(2026, 11, 1, 18);
   assert.equal(M.viewState(null, [], now), 'empty');
   assert.equal(M.viewState(null, ['pga'], now), 'loading');
-  assert.equal(M.viewState({boards: {}, errors: {pga: 'ESPN answered 500'}}, ['pga'], now), 'error');
+  assert.equal(M.viewState({boards: {}, errors: {pga: 'The scores service answered 500'}}, ['pga'], now), 'error');
   assert.equal(M.viewState({boards: {pga: {...pre, at: now - HOUR()}}}, ['pga'], now), 'ready');
   assert.equal(M.viewState({boards: {pga: {...pre, at: now - 14 * HOUR()}}}, ['pga'], now), 'stale');
   const live = structuredClone(pre); live.event.phase = 'live'; live.at = now - 6 * 60_000;

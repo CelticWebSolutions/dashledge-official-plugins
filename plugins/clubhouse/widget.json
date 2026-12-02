@@ -2,7 +2,7 @@
   "apiVersion": 2,
   "id": "plugin.dashledge.clubhouse",
   "title": "Clubhouse",
-  "description": "Live golf leaderboards from ESPN: PGA Tour, LPGA, LIV and DP World Tour, with the cut line, tee times and players you follow.",
+  "description": "Live golf leaderboards for the PGA Tour, LPGA, LIV and DP World Tour, with the cut line, tee times and players you follow.",
   "version": "1.0.0",
   "category": "Sports",
   "icon": "icon.svg",
@@ -31,7 +31,7 @@
         {"value": "eur", "label": "DP World Tour"}
       ],
       "default": ["pga"],
-      "help": "Clubhouse asks ESPN only for tours your placements show. When several play at once, the one with golf on the course leads."
+      "help": "Clubhouse asks the scores service only for tours your placements show. When several play at once, the one with golf on the course leads."
     },
     {
       "id": "look",

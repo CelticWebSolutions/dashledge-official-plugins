@@ -24,7 +24,7 @@ const A = adapter();
 // Values from the connector's own realm, made plain for deepEqual.
 const plain = value => JSON.parse(JSON.stringify(value));
 
-test('the manifest asks only for ESPN and the settings the plugin uses', () => {
+test('the manifest asks only for the scores host and the settings the plugin uses', () => {
   const m = manifest('clubhouse');
   assert.equal(m.id, 'plugin.dashledge.clubhouse');
   assert.ok(m.description.length <= 140);
@@ -264,7 +264,7 @@ test('a failure backs off 1, 2, 5 minutes, honours Retry-After, and Retry resets
   const c = load({respond: espnRoutes({leaderboard: (tour, n) => replies[n] || espn('pga-pre-leaderboard')})});
   await watch(c);
   await c.advance(1000);
-  assert.equal(c.last().errors.pga, 'ESPN answered 500');
+  assert.equal(c.last().errors.pga, 'The scores service answered 500');
   assert.equal(c.last().boards.pga, undefined);
   await keep(c, MIN);
   assert.equal(boards(c).length, 2, 'a minute later');
@@ -389,4 +389,18 @@ test('a tour nobody watches is let go from memory, and shows again from storage'
   assert.deepEqual(c.last().boards, {});
   await watch(c);
   assert.equal(c.last().boards.pga.event.name, 'Hero World Challenge', 'from storage at once');
+});
+
+test('no user-facing text names the data source; only its host does', () => {
+  const m = manifest('clubhouse');
+  const strings = [m.title, m.description, ...m.settings.flatMap(s => [s.label, s.help, ...(s.options || []).map(o => o.label)])].filter(Boolean);
+  for (const s of strings) assert.doesNotMatch(s, /espn/i, s);
+  const readme = readFileSync(join(pluginDir('clubhouse'), 'README.md'), 'utf8');
+  for (const line of readme.split('\n').filter(l => /espn/i.test(l))) assert.match(line, /site\.api\.espn\.com/, line);
+  for (const file of ['connector.js', 'view/view.js', 'view/scorecard.js', 'view/model.js']) {
+    const code = readFileSync(join(pluginDir('clubhouse'), file), 'utf8').split('\n').filter(l => !/^\s*\/\//.test(l)).map(l => l.replace(/\/\/.*$/, ''));
+    for (const line of code) {
+      for (const literal of line.match(/(['`])(?:(?!\1).)*\1/g) || []) assert.doesNotMatch(literal.replace(/https:\/\/site\.api\.espn\.com[^'`]*/, ''), /espn/i, `${file}: ${literal}`);
+    }
+  }
 });

@@ -227,7 +227,7 @@
       const w = b && M.winner(b);
       return h('section.offcard.done', null, h('div.tour', null, tourName(t)), h('h3', null, 'Season complete'),
         e ? h('div.where', null, `Last: ${e.name}`, w ? h('br') : null, w ? `${w.name} won at ${M.par(w.toPar)}` : null) : null,
-        h('div.when', null, 'ESPN hasn’t published the next schedule yet.'));
+        h('div.when', null, 'The next schedule isn’t out yet.'));
     });
     if (layout !== 'edge') return h('main.ch.between.L-' + layout, null, h('header.line', null, h('span.name', null, 'Between events')), h('div.offwrap', null, cards.slice(0, layout === 'wide' ? 2 : 1)));
     return h('main.ch.between.L-edge', null,
@@ -258,7 +258,7 @@
     let main, fill = null;
     if (vs === 'empty') main = message('empty', 'Choose a tour', 'Pick the tours this placement shows.', button('dl-button', 'Choose tours', () => D.settings.open().catch(() => {}), 'Choose tours'));
     else if (vs === 'loading') main = message('loading', 'Checking the leaderboard…', '');
-    else if (vs === 'error') main = message('error', 'ESPN isn’t answering', Object.values(state.raw?.errors || {})[0] || '', button('dl-button', 'Retry', () => D.command('refresh').catch(() => {}), 'Retry'));
+    else if (vs === 'error') main = message('error', 'The scores service isn’t answering', Object.values(state.raw?.errors || {})[0] || '', button('dl-button', 'Retry', () => D.command('refresh').catch(() => {}), 'Retry'));
     else {
       const raw = state.raw;
       const shown = tours.filter(t => raw.boards[t]?.event);

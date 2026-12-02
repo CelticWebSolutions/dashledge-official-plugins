@@ -58,7 +58,7 @@
     const entry = cache.get(`${tour}:${p.id}`);
     if (p.state === 'pre' && !p.rounds.some(r => r.strokes)) return h('p.sc-note', null, p.tee ? `Tees off ${M.thru(p)}. Holes show here as they’re played.` : 'Holes show here as they’re played.');
     if (!entry) return h('p.sc-note.dl-loading', null, 'Fetching the card…');
-    if (entry.error) return h('div.sc-note', null, h('p', null, 'No scorecard from ESPN yet.'),
+    if (entry.error) return h('div.sc-note', null, h('p', null, 'No scorecard from the scores service yet.'),
       button('dl-button', 'Retry', () => { cache.delete(`${tour}:${p.id}`); load(tour, p.id, board, redraw); redraw(); }, 'Retry'));
     if (!entry.card.rounds.length) return h('p.sc-note', null, 'No holes played yet.');
     return h('div.sc-body', null, h('div.sc-halves', null, table(entry.card, board, 1), table(entry.card, board, 10)), legend(board));

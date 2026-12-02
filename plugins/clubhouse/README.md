@@ -1,6 +1,6 @@
 # Clubhouse
 
-Golf leaderboards on the XENEON EDGE, from ESPN: the PGA Tour, the LPGA Tour, LIV Golf and the DP World Tour. There's nothing to connect and no key to enter.
+Golf leaderboards on the XENEON EDGE, from a free public sports feed: the PGA Tour, the LPGA Tour, LIV Golf and the DP World Tour. There's nothing to connect and no key to enter.
 
 - **The leaderboard.** Position, score to par, today's round and holes played, with every round's score on the full Edge. Under par is red, as on a course's own board. Players who start on the 10th are marked `*`.
 - **The cut line.** Where the cut falls, projected while the cut round is played and settled after it, with how many made it.
@@ -8,7 +8,7 @@ Golf leaderboards on the XENEON EDGE, from ESPN: the PGA Tour, the LPGA Tour, LI
 - **Before a round.** The tee sheet: every group's tee time and starting hole, in your Mac's time zone.
 - **Between events.** For each tour, the next tournament and how long until it starts, or "Season complete" when the tour's schedule for next year isn't out yet.
 - **Scorecards.** Tap any player for every hole of every round: birdies circled, eagles circled twice, bogeys boxed.
-- **Round status, course and dates.** The tournament, its course or courses, the round and when the next tee time is, the dates, par, yardage, purse and the forecast ESPN gives.
+- **Round status, course and dates.** The tournament, its course or courses, the round and when the next tee time is, the dates, par, yardage, purse and the forecast the scores service gives.
 
 When several tours play at once, the one with golf on the course leads, and tabs switch between them.
 
@@ -37,27 +37,27 @@ Needs Dashledge 0.13.0 or later.
 
 ## Being a good guest
 
-ESPN's golf API is free, keyless and undocumented. Clubhouse keeps its requests small:
+The scores service is free, keyless and undocumented. Clubhouse keeps its requests small:
 
-- It asks ESPN only for the tours your Clubhouse placements show. With no Clubhouse on any page, it makes no requests at all. Two placements showing the PGA Tour share one request.
+- It asks the scores service only for the tours your Clubhouse placements show. With no Clubhouse on any page, it makes no requests at all. Two placements showing the PGA Tour share one request.
 - **How often:** every 30 seconds while anyone is on the course. Overnight between rounds, at the next round's first tee time, checking at least every two hours. Before an event, every six hours, then hourly on the last day, then each minute from 15 minutes before the first tee. After a final, twice a day, or every two hours once the next event is a day and a half away. Each wait gets up to 20 % random jitter.
 - **The schedule** is read only between events, at most twice a day.
-- **Scorecards** come from ESPN's larger scoreboard reply. One read serves every scorecard for a minute while golf is live, and for half an hour otherwise.
-- **When ESPN fails**, Clubhouse waits 1, 2, 5, 10 and then 15 minutes between tries, and honours `Retry-After`. Retry resets it, at most every 30 seconds.
-- After a restart, the last board shows at once, and ESPN is asked only when it's due.
+- **Scorecards** come from the service's larger scoreboard reply. One read serves every scorecard for a minute while golf is live, and for half an hour otherwise.
+- **When the service fails**, Clubhouse waits 1, 2, 5, 10 and then 15 minutes between tries, and honours `Retry-After`. Retry resets it, at most every 30 seconds.
+- After a restart, the last board shows at once, and the service is asked only when it's due.
 
 ## Grants
 
 | Grant | Why |
 |---|---|
-| Connector host `https://site.api.espn.com` | ESPN's golf leaderboards (`golf/leaderboard`), each tour's schedule and the hole-by-hole scores for scorecards (`golf/<tour>/scoreboard`). |
+| Connector host `https://site.api.espn.com` | The golf leaderboards (`golf/leaderboard`), each tour's schedule and the hole-by-hole scores for scorecards (`golf/<tour>/scoreboard`). |
 | `settings` | Each placement's tours, look and players. |
 | `settings.choices` | Offers this week's players to the "Players to follow" setting. |
 | `ui` | Dashledge's sizing tokens, buttons and loading, empty and error states. |
 
 ## Not affiliated
 
-Clubhouse is not made by, endorsed by or affiliated with ESPN, the PGA TOUR, the LPGA, LIV Golf, the DP World Tour or any tournament. It shows no logos, marks or artwork of theirs. Tour and tournament names appear only as ESPN reports them.
+Clubhouse is not made by, endorsed by or affiliated with the scores service, the PGA TOUR, the LPGA, LIV Golf, the DP World Tour or any tournament. It shows no logos, marks or artwork of theirs. Tour and tournament names appear only as the scores service reports them.
 
 ## Changes
 
