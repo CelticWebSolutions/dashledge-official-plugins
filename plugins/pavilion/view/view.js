@@ -1,6 +1,6 @@
 // Pavilion's view. Lays out by the frame's real size: the board, the scorecard and the
 // ledger side by side on the full Edge; fewer whole pieces as the frame shrinks. Every node
-// is built with createElement and textContent: no markup from ESPN reaches the page.
+// is built with createElement and textContent: no markup from the feed reaches the page.
 (() => {
   const D = window.Dashledge;
   const M = window.PavilionModel;
@@ -210,7 +210,7 @@
     const v = state.view;
     const cfg = {
       loading: ['Pavilion', 'Opening the pavilion…', null],
-      unavailable: ['ESPN isn’t answering', 'No scores to show just now.', ['Retry', () => D.command('refresh').catch(() => {})]],
+      unavailable: ['The scores service isn’t answering', 'No scores to show just now.', ['Retry', () => D.command('refresh').catch(() => {})]],
       'none-followed': ['No play for your teams today', 'Only teams you follow is on.', ['Settings', () => D.settings?.open().catch(() => {})]],
       empty: ['No cricket today', v?.ahead ? `Next: ${v.ahead.matches[0] ? v.ahead.matches[0].teams.map(t => t.name).join(' v ') + ', ' : ''}${M.startText(v.ahead.start, state.now())}` : 'Nothing you show is on today.', ['Choose cricket', () => D.settings?.open().catch(() => {})]],
     }[kind];

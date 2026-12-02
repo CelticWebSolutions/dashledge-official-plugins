@@ -34,3 +34,14 @@ test('Pavilion’s own custom properties are prefixed', () => {
   const own = [...css.matchAll(/(--[\w-]+):/g)].map(m => m[1]).filter(p => !['--u', '--pw', '--ph', '--bar'].includes(p));
   assert.ok(own.every(p => p.startsWith('--pv-')), own.filter(p => !p.startsWith('--pv-')).join());
 });
+
+test('no user-facing text names the data source; only the hosts do', () => {
+  const noComments = src => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '');
+  const m = JSON.parse(readFileSync(`${dir}/widget.json`, 'utf8'));
+  assert.doesNotMatch(JSON.stringify({title: m.title, description: m.description, settings: m.settings}), /espn/i);
+  const readme = readFileSync(`${dir}/README.md`, 'utf8').split('\n').filter(l => !l.startsWith('| ')).join('\n');
+  assert.doesNotMatch(readme, /espn/i, 'only the grants table names hosts');
+  for (const file of ['view/view.js', 'view/model.js', 'connector.js']) {
+    assert.doesNotMatch(noComments(readFileSync(`${dir}/${file}`, 'utf8')).replace(/https:\/\/[^'"`\s]+/g, ''), /ESPN/, file);
+  }
+});

@@ -83,11 +83,11 @@ test('loading, empty, unavailable and stale are told apart', async () => {
   assert.equal(M.stateOf(null, NOW), 'loading');
   assert.equal(M.stateOf({matches: [], ready: false, error: ''}, NOW), 'loading');
   assert.equal(M.stateOf({matches: [], ready: true, error: ''}, NOW), 'empty');
-  assert.equal(M.stateOf({matches: [], ready: false, error: 'ESPN answered 500'}, NOW), 'unavailable');
+  assert.equal(M.stateOf({matches: [], ready: false, error: 'The scores service answered 500'}, NOW), 'unavailable');
   const view = M.shown(await raw(), settings());
   assert.equal(M.stateOf(view, NOW + 1000), 'ok');
   assert.equal(M.stateOf(view, NOW + 2 * 3600_000), 'stale');
-  assert.equal(M.stateOf({...view, error: 'ESPN answered 500'}, NOW), 'stale', 'old scores with a failing ESPN');
+  assert.equal(M.stateOf({...view, error: 'The scores service answered 500'}, NOW), 'stale', 'old scores with a failing ESPN');
 });
 
 test('a Test resting overnight is neither stale nor ahead of play elsewhere', () => {

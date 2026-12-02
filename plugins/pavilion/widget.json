@@ -2,7 +2,7 @@
   "apiVersion": 2,
   "id": "plugin.dashledge.pavilion",
   "title": "Pavilion",
-  "description": "Live cricket from ESPN on a pavilion scoreboard: Tests, ODIs, T20Is, the IPL, Big Bash, The Hundred and county cricket.",
+  "description": "Live cricket on a pavilion scoreboard: Tests, ODIs, T20Is, the IPL, Big Bash, The Hundred and county cricket.",
   "version": "1.0.0",
   "category": "Sports",
   "icon": "icon.svg",
@@ -71,7 +71,7 @@
         "bbl",
         "hundred"
       ],
-      "help": "Pavilion asks ESPN for today’s cricket once and shows what you pick. International series are found as they start."
+      "help": "Pavilion asks the scores service for today’s cricket once and shows what you pick. International series are found as they start."
     },
     {
       "id": "look",

@@ -230,7 +230,7 @@ test('ESPN failing: the error is shown, the waits grow 1, 2, 5 minutes, and reco
   const c = load({respond: espn({panel: () => (fail-- > 0 ? {status: 500} : file('scorepanel'))})});
   await watch(c);
   await c.advance(1000);
-  assert.equal(c.last().error, 'ESPN answered 500');
+  assert.equal(c.last().error, 'The scores service answered 500');
   await onScreen(c, MIN);
   assert.equal(panels(c), 2);
   await onScreen(c, 2 * MIN);
