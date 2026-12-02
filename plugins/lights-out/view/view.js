@@ -223,11 +223,14 @@
 
   function staleNote(short = false) {
     const s = M.stale(state.data, state.now());
-    if (!s) return '';
-    if (short) return `<button class="btn stale-chip" type="button" data-act="retry" aria-label="Data is stale. Retry">Retry</button>`;
-    const age = s.minutes < 1 ? 'just now' : s.minutes < 60 ? `${s.minutes} min ago` : `${Math.round(s.minutes / 60)} h ago`;
-    const who = s.sources.map(k => (k === 'espn' ? 'ESPN' : 'Jolpica')).join(' and ');
-    return `<div class="stale">Updated ${esc(age)} · ${esc(who)} not answering <button class="btn" type="button" data-act="retry">Retry</button></div>`;
+    // The connector itself stopped after sending data: what's shown is all there is.
+    const stopped = state.error && state.data ? state.error : '';
+    if (!s && !stopped) return '';
+    const minutes = s ? s.minutes : Math.max(0, Math.round((state.now() - (state.data.updated || state.now())) / 60_000));
+    const age = minutes < 1 ? 'just now' : minutes < 60 ? `${minutes} min ago` : `${Math.round(minutes / 60)} h ago`;
+    const why = stopped ? 'Lights Out stopped' : `${s.sources.map(k => (k === 'espn' ? 'ESPN' : 'Jolpica')).join(' and ')} not answering`;
+    if (short) return `<button class="btn stale-chip" type="button" data-act="retry" aria-label="Updated ${esc(age)}. ${esc(why)}. Retry">${esc(minutes < 60 ? `${Math.max(1, minutes)} min old` : `${Math.round(minutes / 60)} h old`)} · Retry</button>`;
+    return `<div class="stale">Updated ${esc(age)} · ${esc(why)} <button class="btn" type="button" data-act="retry">Retry</button></div>`;
   }
 
   // ── Layout ──────────────────────────────────────────────────────────────────────
@@ -275,7 +278,7 @@
     if (phase === 'live') {
       const s = w.live, rows = M.liveRows(s);
       return `<div class="pane" style="flex:1"><div class="pane-head"><span class="live-badge">Live</span><h2>${esc(s.name)}</h2><span class="cap">${esc(s.detail)}${tvText(s) ? ' · ' + esc(tvText(s)) : ''}</span></div>
-        ${rows.length ? (covered() ? cover('Running order') : `${tower(rows, 1, orderCell)}`) : `<p class="note">Started ${esc(time(s.at))}. The order shows once ESPN has it.</p>`}</div>`;
+        ${rows.length ? (covered() ? cover('Running order') : `${tower(rows, 1, orderCell)}`) : `<p class="note">Started ${esc(time(s.at))}. The order shows once ESPN has it.</p>${schedule(w, {onlyAhead: true})}`}</div>`;
     }
     if (phase === 'far' || phase === 'offseason') {
       const next = phase === 'offseason' ? M.nextSeason(state.data) : {race: M.targetRace(state.data.calendar, state.now()), season: state.data.calendar.season};

@@ -106,6 +106,7 @@ button { font: inherit; color: inherit; }
   border-radius: calc(7 * var(--u)); font: 700 calc(18 * var(--u))/1 var(--lo-font); letter-spacing: .08em; text-transform: uppercase; color: var(--lo-sub); cursor: pointer;
 }
 .seg button[aria-pressed="true"] { background: var(--lo-red); color: #fff; }
+.seg button:active, .seg button.edge-pressed, .nav button.edge-pressed { filter: brightness(.85); }
 
 /* ── Countdown ────────────────────────────────────────────────────────────────── */
 .count { justify-content: center; }
@@ -262,4 +263,5 @@ button { font: inherit; color: inherit; }
 .podium { display: flex; gap: calc(22 * var(--u)); margin-top: calc(18 * var(--u)); font-size: calc(34 * var(--u)); font-weight: 900; }
 .podium span { display: inline-flex; align-items: center; gap: calc(10 * var(--u)); }
 .podium i { width: calc(6 * var(--u)); height: 1em; background: var(--tc); border-radius: 2px; }
-.stale-chip { flex: none; }
+.stale-chip { flex: none; font-size: calc(16 * var(--u)); color: var(--lo-sub); }
+.f1[data-layout="tiny"] .stale-chip { padding: 0 calc(10 * var(--u)); }
