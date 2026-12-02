@@ -1,0 +1,253 @@
+{
+ "counts": {
+  "status": [
+   {
+    "name": "Alert",
+    "count": 3
+   },
+   {
+    "name": "Warn",
+    "count": 2
+   },
+   {
+    "name": "No Data",
+    "count": 1
+   }
+  ],
+  "muted": [
+   {
+    "name": false,
+    "count": 4
+   },
+   {
+    "name": true,
+    "count": 2
+   }
+  ],
+  "tag": [
+   {
+    "name": "env:prod",
+    "count": 35
+   }
+  ],
+  "type": [
+   {
+    "name": "metric",
+    "count": 6
+   }
+  ]
+ },
+ "metadata": {
+  "page": 0,
+  "page_count": 1,
+  "per_page": 100,
+  "total_count": 6
+ },
+ "monitors": [
+  {
+   "id": 48213001,
+   "name": "High error rate on checkout-api",
+   "status": "Alert",
+   "type": "query alert",
+   "tags": [
+    "env:prod",
+    "service:checkout-api",
+    "team:payments",
+    "severity:high"
+   ],
+   "last_triggered_ts": 1795803180,
+   "priority": 1,
+   "classification": "query",
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "org_id": 1000001,
+   "metrics": [
+    "trace.http.request.errors"
+   ],
+   "notifications": [
+    {
+     "handle": "slack-incidents",
+     "name": "#incidents"
+    }
+   ],
+   "query": "avg(last_5m):…",
+   "scopes": [
+    "env:prod"
+   ],
+   "quality_issues": []
+  },
+  {
+   "id": 48213002,
+   "name": "Disk space below 10% on orders-db-primary",
+   "status": "Alert",
+   "type": "metric alert",
+   "tags": [
+    "env:prod",
+    "service:orders-db",
+    "team:data"
+   ],
+   "last_triggered_ts": 1795794480,
+   "priority": 2,
+   "classification": "metric",
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "org_id": 1000001,
+   "metrics": [
+    "trace.http.request.errors"
+   ],
+   "notifications": [
+    {
+     "handle": "slack-incidents",
+     "name": "#incidents"
+    }
+   ],
+   "query": "avg(last_5m):…",
+   "scopes": [
+    "env:prod"
+   ],
+   "quality_issues": []
+  },
+  {
+   "id": 48213003,
+   "name": "Synthetic: Checkout flow – US East",
+   "status": "Alert",
+   "type": "synthetics alert",
+   "tags": [
+    "env:prod",
+    "team:web",
+    "synthetics"
+   ],
+   "last_triggered_ts": 1795805640,
+   "priority": 1,
+   "classification": "synthetics",
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "org_id": 1000001,
+   "metrics": [
+    "trace.http.request.errors"
+   ],
+   "notifications": [
+    {
+     "handle": "slack-incidents",
+     "name": "#incidents"
+    }
+   ],
+   "query": "avg(last_5m):…",
+   "scopes": [
+    "env:prod"
+   ],
+   "quality_issues": []
+  },
+  {
+   "id": 48213004,
+   "name": "p99 latency above 800ms on search-indexer",
+   "status": "Warn",
+   "type": "query alert",
+   "tags": [
+    "env:prod",
+    "service:search-indexer",
+    "team:discovery"
+   ],
+   "last_triggered_ts": 1795804680,
+   "priority": 3,
+   "classification": "query",
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "org_id": 1000001,
+   "metrics": [
+    "trace.http.request.errors"
+   ],
+   "notifications": [
+    {
+     "handle": "slack-incidents",
+     "name": "#incidents"
+    }
+   ],
+   "query": "avg(last_5m):…",
+   "scopes": [
+    "env:prod"
+   ],
+   "quality_issues": []
+  },
+  {
+   "id": 48213005,
+   "name": "Kafka consumer lag growing on billing-worker",
+   "status": "Warn",
+   "type": "query alert",
+   "tags": [
+    "env:prod",
+    "service:billing-worker",
+    "team:payments"
+   ],
+   "last_triggered_ts": 1795798500,
+   "priority": 3,
+   "classification": "query",
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "org_id": 1000001,
+   "metrics": [
+    "trace.http.request.errors"
+   ],
+   "notifications": [
+    {
+     "handle": "slack-incidents",
+     "name": "#incidents"
+    }
+   ],
+   "query": "avg(last_5m):…",
+   "scopes": [
+    "env:prod"
+   ],
+   "quality_issues": []
+  },
+  {
+   "id": 48213006,
+   "name": "Heartbeat missing from inventory-sync",
+   "status": "No Data",
+   "type": "service check",
+   "tags": [
+    "env:staging",
+    "service:inventory-sync",
+    "team:supply"
+   ],
+   "last_triggered_ts": 1795712400,
+   "priority": 4,
+   "classification": "service",
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "org_id": 1000001,
+   "metrics": [
+    "trace.http.request.errors"
+   ],
+   "notifications": [
+    {
+     "handle": "slack-incidents",
+     "name": "#incidents"
+    }
+   ],
+   "query": "avg(last_5m):…",
+   "scopes": [
+    "env:prod"
+   ],
+   "quality_issues": []
+  }
+ ]
+}

@@ -1,0 +1,1169 @@
+{
+ "counts": {
+  "status": [
+   {
+    "name": "Alert",
+    "count": 3
+   },
+   {
+    "name": "Warn",
+    "count": 2
+   },
+   {
+    "name": "No Data",
+    "count": 1
+   },
+   {
+    "name": "OK",
+    "count": 38
+   }
+  ],
+  "muted": [
+   {
+    "name": false,
+    "count": 42
+   },
+   {
+    "name": true,
+    "count": 2
+   }
+  ],
+  "tag": [
+   {
+    "name": "env:prod",
+    "count": 35
+   }
+  ],
+  "type": [
+   {
+    "name": "metric",
+    "count": 44
+   }
+  ]
+ },
+ "metadata": {
+  "page": 0,
+  "page_count": 1,
+  "per_page": 100,
+  "total_count": 44
+ },
+ "monitors": [
+  {
+   "id": 48213001,
+   "name": "High error rate on checkout-api",
+   "status": "Alert",
+   "type": "query alert",
+   "tags": [
+    "env:prod",
+    "service:checkout-api",
+    "team:payments",
+    "severity:high"
+   ],
+   "last_triggered_ts": 1795803180,
+   "priority": 1,
+   "classification": "query",
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "org_id": 1000001,
+   "metrics": [
+    "trace.http.request.errors"
+   ],
+   "notifications": [
+    {
+     "handle": "slack-incidents",
+     "name": "#incidents"
+    }
+   ],
+   "query": "avg(last_5m):…",
+   "scopes": [
+    "env:prod"
+   ],
+   "quality_issues": []
+  },
+  {
+   "id": 48213002,
+   "name": "Disk space below 10% on orders-db-primary",
+   "status": "Alert",
+   "type": "metric alert",
+   "tags": [
+    "env:prod",
+    "service:orders-db",
+    "team:data"
+   ],
+   "last_triggered_ts": 1795794480,
+   "priority": 2,
+   "classification": "metric",
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "org_id": 1000001,
+   "metrics": [
+    "trace.http.request.errors"
+   ],
+   "notifications": [
+    {
+     "handle": "slack-incidents",
+     "name": "#incidents"
+    }
+   ],
+   "query": "avg(last_5m):…",
+   "scopes": [
+    "env:prod"
+   ],
+   "quality_issues": []
+  },
+  {
+   "id": 48213003,
+   "name": "Synthetic: Checkout flow – US East",
+   "status": "Alert",
+   "type": "synthetics alert",
+   "tags": [
+    "env:prod",
+    "team:web",
+    "synthetics"
+   ],
+   "last_triggered_ts": 1795805640,
+   "priority": 1,
+   "classification": "synthetics",
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "org_id": 1000001,
+   "metrics": [
+    "trace.http.request.errors"
+   ],
+   "notifications": [
+    {
+     "handle": "slack-incidents",
+     "name": "#incidents"
+    }
+   ],
+   "query": "avg(last_5m):…",
+   "scopes": [
+    "env:prod"
+   ],
+   "quality_issues": []
+  },
+  {
+   "id": 48213004,
+   "name": "p99 latency above 800ms on search-indexer",
+   "status": "Warn",
+   "type": "query alert",
+   "tags": [
+    "env:prod",
+    "service:search-indexer",
+    "team:discovery"
+   ],
+   "last_triggered_ts": 1795804680,
+   "priority": 3,
+   "classification": "query",
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "org_id": 1000001,
+   "metrics": [
+    "trace.http.request.errors"
+   ],
+   "notifications": [
+    {
+     "handle": "slack-incidents",
+     "name": "#incidents"
+    }
+   ],
+   "query": "avg(last_5m):…",
+   "scopes": [
+    "env:prod"
+   ],
+   "quality_issues": []
+  },
+  {
+   "id": 48213005,
+   "name": "Kafka consumer lag growing on billing-worker",
+   "status": "Warn",
+   "type": "query alert",
+   "tags": [
+    "env:prod",
+    "service:billing-worker",
+    "team:payments"
+   ],
+   "last_triggered_ts": 1795798500,
+   "priority": 3,
+   "classification": "query",
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "org_id": 1000001,
+   "metrics": [
+    "trace.http.request.errors"
+   ],
+   "notifications": [
+    {
+     "handle": "slack-incidents",
+     "name": "#incidents"
+    }
+   ],
+   "query": "avg(last_5m):…",
+   "scopes": [
+    "env:prod"
+   ],
+   "quality_issues": []
+  },
+  {
+   "id": 48213006,
+   "name": "Heartbeat missing from inventory-sync",
+   "status": "No Data",
+   "type": "service check",
+   "tags": [
+    "env:staging",
+    "service:inventory-sync",
+    "team:supply"
+   ],
+   "last_triggered_ts": 1795712400,
+   "priority": 4,
+   "classification": "service",
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "org_id": 1000001,
+   "metrics": [
+    "trace.http.request.errors"
+   ],
+   "notifications": [
+    {
+     "handle": "slack-incidents",
+     "name": "#incidents"
+    }
+   ],
+   "query": "avg(last_5m):…",
+   "scopes": [
+    "env:prod"
+   ],
+   "quality_issues": []
+  },
+  {
+   "id": 48213007,
+   "name": "cart-service pods restarting",
+   "status": "OK",
+   "type": "query alert",
+   "tags": [
+    "env:prod",
+    "service:cart-service"
+   ],
+   "last_triggered_ts": null,
+   "priority": null,
+   "classification": "metric",
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "org_id": 1000001,
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "scopes": [],
+   "quality_issues": []
+  },
+  {
+   "id": 48213008,
+   "name": "notifications no traffic",
+   "status": "OK",
+   "type": "query alert",
+   "tags": [
+    "env:prod",
+    "service:notifications"
+   ],
+   "last_triggered_ts": 1794873600,
+   "priority": null,
+   "classification": "metric",
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "org_id": 1000001,
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "scopes": [],
+   "quality_issues": []
+  },
+  {
+   "id": 48213009,
+   "name": "High error rate on inventory-sync",
+   "status": "OK",
+   "type": "query alert",
+   "tags": [
+    "env:prod",
+    "service:inventory-sync"
+   ],
+   "last_triggered_ts": 1794740400,
+   "priority": null,
+   "classification": "metric",
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "org_id": 1000001,
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "scopes": [],
+   "quality_issues": []
+  },
+  {
+   "id": 48213010,
+   "name": "p99 latency above 800ms on media-cdn",
+   "status": "OK",
+   "type": "query alert",
+   "tags": [
+    "env:prod",
+    "service:media-cdn"
+   ],
+   "last_triggered_ts": null,
+   "priority": null,
+   "classification": "metric",
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "org_id": 1000001,
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "scopes": [],
+   "quality_issues": []
+  },
+  {
+   "id": 48213011,
+   "name": "billing-worker pods restarting",
+   "status": "OK",
+   "type": "query alert",
+   "tags": [
+    "env:staging",
+    "service:billing-worker"
+   ],
+   "last_triggered_ts": 1794474000,
+   "priority": null,
+   "classification": "metric",
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "org_id": 1000001,
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "scopes": [],
+   "quality_issues": []
+  },
+  {
+   "id": 48213012,
+   "name": "recommendations no traffic",
+   "status": "OK",
+   "type": "query alert",
+   "tags": [
+    "env:prod",
+    "service:recommendations"
+   ],
+   "last_triggered_ts": 1794340800,
+   "priority": null,
+   "classification": "metric",
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "org_id": 1000001,
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "scopes": [],
+   "quality_issues": []
+  },
+  {
+   "id": 48213013,
+   "name": "High error rate on checkout-api",
+   "status": "OK",
+   "type": "query alert",
+   "tags": [
+    "env:prod",
+    "service:checkout-api"
+   ],
+   "last_triggered_ts": null,
+   "priority": null,
+   "classification": "metric",
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "org_id": 1000001,
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "scopes": [],
+   "quality_issues": []
+  },
+  {
+   "id": 48213014,
+   "name": "p99 latency above 800ms on payments-gateway",
+   "status": "OK",
+   "type": "query alert",
+   "tags": [
+    "env:prod",
+    "service:payments-gateway"
+   ],
+   "last_triggered_ts": 1794074400,
+   "priority": null,
+   "classification": "metric",
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "org_id": 1000001,
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "scopes": [],
+   "quality_issues": []
+  },
+  {
+   "id": 48213015,
+   "name": "search-indexer pods restarting",
+   "status": "OK",
+   "type": "query alert",
+   "tags": [
+    "env:prod",
+    "service:search-indexer"
+   ],
+   "last_triggered_ts": 1793941200,
+   "priority": null,
+   "classification": "metric",
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "org_id": 1000001,
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "scopes": [],
+   "quality_issues": []
+  },
+  {
+   "id": 48213016,
+   "name": "web-frontend no traffic",
+   "status": "OK",
+   "type": "query alert",
+   "tags": [
+    "env:staging",
+    "service:web-frontend"
+   ],
+   "last_triggered_ts": null,
+   "priority": null,
+   "classification": "metric",
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "org_id": 1000001,
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "scopes": [],
+   "quality_issues": []
+  },
+  {
+   "id": 48213017,
+   "name": "High error rate on auth-service",
+   "status": "OK",
+   "type": "query alert",
+   "tags": [
+    "env:prod",
+    "service:auth-service"
+   ],
+   "last_triggered_ts": 1793674800,
+   "priority": null,
+   "classification": "metric",
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "org_id": 1000001,
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "scopes": [],
+   "quality_issues": []
+  },
+  {
+   "id": 48213018,
+   "name": "p99 latency above 800ms on orders-db",
+   "status": "OK",
+   "type": "query alert",
+   "tags": [
+    "env:prod",
+    "service:orders-db"
+   ],
+   "last_triggered_ts": 1793541600,
+   "priority": null,
+   "classification": "metric",
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "org_id": 1000001,
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "scopes": [],
+   "quality_issues": []
+  },
+  {
+   "id": 48213019,
+   "name": "cart-service pods restarting",
+   "status": "OK",
+   "type": "query alert",
+   "tags": [
+    "env:prod",
+    "service:cart-service"
+   ],
+   "last_triggered_ts": null,
+   "priority": null,
+   "classification": "metric",
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "org_id": 1000001,
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "scopes": [],
+   "quality_issues": []
+  },
+  {
+   "id": 48213020,
+   "name": "notifications no traffic",
+   "status": "OK",
+   "type": "query alert",
+   "tags": [
+    "env:prod",
+    "service:notifications"
+   ],
+   "last_triggered_ts": 1793275200,
+   "priority": null,
+   "classification": "metric",
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "org_id": 1000001,
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "scopes": [],
+   "quality_issues": []
+  },
+  {
+   "id": 48213021,
+   "name": "High error rate on inventory-sync",
+   "status": "OK",
+   "type": "query alert",
+   "tags": [
+    "env:staging",
+    "service:inventory-sync"
+   ],
+   "last_triggered_ts": 1793142000,
+   "priority": null,
+   "classification": "metric",
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "org_id": 1000001,
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "scopes": [],
+   "quality_issues": []
+  },
+  {
+   "id": 48213022,
+   "name": "p99 latency above 800ms on media-cdn",
+   "status": "OK",
+   "type": "query alert",
+   "tags": [
+    "env:prod",
+    "service:media-cdn"
+   ],
+   "last_triggered_ts": null,
+   "priority": null,
+   "classification": "metric",
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "org_id": 1000001,
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "scopes": [],
+   "quality_issues": []
+  },
+  {
+   "id": 48213023,
+   "name": "billing-worker pods restarting",
+   "status": "OK",
+   "type": "query alert",
+   "tags": [
+    "env:prod",
+    "service:billing-worker"
+   ],
+   "last_triggered_ts": 1792875600,
+   "priority": null,
+   "classification": "metric",
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "org_id": 1000001,
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "scopes": [],
+   "quality_issues": []
+  },
+  {
+   "id": 48213024,
+   "name": "recommendations no traffic",
+   "status": "OK",
+   "type": "query alert",
+   "tags": [
+    "env:prod",
+    "service:recommendations"
+   ],
+   "last_triggered_ts": 1792742400,
+   "priority": null,
+   "classification": "metric",
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "org_id": 1000001,
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "scopes": [],
+   "quality_issues": []
+  },
+  {
+   "id": 48213025,
+   "name": "High error rate on checkout-api",
+   "status": "OK",
+   "type": "query alert",
+   "tags": [
+    "env:prod",
+    "service:checkout-api"
+   ],
+   "last_triggered_ts": null,
+   "priority": null,
+   "classification": "metric",
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "org_id": 1000001,
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "scopes": [],
+   "quality_issues": []
+  },
+  {
+   "id": 48213026,
+   "name": "p99 latency above 800ms on payments-gateway",
+   "status": "OK",
+   "type": "query alert",
+   "tags": [
+    "env:staging",
+    "service:payments-gateway"
+   ],
+   "last_triggered_ts": 1792476000,
+   "priority": null,
+   "classification": "metric",
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "org_id": 1000001,
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "scopes": [],
+   "quality_issues": []
+  },
+  {
+   "id": 48213027,
+   "name": "search-indexer pods restarting",
+   "status": "OK",
+   "type": "query alert",
+   "tags": [
+    "env:prod",
+    "service:search-indexer"
+   ],
+   "last_triggered_ts": 1792342800,
+   "priority": null,
+   "classification": "metric",
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "org_id": 1000001,
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "scopes": [],
+   "quality_issues": []
+  },
+  {
+   "id": 48213028,
+   "name": "web-frontend no traffic",
+   "status": "OK",
+   "type": "query alert",
+   "tags": [
+    "env:prod",
+    "service:web-frontend"
+   ],
+   "last_triggered_ts": null,
+   "priority": null,
+   "classification": "metric",
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "org_id": 1000001,
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "scopes": [],
+   "quality_issues": []
+  },
+  {
+   "id": 48213029,
+   "name": "High error rate on auth-service",
+   "status": "OK",
+   "type": "query alert",
+   "tags": [
+    "env:prod",
+    "service:auth-service"
+   ],
+   "last_triggered_ts": 1792076400,
+   "priority": null,
+   "classification": "metric",
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "org_id": 1000001,
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "scopes": [],
+   "quality_issues": []
+  },
+  {
+   "id": 48213030,
+   "name": "p99 latency above 800ms on orders-db",
+   "status": "OK",
+   "type": "query alert",
+   "tags": [
+    "env:prod",
+    "service:orders-db"
+   ],
+   "last_triggered_ts": 1791943200,
+   "priority": null,
+   "classification": "metric",
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "org_id": 1000001,
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "scopes": [],
+   "quality_issues": []
+  },
+  {
+   "id": 48213031,
+   "name": "cart-service pods restarting",
+   "status": "OK",
+   "type": "query alert",
+   "tags": [
+    "env:staging",
+    "service:cart-service"
+   ],
+   "last_triggered_ts": null,
+   "priority": null,
+   "classification": "metric",
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "org_id": 1000001,
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "scopes": [],
+   "quality_issues": []
+  },
+  {
+   "id": 48213032,
+   "name": "notifications no traffic",
+   "status": "OK",
+   "type": "query alert",
+   "tags": [
+    "env:prod",
+    "service:notifications"
+   ],
+   "last_triggered_ts": 1791676800,
+   "priority": null,
+   "classification": "metric",
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "org_id": 1000001,
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "scopes": [],
+   "quality_issues": []
+  },
+  {
+   "id": 48213033,
+   "name": "High error rate on inventory-sync",
+   "status": "OK",
+   "type": "query alert",
+   "tags": [
+    "env:prod",
+    "service:inventory-sync"
+   ],
+   "last_triggered_ts": 1791543600,
+   "priority": null,
+   "classification": "metric",
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "org_id": 1000001,
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "scopes": [],
+   "quality_issues": []
+  },
+  {
+   "id": 48213034,
+   "name": "p99 latency above 800ms on media-cdn",
+   "status": "OK",
+   "type": "query alert",
+   "tags": [
+    "env:prod",
+    "service:media-cdn"
+   ],
+   "last_triggered_ts": null,
+   "priority": null,
+   "classification": "metric",
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "org_id": 1000001,
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "scopes": [],
+   "quality_issues": []
+  },
+  {
+   "id": 48213035,
+   "name": "billing-worker pods restarting",
+   "status": "OK",
+   "type": "query alert",
+   "tags": [
+    "env:prod",
+    "service:billing-worker"
+   ],
+   "last_triggered_ts": 1791277200,
+   "priority": null,
+   "classification": "metric",
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "org_id": 1000001,
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "scopes": [],
+   "quality_issues": []
+  },
+  {
+   "id": 48213036,
+   "name": "recommendations no traffic",
+   "status": "OK",
+   "type": "query alert",
+   "tags": [
+    "env:staging",
+    "service:recommendations"
+   ],
+   "last_triggered_ts": 1791144000,
+   "priority": null,
+   "classification": "metric",
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "org_id": 1000001,
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "scopes": [],
+   "quality_issues": []
+  },
+  {
+   "id": 48213037,
+   "name": "High error rate on checkout-api",
+   "status": "OK",
+   "type": "query alert",
+   "tags": [
+    "env:prod",
+    "service:checkout-api"
+   ],
+   "last_triggered_ts": null,
+   "priority": null,
+   "classification": "metric",
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "org_id": 1000001,
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "scopes": [],
+   "quality_issues": []
+  },
+  {
+   "id": 48213038,
+   "name": "p99 latency above 800ms on payments-gateway",
+   "status": "OK",
+   "type": "query alert",
+   "tags": [
+    "env:prod",
+    "service:payments-gateway"
+   ],
+   "last_triggered_ts": 1790877600,
+   "priority": null,
+   "classification": "metric",
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "org_id": 1000001,
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "scopes": [],
+   "quality_issues": []
+  },
+  {
+   "id": 48213039,
+   "name": "search-indexer pods restarting",
+   "status": "OK",
+   "type": "query alert",
+   "tags": [
+    "env:prod",
+    "service:search-indexer"
+   ],
+   "last_triggered_ts": 1790744400,
+   "priority": null,
+   "classification": "metric",
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "org_id": 1000001,
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "scopes": [],
+   "quality_issues": []
+  },
+  {
+   "id": 48213040,
+   "name": "web-frontend no traffic",
+   "status": "OK",
+   "type": "query alert",
+   "tags": [
+    "env:prod",
+    "service:web-frontend"
+   ],
+   "last_triggered_ts": null,
+   "priority": null,
+   "classification": "metric",
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "org_id": 1000001,
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "scopes": [],
+   "quality_issues": []
+  },
+  {
+   "id": 48213041,
+   "name": "High error rate on auth-service",
+   "status": "OK",
+   "type": "query alert",
+   "tags": [
+    "env:staging",
+    "service:auth-service"
+   ],
+   "last_triggered_ts": 1790478000,
+   "priority": null,
+   "classification": "metric",
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "org_id": 1000001,
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "scopes": [],
+   "quality_issues": []
+  },
+  {
+   "id": 48213042,
+   "name": "p99 latency above 800ms on orders-db",
+   "status": "OK",
+   "type": "query alert",
+   "tags": [
+    "env:prod",
+    "service:orders-db"
+   ],
+   "last_triggered_ts": 1790344800,
+   "priority": null,
+   "classification": "metric",
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "org_id": 1000001,
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "scopes": [],
+   "quality_issues": []
+  },
+  {
+   "id": 48213043,
+   "name": "cart-service pods restarting",
+   "status": "OK",
+   "type": "query alert",
+   "tags": [
+    "env:prod",
+    "service:cart-service"
+   ],
+   "last_triggered_ts": null,
+   "priority": null,
+   "classification": "metric",
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "org_id": 1000001,
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "scopes": [],
+   "quality_issues": []
+  },
+  {
+   "id": 48213044,
+   "name": "notifications no traffic",
+   "status": "OK",
+   "type": "query alert",
+   "tags": [
+    "env:prod",
+    "service:notifications"
+   ],
+   "last_triggered_ts": 1790078400,
+   "priority": null,
+   "classification": "metric",
+   "creator": {
+    "name": "Platform Team",
+    "handle": "platform@example.com",
+    "id": 1001
+   },
+   "org_id": 1000001,
+   "metrics": [],
+   "notifications": [],
+   "query": "avg(last_5m):…",
+   "scopes": [],
+   "quality_issues": []
+  }
+ ]
+}

@@ -1,0 +1,365 @@
+// Datadog view. It runs in a sandboxed frame and reaches Dashledge only through
+// window.Dashledge. The connector reads Datadog and emits {site, monitors, incidents, slos,
+// metrics}, with monitors and metrics keyed by the filter or query a view asked for. This
+// view asks for its placement's own with the `watch` command, draws the monitor counts and
+// the triggered monitors as Datadog's list (or every monitor as a status map), the active
+// incidents, SLOs with their error budget and the metric, and opens one in Datadog when it's
+// tapped.
+(function () {
+  const M = window.DatadogModel;
+  const D = window.Dashledge;
+  const $ = id => document.getElementById(id);
+  const main = $('main');
+
+  let data = null, stopped = '', prefs = M.settings(D.settings?.values), theme = null;
+
+  function set(el, text) { if (el.textContent !== text) el.textContent = text; }
+  function attr(el, name, value) { if (value === null || value === undefined || value === false) el.removeAttribute(name); else if (el.getAttribute(name) !== String(value)) el.setAttribute(name, String(value)); }
+  const html = markup => { const t = document.createElement('template'); t.innerHTML = markup.trim(); return t.content.firstChild; };
+
+  // ---- Keyed reuse, so a refresh every few seconds never rebuilds rows or scrolls.
+  function reconcile(list, rows, make, fill) {
+    const existing = new Map([...list.children].map(el => [el.dataset.key, el]));
+    rows.forEach((row, i) => {
+      let el = existing.get(row.key);
+      if (el) existing.delete(row.key); else { el = make(); el.dataset.key = row.key; }
+      fill(el, row);
+      if (list.children[i] !== el) list.insertBefore(el, list.children[i] || null);
+    });
+    for (const el of existing.values()) el.remove();
+  }
+  // Every tappable thing carries its link; one handler opens it, straight from the tap.
+  function linkTo(button, url, label) {
+    button.dataset.link = url || '';
+    button.disabled = !url;
+    button.setAttribute('aria-label', label + (url ? ', opens in Datadog' : ''));
+  }
+
+  // ---- Asking the connector for this placement's monitors and metric.
+  let watched = '';
+  function watch(force) {
+    if (!data?.connected) return;
+    const want = JSON.stringify([prefs.monitors, prefs.show.includes('metric') ? prefs.metric : '']);
+    if (!force && want === watched) return;
+    watched = want;
+    D.command('watch', {monitors: prefs.monitors, metric: prefs.show.includes('metric') ? prefs.metric : ''}).catch(() => { watched = ''; });
+  }
+  setInterval(() => watch(true), 2 * 60 * 1000);
+
+  // ---- The size this placement has, in reference pixels.
+  function scale() {
+    const s = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dl-scale'));
+    return Number.isFinite(s) && s > 0 ? s : 1;
+  }
+
+  // ---- Triggered monitors, as Datadog's monitor list: the status pill, the name with its
+  // service, team and env tags, and how long it has been in that state.
+  const makeRow = () => html(`
+    <li class="item"><button class="row" type="button">
+      <span class="pill"><span class="pill-text"></span></span>
+      <span class="what"><b class="name"></b><span class="tags"></span></span>
+      <span class="prio"></span>
+      <span class="since"></span>
+    </button></li>`);
+  function fillRow(li, row) {
+    li.dataset.status = row.status;
+    set(li.querySelector('.pill-text'), row.label.toUpperCase());
+    set(li.querySelector('.name'), row.name);
+    set(li.querySelector('.prio'), row.priority);
+    set(li.querySelector('.since'), row.since);
+    const tags = li.querySelector('.tags'), key = row.tags.join('|');
+    if (tags.dataset.key !== key) {
+      tags.dataset.key = key;
+      tags.replaceChildren(...row.tags.map(t => { const s = document.createElement('span'); s.className = 'tag'; s.textContent = t; return s; }));
+    }
+    linkTo(li.querySelector('button'), row.link, [row.label, row.name, row.since ? 'for ' + row.since : '', row.priority].filter(Boolean).join(', '));
+  }
+
+  // Show as many whole rows as fit: the scroller is snapped to a whole number of them, so no
+  // row is cut at the bottom edge. The rest scroll.
+  function snap(scroller, list) {
+    scroller.style.maxHeight = '';
+    const first = list.firstElementChild;
+    if (!first) return;
+    const room = scroller.clientHeight || scroller.getBoundingClientRect().height;
+    const gap = parseFloat(getComputedStyle(list).rowGap) || 0;
+    const h = first.getBoundingClientRect().height + gap;
+    if (!h || !room) return;
+    const fit = Math.max(1, Math.floor((room + gap) / h));
+    if (fit < list.children.length) scroller.style.maxHeight = (fit * h - gap) + 'px';
+  }
+
+  // ---- The status map: every monitor as a hexagon in its status colour, most severe first.
+  const makeHex = () => html('<button class="hex" type="button" role="listitem"><span class="hex-name"></span></button>');
+  function drawHexmap(rows, box) {
+    const map = $('hexmap');
+    const s = scale();
+    const width = box.width - 24 * s, height = box.height - 24 * s;
+    // As many as fit with a fingertip-sized hexagon each, most severe first; the rest are
+    // counted in the pane's header.
+    const grid = M.hexFit(Math.min(rows.all.length, 300), width, height, 4 * s, 44 * s);
+    const list = rows.all.slice(0, grid.count);
+    set($('monitorsCount'), grid.count < rows.all.length ? grid.count + ' of ' + rows.all.length : String(rows.all.length));
+    map.style.setProperty('--hex', grid.size + 'px');
+    map.style.setProperty('--hex-cols', grid.cols);
+    map.dataset.named = String(grid.size >= 120 * s);
+    reconcile(map, list, makeHex, (el, row) => {
+      el.dataset.status = row.status;
+      set(el.querySelector('.hex-name'), grid.size >= 120 * s ? row.name : '');
+      linkTo(el, row.link, [row.label, row.name, row.since ? 'for ' + row.since : ''].filter(Boolean).join(', '));
+    });
+    const hexH = grid.size * 2 / Math.sqrt(3), gap = 4 * s;
+    // Centred across the pane.
+    const used = grid.cols * (grid.size + gap) + (grid.rows > 1 ? (grid.size + gap) / 2 : 0) - gap;
+    const left = Math.max(0, (width - used) / 2);
+    [...map.children].forEach((el, i) => {
+      const r = Math.floor(i / grid.cols), c = i % grid.cols;
+      const x = left + c * (grid.size + gap) + (r % 2 ? (grid.size + gap) / 2 : 0);
+      const y = r * (hexH * 0.75 + gap);
+      el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+    });
+  }
+
+  // ---- Incidents, as Datadog's incident cards: severity, title, state and how long.
+  const makeIncident = () => html(`
+    <li class="item"><button class="incident" type="button">
+      <span class="sev"></span>
+      <span class="inc-what"><b class="inc-title"></b><span class="inc-meta"><span class="inc-number"></span><span class="inc-state"></span><span class="inc-impact">Customer impact</span></span></span>
+      <span class="inc-age"></span>
+    </button></li>`);
+  function fillIncident(li, row) {
+    li.dataset.sev = row.severity;
+    li.dataset.active = String(row.active);
+    set(li.querySelector('.sev'), row.severity === 'UNKNOWN' ? 'SEV-?' : row.severity);
+    set(li.querySelector('.inc-title'), row.title);
+    set(li.querySelector('.inc-number'), row.number);
+    set(li.querySelector('.inc-state'), row.state);
+    li.querySelector('.inc-impact').hidden = !row.impacted;
+    set(li.querySelector('.inc-age'), row.age);
+    linkTo(li.querySelector('button'), row.link, [row.severity, row.title, row.state, row.impacted ? 'customer impact' : '', row.age ? 'for ' + row.age : ''].filter(Boolean).join(', '));
+  }
+
+  // ---- SLOs: state, name, the SLI against its target, and the error budget left.
+  const makeSlo = () => html(`
+    <li class="item"><button class="slo" type="button">
+      <span class="slo-head"><i class="slo-dot"></i><b class="slo-name"></b><span class="slo-sli"></span></span>
+      <span class="slo-foot"><span class="slo-target"></span><span class="budget"><span class="budget-fill"></span></span><span class="slo-budget"></span></span>
+    </button></li>`);
+  function fillSlo(li, row) {
+    li.dataset.state = row.state;
+    li.dataset.overspent = String(row.overspent);
+    set(li.querySelector('.slo-name'), row.name);
+    set(li.querySelector('.slo-sli'), row.sli);
+    set(li.querySelector('.slo-target'), row.target ? 'Target ' + row.target + (row.timeframe ? ' · ' + row.timeframe : '') : row.timeframe);
+    set(li.querySelector('.slo-budget'), row.budget ? row.budget + ' budget' : 'No budget');
+    li.querySelector('.budget-fill').style.width = row.budgetFill + '%';
+    linkTo(li.querySelector('button'), row.link, [row.name, row.stateLabel, 'SLI ' + row.sli, row.target ? 'target ' + row.target : '', row.budget ? row.budget + ' error budget left' : ''].filter(Boolean).join(', '));
+  }
+
+  // ---- Header: the server, the filter and how fresh the data is.
+  function drawHeader(now, states) {
+    set($('server'), [D.displayName ? D.displayName() : '', M.siteName(data?.site)].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(' · '));
+    $('filter').hidden = !prefs.monitors;
+    set($('filter'), prefs.monitors);
+    const failed = states.find(s => s.kind === 'stale' || s.kind === 'failed');
+    const oldest = Math.min(...states.filter(s => s.at).map(s => s.at));
+    const status = $('status');
+    let kind = 'loading', label = 'Connecting';
+    // The first state is the monitors': a refused token there is the whole connection's.
+    if (failed) {
+      kind = 'stale';
+      label = failed.auth ? (failed === states[0] ? 'Token refused' : 'Missing a scope') : failed.error ? 'Couldn’t refresh' : 'Not updated';
+      if (Number.isFinite(oldest) && failed === states[0]) label += ' · ' + M.ago(oldest, now);
+    }
+    else if (Number.isFinite(oldest)) { kind = 'live'; label = 'Updated ' + M.ago(oldest, now); }
+    status.dataset.kind = kind;
+    status.dataset.auth = String(Boolean(failed?.auth));
+    $('statusRetry').textContent = failed?.auth ? 'Fix' : 'Retry';
+    set($('statusText'), label);
+    $('statusRetry').hidden = kind !== 'stale';
+    $('statusRetry').toggleAttribute('data-retry', !failed?.auth);
+    $('statusRetry').toggleAttribute('data-fix', Boolean(failed?.auth));
+  }
+
+  function show(id) {
+    for (const panel of ['loading', 'unconnected', 'unavailable', 'stopped']) $(panel).hidden = panel !== id;
+    $('stage').hidden = Boolean(id);
+  }
+
+  // A section's message: a scope it lacks, a refused query, or why it couldn't refresh.
+  function note(el, st, what) {
+    let text = '';
+    if (st.kind === 'failed' || st.kind === 'stale') {
+      text = (st.error ? st.error.message : what + ' haven’t refreshed lately.') + (st.kind === 'stale' && st.at ? ' Showing what was read ' + M.ago(st.at, Date.now()) + '.' : '');
+    } else if (st.error?.message) text = st.error.message;
+    el.hidden = !text;
+    set(el, text);
+    el.dataset.kind = st.kind;
+  }
+
+  function draw() {
+    const now = Date.now();
+    const s = scale();
+    const layout = M.layout(window.innerWidth / s, window.innerHeight / s);
+    if (main.dataset.layout !== layout) main.dataset.layout = layout;
+    if (main.dataset.look !== prefs.look) main.dataset.look = prefs.look;
+    if (stopped && !data) { drawHeader(now, []); set($('stoppedText'), stopped); return show('stopped'); }
+    if (!data) { drawHeader(now, []); return show('loading'); }
+    if (!data.connected) { drawHeader(now, []); return show('unconnected'); }
+    watch(false);
+
+    const app = M.appOrigin(data.site);
+    const link = M.links(app);
+    const section = data.monitors?.[prefs.monitors] || (prefs.monitors ? null : data.monitors?.['']);
+    const mon = M.sectionState(section, now, M.MAX_AGE.monitors);
+    const inc = M.sectionState(data.incidents, now, M.MAX_AGE.incidents);
+    const slo = M.sectionState(data.slos, now, M.MAX_AGE.slos);
+    const metric = prefs.metric ? data.metrics?.[prefs.metric] : null;
+    const met = M.sectionState(metric, now, M.MAX_AGE.metric);
+
+    // Nothing read yet and the monitors failed: one message for the widget.
+    if (mon.kind === 'failed' && !prefs.monitors) {
+      drawHeader(now, []);
+      set($('unavailableTitle'), mon.auth ? 'Token refused' : 'Datadog is unavailable');
+      set($('unavailableText'), mon.error.message);
+      const fix = $('unavailable').querySelector('[data-fix]'), again = $('unavailable').querySelector('[data-retry]');
+      fix.hidden = !mon.auth;
+      fix.classList.toggle('primary', mon.auth);
+      again.classList.toggle('primary', !mon.auth);
+      return show('unavailable');
+    }
+    show('');
+    // What the side column shows: what the placement asked for, less what has no room.
+    const showing = M.sidePanes(layout, prefs, (data.incidents?.items || []).length > 0);
+    drawHeader(now, [mon, showing.incidents ? inc : null, showing.slos ? slo : null, showing.metric ? met : null].filter(Boolean));
+
+    // Summary: the four counts, each opening the Manage list filtered to that status.
+    const c = M.counts(section);
+    const overall = M.overall(c);
+    main.dataset.overall = overall;
+    const filter = prefs.monitors ? prefs.monitors + ' ' : '';
+    for (const [key, id, q] of [['alert', 'countAlert', 'status:alert'], ['warn', 'countWarn', 'status:warn'], ['nodata', 'countNodata', 'status:"no data"'], ['ok', 'countOk', 'status:ok']]) {
+      set($(id), c ? String(c[key]) : '–');
+      const tile = $(id).closest('.tile');
+      tile.dataset.zero = String(!c || !c[key]);
+      linkTo(tile, link.manage(filter + q), (c ? c[key] : 'Unknown') + ' ' + M.LABEL[key] + ' monitors');
+    }
+    set($('mutedNote'), c?.muted ? c.muted + ' muted' : '');
+    linkTo($('monitorsLink'), link.manage(prefs.monitors), 'Manage monitors');
+    linkTo($('incidentsLink'), link.incidents(), 'All incidents');
+    linkTo($('slosLink'), link.slos(), 'All SLOs');
+
+    // Monitors
+    const rows = M.monitorRows(section, {now, app});
+    $('monitorsLoading').hidden = mon.kind !== 'loading';
+    $('monitorsFailed').hidden = mon.kind !== 'failed';
+    if (mon.kind === 'failed') {
+      set($('monitorsFailedText'), mon.query ? 'Datadog couldn’t search for “' + prefs.monitors + '”: ' + mon.error.message : mon.error.message);
+      $('monitorsFailed').querySelector('[data-fix]').hidden = !mon.auth;
+    }
+    const hex = prefs.look === 'hexmap';
+    const ready = mon.kind === 'ok' || mon.kind === 'stale';
+    set($('monitorsTitle'), hex ? 'Monitors' : 'Triggered monitors');
+    set($('monitorsCount'), ready ? String(hex ? (c?.total ?? rows.all.length) : rows.triggered.length) : '');
+    const calm = ready && !rows.triggered.length && !hex;
+    $('monitorsCalm').hidden = !calm && !(hex && ready && !rows.all.length);
+    $('monitorsCalm').dataset.none = String(!rows.all.length);
+    set($('calmTitle'), rows.all.length ? 'All monitors OK' : prefs.monitors ? 'No monitors match' : 'No monitors yet');
+    set($('calmText'), rows.all.length ? (c?.ok || rows.all.length) + ' monitors' + (prefs.monitors ? ' matching ' + prefs.monitors : '') + ', none triggered.'
+      : prefs.monitors ? 'Nothing matches “' + prefs.monitors + '”. Change the filter in this placement’s settings.' : 'Create a monitor in Datadog and it shows here.');
+    $('monitorList').hidden = hex || !ready;
+    $('hexmap').hidden = !hex || !ready;
+    if (ready && !hex) reconcile($('monitorList'), rows.triggered, makeRow, fillRow);
+    if (ready && hex) {
+      const box = $('monitorsScroll').getBoundingClientRect();
+      drawHexmap(rows, {width: box.width, height: box.height});
+    }
+
+    // Worst monitor, for the strip layout.
+    const worst = rows.triggered[0];
+    $('worst').hidden = !worst;
+    set($('worst'), worst ? worst.label + ' · ' + worst.name + (worst.since ? ' · ' + worst.since : '') : '');
+
+    // Side: metric, incidents, SLOs. Each is left out when hidden or when there's no room.
+    $('metricPane').hidden = !showing.metric;
+    if (showing.metric) {
+      set($('metricTitle'), prefs.metricLabel || metric?.name || prefs.metric);
+      const r = M.reading(metric);
+      set($('metricValue'), r.value || '–');
+      set($('metricUnit'), r.unit);
+      const sp = M.sparkline(metric?.points, 400, 96, 4);
+      attr($('sparkLine'), 'd', sp.line || null);
+      attr($('sparkArea'), 'd', sp.area || null);
+      note($('metricNote'), met.kind === 'loading' ? {kind: 'stale', error: {message: 'Reading the metric…'}} : met.kind === 'ok' && metric && !metric.points?.length ? {kind: 'stale', error: {message: 'No data in the past hour.'}} : met, 'The metric');
+      if (met.kind === 'loading') $('metricNote').dataset.kind = 'loading';
+    }
+    $('incidentsPane').hidden = !showing.incidents;
+    if (showing.incidents) {
+      const list = M.incidentRows(data.incidents, {now, app});
+      set($('incidentsCount'), inc.at || inc.kind === 'ok' ? String(list.length) : '');
+      reconcile($('incidentList'), list, makeIncident, fillIncident);
+      if (inc.kind === 'ok' && !list.length) note($('incidentsNote'), {kind: 'empty', error: {message: 'No active incidents.'}}, 'Incidents');
+      else if (inc.kind === 'loading') note($('incidentsNote'), {kind: 'loading', error: {message: 'Loading incidents…'}}, 'Incidents');
+      else note($('incidentsNote'), inc.auth ? {...inc, error: {message: 'This token can’t read incidents. Give it the incident_read scope.'}} : inc, 'Incidents');
+    }
+    $('slosPane').hidden = !showing.slos;
+    if (showing.slos) {
+      const list = M.sloRows(data.slos, {app});
+      set($('slosCount'), slo.at || slo.kind === 'ok' ? String(list.length) : '');
+      reconcile($('sloList'), list, makeSlo, fillSlo);
+      if (slo.kind === 'ok' && !list.length) note($('slosNote'), {kind: 'empty', error: {message: 'No SLOs yet.'}}, 'SLOs');
+      else if (slo.kind === 'loading') note($('slosNote'), {kind: 'loading', error: {message: 'Loading SLOs…'}}, 'SLOs');
+      else note($('slosNote'), slo.auth ? {...slo, error: {message: 'This token can’t read SLOs. Give it the slos_read scope.'}} : slo, 'SLOs');
+    }
+    $('side').hidden = !(showing.metric || showing.incidents || showing.slos);
+    requestAnimationFrame(() => {
+      if (!hex) snap($('monitorsScroll'), $('monitorList'));
+      snap($('sloList').parentElement, $('sloList'));
+      snap($('incidentList').parentElement, $('incidentList'));
+    });
+  }
+
+  async function retry() {
+    stopped = '';
+    watched = '';
+    try { await D.command('refresh', {}); } catch (error) { stopped = String(error?.message || error); }
+    draw();
+  }
+
+  function applyMode() {
+    const mode = M.mode(prefs, theme);
+    if (document.documentElement.dataset.mode !== mode) document.documentElement.dataset.mode = mode;
+  }
+  D.subscribe(state => { prefs = M.settings(state.settings); theme = state.theme || null; applyMode(); draw(); });
+  D.onData(({data: next, error}) => {
+    stopped = error ? String(error) : '';
+    if (next && typeof next === 'object' && 'monitors' in next) data = next;
+    draw();
+  });
+
+  window.addEventListener('resize', draw);
+  $('status').addEventListener('click', event => {
+    if ($('status').dataset.kind !== 'stale' || event.target.closest('button')) return;
+    if ($('status').dataset.auth === 'true') D.settings.open(); else retry();
+  });
+  document.addEventListener('click', event => {
+    const target = event.target.closest('button');
+    if (!target) return;
+    // Straight from the tap: Dashledge opens a page only right after one.
+    if (target.dataset.link) { D.openLink(target.dataset.link).catch(() => {}); return; }
+    if (target.hasAttribute('data-retry')) retry();
+    if (target.hasAttribute('data-settings') || target.hasAttribute('data-fix')) D.settings.open();
+  });
+  // "Updated 20s ago" and "for 47m" stay true.
+  setInterval(draw, 15 * 1000);
+  document.fonts?.ready.then(draw);
+  if (window.ResizeObserver) {
+    let queued = false;
+    new ResizeObserver(() => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => { queued = false; draw(); });
+    }).observe($('monitorsPane'));
+  }
+  draw();
+})();

@@ -1,0 +1,380 @@
+{
+ "data": {
+  "type": "search_slo",
+  "attributes": {
+   "facets": null,
+   "slos": [
+    {
+     "data": {
+      "id": "a1b2c3d4e5f600000000000000000001",
+      "type": "slo",
+      "attributes": {
+       "name": "Checkout API availability",
+       "slo_type": "metric",
+       "all_tags": [
+        "service:checkout-api",
+        "team:payments"
+       ],
+       "env_tags": [],
+       "service_tags": [],
+       "team_tags": [],
+       "description": "",
+       "creator": {
+        "name": "Platform Team"
+       },
+       "thresholds": [
+        {
+         "target": 99.9,
+         "target_display": "99.9",
+         "timeframe": "30d",
+         "warning": 99.95
+        },
+        {
+         "target": 99.9,
+         "timeframe": "90d"
+        }
+       ],
+       "overall_status": [
+        {
+         "timeframe": "90d",
+         "target": 99.9,
+         "status": 99.88000000000001,
+         "error_budget_remaining": -22.5,
+         "state": "ok",
+         "span_precision": 2,
+         "indexed_at": 1795806000,
+         "raw_error_budget_remaining": {
+          "unit": "seconds",
+          "value": 1
+         }
+        },
+        {
+         "timeframe": "30d",
+         "target": 99.9,
+         "status": 99.87,
+         "error_budget_remaining": -32.5,
+         "state": "breached",
+         "span_precision": 2,
+         "indexed_at": 1795806000,
+         "raw_error_budget_remaining": {
+          "unit": "seconds",
+          "value": 1
+         }
+        }
+       ],
+       "status": {
+        "sli": 99.87,
+        "error_budget_remaining": -32.5,
+        "state": "breached",
+        "indexed_at": 1795806000,
+        "span_precision": 2
+       },
+       "created_at": 1786806000,
+       "modified_at": 1794906000,
+       "groups": [],
+       "monitor_ids": [],
+       "query": null
+      }
+     }
+    },
+    {
+     "data": {
+      "id": "a1b2c3d4e5f600000000000000000002",
+      "type": "slo",
+      "attributes": {
+       "name": "Login success rate",
+       "slo_type": "metric",
+       "all_tags": [
+        "service:auth-service"
+       ],
+       "env_tags": [],
+       "service_tags": [],
+       "team_tags": [],
+       "description": "",
+       "creator": {
+        "name": "Platform Team"
+       },
+       "thresholds": [
+        {
+         "target": 99.5,
+         "target_display": "99.5",
+         "timeframe": "7d",
+         "warning": 99.75
+        },
+        {
+         "target": 99.5,
+         "timeframe": "90d"
+        }
+       ],
+       "overall_status": [
+        {
+         "timeframe": "90d",
+         "target": 99.5,
+         "status": 99.72,
+         "error_budget_remaining": 51.8,
+         "state": "ok",
+         "span_precision": 2,
+         "indexed_at": 1795806000,
+         "raw_error_budget_remaining": {
+          "unit": "seconds",
+          "value": 1
+         }
+        },
+        {
+         "timeframe": "7d",
+         "target": 99.5,
+         "status": 99.71,
+         "error_budget_remaining": 41.8,
+         "state": "ok",
+         "span_precision": 2,
+         "indexed_at": 1795806000,
+         "raw_error_budget_remaining": {
+          "unit": "seconds",
+          "value": 1
+         }
+        }
+       ],
+       "status": {
+        "sli": 99.71,
+        "error_budget_remaining": 41.8,
+        "state": "ok",
+        "indexed_at": 1795806000,
+        "span_precision": 2
+       },
+       "created_at": 1786806000,
+       "modified_at": 1794906000,
+       "groups": [],
+       "monitor_ids": [],
+       "query": null
+      }
+     }
+    },
+    {
+     "data": {
+      "id": "a1b2c3d4e5f600000000000000000003",
+      "type": "slo",
+      "attributes": {
+       "name": "Search p95 latency under 400ms",
+       "slo_type": "time_slice",
+       "all_tags": [
+        "service:search-indexer"
+       ],
+       "env_tags": [],
+       "service_tags": [],
+       "team_tags": [],
+       "description": "",
+       "creator": {
+        "name": "Platform Team"
+       },
+       "thresholds": [
+        {
+         "target": 99,
+         "target_display": "99",
+         "timeframe": "30d",
+         "warning": 99.5
+        },
+        {
+         "target": 99,
+         "timeframe": "90d"
+        }
+       ],
+       "overall_status": [
+        {
+         "timeframe": "90d",
+         "target": 99,
+         "status": 99.09,
+         "error_budget_remaining": 18.4,
+         "state": "ok",
+         "span_precision": 2,
+         "indexed_at": 1795806000,
+         "raw_error_budget_remaining": {
+          "unit": "seconds",
+          "value": 1
+         }
+        },
+        {
+         "timeframe": "30d",
+         "target": 99,
+         "status": 99.08,
+         "error_budget_remaining": 8.4,
+         "state": "warning",
+         "span_precision": 2,
+         "indexed_at": 1795806000,
+         "raw_error_budget_remaining": {
+          "unit": "seconds",
+          "value": 1
+         }
+        }
+       ],
+       "status": {
+        "sli": 99.08,
+        "error_budget_remaining": 8.4,
+        "state": "warning",
+        "indexed_at": 1795806000,
+        "span_precision": 2
+       },
+       "created_at": 1786806000,
+       "modified_at": 1794906000,
+       "groups": [],
+       "monitor_ids": [],
+       "query": null
+      }
+     }
+    },
+    {
+     "data": {
+      "id": "a1b2c3d4e5f600000000000000000004",
+      "type": "slo",
+      "attributes": {
+       "name": "Orders DB uptime",
+       "slo_type": "monitor",
+       "all_tags": [
+        "service:orders-db"
+       ],
+       "env_tags": [],
+       "service_tags": [],
+       "team_tags": [],
+       "description": "",
+       "creator": {
+        "name": "Platform Team"
+       },
+       "thresholds": [
+        {
+         "target": 99.95,
+         "target_display": "99.95",
+         "timeframe": "30d",
+         "warning": 99.975
+        },
+        {
+         "target": 99.95,
+         "timeframe": "90d"
+        }
+       ],
+       "overall_status": [
+        {
+         "timeframe": "90d",
+         "target": 99.95,
+         "status": 100,
+         "error_budget_remaining": 92.1,
+         "state": "ok",
+         "span_precision": 2,
+         "indexed_at": 1795806000,
+         "raw_error_budget_remaining": {
+          "unit": "seconds",
+          "value": 1
+         }
+        },
+        {
+         "timeframe": "30d",
+         "target": 99.95,
+         "status": 99.99,
+         "error_budget_remaining": 82.1,
+         "state": "ok",
+         "span_precision": 2,
+         "indexed_at": 1795806000,
+         "raw_error_budget_remaining": {
+          "unit": "seconds",
+          "value": 1
+         }
+        }
+       ],
+       "status": {
+        "sli": 99.99,
+        "error_budget_remaining": 82.1,
+        "state": "ok",
+        "indexed_at": 1795806000,
+        "span_precision": 2
+       },
+       "created_at": 1786806000,
+       "modified_at": 1794906000,
+       "groups": [],
+       "monitor_ids": [],
+       "query": null
+      }
+     }
+    },
+    {
+     "data": {
+      "id": "a1b2c3d4e5f600000000000000000005",
+      "type": "slo",
+      "attributes": {
+       "name": "Notifications delivered within 1 minute",
+       "slo_type": "metric",
+       "all_tags": [
+        "service:notifications"
+       ],
+       "env_tags": [],
+       "service_tags": [],
+       "team_tags": [],
+       "description": "",
+       "creator": {
+        "name": "Platform Team"
+       },
+       "thresholds": [
+        {
+         "target": 98,
+         "target_display": "98",
+         "timeframe": "7d",
+         "warning": 99
+        },
+        {
+         "target": 98,
+         "timeframe": "90d"
+        }
+       ],
+       "overall_status": [
+        {
+         "timeframe": "90d",
+         "target": 98,
+         "status": 99.41000000000001,
+         "error_budget_remaining": 80,
+         "state": "ok",
+         "span_precision": 2,
+         "indexed_at": 1795806000,
+         "raw_error_budget_remaining": {
+          "unit": "seconds",
+          "value": 1
+         }
+        },
+        {
+         "timeframe": "7d",
+         "target": 98,
+         "status": 99.4,
+         "error_budget_remaining": 70,
+         "state": "ok",
+         "span_precision": 2,
+         "indexed_at": 1795806000,
+         "raw_error_budget_remaining": {
+          "unit": "seconds",
+          "value": 1
+         }
+        }
+       ],
+       "status": {
+        "sli": 99.4,
+        "error_budget_remaining": 70,
+        "state": "ok",
+        "indexed_at": 1795806000,
+        "span_precision": 2
+       },
+       "created_at": 1786806000,
+       "modified_at": 1794906000,
+       "groups": [],
+       "monitor_ids": [],
+       "query": null
+      }
+     }
+    }
+   ]
+  }
+ },
+ "links": {},
+ "meta": {
+  "pagination": {
+   "number": 0,
+   "size": 50,
+   "total": 5,
+   "type": "number_size"
+  }
+ }
+}

@@ -1,0 +1,233 @@
+// Datadog view model: pure functions, no DOM, so tests can load them with loadViewScript.
+// The view draws what these return.
+(function (root) {
+  const LOOKS = ['console', 'hexmap'];
+  const SHOW = ['incidents', 'slos', 'metric'];
+  // How old a section may get before the view calls it stale, per its refresh interval.
+  const MAX_AGE = {monitors: 3 * 60 * 1000, incidents: 5 * 60 * 1000, slos: 20 * 60 * 1000, metric: 5 * 60 * 1000};
+  // Most severe first: how Datadog orders a triggered list.
+  const ORDER = {alert: 0, warn: 1, nodata: 2, unknown: 3, ignored: 4, skipped: 5, ok: 6};
+  const LABEL = {alert: 'Alert', warn: 'Warn', nodata: 'No Data', ok: 'OK', unknown: 'Unknown', ignored: 'Ignored', skipped: 'Skipped'};
+
+  const text = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+
+  function settings(values) {
+    const v = values && typeof values === 'object' ? values : {};
+    const show = Array.isArray(v.show) ? (v.show.includes('*') ? SHOW.slice() : v.show.filter(s => SHOW.includes(s))) : SHOW.slice();
+    return {
+      look: LOOKS.includes(v.look) ? v.look : 'console',
+      monitors: text(v.monitors, 200),
+      metric: text(v.metric, 300),
+      metricLabel: text(v.metricLabel, 40),
+      show,
+      appearance: ['light', 'dark'].includes(v.appearance) ? v.appearance : 'auto',
+    };
+  }
+
+  // Datadog's light or dark theme: the placement's Appearance, else Dashledge's theme.
+  function mode(prefs, theme) {
+    if (prefs.appearance === 'light' || prefs.appearance === 'dark') return prefs.appearance;
+    return theme?.mode === 'light' ? 'light' : 'dark';
+  }
+
+  // The web app for an API host: api.datadoghq.com → app.datadoghq.com, api.us3.datadoghq.com
+  // → us3.datadoghq.com, api.datadoghq.eu → app.datadoghq.eu, api.ddog-gov.com → app.ddog-gov.com.
+  // Another host on a Datadog domain (an org's own subdomain) is its own app. Anything else: none.
+  const DOMAINS = ['datadoghq.com', 'datadoghq.eu', 'ddog-gov.com'];
+  function appOrigin(site) {
+    const host = text(site, 253).toLowerCase();
+    const domain = DOMAINS.find(d => host === d || host.endsWith('.' + d));
+    if (!domain || !/^[a-z0-9.-]+$/.test(host)) return '';
+    if (host === 'api.' + domain) return 'https://app.' + domain;
+    const region = host.match(/^api\.([a-z0-9-]+)\./);
+    if (region && host === 'api.' + region[1] + '.' + domain) return 'https://' + region[1] + '.' + domain;
+    return host === domain ? '' : 'https://' + host;
+  }
+  // The site's short name, as Datadog calls it.
+  const SITES = {'api.datadoghq.com': 'US1', 'api.us3.datadoghq.com': 'US3', 'api.us5.datadoghq.com': 'US5', 'api.datadoghq.eu': 'EU1',
+    'api.ap1.datadoghq.com': 'AP1', 'api.ap2.datadoghq.com': 'AP2', 'api.uk1.datadoghq.com': 'UK1', 'api.ddog-gov.com': 'US1-FED', 'api.us2.ddog-gov.com': 'US2-FED'};
+  const siteName = site => SITES[text(site, 253).toLowerCase()] || '';
+
+  const links = app => ({
+    monitor: id => (app && id ? app + '/monitors/' + encodeURIComponent(id) : ''),
+    incident: id => (app && id ? app + '/incidents/' + encodeURIComponent(id) : ''),
+    slo: id => (app && id ? app + '/slo?slo_id=' + encodeURIComponent(id) : ''),
+    manage: q => (app ? app + '/monitors/manage' + (q ? '?q=' + encodeURIComponent(q) : '') : ''),
+    incidents: () => (app ? app + '/incidents' : ''),
+    slos: () => (app ? app + '/slo' : ''),
+  });
+
+  // "47m", "3h 12m", "2d 4h": how long a monitor has been in its state.
+  function since(at, now) {
+    if (!at || at > now + 60 * 1000) return '';
+    const m = Math.max(0, Math.floor((now - at) / 60000));
+    if (m < 1) return 'now';
+    if (m < 60) return m + 'm';
+    const h = Math.floor(m / 60);
+    if (h < 24) return h + 'h' + (m % 60 ? ' ' + (m % 60) + 'm' : '');
+    const d = Math.floor(h / 24);
+    return d + 'd' + (h % 24 ? ' ' + (h % 24) + 'h' : '');
+  }
+  function ago(at, now) {
+    if (!at) return '';
+    const s = Math.max(0, Math.round((now - at) / 1000));
+    if (s < 60) return 'just now';
+    return since(at, now) + ' ago';
+  }
+
+  // A section's state: loading (nothing read yet), failed (nothing to show and the read
+  // failed), stale (old data and a failure or old age), or ok.
+  function sectionState(s, now, maxAge) {
+    if (!s) return {kind: 'loading'};
+    const error = s.error || null;
+    if (!s.at) return error ? {kind: 'failed', error, auth: error.kind === 'auth', query: error.kind === 'query'} : {kind: 'loading'};
+    if (error || now - s.at > maxAge) return {kind: 'stale', error, auth: error?.kind === 'auth', at: s.at};
+    return {kind: 'ok', at: s.at};
+  }
+
+  // Tags worth showing beside a monitor's name: the service, team and env first.
+  function shownTags(tags, limit = 3) {
+    const list = Array.isArray(tags) ? tags.filter(t => typeof t === 'string' && t) : [];
+    const rank = t => (/^service:/.test(t) ? 0 : /^team:/.test(t) ? 1 : /^env:/.test(t) ? 2 : 3);
+    return list.slice().sort((a, b) => rank(a) - rank(b)).slice(0, limit);
+  }
+
+  function monitorRows(section, {now, app}) {
+    const link = links(app);
+    const items = Array.isArray(section?.items) ? section.items : [];
+    const rows = items.map(m => ({
+      key: 'm' + m.id, id: m.id, name: m.name || 'Monitor ' + m.id, status: ORDER[m.status] === undefined ? 'unknown' : m.status,
+      label: LABEL[m.status] || 'Unknown', tags: shownTags(m.tags), allTags: Array.isArray(m.tags) ? m.tags : [], since: m.status === 'ok' ? '' : since(m.since, now),
+      at: m.since || 0, priority: m.priority ? 'P' + m.priority : '', link: link.monitor(m.id),
+    }));
+    // Most severe first, then the longest in that state, then by name.
+    rows.sort((a, b) => ORDER[a.status] - ORDER[b.status] || (a.at || Infinity) - (b.at || Infinity) || a.name.localeCompare(b.name));
+    return {all: rows, triggered: rows.filter(r => ['alert', 'warn', 'nodata'].includes(r.status))};
+  }
+
+  function counts(section) {
+    const c = section?.counts;
+    if (!c) return null;
+    const n = k => (Number.isFinite(c[k]) && c[k] > 0 ? c[k] : 0);
+    return {alert: n('alert'), warn: n('warn'), nodata: n('nodata'), ok: n('ok'), muted: n('muted'), total: n('total') || n('alert') + n('warn') + n('nodata') + n('ok')};
+  }
+
+  // The whole org at a glance: the worst status with anything in it.
+  function overall(c) {
+    if (!c) return 'unknown';
+    return c.alert ? 'alert' : c.warn ? 'warn' : c.nodata ? 'nodata' : c.ok ? 'ok' : 'unknown';
+  }
+
+  const SEV_ORDER = {'SEV-0': 0, 'SEV-1': 1, 'SEV-2': 2, 'SEV-3': 3, 'SEV-4': 4, 'SEV-5': 5, UNKNOWN: 6};
+  function incidentRows(section, {now, app}) {
+    const link = links(app);
+    const items = Array.isArray(section?.items) ? section.items : [];
+    return items.map(i => ({
+      key: 'i' + i.id, title: i.title || 'Incident', severity: SEV_ORDER[i.severity] === undefined ? 'UNKNOWN' : i.severity,
+      sev: SEV_ORDER[i.severity] ?? 6, state: i.state === 'stable' ? 'Stable' : 'Active', active: i.state !== 'stable',
+      number: i.publicId ? '#' + i.publicId : '', age: since(i.created, now), impacted: Boolean(i.customerImpacted),
+      link: link.incident(i.publicId),
+    })).sort((a, b) => Number(b.active) - Number(a.active) || a.sev - b.sev);
+  }
+
+  // A percentage with Datadog's precision: 99.87%, 100%, –32.5%.
+  function percent(v, digits = 2) {
+    if (!Number.isFinite(v)) return '–';
+    const fixed = v.toFixed(digits).replace(/\.?0+$/, '');
+    return fixed.replace('-', '−') + '%';
+  }
+
+  const SLO_ORDER = {breached: 0, warning: 1, no_data: 2, ok: 3, '': 4};
+  function sloRows(section, {app}) {
+    const link = links(app);
+    const items = Array.isArray(section?.items) ? section.items : [];
+    return items.map(s => {
+      const state = s.state in SLO_ORDER ? s.state : '';
+      const budget = Number.isFinite(s.budget) ? s.budget : null;
+      return {
+        key: 's' + s.id, name: s.name, state: state || 'ok', stateLabel: {breached: 'Breached', warning: 'Warning', no_data: 'No Data', ok: 'OK'}[state || 'ok'],
+        sli: percent(s.sli), target: Number.isFinite(s.target) ? percent(s.target, 3) : '', timeframe: s.timeframe || '',
+        budget: budget === null ? '' : percent(budget, 1), budgetFill: budget === null ? 0 : Math.max(0, Math.min(100, budget)),
+        overspent: budget !== null && budget < 0, link: link.slo(s.id),
+      };
+    }).sort((a, b) => SLO_ORDER[a.state] - SLO_ORDER[b.state] || a.name.localeCompare(b.name));
+  }
+
+  // A metric's latest value with its unit, in at most four significant digits.
+  function reading(metric) {
+    const points = Array.isArray(metric?.points) ? metric.points : [];
+    const last = points.length ? points[points.length - 1][1] : null;
+    if (!Number.isFinite(last)) return {value: '', unit: metric?.unit || ''};
+    const abs = Math.abs(last);
+    let value, unit = metric.unit || '';
+    if (abs >= 1e9) value = (last / 1e9).toPrecision(3) + 'B';
+    else if (abs >= 1e6) value = (last / 1e6).toPrecision(3) + 'M';
+    else if (abs >= 1e4) value = (last / 1e3).toPrecision(3) + 'k';
+    else value = abs >= 100 ? last.toFixed(0) : abs >= 10 ? last.toFixed(1) : last.toFixed(2);
+    return {value: value.replace('-', '−'), unit};
+  }
+
+  // A sparkline path in a width × height box, with the range it spans.
+  function sparkline(points, width, height, pad = 2) {
+    const list = (Array.isArray(points) ? points : []).filter(p => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]));
+    if (list.length < 2) return {line: '', area: '', min: null, max: null};
+    const t0 = list[0][0], t1 = list[list.length - 1][0];
+    let min = Math.min(...list.map(p => p[1])), max = Math.max(...list.map(p => p[1]));
+    if (max === min) { max += 1; min -= 1; }
+    const x = t => pad + ((t - t0) / Math.max(1, t1 - t0)) * (width - pad * 2);
+    const y = v => pad + (1 - (v - min) / (max - min)) * (height - pad * 2);
+    const line = list.map((p, i) => (i ? 'L' : 'M') + x(p[0]).toFixed(1) + ' ' + y(p[1]).toFixed(1)).join('');
+    const area = line + 'L' + x(t1).toFixed(1) + ' ' + (height - pad) + 'L' + x(t0).toFixed(1) + ' ' + (height - pad) + 'Z';
+    return {line, area, min, max};
+  }
+
+  // The side panes a placement shows. A medium placement has room for the metric and one
+  // list: the incidents while there are any, else the SLOs. A narrow or short one has none.
+  function sidePanes(layout, prefs, incidentsNow) {
+    const want = {metric: prefs.show.includes('metric') && Boolean(prefs.metric), incidents: prefs.show.includes('incidents'), slos: prefs.show.includes('slos')};
+    if (layout === 'wide') return want;
+    if (layout !== 'medium') return {metric: false, incidents: false, slos: false};
+    if (want.metric && want.incidents && want.slos) return {metric: true, incidents: incidentsNow, slos: !incidentsNow};
+    return want;
+  }
+
+  // Which arrangement fits a placement, from its size in reference pixels (CSS px ÷ scale).
+  //   wide    the full Edge: summary, the monitors and a side column
+  //   medium  a large split: the monitors and a side column under a summary strip
+  //   column  a tall narrow tile: summary strip and the monitors
+  //   strip   a short wide tile: the four counts and the worst monitor
+  //   tiny    a small tile: the overall state and its count
+  function layout(width, height) {
+    if (height < 330) return width < 520 ? 'tiny' : 'strip';
+    if (width >= 1800) return 'wide';
+    if (width >= 1000) return 'medium';
+    return 'column';
+  }
+
+  // Lay hexagons out to fill a box: the largest size at which `n` fit, in rows offset by half.
+  function hexGrid(n, width, height, gap = 4) {
+    if (!n || width <= 0 || height <= 0) return {size: 0, cols: 0, rows: 0};
+    let best = {size: 0, cols: 1, rows: n};
+    for (let cols = 1; cols <= n; cols++) {
+      const rows = Math.ceil(n / cols);
+      // A pointy-top hexagon of width w is w·2/√3 tall; rows overlap by a quarter.
+      const half = rows > 1 ? 0.5 : 0, byWidth = (width - gap * (cols + half)) / (cols + half);
+      const byHeight = (height - gap * rows) / (1 + (rows - 1) * 0.75) * (Math.sqrt(3) / 2);
+      const size = Math.min(byWidth, byHeight, 140);
+      if (size > best.size) best = {size, cols, rows};
+    }
+    return {size: Math.floor(best.size), cols: best.cols, rows: best.rows};
+  }
+  // The most of `n` hexagons that fit at no less than `min` across, and their grid.
+  function hexFit(n, width, height, gap, min) {
+    let count = n, grid = hexGrid(count, width, height, gap);
+    while (count > 1 && grid.size < min) {
+      count = Math.max(1, Math.min(count - 1, Math.floor(count * 0.9)));
+      grid = hexGrid(count, width, height, gap);
+    }
+    return Object.assign(grid, {count: grid.size >= min ? count : 0});
+  }
+
+  root.DatadogModel = {LOOKS, SHOW, MAX_AGE, LABEL, settings, mode, appOrigin, siteName, links, since, ago, sectionState,
+    shownTags, monitorRows, counts, overall, incidentRows, sloRows, percent, reading, sparkline, sidePanes, layout, hexGrid, hexFit};
+})(typeof window === 'undefined' ? globalThis : window);
