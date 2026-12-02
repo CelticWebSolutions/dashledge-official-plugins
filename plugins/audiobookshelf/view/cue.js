@@ -140,12 +140,12 @@
         if (remove) {
           if (c.confirm !== i) { c.confirm = i; api.redraw(); setTimeout(() => { if (c.confirm === i) { c.confirm = -1; api.redraw(); } }, 4000); return; }
           c.confirm = -1;
-          await D.command('removeBookmark', {itemId: row.itemId, time: m.time});
+          await D.command('editBookmark', {itemId: row.itemId, time: m.time, remove: true});
         } else {
           const answer = D.keyboard ? await D.keyboard.open({title: 'Rename bookmark', value: m.title, actionLabel: 'Rename'}) : null;
           const text = String((typeof answer === 'object' ? answer?.text : answer) || '').trim();
           if (!text || text === m.title) return;
-          await D.command('renameBookmark', {itemId: row.itemId, time: m.time, title: text});
+          await D.command('editBookmark', {itemId: row.itemId, time: m.time, title: text});
         }
         c.marks = null;
         loadContents(row);

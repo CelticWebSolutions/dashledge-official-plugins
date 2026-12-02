@@ -74,7 +74,7 @@ test('the manifest is first-party and declares only what the connector reads', (
   assert.equal(m.title, 'ChapterCue');
   assert.ok(m.description.length <= 140);
   assert.deepEqual(m.connector.commands, ['refresh', 'prepare', 'bookmark', 'finish', 'browse', 'related', 'nextInSeries', 'bookmarks',
-    'renameBookmark', 'removeBookmark', 'history', 'restore', 'stream', 'books', 'series', 'authors', 'transcript']);
+    'editBookmark', 'history', 'restore', 'stream', 'books', 'series', 'authors', 'transcript']);
   assert.deepEqual(m.media, ['api/items/*/file/*', 'hls/*/*'], 'files as they are, or Audiobookshelf’s converted stream');
   assert.ok(m.permissions.includes('keyboard'), 'search types on Dashledge’s keyboard');
   assert.ok(m.permissions.includes('audio'), 'it plays through Dashledge’s player');
@@ -683,8 +683,9 @@ test('bookmarks list by time, rename and remove; history lists where sessions st
   const c = start({respond: abs()});
   await c.settle();
   assert.deepEqual((await c.command('bookmarks', {itemId: BOOK})).map(b => [b.time, b.title]), [[120, 'Opening'], [900, 'The ball']]);
-  await c.command('renameBookmark', {itemId: BOOK, time: 900.6, title: 'The Netherfield ball'});
-  await c.command('removeBookmark', {itemId: BOOK, time: 120});
+  await c.command('editBookmark', {itemId: BOOK, time: 900.6, title: 'The Netherfield ball'});
+  await c.command('editBookmark', {itemId: BOOK, time: 120, remove: true});
+  await assert.rejects(c.command('editBookmark', {itemId: BOOK, time: 5}), /No bookmark/);
   const h = await c.command('history', {itemId: BOOK});
   assert.deepEqual(h.map(x => x.at), [2500, 1000], 'newest first');
   assert.ok(!JSON.stringify(h).includes('10.0.0.9'), 'no listener address');

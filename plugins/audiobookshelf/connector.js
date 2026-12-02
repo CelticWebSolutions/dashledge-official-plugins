@@ -862,16 +862,12 @@ dashledge.onCommand('bookmarks', async args => {
     .map(b => ({time: pos(b.time), title: str(b.title, 160) || 'Bookmark', created: pos(b.createdAt)}))
     .sort((x, y) => x.time - y.time).slice(0, 500);
 });
-dashledge.onCommand('renameBookmark', async args => {
-  const itemId = id(args?.itemId), title = str(args?.title, 120);
-  if (!itemId || !title) throw new Error('No bookmark.');
-  await send('api/me/item/' + itemId + '/bookmark', 'PATCH', {time: Math.floor(pos(args?.time)), title});
-  return {ok: true};
-});
-dashledge.onCommand('removeBookmark', async args => {
-  const itemId = id(args?.itemId);
-  if (!itemId) throw new Error('No bookmark.');
-  await send('api/me/item/' + itemId + '/bookmark/' + Math.floor(pos(args?.time)), 'DELETE');
+// Rename a bookmark ({title}) or remove it ({remove: true}).
+dashledge.onCommand('editBookmark', async args => {
+  const itemId = id(args?.itemId), title = str(args?.title, 120), time = Math.floor(pos(args?.time));
+  if (!itemId || (!title && args?.remove !== true)) throw new Error('No bookmark.');
+  if (args?.remove === true) await send('api/me/item/' + itemId + '/bookmark/' + time, 'DELETE');
+  else await send('api/me/item/' + itemId + '/bookmark', 'PATCH', {time, title});
   return {ok: true};
 });
 

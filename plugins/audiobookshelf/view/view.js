@@ -657,12 +657,12 @@
       if (remove) {
         if (confirmDelete !== i) { confirmDelete = i; draw(); setTimeout(() => { if (confirmDelete === i) { confirmDelete = -1; draw(); } }, 4000); return; }
         confirmDelete = -1;
-        await D.command('removeBookmark', {itemId: local.itemId, time: m.time});
+        await D.command('editBookmark', {itemId: local.itemId, time: m.time, remove: true});
       } else {
         const title = D.keyboard ? await D.keyboard.open({title: 'Rename bookmark', value: m.title, actionLabel: 'Rename'}) : null;
         const text = String((typeof title === 'object' ? title?.text : title) || '').trim();
         if (!text || text === m.title) return;
-        await D.command('renameBookmark', {itemId: local.itemId, time: m.time, title: text});
+        await D.command('editBookmark', {itemId: local.itemId, time: m.time, title: text});
       }
       marks = null;
       loadTab();
