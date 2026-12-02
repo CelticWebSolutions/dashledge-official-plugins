@@ -18,14 +18,12 @@ const FILES = [
   ['w-scoreboard-20251218', `${W}/scoreboard?dates=20251218`],
   ['w-scoreboard-20251221', `${W}/scoreboard?dates=20251221`],
   ['w-rankings', `${W}/rankings`],
-  ['w-teams', `${W}/teams`],
   ['w-schedule-183', `${W}/teams/183/schedule`],
   ['w-summary-401883967', `${W}/summary?event=401883967`],
   // Men's: last spring's regional finals, and the default board out of season.
   ['m-scoreboard-20260502', `${M}/scoreboard?dates=20260502`],
   ['m-scoreboard-offseason', `${M}/scoreboard?dates=20261201`],
   ['m-rankings', `${M}/rankings`],
-  ['m-teams', `${M}/teams`],
 ];
 
 const dir = new URL('../../tests/sideout/espn/', import.meta.url);
