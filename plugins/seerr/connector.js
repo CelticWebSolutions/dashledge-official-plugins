@@ -1,4 +1,4 @@
-// Jellyseerr (and Seerr, and Overseerr): the requests waiting for approval, recent
+// Seerr (and Overseerr): the requests waiting for approval, recent
 // requests and the request counts, from one server. They share the same API under api/v1.
 //
 // Dashledge adds the API key (X-Api-Key) to every request to the connection, so this file
@@ -13,7 +13,7 @@
 // It may send two changes, only for a request it lists as pending, and only when the view
 // asks: POST api/v1/request/{id}/approve and POST api/v1/request/{id}/decline. For
 // Overseerr it first reads GET api/v1/request/{id}, because Overseerr overwrites a request's
-// status where Seerr and Jellyseerr refuse to change one that isn't pending.
+// status where Seerr refuse to change one that isn't pending.
 // It never reads settings/main (which holds the API key) or auth/me (an email address).
 //
 // Posters come from TMDB (https://image.tmdb.org), which the view loads with
@@ -34,13 +34,13 @@ const TICK = 1000;
 
 const connection = dashledge.connection;
 const base = connection ? connection.address : '';
-const product = connection && connection.type === 'overseerr' ? 'overseerr' : 'jellyseerr';
+const product = connection && connection.type === 'overseerr' ? 'overseerr' : 'seerr';
 
 const str = (v, max = 200) => (typeof v === 'string' ? v.slice(0, max) : '');
 const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const int = v => (Number.isInteger(v) && v > 0 ? v : null);
 const count = v => (Number.isInteger(v) && v >= 0 ? v : 0);
-const NAME = product === 'overseerr' ? 'Overseerr' : 'Jellyseerr';
+const NAME = product === 'overseerr' ? 'Overseerr' : 'Seerr';
 
 // Why a read failed, for the view: `auth` (the key was refused), `format` (not this API's
 // JSON, such as a proxy's sign-in page), or `unreachable` (no answer, or an HTTP error).
@@ -67,7 +67,7 @@ async function get(path) {
   }
 }
 
-// The two products number statuses the same way, except that Seerr and Jellyseerr add
+// The two products number statuses the same way, except that Seerr add
 // BLOCKLISTED before DELETED. Both send the request's own status separately.
 const REQUEST_STATUS = {1: 'pending', 2: 'approved', 3: 'declined', 4: 'failed', 5: 'completed'};
 const MEDIA_STATUS = product === 'overseerr'
@@ -356,7 +356,7 @@ async function answer(action, args) {
   acting.delete(id);
   if (response && !response.ok) {
     failure = response.status === 401 || response.status === 403 ? NAME + ' refused the API key (HTTP ' + response.status + ').'
-      // Seerr and Jellyseerr refuse a request that isn't pending with 409. Overseerr doesn't
+      // Seerr refuse a request that isn't pending with 409. Overseerr doesn't
       // check, which is why it was read first above.
       : response.status === 409 ? 'That request isn’t waiting any more.'
       : NAME + ' answered HTTP ' + response.status + '.';

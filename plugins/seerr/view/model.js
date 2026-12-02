@@ -1,4 +1,4 @@
-// Jellyseerr view model: what each pane shows, with no DOM, so tests run it in Node.
+// Seerr view model: what each pane shows, with no DOM, so tests run it in Node.
 // view.js draws it. Every function that depends on the time takes `now`, so nothing here
 // reads the clock or the time zone.
 (function (root) {
@@ -7,7 +7,7 @@
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   // Older than this, the requests are stale even without an error, as after a restart.
   const MAX_AGE = 5 * 60 * 1000;
-  const PRODUCTS = {jellyseerr: 'Jellyseerr', overseerr: 'Overseerr'};
+  const PRODUCTS = {seerr: 'Seerr', overseerr: 'Overseerr'};
 
   // This placement's settings, tidied.
   function settings(values) {
@@ -15,12 +15,12 @@
     return {first, actions: values?.actions !== false};
   }
 
-  const productName = product => PRODUCTS[product] || PRODUCTS.jellyseerr;
+  const productName = product => PRODUCTS[product] || PRODUCTS.seerr;
 
   // The TMDB poster (or backdrop, at the same width) for a path the connector kept, or '' for none.
   const posterUrl = path => (typeof path === 'string' && POSTER.test(path) ? POSTER_BASE + path : '');
 
-  // The season numbers as Jellyseerr's badges show them: "Specials" for season 0.
+  // The season numbers as Seerr's badges show them: "Specials" for season 0.
   const seasonBadges = item => (item.type === 'tv' && Array.isArray(item.seasons) ? item.seasons : [])
     .filter(n => Number.isInteger(n) && n >= 0).slice(0, 12).map(n => (n === 0 ? 'Specials' : String(n)));
 
@@ -160,6 +160,6 @@
     return (pending || []).length ? 'pending' : 'recent';
   }
 
-  root.JellyseerrModel = {POSTER_BASE, MAX_AGE, settings, productName, posterUrl, ageLabel, since, seasonsLabel, statusOf, kindLine,
+  root.SeerrModel = {POSTER_BASE, MAX_AGE, settings, productName, posterUrl, ageLabel, since, seasonsLabel, statusOf, kindLine,
     seasonBadges, pendingRows, recentRows, countReadings, paneState, freshness, pendingCount, firstPane};
 })(globalThis);

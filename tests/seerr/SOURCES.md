@@ -9,7 +9,7 @@ From a Seerr server, v3.5.2 (it reports `"version":"3.5.2"`), on 2026-11-29. Onl
 | File | Route | Changes before committing |
 |---|---|---|
 | `status.json` | `api/v1/status` | none |
-| `settings-public.json` | `api/v1/settings/public` | `applicationTitle` replaced with "Jellyseerr (recorded)". `applicationUrl`, `jellyfinExternalHost`, `jellyfinForgotPasswordUrl` and `vapidPublic` emptied, and `plexClientIdentifier` zeroed. |
+| `settings-public.json` | `api/v1/settings/public` | `applicationTitle` replaced with "Seerr (recorded)". `applicationUrl`, `jellyfinExternalHost`, `jellyfinForgotPasswordUrl` and `vapidPublic` emptied, and `plexClientIdentifier` zeroed. |
 | `count-401.json` | `api/v1/request/count` with no key | none: the server's real refusal |
 
 ## Written from the API docs and source
@@ -35,4 +35,4 @@ These routes need the API key, which wasn't available, so they were written from
 
 ## Recording real ones
 
-`scripts/record-jellyseerr.sh` reads the same routes from your own server with your key, scrubs names and emails, and writes them to `tests/jellyseerr/recorded/`. Then the last test in `tests/jellyseerr.test.mjs` runs over them. It only reads: it sends `GET` requests and nothing else.
+`scripts/record-seerr.sh` reads the same routes from your own server with your key, scrubs names and emails, and writes them to `tests/seerr/recorded/`. Then the last test in `tests/seerr.test.mjs` runs over them. It only reads: it sends `GET` requests and nothing else.

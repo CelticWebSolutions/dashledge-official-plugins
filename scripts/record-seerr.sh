@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Records replies from your own Jellyseerr, Seerr or Overseerr for the Jellyseerr plugin's
-# tests, with anything personal replaced by placeholders, into tests/jellyseerr/recorded/.
+# Records replies from your own Seerr or Overseerr for the Seerr plugin's
+# tests, with anything personal replaced by placeholders, into tests/seerr/recorded/.
 #
-#   SEERR_URL=http://jellyseerr.local:5055/ SEERR_KEY=… bash scripts/record-jellyseerr.sh
+#   SEERR_URL=http://seerr.local:5055/ SEERR_KEY=… bash scripts/record-seerr.sh
 #
 # It sends only GET requests, to the read-only routes the plugin reads: api/v1/request/count,
 # the pending and recent request lists, and api/v1/movie/{id} or api/v1/tv/{id} for each
@@ -11,10 +11,10 @@
 # that no output contains it. Needs curl and jq. Read the files before you commit them.
 set -euo pipefail
 
-url=${SEERR_URL:?Set SEERR_URL to your server address, such as http://jellyseerr.local:5055/}
+url=${SEERR_URL:?Set SEERR_URL to your server address, such as http://seerr.local:5055/}
 : "${SEERR_KEY:?Set SEERR_KEY to your API key (Settings → General).}"
 url=${url%/}/
-out=$(cd "$(dirname "$0")/.." && pwd)/tests/jellyseerr/recorded
+out=$(cd "$(dirname "$0")/.." && pwd)/tests/seerr/recorded
 mkdir -p "$out/details"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -51,5 +51,5 @@ if grep -rqF -- "$SEERR_KEY" "$out"; then
   echo "A reply echoed the API key, so nothing was written." >&2
   exit 1
 fi
-echo "Wrote $(jq '.results | length' "$out/requests-pending.json") pending and $(jq '.results | length' "$out/requests-recent.json") recent requests, and $(ls "$out/details" | wc -l | tr -d ' ') titles, to tests/jellyseerr/recorded/."
-echo "Read them before committing, then run: node --test tests/jellyseerr.test.mjs"
+echo "Wrote $(jq '.results | length' "$out/requests-pending.json") pending and $(jq '.results | length' "$out/requests-recent.json") recent requests, and $(ls "$out/details" | wc -l | tr -d ' ') titles, to tests/seerr/recorded/."
+echo "Read them before committing, then run: node --test tests/seerr.test.mjs"
