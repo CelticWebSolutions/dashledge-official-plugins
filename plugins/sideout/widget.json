@@ -1,0 +1,119 @@
+{
+  "apiVersion": 2,
+  "id": "plugin.dashledge.sideout",
+  "title": "Sideout",
+  "description": "NCAA volleyball from ESPN: live set scores, the AVCA Top 25, the NCAA bracket and your teams, on a hardwood, sand or arena court.",
+  "version": "1.0.0",
+  "category": "Sports",
+  "icon": "icon.svg",
+  "license": "MIT",
+  "homepage": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/sideout",
+  "minAppVersion": "0.13.0",
+  "view": {
+    "entry": "view/index.html",
+    "viewport": "native",
+    "theme": true
+  },
+  "permissions": [
+    "images",
+    "media",
+    "settings",
+    "settings.choices",
+    "ui"
+  ],
+  "settings": [
+    {
+      "id": "leagues",
+      "label": "Leagues",
+      "type": "multi",
+      "options": [
+        {
+          "value": "womens-college-volleyball",
+          "label": "NCAA Women"
+        },
+        {
+          "value": "mens-college-volleyball",
+          "label": "NCAA Men"
+        }
+      ],
+      "default": [
+        "womens-college-volleyball"
+      ],
+      "help": "Sideout asks ESPN only for leagues your placements show. The men's season runs January to May."
+    },
+    {
+      "id": "look",
+      "label": "Look",
+      "type": "choice",
+      "options": [
+        {
+          "value": "hardwood",
+          "label": "Hardwood: a maple court under the arena lights"
+        },
+        {
+          "value": "sand",
+          "label": "Sand: a bright beach court"
+        },
+        {
+          "value": "arena",
+          "label": "Arena Night: a dark broadcast court"
+        }
+      ],
+      "default": "hardwood"
+    },
+    {
+      "id": "finals",
+      "label": "Show results",
+      "type": "toggle",
+      "default": true,
+      "help": "Finished matches stay for the rest of the day."
+    },
+    {
+      "id": "favWomen",
+      "label": "Women's teams to follow",
+      "type": "multi",
+      "dynamic": true,
+      "default": [],
+      "help": "Turn on NCAA Women above; its teams show up here once Sideout has loaded them. Your teams' matches lead, even when ESPN's scoreboard leaves them out."
+    },
+    {
+      "id": "favMen",
+      "label": "Men's teams to follow",
+      "type": "multi",
+      "dynamic": true,
+      "default": [],
+      "help": "Turn on NCAA Men above; its teams show up here once Sideout has loaded them."
+    },
+    {
+      "id": "followOnly",
+      "label": "Only teams I follow",
+      "type": "toggle",
+      "default": false,
+      "help": "Show just the matches your teams play. With no teams picked, every match shows."
+    }
+  ],
+  "connector": {
+    "entry": "connector.js",
+    "hosts": [
+      "https://site.api.espn.com",
+      "https://a.espncdn.com",
+      "https://espnmedia-cdn.akamaized.net"
+    ],
+    "commands": [
+      "watch",
+      "refresh",
+      "detail"
+    ],
+    "storage": 1048576
+  },
+  "images": [
+    "https://a.espncdn.com/i/teamlogos/ncaa/500/*.png",
+    "https://a.espncdn.com/i/teamlogos/ncaa/500-dark/*.png",
+    "https://espnmedia-cdn.akamaized.net/espn/media/*/wsc/*/*/*/*.jpg",
+    "https://espnmedia-cdn.akamaized.net/espn/media/*/*/*/*/*.jpg"
+  ],
+  "media": [
+    "https://espnmedia-cdn.akamaized.net/espn/media/*/wsc/*/*/*/*.mp4",
+    "https://espnmedia-cdn.akamaized.net/espn/media/*/*/*/*/*.mp4"
+  ]
+}
