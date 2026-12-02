@@ -1,0 +1,76 @@
+/* Board: a hand-operated leaderboard. Green frame, ivory board, white number slats, red for
+   under par. Type: DIN Condensed for the numbers and names, Copperplate and Gill Sans for
+   the signage — all ship with macOS. */
+body[data-look="board"] {
+  --frame: #183a2b; --frame2: #0f2a1f; --board: #f4f1e8; --slat: #ffffff; --line: #d9d3c2;
+  --ink: #17241d; --muted: #6c7468; --red: #c22a1f; --brass: #b89650; --focus: #c22a1f;
+  background: var(--frame); color: var(--ink); font-family: "Gill Sans", "Avenir Next", sans-serif;
+}
+[data-look="board"] .under { color: var(--red); }
+[data-look="board"] .ch { background: var(--frame); padding: calc(18 * var(--u)); gap: calc(18 * var(--u)); }
+[data-look="board"] .ch.L-edge:not(.between) { grid-template-columns: calc(500 * var(--u)) minmax(0, 1fr) calc(640 * var(--u)); }
+[data-look="board"] .ch.L-tile, [data-look="board"] .ch.L-strip { padding: calc(14 * var(--u)) calc(16 * var(--u)); gap: calc(10 * var(--u)); }
+
+[data-look="board"] .plaque { background: var(--frame2); border: calc(2 * var(--u)) solid var(--brass); border-radius: calc(6 * var(--u)); color: #efe9d7; padding: calc(34 * var(--u)); }
+[data-look="board"] .plaque .tour, [data-look="board"] .offcard .tour { font: 600 calc(20 * var(--u)) "Gill Sans"; letter-spacing: .32em; text-transform: uppercase; color: var(--brass); }
+[data-look="board"] .plaque h1 { font: 400 calc(50 * var(--u))/1.04 "Copperplate", "Gill Sans"; letter-spacing: .02em; overflow-wrap: anywhere; }
+[data-look="board"] .plaque .course { font: 400 calc(26 * var(--u))/1.25 "Gill Sans"; color: #d6d0bd; }
+[data-look="board"] .plaque .round { font: 600 calc(34 * var(--u)) "DIN Condensed"; letter-spacing: .06em; text-transform: uppercase; }
+[data-look="board"] .plaque .meta { font: 400 calc(22 * var(--u))/1.3 "Gill Sans"; color: #bdb7a4; }
+
+[data-look="board"] header.line { color: #efe9d7; }
+[data-look="board"] header.line .tour { font: 600 calc(17 * var(--u)) "Gill Sans"; letter-spacing: .3em; color: var(--brass); text-transform: uppercase; }
+[data-look="board"] header.line .name { font: 400 calc(36 * var(--u)) "Copperplate", "Gill Sans"; }
+[data-look="board"] header.line .status { font: 600 calc(28 * var(--u)) "DIN Condensed"; letter-spacing: .06em; text-transform: uppercase; }
+
+[data-look="board"] .board { background: var(--board); border-radius: calc(6 * var(--u)); border: calc(2 * var(--u)) solid var(--brass); padding: calc(14 * var(--u)) calc(18 * var(--u)) 0; }
+[data-look="board"] .bhead { font: 600 calc(19 * var(--u)) "Gill Sans"; letter-spacing: .2em; text-transform: uppercase; color: var(--frame); padding: calc(4 * var(--u)) 0 calc(12 * var(--u)); border-bottom: calc(3 * var(--u)) solid var(--frame); }
+[data-look="board"] .bhead > :not(.c-name), [data-look="board"] .brow > :not(.c-name) { text-align: center; }
+[data-look="board"] .brow { height: calc(58 * var(--u)); border-bottom: 1px solid var(--line); font: 400 calc(36 * var(--u)) "DIN Condensed"; letter-spacing: .02em; padding-top: calc(5 * var(--u)); }
+[data-look="board"] .brow .c-name { font: 500 calc(32 * var(--u)) "DIN Condensed"; text-transform: uppercase; letter-spacing: .05em; }
+[data-look="board"] .brow .c-par > span { display: grid; place-items: center; height: calc(46 * var(--u)); background: var(--slat); border: 1px solid var(--line); border-radius: calc(3 * var(--u)); font-size: calc(42 * var(--u)); padding-top: calc(4 * var(--u)); }
+[data-look="board"] .brow .c-r { color: var(--muted); font-size: calc(31 * var(--u)); }
+[data-look="board"] .brow .c-pos { font-size: calc(34 * var(--u)); }
+[data-look="board"] .brow.fav .c-name::before { content: ""; display: inline-block; width: calc(11 * var(--u)); height: calc(11 * var(--u)); border-radius: 50%; background: var(--red); margin: 0 calc(12 * var(--u)) calc(5 * var(--u)) 0; }
+[data-look="board"] .brow .am { font-size: .7em; color: var(--muted); }
+[data-look="board"] .cutline { height: calc(44 * var(--u)); font: 600 calc(18 * var(--u)) "Gill Sans"; letter-spacing: .24em; text-transform: uppercase; color: var(--red); }
+[data-look="board"] .cutline::before, [data-look="board"] .cutline::after { border-top: calc(3 * var(--u)) dashed var(--red); }
+[data-look="board"] .L-tile .board, [data-look="board"] .L-strip .board { padding: calc(8 * var(--u)) calc(14 * var(--u)) 0; }
+[data-look="board"] .L-strip .bhead { display: none; }
+
+[data-look="board"] .tee { height: calc(108 * var(--u)); border-bottom: 1px solid var(--line); }
+[data-look="board"] .L-tile .tee, [data-look="board"] .L-strip .tee { height: calc(76 * var(--u)); grid-template-columns: calc(150 * var(--u)) minmax(0, 1fr); }
+[data-look="board"] .tee .time { font: 400 calc(46 * var(--u)) "DIN Condensed"; padding-top: calc(6 * var(--u)); }
+[data-look="board"] .tee .group { font: 500 calc(33 * var(--u))/1.15 "DIN Condensed"; text-transform: uppercase; letter-spacing: .05em; padding-top: calc(4 * var(--u)); }
+[data-look="board"] .tee .fav { color: var(--red); }
+[data-look="board"] .tee .dot { color: var(--muted); }
+
+[data-look="board"] .card { background: var(--board); border-radius: calc(6 * var(--u)); border: calc(2 * var(--u)) solid var(--brass); padding: calc(18 * var(--u)) calc(24 * var(--u)); }
+[data-look="board"] .card h2 { font: 600 calc(19 * var(--u)) "Gill Sans"; letter-spacing: .24em; text-transform: uppercase; color: var(--frame); border-bottom: calc(3 * var(--u)) solid var(--frame); padding-bottom: calc(10 * var(--u)); }
+[data-look="board"] .frow { height: calc(62 * var(--u)); border-bottom: 1px solid var(--line); font: 400 calc(34 * var(--u)) "DIN Condensed"; padding-top: calc(4 * var(--u)); }
+[data-look="board"] .frow .c-name { font: 500 calc(30 * var(--u)) "DIN Condensed"; text-transform: uppercase; letter-spacing: .05em; }
+[data-look="board"] .frow .na { font: 400 calc(22 * var(--u)) "Gill Sans"; color: var(--muted); }
+[data-look="board"] .hint p { font: 400 calc(24 * var(--u))/1.35 "Gill Sans"; color: var(--muted); }
+[data-look="board"] .cutcard .big { font: 400 calc(74 * var(--u)) "DIN Condensed"; line-height: 1; padding-top: calc(8 * var(--u)); min-width: calc(80 * var(--u)); }
+[data-look="board"] .cutcard .lbl { font: 600 calc(18 * var(--u)) "Gill Sans"; letter-spacing: .22em; text-transform: uppercase; color: var(--frame); }
+[data-look="board"] .cutcard .sub { font: 400 calc(23 * var(--u)) "Gill Sans"; color: var(--muted); }
+
+[data-look="board"] .tab { border: 1px solid var(--brass); color: #efe9d7; font: 600 calc(18 * var(--u)) "Gill Sans"; letter-spacing: .18em; text-transform: uppercase; }
+[data-look="board"] .tab.on { background: var(--brass); color: var(--frame2); }
+[data-look="board"] .plaque .tabs { margin-top: calc(4 * var(--u)); }
+
+[data-look="board"] .offcard { padding: calc(26 * var(--u)) calc(28 * var(--u)); border-radius: calc(6 * var(--u)); }
+[data-look="board"] .offcard.next { background: var(--slat); border: calc(2 * var(--u)) solid var(--brass); }
+[data-look="board"] .offcard.next .tour { color: var(--frame); }
+[data-look="board"] .offcard.done { border: calc(2 * var(--u)) dashed var(--brass); color: #efe9d7; }
+[data-look="board"] .offcard h3 { font: 400 calc(40 * var(--u))/1.05 "Copperplate", "Gill Sans"; }
+[data-look="board"] .offcard .where { font: 400 calc(24 * var(--u))/1.35 "Gill Sans"; color: var(--muted); }
+[data-look="board"] .offcard.done .where { color: #cfc8b2; }
+[data-look="board"] .offcard .n { font: 400 calc(90 * var(--u))/1 "DIN Condensed"; }
+[data-look="board"] .offcard .u { font: 600 calc(20 * var(--u)) "Gill Sans"; letter-spacing: .2em; text-transform: uppercase; }
+[data-look="board"] .offcard .when { font: 400 calc(22 * var(--u)) "Gill Sans"; }
+[data-look="board"] .offcard.done .when { color: #bdb7a4; margin-top: auto; }
+
+[data-look="board"] .msg { color: #efe9d7; font: 400 calc(26 * var(--u)) "Gill Sans"; }
+[data-look="board"] .msg h2 { font: 400 calc(44 * var(--u)) "Copperplate", "Gill Sans"; }
+[data-look="board"] .stale { background: var(--frame2); color: #efe9d7; border: 1px solid var(--brass); }

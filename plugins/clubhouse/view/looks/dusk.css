@@ -1,0 +1,81 @@
+/* Dusk: the clubhouse after dark. Forest green, brass rules, cream type, red chips for under
+   par. Type: Didot and Baskerville for names of places, Avenir Next and Avenir Next
+   Condensed for the numbers — all ship with macOS. */
+body[data-look="dusk"] {
+  --bg: #0d211a; --panel: #12291f; --line: #24402f; --ink: #efe8d6; --muted: #9aa894; --red: #ff6a55;
+  --brass: #c9a86a; --fav: #173427; --focus: #c9a86a;
+  background: var(--bg); color: var(--ink); font-family: "Avenir Next", "Helvetica Neue", sans-serif;
+}
+[data-look="dusk"] .under { color: var(--red); }
+[data-look="dusk"] .ch { background: var(--bg); padding: calc(30 * var(--u)) calc(36 * var(--u)); gap: calc(40 * var(--u)); }
+[data-look="dusk"] .ch.L-edge { grid-template-columns: calc(460 * var(--u)) minmax(0, 1fr) calc(560 * var(--u)); }
+body[data-look="dusk"] .ch.between.L-edge { grid-template-columns: calc(460 * var(--u)) minmax(0, 1fr); }
+[data-look="dusk"] .ch.L-wide { grid-template-columns: minmax(0, 1fr) calc(520 * var(--u)); gap: calc(16 * var(--u)) calc(36 * var(--u)); }
+[data-look="dusk"] .ch.L-tile, [data-look="dusk"] .ch.L-strip { padding: calc(16 * var(--u)) calc(20 * var(--u)); gap: calc(8 * var(--u)); }
+
+[data-look="dusk"] .plaque { border-right: 1px solid var(--line); padding-right: calc(36 * var(--u)); gap: calc(18 * var(--u)); }
+[data-look="dusk"] .plaque .tour, [data-look="dusk"] .offcard .tour { font: 500 calc(18 * var(--u)) "Avenir Next"; letter-spacing: .3em; text-transform: uppercase; color: var(--brass); }
+[data-look="dusk"] .plaque h1 { font: 400 calc(54 * var(--u))/1.04 "Didot", "Baskerville", serif; overflow-wrap: anywhere; padding-bottom: calc(18 * var(--u)); border-bottom: 1px solid var(--brass); width: fit-content; max-width: 100%; }
+[data-look="dusk"] .plaque .course { font: italic 400 calc(26 * var(--u))/1.3 "Baskerville", serif; color: #cfc6ad; }
+[data-look="dusk"] .plaque .round { font: 600 calc(22 * var(--u)) "Avenir Next"; letter-spacing: .18em; text-transform: uppercase; }
+[data-look="dusk"] .plaque .meta { font: 400 calc(21 * var(--u))/1.4 "Avenir Next"; color: var(--muted); }
+
+[data-look="dusk"] header.line { border-bottom: 1px solid var(--brass); padding-bottom: calc(10 * var(--u)); }
+[data-look="dusk"] header.line .tour { font: 500 calc(15 * var(--u)) "Avenir Next"; letter-spacing: .26em; color: var(--brass); text-transform: uppercase; }
+[data-look="dusk"] header.line .name { font: 400 calc(34 * var(--u)) "Didot", "Baskerville", serif; }
+[data-look="dusk"] header.line .status { font: 600 calc(16 * var(--u)) "Avenir Next"; letter-spacing: .2em; color: var(--brass); text-transform: uppercase; }
+
+[data-look="dusk"] .bhead { font: 500 calc(15 * var(--u)) "Avenir Next"; letter-spacing: .22em; text-transform: uppercase; color: var(--brass); padding-bottom: calc(10 * var(--u)); border-bottom: 1px solid var(--brass); }
+[data-look="dusk"] .bhead > :not(.c-name), [data-look="dusk"] .brow > :not(.c-name) { text-align: right; }
+[data-look="dusk"] .brow { height: calc(57 * var(--u)); border-bottom: 1px solid var(--line); font: 500 calc(30 * var(--u)) "Avenir Next Condensed", "Avenir Next"; }
+[data-look="dusk"] .brow .c-pos { color: var(--muted); font-weight: 400; }
+[data-look="dusk"] .brow .c-name { font: 400 calc(29 * var(--u)) "Avenir Next"; }
+[data-look="dusk"] .brow .c-name b { font-weight: 600; }
+[data-look="dusk"] .brow .c-par { font-weight: 600; font-size: calc(33 * var(--u)); }
+[data-look="dusk"] .brow .c-par > span.under { color: var(--bg); }
+[data-look="dusk"] .brow .c-par > span.under > span { background: var(--red); border-radius: calc(4 * var(--u)); padding: 0 calc(10 * var(--u)); }
+[data-look="dusk"] .brow .c-today, [data-look="dusk"] .brow .c-thru { color: var(--muted); font-weight: 400; }
+[data-look="dusk"] .brow .c-today.under { color: var(--red); }
+[data-look="dusk"] .brow.fav { background: var(--fav); }
+[data-look="dusk"] .brow.fav .c-name::after { content: " ●"; color: var(--brass); font-size: .6em; vertical-align: .3em; }
+[data-look="dusk"] .brow .am { color: var(--muted); font-size: .7em; }
+[data-look="dusk"] .cutline { height: calc(50 * var(--u)); font: 600 calc(15 * var(--u)) "Avenir Next"; letter-spacing: .26em; color: var(--brass); text-transform: uppercase; }
+[data-look="dusk"] .cutline::before, [data-look="dusk"] .cutline::after { border-top: 1px solid var(--brass); }
+[data-look="dusk"] .L-strip .bhead { display: none; }
+
+[data-look="dusk"] .tee { height: calc(100 * var(--u)); border-bottom: 1px solid var(--line); }
+[data-look="dusk"] .L-tile .tee, [data-look="dusk"] .L-strip .tee { height: calc(72 * var(--u)); grid-template-columns: calc(150 * var(--u)) minmax(0, 1fr); }
+[data-look="dusk"] .tee .time { font: 500 calc(36 * var(--u)) "Avenir Next Condensed", "Avenir Next"; color: var(--brass); }
+[data-look="dusk"] .tee .group { font: 400 calc(28 * var(--u))/1.25 "Avenir Next"; }
+[data-look="dusk"] .tee .fav { color: var(--red); font-weight: 600; }
+[data-look="dusk"] .tee .dot { color: var(--muted); }
+
+[data-look="dusk"] .side { border-left: 1px solid var(--line); padding-left: calc(36 * var(--u)); gap: calc(22 * var(--u)); }
+[data-look="dusk"] .L-wide .side { padding-left: calc(28 * var(--u)); }
+[data-look="dusk"] .card h2 { font: 500 calc(15 * var(--u)) "Avenir Next"; letter-spacing: .22em; text-transform: uppercase; color: var(--brass); padding-bottom: calc(10 * var(--u)); border-bottom: 1px solid var(--brass); }
+[data-look="dusk"] .frow { min-height: calc(62 * var(--u)); border-bottom: 1px solid var(--line); font: 500 calc(28 * var(--u)) "Avenir Next Condensed", "Avenir Next"; }
+[data-look="dusk"] .frow > :not(:first-child) { text-align: right; }
+[data-look="dusk"] .frow .c-name { font: 400 calc(26 * var(--u)) "Avenir Next"; }
+[data-look="dusk"] .frow .c-pos { color: var(--muted); }
+[data-look="dusk"] .frow .na { font: italic calc(21 * var(--u)) "Baskerville", serif; color: var(--muted); }
+[data-look="dusk"] .hint p { font: italic calc(24 * var(--u))/1.35 "Baskerville", serif; color: var(--muted); }
+[data-look="dusk"] .cutcard { border-top: 1px solid var(--brass); padding-top: calc(16 * var(--u)); }
+[data-look="dusk"] .cutcard .big { font: 400 calc(66 * var(--u))/1 "Didot", serif; min-width: calc(70 * var(--u)); }
+[data-look="dusk"] .cutcard .lbl { font: 500 calc(15 * var(--u)) "Avenir Next"; letter-spacing: .22em; text-transform: uppercase; color: var(--brass); }
+[data-look="dusk"] .cutcard .sub { font: 400 calc(21 * var(--u))/1.35 "Avenir Next"; color: var(--muted); }
+
+[data-look="dusk"] .tab { border: 1px solid var(--line); color: var(--ink); font: 500 calc(16 * var(--u)) "Avenir Next"; letter-spacing: .16em; text-transform: uppercase; }
+[data-look="dusk"] .tab.on { border-color: var(--brass); color: var(--brass); }
+
+[data-look="dusk"] .offcard { padding: calc(28 * var(--u)) calc(30 * var(--u)); border: 1px solid var(--line); border-radius: calc(4 * var(--u)); }
+[data-look="dusk"] .offcard.next { border-color: var(--brass); background: var(--panel); }
+[data-look="dusk"] .offcard h3 { font: 400 calc(40 * var(--u))/1.08 "Didot", "Baskerville", serif; }
+[data-look="dusk"] .offcard .where { font: italic 400 calc(24 * var(--u))/1.35 "Baskerville", serif; color: #cfc6ad; }
+[data-look="dusk"] .offcard .n { font: 400 calc(96 * var(--u))/1 "Didot", serif; }
+[data-look="dusk"] .offcard .u { font: 500 calc(17 * var(--u)) "Avenir Next"; letter-spacing: .22em; text-transform: uppercase; color: var(--brass); }
+[data-look="dusk"] .offcard .when { font: 400 calc(21 * var(--u)) "Avenir Next"; color: var(--muted); }
+[data-look="dusk"] .offcard.done .when { margin-top: auto; }
+
+[data-look="dusk"] .msg { font: 400 calc(24 * var(--u)) "Avenir Next"; color: var(--muted); }
+[data-look="dusk"] .msg h2 { font: 400 calc(44 * var(--u)) "Didot", serif; color: var(--ink); }
+[data-look="dusk"] .stale { background: var(--panel); border: 1px solid var(--brass); }
