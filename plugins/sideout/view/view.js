@@ -121,7 +121,7 @@
     const right = m.state === 'pre' ? '' : `<span class="num">${esc(m.away.abbr)} ${m.away.sets ?? 0}–${m.home.sets ?? 0} ${esc(m.home.abbr)}</span>`;
     return `<section class="court ${p ? 'pointed' : ''} ${m.state}" data-match="${esc(m.id)}" role="button" tabindex="0" aria-label="${esc(m.away.name)} at ${esc(m.home.name)}">
       <header class="court-top">${tag(m)}<span class="where">${esc(where(m))}</span></header>
-      <div class="floor">${side('away')}<div class="net" aria-hidden="true"></div>${side('home')}</div>
+      <div class="floor">${side('away')}<div class="net" aria-hidden="true"></div>${side('home')}${m.state === 'pre' ? `<span class="serve-time">${esc(M.startText(m.start, state.now()))}</span>` : ''}</div>
       ${grid}
       <footer class="callout ${p ? p.kind : ''}"><span>${esc(left)}</span>${right}</footer>
     </section>`;

@@ -390,3 +390,10 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .so-edge .dt-sets { font-size: calc(80 * var(--u)); }
 .so-edge .dt-team { grid-template-columns: calc(64 * var(--u)) minmax(0, 1fr) auto calc(80 * var(--u)); }
 .so-edge .dt-team .logo { width: calc(64 * var(--u)); height: calc(64 * var(--u)); }
+/* Before first serve: no sets to count; the start time sits on the net. */
+.court.pre .pips { visibility: hidden; }
+.court.pre .floor { position: relative; }
+.serve-time { position: absolute; right: calc(20 * var(--u)); top: 50%; transform: translateY(-50%); padding: calc(10 * var(--u)) calc(18 * var(--u)) calc(4 * var(--u));
+  border-radius: calc(12 * var(--u)); background: var(--so-callout); color: var(--so-callout-ink); font: 700 calc(56 * var(--u)) / 1 var(--so-digits); white-space: nowrap; }
+.so-arena .serve-time { right: auto; left: 50%; top: auto; bottom: calc(22 * var(--u)); transform: translateX(-50%); }
+.so-tile .serve-time { font-size: calc(44 * var(--u)); }
