@@ -19,7 +19,9 @@ Each placement picks one:
 
 - **Big Ground** (the default): the members' scoreboard. A black board with white figures, club plates in their colours and the points in amber.
 - **The Oval**: a night match from the top deck. Each club stands at its own end of the ground.
-- **Match-day Record**: the printed program. Cream stock and serif scores. It's light by design, whatever Dashledge's theme.
+- **Match-day Record**: the printed program. Cream stock and serif scores.
+
+Each look keeps its own colours whatever Dashledge's theme: Big Ground and The Oval are dark, and the Match-day Record is light.
 
 ## Settings
 

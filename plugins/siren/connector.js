@@ -121,18 +121,10 @@ const secs = value => { const m = /^(\d{1,3}):(\d{2})$/.exec(value || ''); retur
 function scoringOf(json) {
   const comp = json?.header?.competitions?.[0] || {};
   const sides = Array.isArray(comp.competitors) ? comp.competitors : [];
-  const out = {};
-  for (const c of sides) {
-    const key = c.homeAway === 'home' ? 'home' : c.homeAway === 'away' ? 'away' : '';
-    if (!key) continue;
-    const q = (Array.isArray(c.linescores) ? c.linescores : []).slice(0, 8).map(l => ({g: num(l.goals), b: num(l.behinds)}));
-    if (q.some(x => x.g == null || x.b == null)) return null;
-    out[key] = {q, g: q.reduce((n, x) => n + x.g, 0), b: q.reduce((n, x) => n + x.b, 0), pts: num(c.score)};
-  }
-  if (!out.home || !out.away) return null;
-  const worm = [];
+  // The plays: the worm, and each quarter's goals and behinds counted from them.
+  const worm = [], fromPlays = {home: [], away: []};
   let h = 0, a = 0;
-  for (const p of Array.isArray(json.plays) ? json.plays : []) {
+  for (const p of Array.isArray(json?.plays) ? json.plays : []) {
     const hs = num(p?.homeScore), as = num(p?.awayScore);
     if (hs == null || as == null) continue;
     const dh = hs - h, da = as - a;
@@ -140,10 +132,25 @@ function scoringOf(json) {
     const side = dh > 0 ? 'h' : da > 0 ? 'a' : '', value = dh || da;
     if (!side || (value !== 6 && value !== 1)) continue;
     const t = secs(p.clock?.displayValue), q = num(p.period?.number);
-    if (t == null || q == null) continue;
+    if (t == null || q == null || q < 1 || q > 8) continue;
+    const list = fromPlays[side === 'h' ? 'home' : 'away'];
+    for (const k of ['home', 'away']) while (fromPlays[k].length < q) fromPlays[k].push({g: 0, b: 0});
+    list[q - 1][value === 6 ? 'g' : 'b']++;
     const who = p.type?.type === 'rushed' ? 'Rushed' : text(p.participants?.[0]?.athlete?.shortName, 32);
     worm.push([q, t, hs - as, value, side, who]);
   }
+  const out = {};
+  for (const c of sides) {
+    const key = c.homeAway === 'home' ? 'home' : c.homeAway === 'away' ? 'away' : '';
+    if (!key) continue;
+    // ESPN's line scores carry goals and behinds per quarter. Where they don't (a live reply
+    // may send points only), the plays give the same count.
+    let q = (Array.isArray(c.linescores) ? c.linescores : []).slice(0, 8).map(l => ({g: num(l.goals), b: num(l.behinds)}));
+    if (!q.length || q.some(x => x.g == null || x.b == null)) q = fromPlays[key];
+    if (!q.length) return null;
+    out[key] = {q, g: q.reduce((n, x) => n + x.g, 0), b: q.reduce((n, x) => n + x.b, 0), pts: num(c.score)};
+  }
+  if (!out.home || !out.away) return null;
   return {home: out.home, away: out.away, worm: worm.slice(-200)};
 }
 

@@ -208,6 +208,20 @@ test('live: goals.behinds, the quarter and clock, a 30-second poll, and finished
   assert.equal(count(c, 'event=1133638'), finished, 'a finished match’s summary only once');
 });
 
+test('a live summary with points-only line scores still reads goals.behinds, from the plays', async () => {
+  const summary = eventId => {
+    const s = liveSummary(eventId);
+    for (const c of s.header.competitions[0].competitors) c.linescores = c.linescores.map(l => ({value: l.value}));
+    return s;
+  };
+  const c = load({start: LIVE_NOW, respond: espn({scoreboard: liveRound(), summary})});
+  await go(c);
+  const pies = c.last().matches.find(m => m.id === '1133636');
+  assert.equal(score(pies.home), '7.3 (45)');
+  assert.equal(score(pies.away), '6.7 (43)');
+  assert.deepEqual(pies.home.q.map(q => `${q.g}.${q.b}`), ['3.0', '3.2', '1.1']);
+});
+
 test('a live summary that lags the scoreboard leaves the points and holds the goals back', async () => {
   const c = load({start: LIVE_NOW, respond: espn({scoreboard: liveRound({lag: {'1133636': {home: 6}}}), summary: liveSummary})});
   await go(c);
