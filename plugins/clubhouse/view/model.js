@@ -182,17 +182,26 @@
     return {n: m, unit: m === 1 ? 'minute' : 'minutes'};
   }
 
+  // Whole days until a calendar date (ESPN's dates are UTC days), counted from today here.
+  function daysUntil(ms, now) {
+    const d = new Date(ms), t = new Date(now);
+    const days = Math.round((Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - Date.UTC(t.getFullYear(), t.getMonth(), t.getDate())) / DAY);
+    if (days <= 0) return {n: 0, unit: 'now'};
+    if (days === 1) return {n: 1, unit: 'tomorrow'};
+    return {n: days, unit: 'days'};
+  }
+
   // A hole's mark on the scorecard, from ESPN's score against par.
   const holeMark = rel => (rel == null ? '' : rel <= -2 ? 'eagle' : rel === -1 ? 'birdie' : rel === 1 ? 'bogey' : rel >= 2 ? 'double' : '');
 
-  // The layout a frame of this size gets.
+  // The layout a frame gets, by its size in Edge pixels (2560 × 720 for the whole Edge).
   function layout(w, h) {
-    if (h < 300) return 'strip';
-    if (w >= 1800) return 'edge';
-    if (w >= 1100) return 'wide';
+    if (h < 420) return 'strip';
+    if (w >= 2200) return 'edge';
+    if (w >= 1400) return 'wide';
     return 'tile';
   }
 
   globalThis.ClubhouseModel = {TOURS, par, parClass, clock, day, dates, thru, pickTour, live, rows, cutSummary, status, winner,
-    following, followSet, fold, choices, teeGroups, viewState, until, holeMark, layout};
+    following, followSet, fold, choices, teeGroups, viewState, until, daysUntil, holeMark, layout};
 })();

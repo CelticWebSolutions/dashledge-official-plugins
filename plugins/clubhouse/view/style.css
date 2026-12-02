@@ -1,0 +1,79 @@
+/* Clubhouse: the structure every look shares. Each look's colours, type and row heights
+   live in looks/<look>.css, scoped by body[data-look].
+   One --u is a pixel of the 2560 × 720 Edge (Dashledge's --dl-scale is 4/3 there), so the
+   numbers below read like the mockups. No gradients anywhere: rows change every refresh. */
+:root { --u: calc(var(--dl-scale, 1) * .75px); }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; }
+body { -webkit-font-smoothing: antialiased; }
+#app { width: 100%; height: 100%; }
+.num { font-variant-numeric: tabular-nums; }
+button { font: inherit; color: inherit; background: none; border: 0; text-align: inherit; cursor: pointer; }
+button:focus-visible { outline: calc(3 * var(--u)) solid var(--focus, #e0b44c); outline-offset: calc(-3 * var(--u)); }
+
+.ch { position: relative; width: 100%; height: 100%; overflow: hidden; display: grid; min-width: 0; }
+.ch > * { min-width: 0; min-height: 0; }
+
+/* Layouts: edge (the whole Edge), wide (a big split), tile, strip. */
+.ch.L-edge { grid-template-rows: 100%; }
+.ch.L-wide { grid-template-columns: minmax(0, 1fr) calc(560 * var(--u)); grid-template-rows: auto minmax(0, 1fr); }
+.ch.L-wide > header { grid-column: 1 / -1; }
+.ch.L-tile, .ch.L-strip { grid-template-rows: auto minmax(0, 1fr) auto; }
+
+/* The one-line header of the smaller layouts. */
+header.line { display: flex; align-items: baseline; gap: calc(18 * var(--u)); min-width: 0; }
+header.line .name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+header.line .tour, header.line .status { white-space: nowrap; flex: none; }
+header.line .tabs { align-self: center; }
+.L-tile header.line .tour, .L-strip header.line .tour { display: none; }
+.L-strip header.line .status { display: none; }
+
+header.plaque { display: flex; flex-direction: column; gap: calc(16 * var(--u)); overflow: hidden; }
+header.plaque .status { margin-top: auto; display: flex; flex-direction: column; gap: calc(8 * var(--u)); }
+
+/* The board: a header row and rows that fill the height they're given. */
+.board { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.board .rows, .board .col, .tee-rows { flex: 1; min-height: 0; overflow: hidden; position: relative; }
+.board.split { flex-direction: row; gap: calc(40 * var(--u)); }
+.board.split .col { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; }
+.board.split .rows { flex: 1; }
+.bhead, .brow { display: grid; grid-template-columns: var(--tpl); align-items: center; column-gap: calc(10 * var(--u)); width: 100%; }
+.bhead.wide { grid-template-columns: 1fr; text-align: left; }
+.bhead.wide > * { text-align: left !important; }
+.brow { min-height: var(--dl-tap, 44px); }
+.brow:active { filter: brightness(.94); }
+.c-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.cutline { display: flex; align-items: center; gap: calc(16 * var(--u)); white-space: nowrap; }
+.cutline::before, .cutline::after { content: ""; flex: 1; }
+
+.tee-rows { display: flex; gap: calc(40 * var(--u)); }
+.tee-col { flex: 1 1 0; min-width: 0; height: 100%; overflow: hidden; position: relative; }
+.tee { display: grid; grid-template-columns: calc(190 * var(--u)) minmax(0, 1fr); align-items: center; }
+.tee .group { min-width: 0; }
+
+.side { display: flex; flex-direction: column; gap: calc(18 * var(--u)); min-height: 0; overflow: hidden; }
+.card { overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
+.card.follow { flex: 1; }
+.frow { display: grid; grid-template-columns: minmax(0, 1fr) calc(80 * var(--u)) calc(100 * var(--u)) calc(110 * var(--u)); align-items: center; }
+.frow > :not(:first-child) { text-align: center; }
+.frow .na { grid-column: 2 / 5; text-align: right; white-space: nowrap; }
+.hint { display: flex; flex-direction: column; gap: calc(14 * var(--u)); align-items: flex-start; padding-top: calc(16 * var(--u)); }
+.cutcard { flex-direction: row; align-items: center; gap: calc(24 * var(--u)); flex: none; }
+
+.tabs { display: flex; gap: calc(8 * var(--u)); flex-wrap: nowrap; overflow: hidden; }
+.tab { min-height: var(--dl-tap, 44px); min-width: var(--dl-tap, 44px); padding: 0 calc(16 * var(--u)); border-radius: calc(6 * var(--u)); white-space: nowrap; }
+
+/* Between events. */
+body .ch.between.L-edge { grid-template-columns: calc(500 * var(--u)) minmax(0, 1fr); }
+.offwrap { display: grid; grid-template-columns: repeat(var(--n, 1), minmax(0, 1fr)); gap: calc(24 * var(--u)); min-height: 0; }
+.L-wide .offwrap { --n: 2; }
+.L-wide.between, .L-tile.between, .L-strip.between { grid-template-columns: 1fr; }
+.offcard { display: flex; flex-direction: column; gap: calc(12 * var(--u)); overflow: hidden; min-height: 0; }
+.offcard .count { margin-top: auto; display: flex; align-items: baseline; gap: calc(14 * var(--u)); }
+.L-strip .offcard .where, .L-strip .offcard .when { display: none; }
+
+/* Loading, empty, error. */
+.ch.msg { place-items: center; text-align: center; }
+.ch.msg > div { display: flex; flex-direction: column; align-items: center; gap: calc(14 * var(--u)); max-width: 90%; }
+.stale { position: absolute; right: calc(14 * var(--u)); bottom: calc(8 * var(--u)); font-size: calc(17 * var(--u)); opacity: .8; padding: calc(4 * var(--u)) calc(10 * var(--u)); border-radius: calc(4 * var(--u)); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

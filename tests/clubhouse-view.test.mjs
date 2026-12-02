@@ -132,8 +132,18 @@ test('countdowns, hole marks and layouts', () => {
   assert.deepEqual(plain(M.until(5 * 3_600_000, now)), {n: 5, unit: 'hours'});
   assert.deepEqual(plain(M.until(60_000, now)), {n: 1, unit: 'minute'});
   assert.deepEqual([-2, -1, 0, 1, 2, null].map(M.holeMark), ['eagle', 'birdie', '', 'bogey', 'double', '']);
+  // Frames in Edge pixels: a reference frame is 4/3 bigger than its CSS size.
+  const edge = (w, h) => M.layout(w * 4 / 3, h * 4 / 3);
   assert.equal(M.layout(2560, 720), 'edge');
-  assert.equal(M.layout(1266, 540), 'wide');
-  assert.equal(M.layout(631, 540), 'tile');
-  assert.equal(M.layout(631, 263), 'strip');
+  assert.equal(edge(1266, 540), 'wide');
+  assert.equal(edge(631, 540), 'tile');
+  assert.equal(edge(631, 263), 'strip');
+  assert.equal(edge(373, 263), 'strip');
+});
+
+test('calendar countdowns count whole days', () => {
+  const now = new Date(2026, 11, 1, 13).getTime(); // 1 December, local afternoon
+  assert.deepEqual(plain(M.daysUntil(Date.UTC(2026, 11, 3, 5), now)), {n: 2, unit: 'days'});
+  assert.deepEqual(plain(M.daysUntil(Date.UTC(2026, 11, 2, 5), now)), {n: 1, unit: 'tomorrow'});
+  assert.deepEqual(plain(M.daysUntil(Date.UTC(2026, 11, 1, 5), now)), {n: 0, unit: 'now'});
 });
