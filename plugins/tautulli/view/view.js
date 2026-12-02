@@ -199,10 +199,10 @@
       $('ticks').replaceChildren(...chart.ticks.map(t => {
         const li = document.createElement('li');
         li.textContent = t.text;
-        li.style.setProperty('--i', String(t.i));
+        li.style.setProperty('--tt-i', String(t.i));
         return li;
       }));
-      $('ticks').style.setProperty('--n', String(chart.columns.length));
+      $('ticks').style.setProperty('--tt-n', String(chart.columns.length));
       $('chartLegend').replaceChildren(...chart.legend.map(l => {
         const li = document.createElement('li');
         li.dataset.tone = l.tone;
@@ -238,7 +238,7 @@
     const gap = parseFloat(getComputedStyle(cards).columnGap) || 0;
     const n = cards.children.length;
     const across = Math.max(1, Math.min(n || 1, Math.floor((cards.clientWidth + gap) / (probe + gap))));
-    cards.style.setProperty('--across', String(across));
+    cards.style.setProperty('--tt-across', String(across));
     const hidden = Math.max(0, n - across);
     $('activityMore').hidden = !hidden;
     set($('activityMore'), hidden ? '+' + hidden + ' more' : '');
