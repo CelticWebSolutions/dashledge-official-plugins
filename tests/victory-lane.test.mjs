@@ -315,3 +315,102 @@ test('a restart shows the last board at once, then keeps to its schedule', async
   await second.advance(60_000);
   assert.equal(count(second, '/scoreboard'), 0, 'the off-season board is still fresh');
 });
+
+// ── The view model.
+import {loadViewScript} from './harness.mjs';
+const M = () => loadViewScript('victory-lane', 'view/model.js').VictoryLane;
+const H = 3_600_000;
+
+test('series and drivers to follow come from the placement', () => {
+  const m = M();
+  assert.deepEqual([...m.seriesOf({series: ['nascar-truck', 'irl', 'f1']})], ['irl', 'nascar-truck']);
+  assert.deepEqual([...m.seriesOf({series: ['*']})], SERIES);
+  assert.deepEqual([...m.seriesOf({})], []);
+  assert.deepEqual([...m.followed({followCup: ['4721', 'bad id']}, 'nascar-premier')], ['4721']);
+});
+
+test('the board shows the series that matters now, or the one tapped', () => {
+  const m = M();
+  const now = DEC;
+  const s = {
+    irl: {race: {state: 'final', start: now - 90 * 24 * H}},
+    'nascar-premier': {race: {state: 'final', start: now - 20 * 24 * H}},
+    'nascar-truck': {race: {state: 'pre', start: now + 3 * H}},
+  };
+  assert.equal(m.pickSeries(s, ['irl', 'nascar-premier'], now), 'nascar-premier', 'the latest result');
+  assert.equal(m.pickSeries(s, ['irl', 'nascar-premier', 'nascar-truck'], now), 'nascar-truck', 'a green flag today');
+  s.irl.race = {state: 'live', start: now - H};
+  assert.equal(m.pickSeries(s, ['irl', 'nascar-premier', 'nascar-truck'], now), 'irl', 'a live race first');
+  assert.equal(m.pickSeries(s, ['irl', 'nascar-premier'], now, 'nascar-premier'), 'nascar-premier', 'the one tapped');
+  assert.equal(m.pickSeries(s, ['irl'], now, 'nascar-truck'), 'irl', 'a tapped series no longer shown');
+  assert.equal(m.pickSeries({}, ['irl'], now), null);
+});
+
+test('phases pick the board, and the Look setting can pin one', () => {
+  const m = M();
+  const now = DEC;
+  assert.equal(m.phase({race: {state: 'live'}}, now), 'live');
+  assert.equal(m.phase({race: {state: 'pre', start: now + H}}, now), 'countdown');
+  assert.equal(m.phase({race: {state: 'final', start: now - H}, next: {start: now + 6 * 24 * H}}, now), 'result', 'a result stays two days');
+  assert.equal(m.phase({race: {state: 'final', start: now - 3 * 24 * H}, next: {start: now + 4 * 24 * H, label: 'Phoenix'}}, now), 'countdown');
+  assert.equal(m.phase({race: {state: 'final', start: now - 20 * 24 * H}, seasonDone: true}, now), 'offseason');
+  assert.equal(m.phase({race: {state: 'off', start: now - 20 * 24 * H}}, now), 'waiting');
+  assert.equal(m.board('auto', 'live'), 'pitboard');
+  assert.equal(m.board('auto', 'countdown'), 'pylon');
+  assert.equal(m.board('auto', 'offseason'), 'victory');
+  assert.equal(m.board('auto', 'result'), 'victory');
+  for (const look of ['pitboard', 'pylon', 'victory']) for (const ph of ['live', 'countdown', 'result', 'offseason']) assert.equal(m.board(look, ph), look);
+  assert.equal(m.board('nonsense', 'live'), 'pitboard');
+  const t = m.target({race: {state: 'final', start: now - 3 * 24 * H}, next: {start: now + H, label: 'Phoenix'}}, now);
+  assert.equal(t.name, 'Phoenix');
+  assert.equal(t.race, null);
+});
+
+test('the countdown never runs backwards', () => {
+  const m = M();
+  const c = m.countdown(DEC + 26 * H + 61_000, DEC);
+  assert.deepEqual([c.days, c.hours, c.minutes, c.seconds], [1, 2, 1, 1]);
+  assert.equal(m.countdown(DEC - H, DEC).done, true);
+  assert.equal(m.two(5), '05');
+});
+
+test('teammates share paint; every chip has readable ink', () => {
+  const m = M();
+  const a = m.paint({team: 'Team Penske', number: '12'}), b = m.paint({team: 'Team Penske', number: '22'});
+  assert.deepEqual({...a}, {...b});
+  assert.match(m.paint({make: 'Ford'}).bg, /^#[0-9a-f]{6}$/);
+  const lum = hex => { const [r, g, bl] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => (c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4)); return .2126 * r + .7152 * g + .0722 * bl; };
+  for (const [bg, ink] of m.PALETTE) {
+    const [hi, lo] = [lum(bg), lum(ink)].sort((x, y) => y - x);
+    assert.ok((hi + .05) / (lo + .05) >= 3, `${bg} on ${ink}`);
+  }
+});
+
+test('names, grid, running order and laps to go', () => {
+  const m = M();
+  assert.equal(m.surname('Ryan Blaney'), 'Blaney');
+  assert.equal(m.surname('Dale Earnhardt Jr.'), 'Earnhardt Jr.');
+  assert.equal(m.surname('Shane van Gisbergen'), 'van Gisbergen');
+  assert.equal(m.surname('Zilisch'), 'Zilisch');
+  const race = {state: 'live', lap: 182, stats: {laps: 267}, order: [{id: 'a', pos: 2, start: 1}, {id: 'b', pos: 1, start: 2}, {id: 'c', pos: null, start: null}]};
+  assert.deepEqual([...m.running(race).map(o => o.id)], ['b', 'a']);
+  assert.deepEqual([...m.grid(race).map(o => o.id)], ['a', 'b']);
+  assert.equal(m.toGo(race), 85);
+  assert.equal(m.toGo({...race, state: 'final'}), null);
+  assert.equal(m.running({order: [{id: 'x', pos: null, start: 3}]})[0].id, 'x', 'before the green: the grid');
+  assert.equal(m.followedCar(race, new Set(['a'])).id, 'a');
+  assert.equal(m.champion({seasonDone: true, standings: {rows: [{name: 'Kyle Larson'}]}}).name, 'Kyle Larson');
+  assert.equal(m.champion({seasonDone: false, standings: {rows: [{name: 'X'}]}}), null);
+});
+
+test('size tiers drop whole pieces, never shrink the numbers', () => {
+  const m = M();
+  assert.equal(m.tier(2560, 720), 'edge');
+  assert.equal(m.tier(1266, 540), 'wide');
+  assert.equal(m.tier(631, 540), 'tile');
+  assert.equal(m.tier(631, 263), 'strip');
+  assert.equal(m.tier(373, 263), 'tiny');
+  assert.equal(m.fit('edge').side, true);
+  assert.equal(m.fit('wide').side, false);
+  assert.equal(m.fit('tile').rest, 0);
+});
