@@ -193,3 +193,237 @@ function normalizeCard(json, playerId) {
   }
   return {id: playerId, event: id(e.id), name: text(p.athlete?.displayName, 60), rounds: rounds.sort((a, b) => a.n - b.n)};
 }
+
+// ── Polling ─────────────────────────────────────────────────────────────────────────
+// Views lease the tours they show with `watch`; only leased tours are asked for, each on
+// its own clock. Nobody watching, no requests.
+const SITE = 'https://site.api.espn.com/apis/site/v2/sports/golf';
+const MIN = 60_000, HOUR = 60 * MIN;
+const LEASE = 2 * MIN;              // a view renews its lease every minute
+const STAGGER = 1500;               // first polls of several tours, spread out
+const BACKOFF = [1, 2, 5, 10, 15].map(m => m * MIN);
+const CALENDAR_TTL = 12 * HOUR;     // the schedule: at most twice a day
+const KEEP = 12 * HOUR;             // boards older than this don't come back after a restart
+const ROSTER = 2000;                // names of players seen, for followed players' names
+
+const S = {leases: new Map(), boards: {}, calendars: {}, timers: {}, fails: {}, errors: {}, loading: new Set(),
+  roster: new Map(), cards: new Map(), refreshedAt: 0};
+
+function watched(now = Date.now()) {
+  const out = new Set();
+  for (const [lease, value] of S.leases) {
+    if (value.until <= now) S.leases.delete(lease);
+    else value.tours.forEach(t => out.add(t));
+  }
+  return out;
+}
+function followedIds(now = Date.now()) {
+  const out = new Set();
+  watched(now);
+  for (const value of S.leases.values()) value.follow.forEach(f => out.add(f));
+  return out;
+}
+
+async function getJson(url) {
+  const r = await fetch(url, {headers: {Accept: 'application/json'}});
+  if (!r.ok) throw Object.assign(new Error(`ESPN answered ${r.status}`), {status: r.status, retry: r.headers.get('retry-after')});
+  return r.json();
+}
+
+// The tour's next event from its calendar, once the shown one is over.
+function nextEvent(tour, now = Date.now()) {
+  const board = S.boards[tour];
+  const list = S.calendars[tour]?.list || [];
+  const after = Math.max(now, board?.event?.end || 0);
+  return list.find(c => c.start > after && c.id !== board?.event?.id) || null;
+}
+
+// How long until this tour's next poll, before jitter.
+function interval(board, now = Date.now()) {
+  const e = board.event;
+  if (!e) return 12 * HOUR;
+  switch (e.phase) {
+    case 'live': return 30_000;
+    case 'suspended': return 2 * MIN;
+    case 'between': {
+      if (!e.nextTee) return 30 * MIN;
+      const until = e.nextTee - now - 5 * MIN;
+      return until <= 0 ? MIN : Math.min(until, 2 * HOUR);
+    }
+    case 'pre': {
+      if (!e.firstTee) return 6 * HOUR;
+      const until = e.firstTee - now - 15 * MIN;
+      if (until <= 0) return MIN;
+      return Math.min(until, e.firstTee - now <= 24 * HOUR ? HOUR : 6 * HOUR);
+    }
+    default: {
+      // Final or canceled: ESPN moves the board to the next event a few days before it.
+      const next = nextEvent(board.tour, now);
+      return next && next.start - now < 36 * HOUR ? 2 * HOUR : 12 * HOUR;
+    }
+  }
+}
+const jitter = ms => Math.round(ms * (1 + Math.random() * 0.2));
+
+// Retry-After in seconds or as an HTTP date, kept between a minute and six hours.
+function retryAfter(value, now = Date.now()) {
+  if (!value) return null;
+  const seconds = Number(value);
+  const ms = Number.isFinite(seconds) ? seconds * 1000 : Date.parse(value) - now;
+  return Number.isFinite(ms) ? Math.min(6 * HOUR, Math.max(MIN, ms)) : null;
+}
+
+function schedule(tour, ms) {
+  clearTimeout(S.timers[tour]);
+  S.timers[tour] = setTimeout(() => poll(tour), ms);
+}
+
+async function once(name, fn) {
+  if (S.loading.has(name)) return;
+  S.loading.add(name);
+  try { await fn(); } catch (error) { console.warn(`${name}: ${error.message}`); } finally { S.loading.delete(name); }
+}
+
+// The schedule, only when the shown event is over and at most twice a day.
+function loadCalendar(tour, board, now = Date.now()) {
+  if (board.event && !['final', 'canceled'].includes(board.event.phase)) return;
+  const known = S.calendars[tour];
+  if (known && now - known.at < CALENDAR_TTL) return;
+  return once('calendar:' + tour, async () => {
+    const json = await getJson(`${SITE}/${tour}/scoreboard`);
+    S.calendars[tour] = {at: Date.now(), list: normalizeCalendar(json)};
+    S.cards.set(tour, {at: Date.now(), json}); // the same reply has the scorecards
+    save('calendar:' + tour, S.calendars[tour]);
+  });
+}
+
+function remember(players) {
+  for (const p of players) { S.roster.delete(p.id); S.roster.set(p.id, p.name); }
+  while (S.roster.size > ROSTER) S.roster.delete(S.roster.keys().next().value);
+}
+
+async function poll(tour) {
+  S.timers[tour] = 0;
+  if (!watched().has(tour)) { publish(); return; } // nobody is looking: stop until a view asks again
+  try {
+    const board = normalizeLeaderboard(await getJson(`${SITE}/leaderboard?league=${tour}`), tour);
+    const now = Date.now();
+    board.at = now;
+    S.boards[tour] = board;
+    S.fails[tour] = 0;
+    delete S.errors[tour];
+    remember(board.players);
+    save('board:' + tour, board);
+    save('roster', [...S.roster]);
+    await loadCalendar(tour, board, now);
+    publish();
+    schedule(tour, jitter(interval(board, now)));
+  } catch (error) {
+    const n = S.fails[tour] = (S.fails[tour] || 0) + 1;
+    let wait = BACKOFF[Math.min(n, BACKOFF.length) - 1];
+    if (error.status === 429 || error.status === 503) wait = retryAfter(error.retry) ?? 15 * MIN;
+    S.errors[tour] = error.status ? `ESPN answered ${error.status}` : 'ESPN didn’t answer';
+    console.warn(`${tour}: ${error.message}; next try in ${Math.round(wait / 1000)} s`);
+    publish();
+    schedule(tour, wait);
+  }
+}
+
+// Start any watched tour that isn't polling: right away when its board is due, otherwise
+// when it would have been. New tours are staggered.
+function start() {
+  let n = 0;
+  const now = Date.now();
+  for (const tour of watched(now)) {
+    if (S.timers[tour]) continue;
+    const board = S.boards[tour];
+    const due = board ? board.at + interval(board, board.at) - now : 0;
+    schedule(tour, Math.max(due, 0) + (due > 0 ? 0 : STAGGER * n++));
+  }
+}
+
+function publish() {
+  const now = Date.now();
+  const tours = [...watched(now)];
+  const boards = {}, errors = {}, names = {};
+  let updated = 0;
+  for (const tour of tours) {
+    if (S.errors[tour]) errors[tour] = S.errors[tour];
+    const board = S.boards[tour];
+    if (!board) continue;
+    updated = Math.max(updated, board.at || 0);
+    boards[tour] = {...board, next: board.event && !['final', 'canceled'].includes(board.event.phase) ? null : nextEvent(tour, now)};
+  }
+  for (const f of followedIds(now)) if (S.roster.has(f)) names[f] = S.roster.get(f);
+  dashledge.emit({tours, boards, errors, updated, names});
+}
+
+function save(key, value) {
+  try { dashledge.storage.set(key, value); } catch (error) { console.warn(`storage: ${error.message}`); }
+}
+function restore() {
+  const now = Date.now();
+  for (const tour of Object.keys(TOURS)) {
+    const board = dashledge.storage.get('board:' + tour), cal = dashledge.storage.get('calendar:' + tour);
+    // Scores from the last few hours show at once; older ones would mislead.
+    if (board && Array.isArray(board.players) && now - board.at < KEEP) S.boards[tour] = board;
+    if (cal && Array.isArray(cal.list)) S.calendars[tour] = cal;
+  }
+  const roster = dashledge.storage.get('roster');
+  if (Array.isArray(roster)) for (const [k, v] of roster.slice(-ROSTER)) if (id(k) && typeof v === 'string') S.roster.set(k, v.slice(0, 60));
+}
+
+// ── Commands ────────────────────────────────────────────────────────────────────────
+// watch: a view's tours and followed players, renewed every minute. The connector serves
+// every placement, and settings reach only views, so this is how it learns what to fetch.
+dashledge.onCommand('watch', (args = {}) => {
+  const lease = text(String(args.id ?? ''), 40);
+  if (!lease) throw new Error('watch needs an id');
+  const tours = (Array.isArray(args.tours) ? args.tours : []).filter(t => TOURS[t]);
+  const follow = (Array.isArray(args.follow) ? args.follow : []).map(id).filter(Boolean).slice(0, 64);
+  const before = [...watched()].sort().join();
+  if (tours.length) S.leases.set(lease, {tours, follow, until: Date.now() + LEASE});
+  else S.leases.delete(lease);
+  start();
+  if ([...watched()].sort().join() !== before || follow.length) publish();
+  return {tours: [...watched()]};
+});
+
+// refresh: the Retry button. Resets the backoff once; at most every 30 seconds.
+dashledge.onCommand('refresh', () => {
+  const now = Date.now();
+  if (now - S.refreshedAt < 30_000) return {ok: false};
+  S.refreshedAt = now;
+  let n = 0;
+  for (const tour of watched(now)) { S.fails[tour] = 0; schedule(tour, STAGGER * n++); }
+  return {ok: true};
+});
+
+// card: one player's hole-by-hole, from the tour's scoreboard (the only reply that has
+// it). The scoreboard is large, so one read serves every card for a minute while golf is
+// live and half an hour otherwise.
+const pendingCards = new Map();
+dashledge.onCommand('card', async (args = {}) => {
+  const tour = TOURS[args.tour] ? args.tour : '';
+  const player = id(args.player);
+  if (!tour || !player) throw new Error('Not a player');
+  const board = S.boards[tour];
+  const live = ['live', 'between', 'suspended'].includes(board?.event?.phase);
+  let cached = S.cards.get(tour);
+  if (!cached || Date.now() - cached.at >= (live ? MIN : 30 * MIN)) {
+    if (!pendingCards.has(tour)) {
+      pendingCards.set(tour, getJson(`${SITE}/${tour}/scoreboard`)
+        .then(json => { S.cards.set(tour, {at: Date.now(), json}); return S.cards.get(tour); })
+        .finally(() => pendingCards.delete(tour)));
+    }
+    cached = await pendingCards.get(tour);
+  }
+  const card = normalizeCard(cached.json, player);
+  if (!card) throw new Error('No scorecard for this player yet');
+  // The card belongs to the shown event only; another week's scoreboard isn't it.
+  if (board?.event?.id && card.event && card.event !== board.event.id) throw new Error('No scorecard for this event yet');
+  return card;
+});
+
+restore();
+publish();
