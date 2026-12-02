@@ -71,7 +71,7 @@
         }
       ],
       "default": "player",
-      "help": "The screen ChapterCue opens on when the placement is wide. A narrower placement shows Now Playing, the book being heard in its cover's colour, or Library, with a mini player."
+      "help": "The screen ChapterCue opens on when wide. Narrower, the look: Now Playing in the cover's colour, or Library with a mini player."
     },
     {
       "id": "appearance",
