@@ -89,8 +89,8 @@ p,h2,h3,dl,dd{margin:0}
 .btn.small{min-height:calc(36px*var(--s));padding:0 calc(14px*var(--s));font-size:calc(15px*var(--s))}
 .btn.icon{padding:0;border-radius:50%}
 .btn.icon svg{width:calc(24px*var(--s));height:calc(24px*var(--s));fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
-.btn:active,.tile:active .cover,.up:active,.mini:active,.avatar:active,.chip:active{transform:scale(.97)}
-.btn:focus-visible,.chip:focus-visible,.tile:focus-visible,.up:focus-visible,.mini:focus-visible,.avatar:focus-visible,.carousel:focus-visible{outline:2px solid var(--abs-accent);outline-offset:3px}
+.btn:active,.tile:active .cover,.up:active,.mini-open:active,.avatar:active,.chip:active{transform:scale(.97)}
+.btn:focus-visible,.chip:focus-visible,.tile:focus-visible,.up:focus-visible,.mini-open:focus-visible,.avatar:focus-visible,.carousel:focus-visible{outline:2px solid var(--abs-accent);outline-offset:3px}
 .actions{display:flex;gap:calc(12px*var(--s));justify-content:center;flex-wrap:wrap}
 .dl-loading,.dl-empty,.dl-error{font-size:calc(20px*var(--s));color:var(--muted)}
 .dl-empty,.dl-error{display:grid;justify-items:center;gap:calc(16px*var(--s));text-align:center;max-width:calc(560px*var(--s))}
@@ -212,7 +212,9 @@ p,h2,h3,dl,dd{margin:0}
 .tile-title{font-size:calc(18px*var(--s));font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tile-sub{font-size:calc(15px*var(--s));color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-.mini{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:calc(18px*var(--s));margin:0 var(--pad) var(--pad);min-height:calc(88px*var(--s));padding:calc(12px*var(--s)) calc(22px*var(--s)) calc(12px*var(--s)) calc(12px*var(--s));border:0;border-radius:var(--r-l);background:var(--tint-surface,var(--surface));text-align:left;cursor:pointer;overflow:hidden;transition:background-color .8s ease}
+.mini{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:calc(10px*var(--s));margin:0 var(--pad) var(--pad);min-height:calc(88px*var(--s));padding:0 calc(14px*var(--s)) 0 0;border-radius:var(--r-l);background:var(--tint-surface,var(--surface));overflow:hidden;transition:background-color .8s ease}
+.mini-open{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:calc(18px*var(--s));min-width:0;min-height:calc(88px*var(--s));padding:calc(12px*var(--s)) calc(12px*var(--s)) calc(12px*var(--s)) calc(12px*var(--s));border:0;border-radius:inherit;background:none;text-align:left;cursor:pointer}
+.mini[data-local="no"] .mini-open{padding-right:calc(8px*var(--s))}
 .mini>.bar{position:absolute;left:0;right:0;bottom:0;border-radius:0;background:var(--veil)}
 .mini .cover{width:calc(64px*var(--s));font-size:calc(64px*var(--s))}
 .mini .ph-author{display:none}
@@ -224,6 +226,7 @@ p,h2,h3,dl,dd{margin:0}
 .mini-who::before{content:"";width:calc(9px*var(--s));height:calc(9px*var(--s));border-radius:50%;background:var(--abs-accent)}
 .mini[data-state="paused"] .mini-who::before{background:var(--muted)}
 .mini[data-state="paused"] .fill{background:var(--muted)}
+.mini-toggle{width:calc(60px*var(--s));height:calc(60px*var(--s))}
 
 .sheet{position:absolute;inset:0;z-index:5;display:grid;place-items:center;padding:calc(24px*var(--s));background:#000000a6}
 .sheet-card{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:calc(36px*var(--s));align-items:center;width:min(100%,calc(1120px*var(--s)));max-height:100%;padding:calc(28px*var(--s));border-radius:var(--r-l);background:var(--raised);box-shadow:0 calc(30px*var(--s)) calc(80px*var(--s)) #00000080;overflow:hidden}
@@ -238,6 +241,40 @@ p,h2,h3,dl,dd{margin:0}
 .facts dd{font-size:calc(18px*var(--s));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sheet-progress{display:flex;flex-direction:column;gap:calc(10px*var(--s));margin-top:calc(20px*var(--s))}
 .close{position:absolute;top:calc(16px*var(--s));right:calc(16px*var(--s))}
+
+/* =========================================================================================
+   Playing on this Mac: the transport (stage and sheet), Play / Resume, and a note line
+   ========================================================================================= */
+.btn svg .solid,.btn.icon svg .solid{fill:currentColor;stroke:none}
+.btn:disabled{opacity:.35;cursor:default}
+.btn:disabled:active{transform:none}
+.play-btn{min-height:calc(60px*var(--s));padding:0 calc(30px*var(--s)) 0 calc(22px*var(--s));font-size:calc(20px*var(--s))}
+.play-btn svg{width:calc(26px*var(--s));height:calc(26px*var(--s))}
+.np-actions{display:flex;gap:calc(12px*var(--s));margin-top:calc(24px*var(--s))}
+.play-note{font-size:calc(16px*var(--s));color:var(--fg);opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.transport{display:flex;flex-wrap:wrap;align-items:center;gap:calc(14px*var(--s)) calc(28px*var(--s))}
+/* Nothing in the reading shrinks: what doesn't fit is left out by size, never squeezed. */
+.np-copy>*{flex:none}
+.np-transport{margin-top:calc(22px*var(--s))}
+.deck{display:flex;align-items:center;gap:calc(14px*var(--s))}
+.ctl{position:relative;width:calc(64px*var(--s));height:calc(64px*var(--s));background:var(--veil)}
+.ctl svg{width:calc(30px*var(--s));height:calc(30px*var(--s));stroke-width:2}
+.ctl-n{position:absolute;inset:0;display:grid;place-items:center;padding-top:calc(2px*var(--s));font-size:calc(11px*var(--s));font-weight:600;letter-spacing:-.02em}
+.ctl.toggle{width:calc(84px*var(--s));height:calc(84px*var(--s));background:var(--abs-accent);color:var(--abs-on-accent)}
+.ctl.toggle svg{width:calc(36px*var(--s));height:calc(36px*var(--s))}
+.toggle .i-pause,.toggle[data-on="yes"] .i-play{display:none}
+.toggle[data-on="yes"] .i-pause{display:block}
+.transport[data-status="loading"] .toggle,[data-status="loading"]>.transport .toggle{opacity:.7}
+.extras{display:flex;gap:calc(8px*var(--s));flex-wrap:wrap}
+.extras .chip{min-height:var(--dl-tap);font-variant-numeric:tabular-nums}
+.extras [data-op="rate"]{min-width:calc(78px*var(--s))}
+.extras [data-op="sleep"]{min-width:calc(92px*var(--s))}
+.extras .chip[aria-pressed="true"]{background:var(--fg);color:var(--page)}
+.mini-toggle.ctl.toggle{width:calc(60px*var(--s));height:calc(60px*var(--s))}
+.mini-toggle.ctl.toggle svg{width:calc(28px*var(--s));height:calc(28px*var(--s))}
+.sheet-transport{margin-top:calc(18px*var(--s))}
+.transport-progress{display:flex;flex-direction:column;gap:calc(8px*var(--s))}
+.sheet-actions{display:flex;gap:calc(12px*var(--s));flex-wrap:wrap;margin-top:calc(22px*var(--s))}
 
 /* =========================================================================================
    Sizes, in reference pixels (view.js sets data-w and data-h)
@@ -288,7 +325,7 @@ p,h2,h3,dl,dd{margin:0}
 .abs[data-h="short"] .tile-title,.abs[data-h="short"] .tile-sub,.abs[data-h="short"] .tag{display:none}
 .abs[data-h="short"] .tile .cover{margin-bottom:0}
 .abs[data-h="short"] .tile .bar.inset{left:calc(8px*var(--s));right:calc(8px*var(--s));bottom:calc(8px*var(--s));height:calc(5px*var(--s))}
-.abs[data-h="short"] .mini{min-height:calc(64px*var(--s));margin-bottom:calc(12px*var(--s));padding:calc(8px*var(--s)) calc(16px*var(--s)) calc(8px*var(--s)) calc(8px*var(--s));gap:calc(12px*var(--s));border-radius:var(--r-m)}
+.abs[data-h="short"] .mini{margin-bottom:calc(12px*var(--s));border-radius:var(--r-m)}
 .abs[data-h="short"] .mini .cover{width:calc(48px*var(--s))}
 .abs[data-h="short"] .mini-title{font-size:calc(17px*var(--s))}
 .abs[data-h="short"] .mini-sub{font-size:calc(14px*var(--s))}
@@ -312,3 +349,42 @@ p,h2,h3,dl,dd{margin:0}
 .abs[data-w="tiny"] .times{justify-content:flex-end}
 .abs[data-w="tiny"] .mini-who{display:none}
 .abs[data-w="tiny"] .facts{grid-template-columns:minmax(0,1fr)}
+
+/* The transport at smaller sizes: Back, Play and Ahead stay; chapters and chips go first. */
+.abs[data-w="mid"] .ctl{width:calc(56px*var(--s));height:calc(56px*var(--s))}
+.abs[data-w="mid"] .ctl.toggle{width:calc(72px*var(--s));height:calc(72px*var(--s))}
+.abs[data-w="mid"] .np-chapter{margin-top:calc(16px*var(--s))}
+.abs[data-w="mid"] .np-transport{margin-top:calc(14px*var(--s))}
+.abs[data-w="mid"] .player-stage .extras [data-op="bookmark"]{display:none}
+.abs:is([data-w="narrow"],[data-w="tiny"]) .np-chapter{display:none}
+.abs:is([data-w="narrow"],[data-w="tiny"]) .np-transport{margin-top:calc(12px*var(--s))}
+.abs:is([data-w="narrow"],[data-w="tiny"]) .deck{gap:calc(8px*var(--s))}
+.abs:is([data-w="narrow"],[data-w="tiny"]) .ctl{width:var(--dl-tap);height:var(--dl-tap)}
+.abs:is([data-w="narrow"],[data-w="tiny"]) .ctl svg{width:calc(24px*var(--s));height:calc(24px*var(--s))}
+.abs:is([data-w="narrow"],[data-w="tiny"]) .ctl.toggle{width:calc(60px*var(--s));height:calc(60px*var(--s))}
+.abs:is([data-w="narrow"],[data-w="tiny"]) .player-stage .extras{display:none}
+.abs[data-w="tiny"] .ctl.chap{display:none}
+.abs[data-w="tiny"] .np-actions{margin-top:calc(10px*var(--s))}
+.abs[data-w="tiny"] .play-btn{min-height:var(--dl-tap);padding:0 calc(18px*var(--s)) 0 calc(14px*var(--s));font-size:calc(16px*var(--s))}
+.abs[data-w="tiny"] .sheet-actions #sheetFinish{display:none}
+.abs[data-h="short"] .np-transport,.abs[data-h="short"] .np-actions{margin-top:calc(6px*var(--s))}
+.abs[data-h="short"] .np-book:has(~ .np-transport:not([hidden])){display:none}
+.abs[data-h="short"] .np-transport+.np-actions,.abs[data-h="short"] .play-note{display:none}
+.abs[data-h="short"] .deck{gap:calc(8px*var(--s))}
+.abs[data-h="short"] .ctl{width:var(--dl-tap);height:var(--dl-tap)}
+.abs[data-h="short"] .ctl svg{width:calc(22px*var(--s));height:calc(22px*var(--s))}
+.abs[data-h="short"] .ctl.toggle{width:calc(52px*var(--s));height:calc(52px*var(--s))}
+.abs[data-h="short"] .ctl.chap,.abs[data-h="short"] .extras{display:none}
+.abs[data-h="short"] .play-btn{min-height:var(--dl-tap);font-size:calc(16px*var(--s))}
+.abs[data-h="short"] .mini{min-height:calc(64px*var(--s));padding-right:calc(8px*var(--s))}
+.abs[data-h="short"] .mini-open{min-height:calc(64px*var(--s));padding:calc(8px*var(--s));gap:calc(12px*var(--s))}
+.abs[data-h="short"] .mini-toggle.ctl.toggle{width:calc(48px*var(--s));height:calc(48px*var(--s))}
+.abs[data-h="short"] .sheet-transport .transport-progress{display:none}
+.abs[data-h="short"] .sheet-transport,.abs[data-h="short"] .sheet-actions{margin-top:calc(8px*var(--s))}
+/* The smallest tile, playing here: the controls need the width, so the cover steps aside
+   (its colour stays on the backdrop). */
+.abs[data-w="tiny"] .np:has(.np-transport:not([hidden])){grid-template-columns:minmax(0,1fr)}
+.abs[data-w="tiny"] .np:has(.np-transport:not([hidden])) .np-cover{display:none}
+/* A short sheet with Play: the buttons stay in view, the progress bar steps aside. */
+.abs[data-h="short"] .sheet-progress:has(~ .sheet-actions:not([hidden])){display:none}
+.abs[data-h="short"] .sheet-copy .label{display:none}

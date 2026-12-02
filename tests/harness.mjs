@@ -198,6 +198,7 @@ export function loadConnector(name, {respond = () => ({status: 404}), connection
   const clock = fakeClock(start);
   const emitted = [], requests = [], logs = [], commands = new Map(), snmpRequests = [];
   const settle = async () => { for (let i = 0; i < 20; i++) await new Promise(r => setImmediate(r)); };
+  let audioHandler = null;
   const bridge = fakeLeap(leap, connections, m.sources?.auth, settle);
 
   class FakeDate extends Date {
@@ -210,6 +211,9 @@ export function loadConnector(name, {respond = () => ({status: 404}), connection
       connection: connections[0] || null,
       connections,
       onCommand: (command, handler) => commands.set(command, handler),
+      // What the package's audio is doing (Dashledge 0.31.0+, the `audio` permission). The
+      // test plays the player's part with `audio(state)`.
+      onAudio: handler => { audioHandler = handler; },
       emit: data => emitted.push(JSON.parse(JSON.stringify(data))),
       leap: (connection = 0) => bridge.open(Number(connection) || 0),
       // Like Dashledge (package_connector.rs storageSet): the whole stored object, as JSON,
@@ -247,6 +251,12 @@ export function loadConnector(name, {respond = () => ({status: 404}), connection
     last: () => emitted[emitted.length - 1],
     settle,
     advance: ms => clock.advance(ms, settle),
+    // Report the package's audio as Dashledge's player does: {status, position, duration,
+    // rate, key, listened, sleep, error}. A handler that throws is logged, as Dashledge does.
+    async audio(state) {
+      if (audioHandler) await Promise.resolve().then(() => audioHandler(JSON.parse(JSON.stringify(state)))).catch(e => logs.push({level: 'error', text: 'onAudio: ' + (e?.message || e)}));
+      await settle();
+    },
     // Send a command as a view would, and let the work it starts finish.
     async command(command, args) {
       const handler = commands.get(command);

@@ -94,7 +94,7 @@
     const ch = item.chapter && item.chapter.end > item.chapter.start ? item.chapter : null;
     const inChapter = ch ? Math.max(0, Math.min(at, ch.end) - ch.start) : 0;
     return {
-      id: item.id, kind: item.kind, cover: isCover(item.cover) ? item.cover : '',
+      id: item.id, itemId: item.itemId || '', episodeId: item.episodeId || '', kind: item.kind, cover: isCover(item.cover) ? item.cover : '',
       title: item.title || 'Untitled', episode: item.episode || '', author: item.author || '', narrator: item.narrator || '',
       state: item.state === 'playing' ? 'playing' : 'paused',
       who: users ? item.user || '' : '', device: item.device || '', method: METHOD[item.method] || '',
@@ -113,7 +113,7 @@
   // Continue Listening, as Audiobookshelf's shelf orders it: last listened first.
   function progressRows(progress, {libraries = null, now} = {}) {
     return (progress?.items || []).filter(i => inLibraries(i.libraryId, libraries)).map(i => ({
-      id: i.id, kind: i.kind, cover: isCover(i.cover) ? i.cover : '',
+      id: i.id, itemId: i.itemId || '', episodeId: i.episodeId || '', kind: i.kind, cover: isCover(i.cover) ? i.cover : '',
       title: i.title || 'Untitled', episode: i.episode || '', author: i.author || '', narrator: i.narrator || '', series: i.series || '',
       length: span(i.duration || 0),
       progress: typeof i.progress === 'number' ? Math.max(0, Math.min(1, i.progress)) : 0,
@@ -135,8 +135,8 @@
     const count = {book: libs.filter(l => l.type === 'book').length, podcast: libs.filter(l => l.type === 'podcast').length};
     for (const l of libs) {
       const items = (l.recent || []).map(i => ({
-        id: i.id, kind: i.kind, cover: isCover(i.cover) ? i.cover : '', title: i.title || 'Untitled', episode: i.episode || '',
-        author: i.author || '', narrator: i.narrator || '', series: i.series || '', progress: 0, left: '', length: span(i.duration || 0),
+        id: i.id, itemId: i.itemId || '', episodeId: i.episodeId || '', kind: i.kind, cover: isCover(i.cover) ? i.cover : '',
+        title: i.title || 'Untitled', episode: i.episode || '', author: i.author || '', narrator: i.narrator || '', series: i.series || '', progress: 0, left: '', length: span(i.duration || 0),
         when: addedLabel(i.added, now), chip: '', updated: i.added || 0,
       }));
       if (!items.length) continue;
@@ -320,6 +320,68 @@
     return {get, size: () => live.size};
   }
 
+  // ---- Playing on this Mac (Dashledge's player; the connector keeps Audiobookshelf in step)
+
+  // The key the view gives Dashledge's player, and back: "<itemId>/<episodeId>".
+  const playKey = row => (row && row.itemId ? row.itemId + '/' + (row.episodeId || '') : '');
+  const ACTIVE = ['loading', 'playing', 'paused', 'error'];
+  const RATES = [0.75, 1, 1.25, 1.5, 1.75, 2];
+  const SLEEPS = [15, 30, 45, 60];
+  const nextRate = rate => RATES.find(r => r > (rate || 1) + 0.01) ?? RATES[0];
+  const rateLabel = rate => { const r = Math.round((rate || 1) * 100) / 100; return (Number.isInteger(r) ? r.toFixed(1) : String(r)) + '×'; };
+  // Sleep: off → 15 → 30 → 45 → 60 → off, stepping on from the minutes left (or null).
+  const nextSleep = left => (left == null ? SLEEPS[0] : SLEEPS.find(m => m > left / 60 + 1.5) ?? null);
+  const sleepLabel = left => (left == null ? 'Sleep' : Math.max(1, Math.ceil(left / 60)) + ' min');
+
+  // Which chapter `at` is in: {index (1-based), count, start, end, title}.
+  function chapterOf(chapters, at) {
+    const list = (Array.isArray(chapters) ? chapters : []).filter(c => c && c.end > c.start);
+    if (!list.length) return null;
+    let i = list.findIndex(c => at >= c.start && at < c.end);
+    if (i < 0) i = at >= list[list.length - 1].end ? list.length - 1 : 0;
+    return {index: i + 1, count: list.length, start: list[i].start, end: list[i].end, title: list[i].title || ''};
+  }
+
+  // Where the previous / next chapter button goes: back to this chapter's start unless within
+  // its first 3 seconds, as Audiobookshelf's player does; null at either end.
+  function chapterJump(chapters, at, dir) {
+    const list = (Array.isArray(chapters) ? chapters : []).filter(c => c && c.end > c.start);
+    const ch = chapterOf(list, at);
+    if (!ch) return null;
+    if (dir > 0) return ch.index < list.length ? list[ch.index].start : null;
+    if (at - ch.start > 3) return ch.start;
+    return ch.index > 1 ? list[ch.index - 2].start : 0;
+  }
+
+  // What Dashledge's player reports, as the stage draws it; null when nothing of ours plays.
+  function localRow(state) {
+    if (!state || !ACTIVE.includes(state.status)) return null;
+    const [itemId, episodeId = ''] = String(state.key || '').split('/');
+    if (!itemId) return null;
+    const meta = state.meta || {};
+    const duration = state.duration || 0, at = Math.min(state.position || 0, duration || Infinity);
+    const ch = chapterOf(meta.chapters, at);
+    const inChapter = ch ? Math.max(0, at - ch.start) : 0;
+    const episode = Boolean(episodeId);
+    return {
+      id: 'local', local: true, itemId, episodeId, key: state.key,
+      cover: 'api/items/' + itemId + '/cover?width=480',
+      title: episode ? meta.album || meta.title || 'Podcast' : meta.title || 'Untitled', episode: episode ? meta.title || '' : '',
+      author: meta.artist || '', narrator: '',
+      status: state.status, state: state.status === 'playing' ? 'playing' : 'paused', error: state.error || '',
+      chapter: ch ? {index: ch.index, count: ch.count, title: ch.title, progress: frac(inChapter, ch.end - ch.start),
+        elapsed: clock(inChapter), remaining: '-' + clock(Math.max(0, ch.end - at))} : null,
+      progress: frac(at, duration), position: at, duration, length: span(duration),
+      elapsed: clock(at), total: clock(duration), left: duration ? left(Math.max(0, duration - at)) : '',
+      rate: state.rate || 1, rateLabel: rateLabel(state.rate || 1),
+      sleep: typeof state.sleep === 'number' ? state.sleep : null, sleepLabel: sleepLabel(typeof state.sleep === 'number' ? state.sleep : null),
+    };
+  }
+
+  // Others' rows without the one this Mac plays (its session shows on the stage instead).
+  const withoutLocal = (rows, local) => (local ? rows.filter(r => !(r.itemId === local.itemId && (r.episodeId || '') === local.episodeId)) : rows);
+
   root.AbsModel = {MAX_AGE, settings, mode, isCover, clock, span, left, hours, bytes, ageLabel, addedLabel, liveRows, progressRows,
-    shelves, totals, week, paneState, shelfState, freshness, unavailable, firstPane, libraryOptions, featured, tint, initials, artCache};
+    shelves, totals, week, paneState, shelfState, freshness, unavailable, firstPane, libraryOptions, featured, tint, initials, artCache,
+    playKey, RATES, nextRate, rateLabel, nextSleep, sleepLabel, chapterOf, chapterJump, localRow, withoutLocal};
 })(globalThis);

@@ -15,6 +15,13 @@
 //                                        every 30 seconds
 //   api/me/listening-stats               the key's own listening by day, every 10 minutes
 //
+// Played on this Mac (the `audio` permission, Dashledge 0.31.0+): `prepare` reads a book's
+// or episode's tracks and chapters with GET api/items/:id?expanded=1, which starts nothing,
+// so a tap can start Dashledge's player at once. When it plays, `dashledge.onAudio` opens an
+// Audiobookshelf playback session as any app does (POST api/items/:id/play), syncs it about
+// every 15 seconds (POST api/session/:id/sync) and closes it (POST api/session/:id/close),
+// so the server, the phone and the web player all know where the listener is.
+//
 // Open sessions are an admin's view. A key that acts for another user gets 404 there (403
 // from api/users/online on older servers), so live listening falls back to that user's own
 // progress: an item whose position moved in the last 90 seconds is being listened to.
@@ -379,7 +386,7 @@ const readers = {
     const now = Date.now();
     const live = state.live;
     try {
-      live.items = parseSessions(await get(live.route), now);
+      live.items = parseSessions(await get(live.route), now).map(i => ({...i, local: Boolean(playback?.session && i.id === playback.session)}));
       live.scope = 'all';
     } catch (error) {
       // Not an admin: api/sessions/open answers 404 (older servers lack it, too), and
@@ -454,6 +461,167 @@ function due() {
     read(name);
   }
 }
+
+// --- Playing on this Mac ------------------------------------------------------------------
+
+// Who Audiobookshelf's Sessions page says is listening when this Mac plays.
+const PLAYER = {clientName: 'Dashledge', clientVersion: '1.1.0', manufacturer: 'Apple', model: 'Mac'};
+// What Dashledge's player streams as it is (direct play). Audiobookshelf would convert
+// anything else to HLS, which Dashledge doesn't play, so those are refused up front.
+const DIRECT = ['audio/mpeg', 'audio/mp3', 'audio/mp4', 'audio/x-m4a', 'audio/x-m4b', 'audio/aac', 'audio/x-aac', 'audio/flac', 'audio/x-flac',
+  'audio/ogg', 'audio/opus', 'audio/wav', 'audio/x-wav'];
+const low = v => str(v, 60).toLowerCase();
+// v2.38.0 writes contentUrl as /api/items/:id/file/:ino; a base path in front is dropped,
+// since the manifest's media route already sits under the connection's address.
+const FILE = /(?:^|\/)(api\/items\/[A-Za-z0-9_-]{1,64}\/file\/\d{1,20})$/;
+const playKey = (itemId, episodeId) => itemId + '/' + (episodeId || '');
+const fromKey = key => { const [itemId, episodeId] = String(key || '').split('/'); return id(itemId) ? {itemId: id(itemId), episodeId: id(episodeId)} : null; };
+
+async function send(path, method, body) {
+  let response;
+  try {
+    response = await fetch(base + path, {method, headers: {accept: 'application/json', 'content-type': 'application/json'}, body: JSON.stringify(body ?? {})});
+  } catch (error) {
+    throw new ReadError('unreachable', 'Audiobookshelf didn’t answer. ' + str(String(error?.message || error), 120));
+  }
+  if (response.status === 401) throw new ReadError('auth', 'Audiobookshelf refused the API key (HTTP 401).', 401);
+  if (!response.ok) throw new ReadError('unreachable', 'Audiobookshelf answered HTTP ' + response.status + '.', response.status);
+  const text = await response.text();
+  try { return text ? JSON.parse(text) : {}; } catch { return {}; }
+}
+
+// A track Dashledge's player may stream: under the manifest's media route, with a length.
+const track = (contentUrl, duration, mime) => {
+  const path = str(contentUrl, 300).match(FILE)?.[1];
+  return path && pos(duration) ? {path, duration: pos(duration), direct: !mime || DIRECT.includes(low(mime))} : null;
+};
+
+// Tracks, chapters and where to start, for a book or one podcast episode.
+dashledge.onCommand('prepare', async args => {
+  const itemId = id(args?.itemId), episodeId = id(args?.episodeId);
+  if (!itemId) throw new Error('No item to play.');
+  const item = obj(await get('api/items/' + itemId + '?expanded=1'));
+  const media = obj(item.media), meta = obj(media.metadata);
+  const podcast = str(item.mediaType) === 'podcast';
+  let tracks, chapters, title, artist, album = '';
+  if (podcast) {
+    const ep = list(media.episodes).find(e => id(e.id) === episodeId);
+    if (!ep) throw new Error('That episode isn’t on the server any more.');
+    const t = obj(ep.audioTrack);
+    tracks = [track(t.contentUrl, t.duration || ep.duration, t.mimeType)];
+    chapters = list(ep.chapters);
+    title = str(ep.title, 200) || 'Episode';
+    artist = str(meta.author, 200);
+    album = str(meta.title, 200);
+  } else {
+    tracks = list(media.tracks).sort((a, b) => (num(a.startOffset) ?? 0) - (num(b.startOffset) ?? 0)).map(t => track(t.contentUrl, t.duration, t.mimeType));
+    chapters = list(media.chapters);
+    title = str(meta.title, 200) || 'Untitled';
+    artist = str(meta.authorName, 200) || list(meta.authors).map(a => str(a.name, 80)).filter(Boolean).join(', ');
+    album = str(meta.seriesName, 200);
+  }
+  if (!tracks.length || tracks.some(t => !t)) throw new Error('This item has no audio Dashledge can stream.');
+  if (tracks.length > 512) throw new Error('This book has more than 512 audio files.');
+  if (tracks.some(t => !t.direct)) throw new Error('Audiobookshelf would have to convert this file to play it here. Dashledge plays MP3, M4A/M4B, AAC, FLAC, Ogg and WAV.');
+  const duration = tracks.reduce((sum, t) => sum + t.duration, 0);
+  let position = 0;
+  try {
+    const progress = obj(await get('api/me/progress/' + itemId + (episodeId ? '/' + episodeId : '')));
+    if (progress.isFinished !== true) position = Math.min(pos(progress.currentTime), duration);
+  } catch (error) {
+    if (error?.status !== 404) throw error;
+  }
+  return {
+    key: playKey(itemId, episodeId), position, duration,
+    tracks: tracks.map(({path, duration: d}) => ({path, duration: d})),
+    meta: {title, artist, album, chapters: chapters.slice(0, 2000).map(c => ({start: num(c.start) ?? 0, end: num(c.end) ?? 0, title: str(c.title, 160)})).filter(c => c.end > c.start)},
+  };
+});
+
+// The Audiobookshelf session for what this Mac plays, kept so a restart can still close it:
+// {key, session, listened (seconds not yet synced), position, duration}.
+let playback = dashledge.storage.get('playback') || null;
+let opening = null;
+const keepPlayback = () => dashledge.storage.set('playback', playback);
+
+async function openSession(key, position, duration) {
+  const at = fromKey(key);
+  const reply = obj(await send('api/items/' + at.itemId + '/play' + (at.episodeId ? '/' + at.episodeId : ''), 'POST', {
+    deviceInfo: PLAYER, mediaPlayer: 'Dashledge', forceDirectPlay: true, forceTranscode: false, supportedMimeTypes: DIRECT, startTime: position,
+  }));
+  const session = str(reply.id, 80);
+  if (!session) throw new Error('Audiobookshelf didn’t open a playback session.');
+  playback = {key, session, listened: playback?.key === key ? playback.listened : 0, position, duration};
+  keepPlayback();
+}
+
+async function sync(path) {
+  const {session, listened, position, duration} = playback;
+  try {
+    await send('api/session/' + session + '/' + path, 'POST', {currentTime: position, timeListening: Math.round(listened * 1000) / 1000, duration});
+    playback.listened = 0;
+  } catch (error) {
+    // The server forgot the session (it restarted, or closed it as stale): open a new one next time.
+    if (error?.status === 404) playback.session = '';
+    throw error;
+  } finally {
+    keepPlayback();
+  }
+}
+
+// What Dashledge's player is doing with this package's audio.
+dashledge.onAudio?.(async audio => {
+  const key = str(audio?.key, 200);
+  if (!fromKey(key)) return;
+  const status = str(audio.status, 16);
+  if (playback && playback.key !== key && playback.session) {
+    // Another book took over: close the old session where it stopped.
+    const old = playback;
+    try { await sync('close'); } catch {}
+    if (playback === old) playback = null;
+  }
+  if (!playback || playback.key !== key) playback = {key, session: '', listened: 0, position: 0, duration: 0};
+  playback.listened += Math.min(pos(audio.listened), 300);
+  playback.position = pos(audio.position);
+  playback.duration = pos(audio.duration) || playback.duration;
+  keepPlayback();
+  // An error ends it too: Dashledge lets the connector go once its audio is idle.
+  const finished = status === 'ended' || status === 'stopped' || status === 'error';
+  try {
+    if (!playback.session) {
+      if (finished && !playback.listened) { playback = null; keepPlayback(); return; }
+      // Loading, or paused before a second was heard: nothing to tell Audiobookshelf yet.
+      if (!finished && status !== 'playing' && !playback.listened) return;
+      opening = opening || openSession(key, playback.position, playback.duration).finally(() => { opening = null; });
+      await opening;
+    }
+    await sync(finished ? 'close' : 'sync');
+    if (finished) { playback = null; keepPlayback(); }
+  } catch {
+    // Unsynced time stays in `listened` and goes with the next report.
+  }
+  // Continue Listening and the open sessions move with it.
+  state_now();
+});
+const state_now = () => { state.progress.next = 0; state.live.next = 0; due(); };
+
+// A bookmark at a point in the book, as Audiobookshelf's player saves them.
+dashledge.onCommand('bookmark', async args => {
+  const itemId = id(args?.itemId);
+  const time = pos(args?.time);
+  if (!itemId) throw new Error('No item.');
+  await send('api/me/item/' + itemId + '/bookmark', 'POST', {time: Math.floor(time), title: str(args?.title, 120) || 'Bookmark'});
+  return {ok: true};
+});
+
+// Mark a book or episode finished.
+dashledge.onCommand('finish', async args => {
+  const itemId = id(args?.itemId), episodeId = id(args?.episodeId);
+  if (!itemId) throw new Error('No item.');
+  await send('api/me/progress/' + itemId + (episodeId ? '/' + episodeId : ''), 'PATCH', {isFinished: true});
+  state_now();
+  return {ok: true};
+});
 
 // Retry: read everything now, forgetting the backoff.
 dashledge.onCommand('refresh', () => {

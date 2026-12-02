@@ -1,6 +1,8 @@
 # Audiobookshelf
 
-Who's listening on your [Audiobookshelf](https://www.audiobookshelf.org/) server right now, with the chapter and the time left, beside your Continue Listening, the newest books and podcast episodes, and your libraries' totals. It connects to one Audiobookshelf server with an API key, which stays in Dashledge. It only reads: it never starts, stops or syncs playback, and never changes the server.
+Play your [Audiobookshelf](https://www.audiobookshelf.org/) books and podcasts on this Mac, and see who's listening right now, with the chapter and the time left, beside your Continue Listening, the newest books and podcast episodes, and your libraries' totals. It connects to one Audiobookshelf server with an API key, which stays in Dashledge.
+
+Books play through Dashledge's own player, which streams them from Audiobookshelf as they play, a megabyte at a time, and never downloads a whole file. Playback keeps going when you change pages, and Audiobookshelf hears about it like any other app: your phone and the web player pick up where you stopped. Needs Dashledge 0.31.0 or later.
 
 ## What it shows
 
@@ -23,11 +25,18 @@ Each placement picks one of two **looks**:
   - Tap a cover for its details: a sheet with the cover, title, author, narrator, series, length and progress. Tap outside it or **✕** to close.
   - The **mini player** at the foot shows whoever is listening, first playing: the cover, the title, the chapter, the time left and who, tinted in the cover's colour. Tap it for the same sheet, with the chapter and the device.
 
+- **Playing on this Mac.** Tap **Resume** under a book you've started (Now Playing), or **Play** or **Resume** on any book's sheet (Library). In Now Playing, a book tapped in Continue listening comes onto the stage, ready to resume. While it plays:
+  - Now Playing gives it the stage, "Playing on this Mac", with the chapter and the book's progress, and the controls: previous chapter, back 15 seconds, play and pause, ahead 30 seconds, next chapter; then the speed (0.75× to 2.0×, tap to step), a sleep timer (15, 30, 45 or 60 minutes, tap to step, then off), **Bookmark** and **Stop**.
+  - The Library's mini player shows it with a play and pause button; tap the rest of the bar for its sheet, with the same controls.
+  - Its own Audiobookshelf session isn't listed a second time among the listeners.
+  - It resumes where Audiobookshelf last had you, from any app. A file Dashledge can't stream as it is (anything but MP3, M4A/M4B, AAC, FLAC, Ogg and WAV) says so instead of playing.
+  - A sheet's **Mark finished** marks a book or episode finished in Audiobookshelf.
 - **Top bar:** small, out of the way. In Now Playing, the library totals as Audiobookshelf's Library Stats page sums them: books, authors, podcasts, hours and size. Then the status pill: a green dot and **Listening** while someone listens, **Up to date**, or **Updated 3 min ago** with **Retry** when the data is stale.
 - **Layout:**
   - At 1,000 reference pixels wide or more, the full Edge included, Now Playing shows its side card.
   - Narrower placements drop the side card and give the cover and the reading the room.
-  - Short placements keep the book's bar and time left and leave the chapter out. The Library leaves the captions off its covers rather than shrink them.
+  - Narrow placements keep back, play and ahead, and leave the chips out; the smallest also drop the chapter buttons.
+  - Short placements keep the book's bar and time left and leave the chapter out; while a book plays here, its controls take the bar's place. The Library leaves the captions off its covers rather than shrink them.
   - Until a cover loads, or when an item has none, a title card stands in: the title and author on grey.
 - **States:**
   - Connecting, and no server chosen (with **Choose a server**).
@@ -38,7 +47,7 @@ Each placement picks one of two **looks**:
   - Stale data after a failed refresh, or after a restart until Audiobookshelf answers. The last good data stays, and the status says how old it is.
   - The connector stopped. The last data stays, and a line above it says why, with **Retry**.
 
-It only shows playback: Audiobookshelf's API has no way to play, pause or seek a session on another device. Positions are where each player last synced, about every 15 seconds while it plays. The widget never guesses between syncs.
+Other people's sessions are theirs: Audiobookshelf's API has no way to play, pause or seek a session on another device, so the widget only shows them. Their positions are where each player last synced, about every 15 seconds while it plays. The widget never guesses between syncs.
 
 ## Settings (per placement)
 
@@ -65,13 +74,14 @@ Servers before 2.26 have no API keys. There, use the API token under **Settings 
 | Grant | Why |
 |---|---|
 | A connection (`Authorization: Bearer` API key) | Reads your Audiobookshelf. Dashledge adds the key to requests for that address only, so the plugin never sees it. |
-| Connector, no other hosts | Reads these routes, every one a GET:<br>• `status`: the server's version, every 30 minutes.<br>• `api/libraries`: the libraries and their kinds, every 10 minutes.<br>• `api/libraries/:id/stats`: each library's totals, every 30 minutes.<br>• `api/libraries/:id/items?sort=addedAt` (book libraries) and `api/libraries/:id/recent-episodes` (podcast libraries): the newest 12, every 5 minutes.<br>• `api/sessions/open`: everyone's open playback sessions, every 5 seconds while someone listens, else every 15. Older servers use `api/users/online` instead. A non-admin key gets 404 or 403 there, and is asked again every 10 minutes.<br>• `api/me/items-in-progress` and `api/me/progress`: the key's own Continue Listening and its positions, every 30 seconds. Older servers without `api/me/progress` use `api/me/progress/:id` per item.<br>• `api/me/listening-stats`: the key's own listening by day, every 10 minutes.<br>It reaches nothing but your Audiobookshelf. Listener IP addresses, device IDs, file and cover paths, and descriptions never reach the view. |
-| Command `refresh` | **Retry**: reads everything again now. |
+| Connector, no other hosts | Reads these routes, each a GET:<br>• `status`: the server's version, every 30 minutes.<br>• `api/libraries`: the libraries and their kinds, every 10 minutes.<br>• `api/libraries/:id/stats`: each library's totals, every 30 minutes.<br>• `api/libraries/:id/items?sort=addedAt` (book libraries) and `api/libraries/:id/recent-episodes` (podcast libraries): the newest 12, every 5 minutes.<br>• `api/sessions/open`: everyone's open playback sessions, every 5 seconds while someone listens, else every 15. Older servers use `api/users/online` instead. A non-admin key gets 404 or 403 there, and is asked again every 10 minutes.<br>• `api/me/items-in-progress` and `api/me/progress`: the key's own Continue Listening and its positions, every 30 seconds. Older servers without `api/me/progress` use `api/me/progress/:id` per item.<br>• `api/me/listening-stats`: the key's own listening by day, every 10 minutes.<br>When you play a book here, it also:<br>• `GET api/items/:id?expanded=1` and `api/me/progress/:id`: the book's or episode's tracks, chapters and your place, when its Play button shows. This starts nothing.<br>• `POST api/items/:id/play` (or `/play/:episodeId`): opens a playback session, as any Audiobookshelf app does, asking for direct play.<br>• `POST api/session/:id/sync`: where you are and the seconds heard, about every 15 seconds while it plays and at each pause.<br>• `POST api/session/:id/close`: when you stop, it ends, or another book takes over.<br>It reaches nothing but your Audiobookshelf. Listener IP addresses, device IDs, file and cover paths, and descriptions never reach the view. |
+| `audio`, with `media` for `api/items/*/file/*` | Dashledge's player streams the book's audio files from those routes only, in byte ranges as it plays, and keeps playing across pages until you stop it. It plays only after a tap on the widget. |
+| Commands `refresh`, `prepare`, `bookmark`, `finish` | **Retry** reads everything again now. **Play** reads a book's tracks first (`prepare`). **Bookmark** saves one where you are (`POST api/me/item/:id/bookmark`), and **Mark finished** sets it finished (`PATCH api/me/progress/:id`). |
 | `images` for `api/items/*/cover` | Covers, from Audiobookshelf's own cover cache, 480 pixels wide. |
 | `settings`, `settings.choices` | Each placement keeps its own look, appearance, libraries and whether names show. The view offers the server's libraries for the Libraries setting. |
 | `ui` | Dashledge's kit, used for its sizes, tap targets and states. The colours are Audiobookshelf's. |
 
-One connector serves every placement on a connection. Placement settings reach only the view, so each view filters by library itself. The last good data is stored, up to 256 KiB, so a restart shows it at once, marked stale until Audiobookshelf answers.
+One connector serves every placement on a connection, and keeps running while a book plays, so Audiobookshelf hears about it with no widget on screen. The open session is stored too, so a restart closes it. Placement settings reach only the view, so each view filters by library itself. The last good data is stored, up to 256 KiB, so a restart shows it at once, marked stale until Audiobookshelf answers.
 
 ## Credits
 
@@ -83,6 +93,7 @@ This plugin isn't made by or affiliated with Audiobookshelf or its developers, a
 
 ## Changes
 
+- **1.1.0:** Plays books and podcast episodes on this Mac through Dashledge's player (Dashledge 0.31.0 or later), streamed as they play. Resume and Play, chapter and 15- and 30-second skips, speed, a sleep timer, bookmarks and Mark finished. Audiobookshelf gets a playback session synced about every 15 seconds, so your other apps keep your place. In Now Playing, tapping a book in Continue listening puts it on the stage.
 - **1.0.0:** First release. A modern audiobook player in Audiobookshelf's colours, with its light, dark and black themes. Two looks per placement:
   - Now Playing: the book being heard, large, on its cover's colour, with the chapter, the time left, every listener a tap away, Continue listening and your week.
   - Library: Continue, New books and New episodes as large covers, a detail sheet for any of them, and a mini player.

@@ -2,7 +2,9 @@
 // window.Dashledge. The connector reads Audiobookshelf and emits {server, libraries, live,
 // progress, listening}. Two looks, chosen per placement: Now Playing (the book being heard,
 // large, in its cover's colour) and Library (covers to browse, a mini player, and a sheet
-// for the one you tap).
+// for the one you tap). Either plays a book on this Mac through Dashledge's player
+// (Dashledge.audio), which streams it from Audiobookshelf in byte ranges; the connector
+// opens and syncs the Audiobookshelf session, so the phone and web player keep up.
 (function () {
   const M = window.AbsModel;
   const D = window.Dashledge;
@@ -10,7 +12,10 @@
   const main = $('main');
 
   let data = null, stopped = '', theme = 'dark', prefs = M.settings(D.settings?.values);
-  let featuredId = '', railId = '', sheetItem = null, offered = '', tintFor = '';
+  let featuredId = '', resumeId = '', railId = '', sheetItem = null, offered = '', tintFor = '';
+  // Dashledge's player, as it reports this package's audio; and what a tap would play.
+  let audioState = null, local = null, note = '', noteTimer = 0, lastRate = 1;
+  const targets = {np: null, sheet: null};
 
   const set = (node, text) => { if (node && node.textContent !== text) node.textContent = text; };
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
@@ -125,20 +130,33 @@
   const whoLine = r => [r.who, r.state === 'paused' ? 'Paused' : 'Listening now'].filter(Boolean).join(' · ');
 
   // ---- Now Playing
+  const localLine = r => r.status === 'loading' ? 'Starting on this Mac' : r.status === 'error' ? 'Couldn’t play on this Mac'
+    : r.state === 'paused' ? 'Paused on this Mac' : 'Playing on this Mac';
+
   function drawPlayer(rows, now) {
     const live = M.paneState(data.live, now, M.MAX_AGE.live), prog = M.paneState(data.progress, now, M.MAX_AGE.progress);
     const going = M.progressRows(data.progress, {libraries: prefs.libraries, now});
-    const f = M.featured(rows, featuredId, going);
-    const loading = live.kind === 'loading' && prog.kind === 'loading';
+    // What this Mac plays takes the stage; its Audiobookshelf session isn't listed again.
+    // A book tapped in Continue listening comes onto the stage, ready to resume.
+    const chosen = resumeId && going.find(g => g.id === resumeId);
+    const f = local ? {kind: 'local', row: local} : chosen ? {kind: 'resume', row: chosen} : M.featured(rows, featuredId, going);
+    const loading = !local && live.kind === 'loading' && prog.kind === 'loading';
     $('playerLoading').hidden = !loading;
     $('playerEmpty').hidden = loading || Boolean(f);
     $('np').hidden = !f;
-    main.dataset.playing = f && f.kind === 'live' && f.row.state === 'playing' ? 'yes' : 'no';
+    main.dataset.playing = f && f.kind !== 'resume' && f.row.state === 'playing' ? 'yes' : 'no';
+    const mine = f?.kind === 'local';
+    $('npTransport').hidden = !mine;
+    if (mine) drawTransport($('npTransport'), local);
+    targets.np = f?.kind === 'resume' && D.audio && f.row.itemId ? f.row : null;
+    $('npActions').hidden = !targets.np;
+    if (targets.np) prepare(targets.np);
+    drawNote($('npNote'), Boolean(f));
     if (f) {
-      const r = f.row, isLive = f.kind === 'live';
-      if (isLive) featuredId = r.id;
+      const r = f.row, isLive = f.kind !== 'resume';
+      if (f.kind === 'live') featuredId = r.id;
       paint($('npCover'), r.cover, r.title, r.author, img => applyTint(img, r.cover));
-      set($('npPillText'), isLive ? whoLine(r) : ['Pick up where you left off', r.when].filter(Boolean).join(' · '));
+      set($('npPillText'), mine ? localLine(r) : isLive ? whoLine(r) : ['Pick up where you left off', r.when].filter(Boolean).join(' · '));
       set($('npTitle'), r.episode || r.title);
       set($('npEpisode'), r.episode ? r.title : '');
       $('npEpisode').hidden = !r.episode;
@@ -156,14 +174,14 @@
       set($('npBookElapsed'), r.elapsed + (r.total ? ' / ' + r.total : ''));
       set($('npBookLeft'), r.left);
       $('npBookLeft').hidden = !r.left;
-      set($('npDevice'), isLive ? [r.device, r.method].filter(Boolean).join(' · ') : '');
-      $('npDevice').hidden = !isLive || !(r.device || r.method);
+      set($('npDevice'), f.kind === 'live' ? [r.device, r.method].filter(Boolean).join(' · ') : '');
+      $('npDevice').hidden = f.kind !== 'live' || !(r.device || r.method);
     } else {
       applyTint(null, '');
     }
     drawListeners(f && f.kind === 'live' ? rows : [], f?.row?.id);
     // Continue listening beside it: what isn't on the stage already.
-    const next = going.filter(g => !(f && f.kind === 'resume' && g.id === f.row.id)).slice(0, 8);
+    const next = going.filter(g => !(f && (f.kind === 'resume' ? g.id === f.row.id : f.kind === 'local' && M.playKey(g) === local.key))).slice(0, 8);
     const list = $('upnextList');
     const old = new Map([...list.children].map(c => [c.dataset.id, c]));
     const items = next.map(g => {
@@ -184,7 +202,7 @@
       fill(b, g.progress);
       set(b.querySelector('.up-left'), g.left.replace(' left', ''));
       b.setAttribute('aria-label', (g.episode || g.title) + ', ' + g.left);
-      b.onclick = () => openSheet({kind: 'progress', id: g.id});
+      b.onclick = () => { resumeId = g.id; say(''); };
       return b;
     });
     if (items.length !== list.children.length || items.some((c, i) => list.children[i] !== c)) list.replaceChildren(...items);
@@ -208,7 +226,7 @@
         b.type = 'button';
         b.dataset.id = r.id;
         b.append(coverBox('avatar-cover'), el('span', 'avatar-initials'));
-        b.addEventListener('click', () => { featuredId = b.dataset.id; draw(); });
+        b.addEventListener('click', () => { featuredId = b.dataset.id; resumeId = ''; draw(); });
       }
       paint(b.querySelector('.cover'), r.cover, r.title, r.author);
       set(b.querySelector('.avatar-initials'), r.who ? M.initials(r.who) : '');
@@ -319,25 +337,31 @@
 
   // The mini player: whoever is listening, first playing; tap for the sheet.
   function drawMini(rows) {
-    const r = rows.find(x => x.state === 'playing') || rows[0];
+    const r = local || rows.find(x => x.state === 'playing') || rows[0];
     const mini = $('mini');
     mini.hidden = !r;
     main.dataset.mini = r ? 'yes' : 'no';
     if (!r) return;
     mini.dataset.id = r.id;
     mini.dataset.state = r.state;
+    mini.dataset.local = r.local ? 'yes' : 'no';
+    $('miniToggle').hidden = !r.local;
+    if (r.local) drawToggle($('miniToggle'), r);
     paint($('miniCover'), r.cover, r.title, r.author, img => applyTint(img, r.cover));
     set($('miniTitle'), r.episode || r.title);
     set($('miniSub'), r.chapter ? 'Chapter ' + r.chapter.index + (r.chapter.title && r.chapter.title !== 'Chapter ' + r.chapter.index ? ' · ' + r.chapter.title : '') : r.author);
     set($('miniLeft'), r.left);
-    set($('miniWho'), [r.who, rows.length > 1 ? '+' + (rows.length - 1) : ''].filter(Boolean).join(' ') || (r.state === 'paused' ? 'Paused' : ''));
+    const others = r.local ? rows.length : rows.length - 1;
+    set($('miniWho'), r.local ? (others ? '+' + others : '') : [r.who, others ? '+' + others : ''].filter(Boolean).join(' ') || (r.state === 'paused' ? 'Paused' : ''));
+    $('miniWho').hidden = !$('miniWho').textContent;
     fill($('miniBar'), r.progress);
-    mini.setAttribute('aria-label', 'Now playing: ' + (r.episode || r.title) + (r.who ? ', ' + r.who : ''));
+    $('miniOpen').setAttribute('aria-label', (r.local ? localLine(r) : 'Now playing') + ': ' + (r.episode || r.title) + (r.who ? ', ' + r.who : ''));
   }
 
   // ---- The sheet for one item: live, in progress, or newly added.
   function findItem(ref, rows, now) {
     if (!ref || !data) return null;
+    if (ref.kind === 'local') return local ? {kind: 'local', row: local} : null;
     if (ref.kind === 'live') { const r = rows.find(x => x.id === ref.id); return r ? {kind: 'live', row: r} : null; }
     const rails = M.shelves(data, {libraries: prefs.libraries, now});
     for (const rail of rails) {
@@ -357,7 +381,8 @@
     if (!found) { sheetItem = null; return; }
     const {kind, row: r} = found;
     paint($('sheetCover'), r.cover, r.title, r.author);
-    set($('sheetKicker'), kind === 'live' ? whoLine(r) : kind === 'progress' ? 'Continue listening' + (r.when ? ' · ' + r.when : '') : (r.kind === 'podcast' ? 'New episode' : 'New book') + (r.when ? ' · ' + r.when : ''));
+    const here = kind === 'local' || Boolean(local && M.playKey(r) === local.key);
+    set($('sheetKicker'), here ? localLine(local) : kind === 'live' ? whoLine(r) : kind === 'progress' ? 'Continue listening' + (r.when ? ' · ' + r.when : '') : (r.kind === 'podcast' ? 'New episode' : 'New book') + (r.when ? ' · ' + r.when : ''));
     set($('sheetTitle'), r.episode || r.title);
     set($('sheetEpisode'), r.episode ? r.title : '');
     $('sheetEpisode').hidden = !r.episode;
@@ -365,7 +390,7 @@
     const facts = [];
     if (r.narrator) facts.push(['Narrated by', r.narrator]);
     if (r.series) facts.push(['Series', r.series]);
-    if (kind === 'live' && r.chapter) facts.push(['Chapter', r.chapter.index + ' of ' + r.chapter.count + (r.chapter.title ? ' · ' + r.chapter.title : '')]);
+    if ((kind === 'live' || kind === 'local') && r.chapter) facts.push(['Chapter', r.chapter.index + ' of ' + r.chapter.count + (r.chapter.title ? ' · ' + r.chapter.title : '')]);
     if (kind === 'live' && r.device) facts.push(['Playing on', r.device]);
     const length = r.length || r.total;
     if (length) facts.push(['Length', length]);
@@ -374,13 +399,150 @@
       fbox.dataset.key = fkey;
       fbox.replaceChildren(...facts.map(([k, v]) => { const d = el('div'); d.append(el('dt', '', k), el('dd', '', v)); return d; }));
     }
-    const hasProgress = kind !== 'recent' && r.progress > 0;
+    const playing = here;
+    const hasProgress = !playing && kind !== 'recent' && r.progress > 0;
     $('sheetProgress').hidden = !hasProgress;
     if (hasProgress) {
       fill($('sheetBar'), r.progress);
       set($('sheetElapsed'), Math.round(r.progress * 100) + '%' + (r.elapsed ? ' · ' + r.elapsed : ''));
       set($('sheetLeft'), r.left);
     }
+    // This Mac's player for what plays here; Play or Resume for the rest (not for someone
+    // else's session: that's theirs).
+    $('sheetTransport').hidden = !playing;
+    if (playing) drawTransport($('sheetTransport'), local, true);
+    targets.sheet = !playing && kind !== 'live' && D.audio && r.itemId ? r : null;
+    $('sheetActions').hidden = !targets.sheet;
+    if (targets.sheet) {
+      prepare(targets.sheet);
+      set($('sheetPlayText'), kind === 'progress' ? 'Resume' : 'Play');
+      $('sheetFinish').hidden = kind !== 'progress';
+    }
+    drawNote($('sheetNote'), true);
+  }
+
+  // ---- Playing on this Mac
+  // A transport, built once per box from the template.
+  function drawTransport(box, r, withBar = false) {
+    if (!box.firstElementChild) {
+      box.append($('transportTpl').content.cloneNode(true));
+      if (withBar) {
+        const p = el('div', 'transport-progress');
+        const bar = el('div', 'bar thick');
+        bar.append(el('span', 'fill'));
+        const times = el('p', 'times');
+        times.append(el('span', 't-at'), el('span', 't-left'));
+        p.append(bar, times);
+        box.prepend(p);
+      }
+    }
+    const chapters = audioState?.meta?.chapters;
+    for (const op of ['prev', 'next']) {
+      const b = box.querySelector('[data-op="' + op + '"]');
+      b.hidden = !(chapters && chapters.length > 1);
+      b.disabled = M.chapterJump(chapters, r.position, op === 'next' ? 1 : -1) === null;
+    }
+    drawToggle(box.querySelector('[data-op="toggle"]'), r);
+    set(box.querySelector('.rate-label'), r.rateLabel);
+    set(box.querySelector('.sleep-label'), r.sleepLabel);
+    box.querySelector('[data-op="sleep"]').setAttribute('aria-pressed', String(r.sleep != null));
+    box.querySelector('[data-op="rate"]').setAttribute('aria-pressed', String(Math.abs(r.rate - 1) > 0.01));
+    box.dataset.status = r.status;
+    const p = box.querySelector('.transport-progress');
+    if (p) {
+      fill(p, r.progress);
+      set(p.querySelector('.t-at'), r.elapsed + (r.total ? ' / ' + r.total : ''));
+      set(p.querySelector('.t-left'), r.left);
+    }
+  }
+  function drawToggle(b, r) {
+    const on = r.status === 'playing' || r.status === 'loading';
+    b.dataset.on = on ? 'yes' : 'no';
+    b.setAttribute('aria-label', on ? 'Pause' : 'Play');
+  }
+  function drawNote(box, visible) {
+    const text = note || (local?.status === 'error' ? local.error || 'Dashledge couldn’t play this file.' : '');
+    box.hidden = !visible || !text;
+    set(box, text);
+  }
+  function say(text) {
+    note = text;
+    clearTimeout(noteTimer);
+    if (text) noteTimer = setTimeout(() => { note = ''; draw(); }, 8000);
+    draw();
+  }
+  const reason = error => String(error?.message || error || 'Something went wrong.').slice(0, 200);
+
+  // Tracks and chapters for a book, read ahead of the tap (the connector's GET starts
+  // nothing), so Play starts at once: Dashledge plays only within a moment of a tap.
+  const prepared = new Map();
+  function prepare(row) {
+    const key = M.playKey(row);
+    const hit = prepared.get(key);
+    if (hit && (hit.pending || Date.now() - hit.at < 120000)) return hit;
+    const entry = {at: Date.now(), pending: true, value: null, error: null};
+    entry.promise = D.command('prepare', {itemId: row.itemId, episodeId: row.episodeId || ''})
+      .then(value => { entry.value = value; return value; }, error => { entry.error = error; throw error; })
+      .finally(() => { entry.pending = false; });
+    entry.promise.catch(() => {});
+    prepared.set(key, entry);
+    if (prepared.size > 24) prepared.delete(prepared.keys().next().value);
+    return entry;
+  }
+  async function play(row) {
+    if (!row || !D.audio) return;
+    say('');
+    const key = M.playKey(row);
+    let entry = prepared.get(key);
+    if (entry?.error) { prepared.delete(key); entry = null; }
+    entry = entry || prepare(row);
+    try {
+      const p = entry.value || await entry.promise;
+      await D.audio.play({tracks: p.tracks, position: p.position, rate: lastRate, key: p.key, meta: p.meta});
+    } catch (error) {
+      if (entry.error) prepared.delete(key);
+      say(reason(error));
+    }
+  }
+  async function control(op) {
+    const a = D.audio;
+    if (!a || !local) return;
+    try {
+      if (op === 'toggle') await (local.status === 'playing' || local.status === 'loading' ? a.pause() : a.resume());
+      else if (op === 'back') await a.skip(-15);
+      else if (op === 'ahead') await a.skip(30);
+      else if (op === 'prev' || op === 'next') {
+        const to = M.chapterJump(audioState?.meta?.chapters, local.position, op === 'next' ? 1 : -1);
+        if (to !== null) await a.seek(to);
+      } else if (op === 'rate') await a.rate(M.nextRate(local.rate));
+      else if (op === 'sleep') await a.sleep(M.nextSleep(local.sleep));
+      else if (op === 'stop') await a.stop();
+      else if (op === 'bookmark') {
+        const at = local.position;
+        await D.command('bookmark', {itemId: local.itemId, time: at, title: local.chapter?.title || 'Bookmark at ' + M.clock(at)});
+        say('Bookmarked at ' + M.clock(at) + '.');
+      }
+    } catch (error) {
+      say(reason(error));
+    }
+  }
+  async function finish(row) {
+    try {
+      await D.command('finish', {itemId: row.itemId, episodeId: row.episodeId || ''});
+      prepared.delete(M.playKey(row));
+      closeSheet();
+    } catch (error) {
+      say(reason(error));
+    }
+  }
+  function heard(state) {
+    audioState = state && typeof state === 'object' ? state : null;
+    local = M.localRow(audioState);
+    if (local) lastRate = local.rate;
+    // What it last heard moves the book's position: read it again before the next play.
+    if (audioState?.key) prepared.delete(audioState.key);
+    if (!local && sheetItem?.kind === 'local') sheetItem = null;
+    draw();
   }
 
   function draw() {
@@ -403,7 +565,7 @@
     }
     show('');
     offerLibraries();
-    const rows = M.liveRows(data.live, prefs);
+    const rows = M.withoutLocal(M.liveRows(data.live, prefs), local);
     if (prefs.look === 'player') { $('chips').replaceChildren(); $('chips').dataset.key = ''; drawPlayer(rows, now); }
     else drawLibrary(rows, now);
     if (prefs.look === 'library') drawSheet(rows, now);
@@ -441,7 +603,8 @@
     const kind = $('status').dataset.kind;
     if ((kind === 'stale' || kind === 'stopped') && !event.target.closest('button')) retry();
   });
-  $('mini').addEventListener('click', () => openSheet({kind: 'live', id: $('mini').dataset.id}));
+  $('miniOpen').addEventListener('click', () => openSheet($('mini').dataset.local === 'yes' ? {kind: 'local'} : {kind: 'live', id: $('mini').dataset.id}));
+  $('sheetFinish').addEventListener('click', () => { if (targets.sheet) finish(targets.sheet); });
   $('sheetClose').addEventListener('click', closeSheet);
   $('sheet').addEventListener('click', event => { if (event.target === $('sheet')) closeSheet(); });
   document.addEventListener('keydown', event => { if (event.key === 'Escape' && sheetItem) closeSheet(); });
@@ -449,11 +612,17 @@
     const target = event.target.closest('button');
     if (!target) return;
     if (target.hasAttribute('data-retry')) retry();
+    if (target.dataset.op) control(target.dataset.op);
+    if (target.dataset.play) play(targets[target.dataset.play]);
     if (target.hasAttribute('data-settings') || target.hasAttribute('data-fix')) D.settings.open();
   });
   // Ages ("6 min ago", "Updated 5 min ago") stay true: redraw every 15 seconds. Positions
   // move only when the connector reads new ones, which redraws at once.
   setInterval(draw, 15000);
+  if (D.audio) {
+    D.audio.onState(heard);
+    D.audio.state().then(heard, () => {});
+  }
 
   draw();
 })();
