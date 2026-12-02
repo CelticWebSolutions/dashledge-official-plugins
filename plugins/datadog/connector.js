@@ -136,6 +136,16 @@ async function readMonitors(filter) {
   return {counts: counts(all), items: items.slice(0, PER_PAGE * 2)};
 }
 
+// Each read's counts, for the last two hours: the trend under each count in the view.
+const HISTORY_SPAN = 2 * 60 * 60 * 1000;
+const HISTORY_MAX = 240;
+function withHistory(s, result) {
+  const now = Date.now(), c = result.counts;
+  const kept = (Array.isArray(s.history) ? s.history : []).filter(h => Array.isArray(h) && h[0] > now - HISTORY_SPAN);
+  kept.push([now, c.alert, c.warn, c.nodata, c.ok]);
+  return Object.assign(result, {history: kept.slice(-HISTORY_MAX)});
+}
+
 // ---- Incidents ------------------------------------------------------------------------
 
 const SEVERITIES = ['SEV-0', 'SEV-1', 'SEV-2', 'SEV-3', 'SEV-4', 'SEV-5'];
@@ -218,7 +228,7 @@ const retryDelay = (failures, kind) => (kind === 'rate' ? 120 : kind === 'query'
 
 const section = extra => Object.assign({at: 0, error: null, failures: 0, next: 0, busy: false, asked: Date.now()}, extra);
 const state = {
-  monitors: new Map([['', section({counts: null, items: []})]]),
+  monitors: new Map([['', section({counts: null, items: [], history: []})]]),
   incidents: section({items: []}),
   slos: section({items: []}),
   metrics: new Map(),
@@ -227,7 +237,7 @@ const state = {
 // Shown after a restart until the first read comes back, so the view isn't blank.
 const saved = dashledge.storage.get('last');
 if (saved && typeof saved === 'object') {
-  const restore = (s, from) => { if (from && typeof from === 'object') Object.assign(s, {at: num(from.at) || 0, items: Array.isArray(from.items) ? from.items : [], counts: from.counts || s.counts}); };
+  const restore = (s, from) => { if (from && typeof from === 'object') Object.assign(s, {at: num(from.at) || 0, items: Array.isArray(from.items) ? from.items : [], counts: from.counts || s.counts, history: Array.isArray(from.history) ? from.history : s.history}); };
   restore(state.monitors.get(''), saved.monitors);
   restore(state.incidents, saved.incidents);
   restore(state.slos, saved.slos);
@@ -236,7 +246,7 @@ if (saved && typeof saved === 'object') {
 const view = s => ({at: s.at, error: s.error});
 function snapshot() {
   const monitors = {}, metrics = {};
-  for (const [filter, s] of state.monitors) monitors[filter] = Object.assign(view(s), {counts: s.counts, items: s.items});
+  for (const [filter, s] of state.monitors) monitors[filter] = Object.assign(view(s), {counts: s.counts, items: s.items, history: s.history});
   for (const [q, s] of state.metrics) metrics[q] = Object.assign(view(s), {name: s.name, unit: s.unit, unitFamily: s.unitFamily, scale: s.scale, points: s.points, series: s.series});
   return {connected: Boolean(connection), site, monitors, metrics,
     incidents: Object.assign(view(state.incidents), {items: state.incidents.items}),
@@ -249,7 +259,7 @@ function remember() {
   const all = state.monitors.get('');
   try {
     dashledge.storage.set('last', {
-      monitors: {at: all.at, counts: all.counts, items: all.items.slice(0, 120)},
+      monitors: {at: all.at, counts: all.counts, items: all.items.slice(0, 120), history: all.history},
       incidents: {at: state.incidents.at, items: state.incidents.items},
       slos: {at: state.slos.at, items: state.slos.items},
     });
@@ -286,7 +296,7 @@ function due() {
   if (!connection) return;
   forget();
   const now = Date.now();
-  for (const [filter, s] of state.monitors) if (!s.busy && s.next <= now) read(s, async () => readMonitors(filter), MONITORS_EVERY);
+  for (const [filter, s] of state.monitors) if (!s.busy && s.next <= now) read(s, async () => withHistory(s, await readMonitors(filter)), MONITORS_EVERY);
   if (!state.incidents.busy && state.incidents.next <= now) read(state.incidents, async () => ({items: await readIncidents()}), INCIDENTS_EVERY);
   if (!state.slos.busy && state.slos.next <= now) read(state.slos, async () => ({items: await readSlos()}), SLOS_EVERY);
   for (const [q, s] of state.metrics) if (!s.busy && s.next <= now) read(s, async () => readMetric(q), METRIC_EVERY);
@@ -310,7 +320,7 @@ function ask(map, key, limit, make) {
 dashledge.onCommand('watch', (args = {}) => {
   const filter = query(args?.monitors), metric = query(args?.metric);
   const out = {monitors: true, metric: true};
-  if (filter) out.monitors = ask(state.monitors, filter, MAX_FILTERS, () => section({counts: null, items: []}));
+  if (filter) out.monitors = ask(state.monitors, filter, MAX_FILTERS, () => section({counts: null, items: [], history: []}));
   if (metric) out.metric = ask(state.metrics, metric, MAX_METRICS, () => section({name: '', unit: '', unitFamily: '', scale: 1, points: [], series: 0}));
   due();
   return out;

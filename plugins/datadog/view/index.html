@@ -38,10 +38,10 @@
     <div class="stage" id="stage" hidden>
       <!-- Query Value widgets: one per status, with Datadog's conditional formatting. -->
       <section class="summary" id="summary" aria-label="Monitors by status">
-        <button class="tile widget" type="button" data-status="alert"><span class="w-title tile-label">Alert</span><span class="qv"><span class="tile-count" id="countAlert">–</span></span></button>
-        <button class="tile widget" type="button" data-status="warn"><span class="w-title tile-label">Warn</span><span class="qv"><span class="tile-count" id="countWarn">–</span></span></button>
-        <button class="tile widget" type="button" data-status="nodata"><span class="w-title tile-label">No Data</span><span class="qv"><span class="tile-count" id="countNodata">–</span></span></button>
-        <button class="tile widget" type="button" data-status="ok"><span class="w-title tile-label">OK</span><span class="qv"><span class="tile-count" id="countOk">–</span></span></button>
+        <button class="tile widget" type="button" data-status="alert"><span class="qv-head"><span class="w-title tile-label">Alert</span><span class="qv-delta"></span></span><span class="qv"><span class="tile-count" id="countAlert">–</span></span><svg class="qv-spark" viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true"><path class="qv-area"/><path class="qv-line"/></svg></button>
+        <button class="tile widget" type="button" data-status="warn"><span class="qv-head"><span class="w-title tile-label">Warn</span><span class="qv-delta"></span></span><span class="qv"><span class="tile-count" id="countWarn">–</span></span><svg class="qv-spark" viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true"><path class="qv-area"/><path class="qv-line"/></svg></button>
+        <button class="tile widget" type="button" data-status="nodata"><span class="qv-head"><span class="w-title tile-label">No Data</span><span class="qv-delta"></span></span><span class="qv"><span class="tile-count" id="countNodata">–</span></span><svg class="qv-spark" viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true"><path class="qv-area"/><path class="qv-line"/></svg></button>
+        <button class="tile widget" type="button" data-status="ok"><span class="qv-head"><span class="w-title tile-label">OK</span><span class="qv-delta"></span></span><span class="qv"><span class="tile-count" id="countOk">–</span></span><svg class="qv-spark" viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true"><path class="qv-area"/><path class="qv-line"/></svg></button>
         <p class="muted-note" id="mutedNote"></p>
         <p class="worst" id="worst" hidden></p>
       </section>
@@ -52,7 +52,7 @@
           <h2 id="monitorsTitle">Triggered monitors</h2><span class="count" id="monitorsCount"></span>
           <button class="pane-link" type="button" id="monitorsLink">Manage monitors</button>
         </header>
-        <div class="table-head" aria-hidden="true"><span>Status</span><span>Monitor</span><span></span><span>Duration</span></div>
+        <div class="table-head" aria-hidden="true"><span>Status</span><span>Type</span><span>Monitor</span><span>Priority</span><span>Duration</span></div>
         <div class="scroll" id="monitorsScroll" tabindex="0" aria-label="Triggered monitors">
           <ol class="rows" id="monitorList"></ol>
           <div class="hexmap" id="hexmap" role="list" aria-label="Every monitor by status"></div>

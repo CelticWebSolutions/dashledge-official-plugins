@@ -326,3 +326,32 @@ test('recorded replies from a real org read without error', {skip: !recorded('mo
   const M = model();
   for (const s of M.sloRows(data.slos, {app: ''})) assert.ok(!/−\d{4,}/.test(s.budget), 'a long-breached SLO reads Over, not −99900%');
 });
+
+test('each read’s counts are kept for two hours, so the view can draw a trend and the change in an hour', async () => {
+  let alerting = 1;
+  const reply = () => {
+    const json = JSON.parse(JSON.stringify(all));
+    json.counts.status = [{name: 'Alert', count: alerting}, {name: 'OK', count: 40}];
+    return {json};
+  };
+  const c = start({respond: datadog({monitors: reply})});
+  await c.settle();
+  await c.advance(60 * 60 * 1000);
+  alerting = 4;
+  await c.advance(60 * 1000);
+  const m = c.last().monitors[''];
+  assert.ok(m.history.length > 100 && m.history.length <= 240);
+  assert.deepEqual(m.history.at(-1).slice(1), [4, 0, 0, 40]);
+  const M = model();
+  const t = M.trend(m.history, 'alert', c.clock.now);
+  assert.deepEqual([t.delta, t.span], [3, '1h']);
+  assert.deepEqual(M.change(t, 'alert'), {text: '▲3 · 1h', tone: 'bad'});
+  assert.deepEqual(M.change(M.trend(m.history, 'ok', c.clock.now), 'ok'), {text: '±0 · 1h', tone: 'flat'});
+  await c.advance(3 * 60 * 60 * 1000);
+  assert.ok(c.last().monitors[''].history[0][0] > c.clock.now - 2 * 60 * 60 * 1000 - 1, 'nothing older than two hours');
+  const again = start({storage: c.storage, respond: () => new Promise(() => {})});
+  await again.settle();
+  assert.ok(again.last().monitors[''].history.length > 100, 'the trend survives a restart');
+  assert.deepEqual([M.kind('synthetics alert'), M.kind('log alert'), M.kind('query alert'), M.kind('service check'), M.kind('trace-analytics alert')],
+    ['synthetics', 'log', 'metric', 'check', 'apm']);
+});

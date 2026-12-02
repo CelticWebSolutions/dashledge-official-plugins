@@ -97,7 +97,7 @@
     const items = Array.isArray(section?.items) ? section.items : [];
     const rows = items.map(m => ({
       key: 'm' + m.id, id: m.id, name: m.name || 'Monitor ' + m.id, status: ORDER[m.status] === undefined ? 'unknown' : m.status,
-      label: LABEL[m.status] || 'Unknown', tags: shownTags(m.tags), allTags: Array.isArray(m.tags) ? m.tags : [], since: m.status === 'ok' ? '' : since(m.since, now),
+      label: LABEL[m.status] || 'Unknown', kind: kind(m.type), tags: shownTags(m.tags), allTags: Array.isArray(m.tags) ? m.tags : [], since: m.status === 'ok' ? '' : since(m.since, now),
       at: m.since || 0, priority: m.priority ? 'P' + m.priority : '', link: link.monitor(m.id),
     }));
     // Most severe first, then the longest in that state, then by name.
@@ -211,6 +211,40 @@
     return want;
   }
 
+  // One count's trend from the connector's history ([[t, alert, warn, nodata, ok], …]): its
+  // points, and how much it changed against the reading closest to an hour ago.
+  const COLUMN = {alert: 1, warn: 2, nodata: 3, ok: 4};
+  function trend(history, key, now) {
+    const col = COLUMN[key];
+    const list = (Array.isArray(history) ? history : []).filter(h => Array.isArray(h) && Number.isFinite(h[0]) && Number.isFinite(h[col]));
+    const points = list.map(h => [h[0], h[col]]);
+    if (points.length < 2) return {points, delta: null, span: ''};
+    const target = now - 60 * 60 * 1000;
+    const then = points.reduce((best, p) => (Math.abs(p[0] - target) < Math.abs(best[0] - target) ? p : best), points[0]);
+    const age = now - then[0];
+    if (age < 5 * 60 * 1000) return {points, delta: null, span: ''};
+    const mins = Math.round(age / 60000);
+    return {points, delta: points[points.length - 1][1] - then[1], span: mins >= 55 ? '1h' : mins + 'm'};
+  }
+  // A change, as Datadog's change widgets show it: ▲2, ▼1, or no change. For OK, up is good.
+  function change(t, key) {
+    if (!t || t.delta === null) return {text: '', tone: ''};
+    if (t.delta === 0) return {text: '±0 · ' + t.span, tone: 'flat'};
+    const good = key === 'ok' ? t.delta > 0 : t.delta < 0;
+    return {text: (t.delta > 0 ? '▲' : '▼') + Math.abs(t.delta) + ' · ' + t.span, tone: good ? 'good' : 'bad'};
+  }
+  // What kind of monitor, for its icon: synthetics, log, apm, metric, check, event or other.
+  function kind(type) {
+    const t = typeof type === 'string' ? type.toLowerCase() : '';
+    if (t.startsWith('synthetics')) return 'synthetics';
+    if (t.startsWith('log')) return 'log';
+    if (t.startsWith('trace') || t.startsWith('apm') || t.includes('error-tracking')) return 'apm';
+    if (t.startsWith('service check') || t.startsWith('process')) return 'check';
+    if (t.startsWith('event')) return 'event';
+    if (/^(query|metric|composite|slo)/.test(t)) return 'metric';
+    return 'other';
+  }
+
   // Which arrangement fits a placement, from its size in reference pixels (CSS px ÷ scale).
   //   wide    the full Edge: summary, the monitors and a side column
   //   medium  a large split: the monitors and a side column under a summary strip
@@ -249,5 +283,5 @@
   }
 
   root.DatadogModel = {LOOKS, SHOW, MAX_AGE, LABEL, settings, mode, appOrigin, siteName, links, since, ago, sectionState,
-    shownTags, monitorRows, counts, overall, incidentRows, sloRows, percent, reading, sparkline, ticks, short, sidePanes, layout, hexGrid, hexFit};
+    shownTags, monitorRows, counts, overall, incidentRows, sloRows, percent, reading, sparkline, ticks, short, trend, change, kind, sidePanes, layout, hexGrid, hexFit};
 })(typeof window === 'undefined' ? globalThis : window);

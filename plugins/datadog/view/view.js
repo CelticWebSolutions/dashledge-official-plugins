@@ -74,13 +74,29 @@
   const makeRow = () => html(`
     <li class="item"><button class="row" type="button">
       <span class="pill"><span class="pill-text"></span></span>
+      <span class="kind"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="kind-path"/></svg><span class="kind-text"></span></span>
       <span class="what"><b class="name"></b><span class="tags"></span></span>
-      <span class="prio"></span>
+      <span class="prio-cell"><span class="prio"></span></span>
       <span class="since"></span>
     </button></li>`);
+  // A small drawing per monitor type, with its name beside it.
+  const KINDS = {
+    synthetics: ['Synthetics', 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM3.5 12h17M12 3.5c2.6 2.4 3.6 5.2 3.6 8.5s-1 6.1-3.6 8.5c-2.6-2.4-3.6-5.2-3.6-8.5s1-6.1 3.6-8.5z'],
+    log: ['Log', 'M5 6h14M5 10h10M5 14h14M5 18h8'],
+    apm: ['APM', 'M4 6h9M7 10h11M10 14h7M6 18h6'],
+    metric: ['Metric', 'M3.5 17.5l5-6 4 3.5 7.5-9'],
+    check: ['Check', 'M4 12.5l5 5L20 6.5'],
+    event: ['Event', 'M13 3 5.5 13.5H12L11 21l7.5-10.5H12z'],
+    other: ['Monitor', 'M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15z'],
+  };
   function fillRow(li, row) {
     li.dataset.status = row.status;
     set(li.querySelector('.pill-text'), row.label.toUpperCase());
+    const [kindName, kindPath] = KINDS[row.kind] || KINDS.other;
+    li.dataset.kind = row.kind;
+    set(li.querySelector('.kind-text'), kindName);
+    li.querySelector('.kind').title = kindName;
+    attr(li.querySelector('.kind-path'), 'd', kindPath);
     set(li.querySelector('.name'), row.name);
     set(li.querySelector('.prio'), row.priority);
     set(li.querySelector('.since'), row.since);
@@ -89,7 +105,7 @@
       tags.dataset.key = key;
       tags.replaceChildren(...row.tags.map(t => { const s = document.createElement('span'); s.className = 'tag'; s.textContent = t; return s; }));
     }
-    linkTo(li.querySelector('button'), row.link, [row.label, row.name, row.since ? 'for ' + row.since : '', row.priority].filter(Boolean).join(', '));
+    linkTo(li.querySelector('button'), row.link, [row.label, (KINDS[row.kind] || KINDS.other)[0] + ' monitor', row.name, row.since ? 'for ' + row.since : '', row.priority].filter(Boolean).join(', '));
   }
 
   // Show as many whole rows as fit: the scroller is snapped to a whole number of them, so no
@@ -297,7 +313,17 @@
       set($(id), c ? String(c[key]) : '–');
       const tile = $(id).closest('.tile');
       tile.dataset.zero = String(!c || !c[key]);
-      linkTo(tile, link.manage(filter + q), (c ? c[key] : 'Unknown') + ' ' + M.LABEL[key] + ' monitors');
+      // The past two hours of this count, and how it changed in the last one.
+      const t = M.trend(section?.history, key, now), ch = M.change(t, key);
+      const delta = tile.querySelector('.qv-delta');
+      set(delta, ch.text);
+      delta.dataset.tone = ch.tone;
+      const top = Math.max(1, ...t.points.map(p => p[1]));
+      const sp = M.sparkline(t.points, 200, 60, 3, [0, top * 1.15]);
+      attr(tile.querySelector('.qv-line'), 'd', sp.line || null);
+      attr(tile.querySelector('.qv-area'), 'd', sp.area || null);
+      tile.dataset.trend = String(Boolean(sp.line));
+      linkTo(tile, link.manage(filter + q), (c ? c[key] : 'Unknown') + ' ' + M.LABEL[key] + ' monitors' + (ch.text ? ', ' + ch.text.replace('▲', 'up ').replace('▼', 'down ') : ''));
     }
     set($('mutedNote'), c?.muted ? c.muted + ' muted' : '');
     linkTo($('monitorsLink'), link.manage(prefs.monitors), 'Manage monitors');
