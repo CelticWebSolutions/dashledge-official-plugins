@@ -64,8 +64,10 @@ test('order: followed live, the tightest live, next to start, newest result', ()
 
 test('each size shows whole pieces or leaves them out', () => {
   assert.deepEqual(M.layout(2560, 720), {mode: 'edge', rail: true, side: true, grid: true});
+  assert.equal(M.layout(1920, 540).mode, 'edge', 'the Edge in Dashledge units');
   assert.equal(M.layout(1266, 540).mode, 'wide');
   assert.equal(M.layout(631, 540).mode, 'tile');
+  assert.equal(M.layout(631, 540).grid, true, 'a tile keeps the set scores');
   assert.equal(M.layout(631, 263).mode, 'strip');
   assert.equal(M.layout(373, 263).mode, 'tiny');
 });

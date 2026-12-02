@@ -27,6 +27,7 @@ Each placement has its own:
 
 - **Leagues**: NCAA Women, NCAA Men or both. The men's season runs January to May; out of season Sideout says when it's back.
 - **Look**.
+- **Side panel** on the full Edge: Automatic (the bracket during the NCAA tournament, the Top 25 the rest of the season), Top 25, Bracket or Teams I follow. Its tabs show the others for a while.
 - **Show results**.
 - **Teams to follow**, one list per league: ranked teams first, then teams Sideout has seen play. A team you picked stays picked.
 - **Only teams I follow**.

@@ -62,6 +62,31 @@
       "default": "hardwood"
     },
     {
+      "id": "panel",
+      "label": "Side panel",
+      "type": "choice",
+      "options": [
+        {
+          "value": "auto",
+          "label": "Automatic: the bracket in tournament time"
+        },
+        {
+          "value": "top25",
+          "label": "Top 25"
+        },
+        {
+          "value": "bracket",
+          "label": "Bracket"
+        },
+        {
+          "value": "following",
+          "label": "Teams I follow"
+        }
+      ],
+      "default": "auto",
+      "help": "Shows on the full Edge. Automatic shows the NCAA bracket in tournament time, else the Top 25. Its tabs show the others for a while."
+    },
+    {
       "id": "finals",
       "label": "Show results",
       "type": "toggle",

@@ -72,9 +72,9 @@
 
   // What a frame of this size shows. Small frames leave whole pieces out.
   function layout(w, h) {
-    if (w >= 1700 && h >= 560) return {mode: 'edge', rail: true, side: true, grid: true};
-    if (w >= 1100 && h >= 420) return {mode: 'wide', rail: true, side: false, grid: true};
-    if (w >= 520 && h >= 420) return {mode: 'tile', rail: false, side: false, grid: false};
+    if (w >= 1700 && h >= 500) return {mode: 'edge', rail: true, side: true, grid: true};
+    if (w >= 1100 && h >= 400) return {mode: 'wide', rail: true, side: false, grid: true};
+    if (w >= 520 && h >= 400) return {mode: 'tile', rail: false, side: false, grid: true};
     if (w >= 520) return {mode: 'strip', rail: false, side: false, grid: false};
     return {mode: 'tiny', rail: false, side: false, grid: false};
   }
