@@ -1,0 +1,65 @@
+{
+  "apiVersion": 2,
+  "id": "plugin.dashledge.walkout",
+  "title": "Walkout",
+  "description": "Fight night: UFC and PFL cards with a countdown, live rounds, results by method and the tale of the tape.",
+  "version": "1.0.0",
+  "category": "Sports",
+  "icon": "icon.svg",
+  "license": "MIT",
+  "homepage": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/walkout",
+  "minAppVersion": "0.13.0",
+  "view": {
+    "entry": "view/index.html",
+    "viewport": "native",
+    "theme": true
+  },
+  "permissions": [
+    "images",
+    "settings",
+    "ui"
+  ],
+  "settings": [
+    {
+      "id": "leagues",
+      "label": "Promotions",
+      "type": "multi",
+      "options": [
+        {"value": "ufc", "label": "UFC"},
+        {"value": "pfl", "label": "PFL"}
+      ],
+      "default": ["ufc", "pfl"],
+      "help": "Walkout asks the scores service only for promotions your placements show."
+    },
+    {
+      "id": "prelims",
+      "label": "Show prelims",
+      "type": "toggle",
+      "default": true,
+      "help": "List the preliminary bouts as well as the main card."
+    },
+    {
+      "id": "spoilers",
+      "label": "Hide results",
+      "type": "toggle",
+      "default": false,
+      "help": "Keep winners and methods covered until you tap a bout, for nights you watch later."
+    }
+  ],
+  "connector": {
+    "entry": "connector.js",
+    "hosts": [
+      "https://site.api.espn.com",
+      "https://a.espncdn.com"
+    ],
+    "commands": [
+      "watch",
+      "refresh"
+    ],
+    "storage": 1048576
+  },
+  "images": [
+    "https://a.espncdn.com/i/headshots/mma/players/full/*.png",
+    "https://a.espncdn.com/i/teamlogos/countries/500/*.png"
+  ]
+}

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#0a0a0b"/>
+  <path d="M10 64 L22 8 L30 8 L26 64 Z" fill="#d4252f" opacity=".85"/>
+  <path d="M54 64 L42 8 L34 8 L38 64 Z" fill="#2a62d8" opacity=".85"/>
+  <text x="32" y="41" text-anchor="middle" font-family="Avenir Next Condensed, Impact, sans-serif" font-style="italic" font-weight="800" font-size="20" fill="none" stroke="#d1a54a" stroke-width="1.6">VS</text>
+</svg>
