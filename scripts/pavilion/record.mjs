@@ -26,6 +26,7 @@ const FIXED = {
   'summary-1561032-fc-chase-win': ['1561011/summary?event=1561032', 'post'],
   'summary-1521255-hundred-result': ['19601/summary?event=1521255', 'post'],
   'summary-1539443-test-drawn': ['24469/summary?event=1539443', 'post'],
+  'summary-1564166-odi-live': ['1564156/summary?event=1564166', 'in'],
   'summary-1561034-fc-stumps': ['1561011/summary?event=1561034', 'in'],
 };
 

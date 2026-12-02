@@ -56,11 +56,11 @@
         },
         {
           "value": "county",
-          "label": "County cricket (Championship, Blast, One-Day Cup)"
+          "label": "County cricket (Championship, Blast, One-Day)"
         },
         {
           "value": "franchise",
-          "label": "Other T20 leagues (SA20, PSL, CPL, MLC, ILT20, WPL)"
+          "label": "SA20, PSL, CPL, MLC, ILT20 and WPL"
         }
       ],
       "default": [
@@ -80,11 +80,11 @@
       "options": [
         {
           "value": "pavilion",
-          "label": "Pavilion: green board, cream scorecard and ledger"
+          "label": "Pavilion: green board with cream scorecard"
         },
         {
           "value": "scoreboard",
-          "label": "Scoreboard: all green, every match on its own board"
+          "label": "Scoreboard: all green, a board per match"
         },
         {
           "value": "scorecard",

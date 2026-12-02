@@ -32,10 +32,15 @@
     const [o, b] = M.oversText(overs).split('.');
     return h('span', {class: `plates ${size}`, 'aria-hidden': 'true'}, plates(o, Math.max(2, o.length), size), h('span', {class: 'point'}), plates(b || '0', 1, size));
   }
+  const badges = new Map();
   const KEEP = () => state.now() + 7 * 24 * 3600_000;
   function badge(t) {
     const el = h('span', {class: 'badge'}, h('img', {alt: ''}), h('span', {class: 'ab'}, (t.abbr || '').slice(0, 4)));
-    if (t.logo && D?.image) D.image(t.logo, {keepUntil: KEEP()}).then(src => { const img = el.firstChild; img.onload = () => el.classList.add('loaded'); img.src = src; }).catch(() => {});
+    if (t.logo && D?.image) {
+      // Each badge is asked for once per view; renders reuse the answer (or the refusal).
+      if (!badges.has(t.logo)) badges.set(t.logo, D.image(t.logo, {keepUntil: KEEP()}).catch(() => null));
+      badges.get(t.logo).then(src => { if (!src) return; const img = el.firstChild; img.onload = () => el.classList.add('loaded'); img.src = src; });
+    }
     return el;
   }
 

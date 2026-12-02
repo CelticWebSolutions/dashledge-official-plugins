@@ -315,3 +315,14 @@ test('a view features its board and its scorecard: both summaries, a finished on
   await onScreen(c, 60 * MIN, () => watch(c, ['tests', 't20is', 'franchise'], ids));
   assert.equal(summaries(c), 2, 'finished matches are read once');
 });
+
+test('a match in play: striker first, the non-striker, the current and previous bowler, the over-by-over runs', () => {
+  const s = summary('summary-1564166-odi-live');
+  assert.equal(s.state, 'in');
+  assert.deepEqual(plain(s.batters.map(b => [b.name, b.striker, b.runs, b.balls])), [['Arif Khan', true, 8, 8], ['Keshav Bista', false, 14, 28]]);
+  assert.deepEqual(plain(s.bowler), {name: 'Rabin Mandal', overs: '2.1', maidens: 0, runs: 9, wkts: 1});
+  assert.equal(s.lastBowler.name, 'Kabiraj Khatri');
+  const inn = s.teams[s.battingTeam].innings.at(-1);
+  assert.deepEqual([inn.runs, inn.wkts, inn.overs, inn.rr, inn.perOver.length], [27, 1, '7', 3.85, 7]);
+  assert.equal(s.chase, null, 'the first innings sets the target; nothing to chase yet');
+});
