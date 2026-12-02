@@ -1,0 +1,38 @@
+{
+ "response": {
+  "result": "success",
+  "message": null,
+  "data": [
+   {
+    "stat_id": "most_concurrent",
+    "stat_title": "Most Concurrent Streams",
+    "rows": [
+     {
+      "title": "Concurrent Streams",
+      "count": 4,
+      "started": 1795716000,
+      "stopped": 1795722400
+     },
+     {
+      "title": "Concurrent Transcodes",
+      "count": 2,
+      "started": 1795716000,
+      "stopped": 1795720400
+     },
+     {
+      "title": "Concurrent Direct Streams",
+      "count": 1,
+      "started": 1795543200,
+      "stopped": 1795547200
+     },
+     {
+      "title": "Concurrent Direct Plays",
+      "count": 3,
+      "started": 1795629600,
+      "stopped": 1795635600
+     }
+    ]
+   }
+  ]
+ }
+}

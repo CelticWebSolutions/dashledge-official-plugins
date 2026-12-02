@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tautulli</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="model.js"></script>
+<script defer src="view.js"></script>
+</head>
+<body class="dl-surface">
+<main class="tt" id="main" data-look="activity" data-size="edge" data-show="activity" data-state="loading">
+  <header class="top">
+    <div class="brand">
+      <img class="mark" src="mark.svg" alt="">
+      <b>Tautulli</b>
+    </div>
+    <p class="server" id="server"></p>
+    <div class="tabs" id="tabs" role="group" aria-label="Show"></div>
+    <p class="summary" id="summary" aria-live="polite"><span class="sum-streams" id="sumStreams"></span><span class="sum-bw" id="sumBandwidth"></span></p>
+    <p class="plex" id="plex" data-kind="unknown"><span class="dot" aria-hidden="true"></span><span id="plexText"></span></p>
+    <div class="status" id="status" data-kind="loading" role="status">
+      <span class="dot" aria-hidden="true"></span><span class="status-text" id="statusText">Connecting</span><span class="status-short" id="statusShort"></span>
+      <button class="dl-button retry" id="statusRetry" type="button" data-retry hidden>Retry</button>
+    </div>
+  </header>
+
+  <div class="notice" id="notice" role="alert" hidden>
+    <p id="noticeText"></p>
+    <button class="dl-button" type="button" data-retry>Retry</button>
+  </div>
+
+  <div class="stage" id="stage" hidden>
+    <section class="pane overview" id="overviewPane" aria-label="Streams and bandwidth">
+      <div class="reading streams">
+        <h2 class="label">Streams</h2>
+        <p class="value"><b id="streamCount">0</b><span class="of" id="streamWord">streams</span></p>
+        <div class="mix" id="mix" aria-hidden="true"></div>
+        <ul class="legend" id="mixLegend"></ul>
+      </div>
+      <div class="reading bandwidth">
+        <h2 class="label">Bandwidth</h2>
+        <p class="value"><b id="bwValue">0</b><span class="of" id="bwUnit">Mbps</span></p>
+        <ul class="split" id="bwSplit"></ul>
+      </div>
+      <div class="reading month">
+        <h2 class="label" id="monthLabel">Plays · 30 days</h2>
+        <p class="value"><b id="monthValue">–</b><span class="of" id="monthUnit"></span></p>
+      </div>
+    </section>
+
+    <section class="pane plays" id="playsPane" aria-labelledby="playsTitle">
+      <header class="pane-head"><h2 id="playsTitle">Plays by Date</h2><span class="units" id="playsUnits">Last 30 days</span></header>
+      <div class="chart" id="chart" role="img" aria-label="Plays per day">
+        <div class="grid" aria-hidden="true"><i></i><i></i><i></i></div>
+        <ol class="cols" id="cols"></ol>
+        <ol class="ticks" id="ticks" aria-hidden="true"></ol>
+      </div>
+      <ul class="chart-legend" id="chartLegend"></ul>
+      <p class="dl-loading" id="playsLoading" role="status">Loading plays…</p>
+      <p class="dl-empty" id="playsEmpty" hidden>Nothing was played in the last 30 days.</p>
+      <div class="dl-error" id="playsFailed" role="alert" hidden><p id="playsFailedText"></p><div class="actions"><button class="dl-button" type="button" data-retry>Retry</button></div></div>
+    </section>
+
+    <section class="pane activity" id="activityPane" aria-labelledby="activityTitle">
+      <header class="pane-head"><h2 id="activityTitle">Activity</h2><span class="units" id="activityUnits"></span><span class="more" id="activityMore" hidden></span></header>
+      <span class="probe" id="cardProbe" aria-hidden="true"></span>
+      <div class="cards" id="cards" tabindex="0" aria-label="Streams"></div>
+      <ol class="rows" id="rows" tabindex="0" aria-label="Streams"></ol>
+      <div class="idle" id="idle" hidden>
+        <span class="idle-mark" aria-hidden="true"></span>
+        <p class="idle-title">Nothing is playing on Plex</p>
+        <p class="idle-sub" id="idleSub"></p>
+      </div>
+      <p class="dl-loading" id="activityLoading" role="status">Loading activity…</p>
+      <div class="dl-error" id="activityFailed" role="alert" hidden>
+        <p id="activityFailedText"></p>
+        <div class="actions"><button class="dl-button" type="button" data-retry>Retry</button><button class="dl-button" type="button" data-fix hidden>Check connection</button></div>
+      </div>
+    </section>
+
+    <section class="pane stats" id="statsPane" aria-labelledby="statsTitle">
+      <header class="pane-head"><h2 id="statsTitle">Watch Statistics</h2><span class="units" id="statsUnits">Last 30 days</span></header>
+      <div class="stat-cards" id="statCards"></div>
+      <p class="dl-loading" id="statsLoading" role="status">Loading statistics…</p>
+      <p class="dl-empty" id="statsEmpty" hidden>Nobody watched anything in the last 30 days.</p>
+      <div class="dl-error" id="statsFailed" role="alert" hidden><p id="statsFailedText"></p><div class="actions"><button class="dl-button" type="button" data-retry>Retry</button></div></div>
+    </section>
+
+    <section class="pane recent" id="recentPane" aria-labelledby="recentTitle">
+      <header class="pane-head"><h2 id="recentTitle">Recently Added</h2></header>
+      <ol class="shelf" id="shelf" tabindex="0" aria-label="Recently added"></ol>
+      <p class="dl-loading" id="recentLoading" role="status">Loading recently added…</p>
+      <p class="dl-empty" id="recentEmpty" hidden>Nothing was added to Plex lately.</p>
+      <div class="dl-error" id="recentFailed" role="alert" hidden><p id="recentFailedText"></p><div class="actions"><button class="dl-button" type="button" data-retry>Retry</button></div></div>
+    </section>
+  </div>
+
+  <p class="dl-loading whole" id="loading" role="status">Connecting to Tautulli…</p>
+  <div class="dl-empty whole" id="unconnected" hidden>
+    <p>Choose a Tautulli server for this widget.</p>
+    <button class="dl-button" type="button" data-settings>Choose a server</button>
+  </div>
+  <div class="dl-error whole" id="unavailable" role="alert" hidden>
+    <p id="unavailableText"></p>
+    <div class="actions"><button class="dl-button" type="button" data-retry>Retry</button><button class="dl-button" type="button" data-fix hidden>Check connection</button></div>
+  </div>
+  <div class="dl-error whole" id="stopped" role="alert" hidden>
+    <p id="stoppedText"></p>
+    <button class="dl-button" type="button" data-retry>Retry</button>
+  </div>
+</main>
+</body>
+</html>

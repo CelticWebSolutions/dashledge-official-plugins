@@ -1,0 +1,112 @@
+{
+  "apiVersion": 2,
+  "id": "plugin.dashledge.tautulli",
+  "title": "Tautulli",
+  "description": "Plex activity from Tautulli: who's watching, direct play or transcode and why, bandwidth, plays over time, top users and titles.",
+  "version": "1.0.0",
+  "category": "Music & media",
+  "icon": "icon.svg",
+  "license": "MIT",
+  "homepage": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/tautulli",
+  "minAppVersion": "0.29.0",
+  "view": {
+    "entry": "view/index.html",
+    "viewport": "native",
+    "theme": true
+  },
+  "sources": {
+    "min": 1,
+    "max": 1,
+    "auth": {
+      "query": "apikey"
+    },
+    "test": [
+      "api/v2?cmd=get_tautulli_info"
+    ],
+    "setup": {
+      "intro": "Shows what your Plex server is streaming through Tautulli: who's watching, how each stream plays and why it transcodes, bandwidth, plays over the last 30 days and the most watched titles.",
+      "steps": [
+        "Copy the address you open Tautulli at, with its port, such as http://tautulli.local:8181/. Include the HTTP root if you set one, such as http://server.local:8181/tautulli/.",
+        "In Tautulli, open Settings → Web Interface, scroll to API, and tick Enable API. Save.",
+        "Copy the API key shown under Enable API. Use Generate if the field is empty."
+      ],
+      "link": {
+        "label": "Tautulli's API reference",
+        "url": "https://github.com/Tautulli/Tautulli/wiki/Tautulli-API-Reference"
+      },
+      "address": {
+        "label": "Tautulli URL",
+        "placeholder": "http://tautulli.local:8181/"
+      },
+      "credential": {
+        "label": "API key",
+        "hint": "32 letters and digits, from Settings → Web Interface → API."
+      }
+    }
+  },
+  "displayName": {
+    "serverField": "server.name"
+  },
+  "permissions": [
+    "images",
+    "settings",
+    "ui"
+  ],
+  "images": [
+    "api/v2?cmd=pms_image_proxy"
+  ],
+  "settings": [
+    {
+      "id": "look",
+      "label": "Look",
+      "type": "choice",
+      "options": [
+        {
+          "value": "activity",
+          "label": "Activity: Tautulli's home page"
+        },
+        {
+          "value": "overview",
+          "label": "Overview: readings and graphs"
+        }
+      ],
+      "default": "activity",
+      "help": "Activity leads with the stream cards, as Tautulli's home page does. Overview leads with streams, bandwidth and plays per day."
+    },
+    {
+      "id": "appearance",
+      "label": "Appearance",
+      "type": "choice",
+      "options": [
+        {
+          "value": "auto",
+          "label": "Automatic"
+        },
+        {
+          "value": "dark",
+          "label": "Dark"
+        },
+        {
+          "value": "light",
+          "label": "Light"
+        }
+      ],
+      "default": "auto",
+      "help": "Tautulli's own dark charcoal, or a light version of it. Automatic follows Dashledge's appearance."
+    },
+    {
+      "id": "users",
+      "label": "Show who's watching",
+      "type": "toggle",
+      "default": true,
+      "help": "Turn off to keep Plex user names off a shared screen. The player's name still shows."
+    }
+  ],
+  "connector": {
+    "entry": "connector.js",
+    "commands": [
+      "refresh"
+    ],
+    "storage": 262144
+  }
+}

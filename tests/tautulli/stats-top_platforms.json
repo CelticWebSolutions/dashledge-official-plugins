@@ -1,0 +1,90 @@
+{
+ "response": {
+  "result": "success",
+  "message": null,
+  "data": [
+   {
+    "stat_id": "top_platforms",
+    "stat_title": "Most Active Platforms",
+    "rows": [
+     {
+      "platform": "tvOS",
+      "platform_name": "atv",
+      "total_plays": 61,
+      "total_duration": 190800,
+      "last_play": 1795802400,
+      "user": "",
+      "friendly_name": "",
+      "users_watched": "",
+      "title": "",
+      "thumb": "",
+      "art": "",
+      "rating_key": "",
+      "row_id": 0
+     },
+     {
+      "platform": "Android",
+      "platform_name": "android",
+      "total_plays": 34,
+      "total_duration": 98300,
+      "last_play": 1795802400,
+      "user": "",
+      "friendly_name": "",
+      "users_watched": "",
+      "title": "",
+      "thumb": "",
+      "art": "",
+      "rating_key": "",
+      "row_id": 0
+     },
+     {
+      "platform": "Chrome",
+      "platform_name": "chrome",
+      "total_plays": 27,
+      "total_duration": 70900,
+      "last_play": 1795802400,
+      "user": "",
+      "friendly_name": "",
+      "users_watched": "",
+      "title": "",
+      "thumb": "",
+      "art": "",
+      "rating_key": "",
+      "row_id": 0
+     },
+     {
+      "platform": "Roku",
+      "platform_name": "roku",
+      "total_plays": 12,
+      "total_duration": 41800,
+      "last_play": 1795802400,
+      "user": "",
+      "friendly_name": "",
+      "users_watched": "",
+      "title": "",
+      "thumb": "",
+      "art": "",
+      "rating_key": "",
+      "row_id": 0
+     },
+     {
+      "platform": "iOS",
+      "platform_name": "ios",
+      "total_plays": 7,
+      "total_duration": 9100,
+      "last_play": 1795802400,
+      "user": "",
+      "friendly_name": "",
+      "users_watched": "",
+      "title": "",
+      "thumb": "",
+      "art": "",
+      "rating_key": "",
+      "row_id": 0
+     }
+    ],
+    "stat_type": "total_plays"
+   }
+  ]
+ }
+}
