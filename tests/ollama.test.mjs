@@ -164,6 +164,47 @@ test('Stop and Keep post only a model and a keep_alive, and only for a model tha
   assert.deepEqual(c.requests.filter(r => r.method === 'POST'), [], 'nothing reaches Ollama for a model it hasn’t loaded');
 });
 
+test('Keep asks Ollama again first, and never posts for a model it no longer holds or that has run out', async () => {
+  let ps = R('ps');
+  const c = start({respond: ollama({[A]: {'api/ps': () => ({json: ps})}})});
+  await c.settle();
+  // Unloaded since the last poll: the fresh read lacks it, so nothing is posted.
+  ps = R('ps-empty');
+  c.requests.length = 0;
+  assert.deepEqual(await c.command('keep', {server: 0, model: 'gemma3:27b'}), {ok: false, error: 'gemma3:27b isn’t loaded any more.'});
+  assert.deepEqual(routes(c).filter(r => r.startsWith('POST')), []);
+  assert.equal(c.last().servers[0].pending, null);
+  assert.deepEqual(c.last().servers[0].running, []);
+  // Past its expiry, Ollama is unloading it: Keep would load it again, so it is refused too.
+  ps = R('ps-cpu');
+  await c.command('refresh', {});
+  c.requests.length = 0;
+  assert.equal((await c.command('keep', {server: 0, model: 'llama3.2:3b'})).ok, false);
+  assert.deepEqual(routes(c).filter(r => r.startsWith('POST')), []);
+  // Still loaded and counting down: Keep posts.
+  ps = R('ps');
+  await c.command('refresh', {});
+  c.requests.length = 0;
+  assert.deepEqual(await c.command('keep', {server: 0, model: 'gemma3:27b'}), {ok: true});
+  assert.deepEqual(routes(c).slice(0, 2), ['GET api/ps', 'POST api/generate']);
+});
+
+test('replies recorded from a real Ollama 0.35.1 read cleanly', async () => {
+  const rec = name => sample('ollama', 'recorded/' + name + '.json');
+  const c = start({respond: (url, init) => {
+    const route = url.slice(A.length);
+    if (route === 'api/version') return {json: rec('version')};
+    if (route === 'api/ps') return {json: rec('ps-empty')};
+    if (route === 'api/tags') return {json: rec('tags-empty')};
+    if (route === 'api/generate') return {status: 404, json: rec('generate-not-found')};
+    return {status: 404, text: '404 page not found'};
+  }});
+  await c.settle();
+  const [s] = c.last().servers;
+  assert.deepEqual([s.ok, s.version, s.running, s.installed], [true, '0.35.1', [], []]);
+  assert.deepEqual(Object.keys(rec('generate-not-found')), Object.keys(R('not-found')));
+});
+
 test('a Stop that fails says why, and the pending mark clears', async () => {
   const c = start({respond: ollama({[A]: {'api/generate': {status: 404, json: R('not-found')}}})});
   await c.settle();
@@ -248,6 +289,7 @@ test('with no connection the view hears there is nothing to show', async () => {
   assert.equal(model().screen(c.last()), 'unconnected');
   assert.equal(model().screen(null), 'loading');
   assert.equal(model().screen(null, 'boom'), 'stopped');
+  assert.equal(model().status(null).label, 'Connecting');
 });
 
 test('the CLI’s own words: sizes, processor, until and modified', () => {

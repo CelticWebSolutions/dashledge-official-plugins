@@ -53,7 +53,8 @@
     }
     for (const b of [keep, stop]) { b.dataset.server = String(s.i); b.dataset.model = m.name; }
     const isArmed = armed.has(s.i + '|' + m.name);
-    keep.hidden = m.expires === -1 && pending !== 'keep';
+    // Kept already, or past its expiry (Ollama is unloading it): no Keep.
+    keep.hidden = (m.expires === -1 || (m.expires > 0 && m.expires <= Date.now())) && pending !== 'keep';
     keep.disabled = busy;
     set(keep, pending === 'keep' ? words.keeping : words.keep);
     keep.setAttribute('aria-label', 'Keep ' + m.name + ' loaded until you stop it');
@@ -419,8 +420,9 @@
     const screen = M.screen(data, stopped);
     if (screen === 'unavailable') {
       const s = servers()[0];
-      set($('unavailableText'), s.error || 'Ollama didn’t answer.');
-      $('unavailable').querySelector('[data-fix]').hidden = !(s.kind === 'refused' || s.kind === 'notollama');
+      // Ollama answers only its own machine until it's told otherwise: the likeliest cause.
+      set($('unavailableText'), (s.error || 'Ollama didn’t answer.') + (s.kind === 'unreachable' ? ' Is it running, and set to listen on the network (OLLAMA_HOST=0.0.0.0)?' : ''));
+      $('unavailable').querySelector('[data-fix]').hidden = !['refused', 'notollama', 'unreachable'].includes(s.kind);
       return show('unavailable');
     }
     if (screen !== 'ready') return show(screen);

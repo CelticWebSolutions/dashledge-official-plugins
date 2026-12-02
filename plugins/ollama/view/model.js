@@ -153,7 +153,8 @@
 
   // The header's status: live when every server answered, else how many didn't.
   function status(data, now) {
-    const servers = (data && data.servers) || [];
+    if (!data) return {kind: 'loading', label: 'Connecting'};
+    const servers = data.servers || [];
     if (!servers.length) return {kind: 'loading', label: 'Not set up'};
     const states = servers.map(s => serverState(s, now));
     const bad = states.filter(st => st.kind === 'failed' || st.kind === 'stale').length;

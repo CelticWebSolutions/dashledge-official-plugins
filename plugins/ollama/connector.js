@@ -7,8 +7,8 @@
 //
 // The only writes are Stop and Keep, which the view sends as commands. Both post to
 // /api/generate with only a model and a keep_alive (0 unloads it, -1 keeps it loaded), and
-// only for a model that server reported as loaded in its latest reply, so a view can never
-// make Ollama load a model or run a prompt.
+// only for a model that server reported as loaded in its latest reply (Keep checks again just
+// before it posts), so a view can never make Ollama load a model or run a prompt.
 
 const PS_EVERY = 5000;           // loaded models, which change by the second
 const TAGS_EVERY = 60000;        // installed models
@@ -203,6 +203,17 @@ async function act(action, args) {
   emit();
   let answer;
   try {
+    // Keep loaded with an empty prompt loads a model Ollama no longer holds, so ask again
+    // right before: only a model still loaded, and not past its expiry, may be kept.
+    if (action === 'keep') {
+      const now = Date.now();
+      const fresh = readRunning(await get(server, 'api/ps'), now).find(m => m.name === model);
+      if (!fresh || (fresh.expires !== -1 && fresh.expires <= now)) {
+        server.pending = null;
+        await read(server);
+        return {ok: false, error: model + ' isn’t loaded any more.'};
+      }
+    }
     const r = await fetch(server.base + 'api/generate', {
       method: 'POST', connection: server.i, timeout: ACTION_TIMEOUT,
       headers: {'Content-Type': 'application/json', Accept: 'application/json'},
@@ -212,8 +223,8 @@ async function act(action, args) {
     else if (r.status === 404) answer = {ok: false, error: model + ' isn’t on this server any more.'};
     else if (!r.ok) answer = {ok: false, error: 'Ollama answered HTTP ' + r.status + '.'};
     else answer = {ok: true};
-  } catch {
-    answer = {ok: false, error: 'Can’t reach Ollama at ' + server.host + '.'};
+  } catch (error) {
+    answer = {ok: false, error: error instanceof Problem ? error.message : 'Can’t reach Ollama at ' + server.host + '.'};
   }
   server.pending = null;
   await read(server);
