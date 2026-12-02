@@ -1,0 +1,136 @@
+{
+  "apiVersion": 2,
+  "id": "plugin.dashledge.pavilion",
+  "title": "Pavilion",
+  "description": "Live cricket on a pavilion scoreboard: Tests, ODIs, T20Is, the IPL, Big Bash, The Hundred and county cricket.",
+  "version": "1.0.0",
+  "category": "Sports",
+  "icon": "icon.svg",
+  "license": "MIT",
+  "homepage": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/pavilion",
+  "minAppVersion": "0.13.0",
+  "view": {
+    "entry": "view/index.html",
+    "viewport": "native",
+    "theme": true
+  },
+  "permissions": [
+    "images",
+    "settings",
+    "settings.choices",
+    "ui"
+  ],
+  "settings": [
+    {
+      "id": "competitions",
+      "label": "Cricket to show",
+      "type": "multi",
+      "options": [
+        {
+          "value": "tests",
+          "label": "Men’s Tests"
+        },
+        {
+          "value": "odis",
+          "label": "Men’s ODIs"
+        },
+        {
+          "value": "t20is",
+          "label": "Men’s T20 internationals"
+        },
+        {
+          "value": "women",
+          "label": "Women’s internationals"
+        },
+        {
+          "value": "ipl",
+          "label": "Indian Premier League"
+        },
+        {
+          "value": "bbl",
+          "label": "Big Bash (BBL and WBBL)"
+        },
+        {
+          "value": "hundred",
+          "label": "The Hundred"
+        },
+        {
+          "value": "county",
+          "label": "County cricket (Championship, Blast, One-Day)"
+        },
+        {
+          "value": "franchise",
+          "label": "SA20, PSL, CPL, MLC, ILT20 and WPL"
+        }
+      ],
+      "default": [
+        "tests",
+        "odis",
+        "t20is",
+        "ipl",
+        "bbl",
+        "hundred"
+      ],
+      "help": "Pavilion asks the scores service for today’s cricket once and shows what you pick. International series are found as they start."
+    },
+    {
+      "id": "look",
+      "label": "Look",
+      "type": "choice",
+      "options": [
+        {
+          "value": "pavilion",
+          "label": "Pavilion: green board with cream scorecard"
+        },
+        {
+          "value": "scoreboard",
+          "label": "Scoreboard: all green, a board per match"
+        },
+        {
+          "value": "scorecard",
+          "label": "Scorecard: all cream paper, printed numerals"
+        }
+      ],
+      "default": "pavilion",
+      "help": "How this placement looks. Each look shows the same cricket."
+    },
+    {
+      "id": "teams",
+      "label": "Teams to follow",
+      "type": "multi",
+      "dynamic": true,
+      "default": [],
+      "help": "The Test nations are always listed; franchise and county sides appear once Pavilion has seen them play. A team you follow leads the board in every competition."
+    },
+    {
+      "id": "followedOnly",
+      "label": "Only teams I follow",
+      "type": "toggle",
+      "default": false,
+      "help": "Show just the matches your teams play. With no teams picked, every match shows."
+    },
+    {
+      "id": "finals",
+      "label": "Show results",
+      "type": "toggle",
+      "default": true,
+      "help": "Finished matches stay on the board for the rest of the day."
+    }
+  ],
+  "connector": {
+    "entry": "connector.js",
+    "hosts": [
+      "https://site.api.espn.com",
+      "https://a.espncdn.com"
+    ],
+    "commands": [
+      "watch",
+      "refresh",
+      "detail"
+    ],
+    "storage": 1048576
+  },
+  "images": [
+    "https://a.espncdn.com/i/teamlogos/cricket/500/*.png"
+  ]
+}
