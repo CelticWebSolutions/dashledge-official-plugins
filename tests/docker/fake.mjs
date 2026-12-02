@@ -18,7 +18,7 @@ export function engine(sample, {host = 'mac', over = {}} = {}) {
   const files = host === 'unraid'
     ? {version: 'unraid-version', info: 'unraid-info', containers: 'unraid-containers', df: 'df-legacy', images: 'images'}
     : {version: 'version', info: 'info', containers: 'containers', df: 'df', images: 'images'};
-  const calls = new Map();
+  const calls = new Map(), cpuUsed = new Map();
   const pick = (name, url, init, id) => {
     const o = over[name];
     if (o === undefined) return undefined;
@@ -77,8 +77,13 @@ export function engine(sample, {host = 'mac', over = {}} = {}) {
       body.memory_stats.usage = Math.round(body.memory_stats.usage * (1 + (hash(name) % 90)));
     }
     if (n > 2) {
-      // Later samples move the counters on, as a running container's do.
-      body.cpu_stats.cpu_usage.total_usage += (n - 2) * 3e6 * (1 + (hash(name) % 5));
+      // Later samples move the counters on, as a running container's do: by an amount that
+      // wanders from sample to sample, so CPU (and its sparkline) varies like a real one.
+      const h = hash(name);
+      let used = cpuUsed.get(id) || 0;
+      used += 3e6 * (1 + (h % 5)) * (0.55 + 0.45 * Math.sin(n * 0.6 + (h % 7)) + 0.25 * Math.sin(n * 1.7 + (h % 3)));
+      cpuUsed.set(id, used);
+      body.cpu_stats.cpu_usage.total_usage += Math.round(Math.max(0, used));
       body.cpu_stats.system_cpu_usage += (n - 2) * 1e10;
     }
     return {json: body};

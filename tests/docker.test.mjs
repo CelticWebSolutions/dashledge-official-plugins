@@ -54,7 +54,8 @@ test('the manifest: socket proxy without auth or behind a sign-in, touch-gated w
   assert.equal(m.connector.hosts, undefined, 'no host besides the connections');
   assert.deepEqual(m.permissions, ['settings', 'ui']);
   assert.deepEqual(m.settings.map(s => s.id), ['look', 'appearance', 'stopped', 'controls']);
-  assert.deepEqual(m.settings[0].options.map(o => o.value), ['table', 'tiles']);
+  assert.deepEqual(m.settings[0].options.map(o => o.value), ['command', 'stacks', 'table']);
+  assert.equal(m.settings[0].default, 'command');
   assert.deepEqual(m.settings[1].options.map(o => o.value), ['auto', 'light', 'dark']);
 });
 
@@ -82,7 +83,7 @@ test('the main read: each route, one request at a time, GETs only, only what the
   assert.ok(byName(d, 'shop-web-1').memory > 0, 'memory from the first sample');
   assert.equal(byName(d, 'shop-web-1').cpu, null, 'CPU needs a second sample');
   assert.deepEqual(Object.keys(api).sort(), ['created', 'cpu', 'exit', 'finished', 'health', 'id', 'image', 'imageId', 'limit', 'memory', 'name', 'newer',
-    'oneoff', 'oom', 'ports', 'project', 'proxy', 'restarts', 'service', 'started', 'state', 'status', 'streak'].sort());
+    'oneoff', 'oom', 'ports', 'project', 'proxy', 'restarts', 'service', 'started', 'state', 'status', 'streak', 'trend'].sort());
   assert.deepEqual([h.df.images, h.df.cache], [3975931506, 872495558], 'API 1.52 summaries');
 });
 
@@ -100,6 +101,22 @@ test('CPU comes from two of the connector’s own one-shot samples, as docker st
   assert.equal(web.memory, m.usage - m.stats.inactive_file, 'without the page cache');
   assert.equal(byName(c.last(), 'shop-migrate-1').cpu, null, 'an exited container has no stats');
   assert.ok(!c.requests.some(r => r.url.includes(ID('shop-migrate-1') + '/stats')), 'and none are read');
+});
+
+test('CPU history: a capped trend per running container and one for the host', async () => {
+  const c = start();
+  await c.settle();
+  assert.deepEqual(byName(c.last(), 'shop-web-1').trend, [], 'no CPU yet after one sample');
+  await c.advance(16_000);
+  assert.equal(byName(c.last(), 'shop-web-1').trend.length, 1);
+  await c.advance(40 * 16_000);
+  const web = byName(c.last(), 'shop-web-1');
+  assert.equal(web.trend.length, 30, 'capped at 30 points');
+  assert.equal(web.trend.at(-1), web.cpu);
+  assert.deepEqual(byName(c.last(), 'shop-migrate-1').trend, [], 'an exited container has none');
+  const host = c.last().hosts[0].trend;
+  assert.ok(host.length >= 30 && host.length <= 60, 'the host keeps up to 60 points: ' + host.length);
+  assert.ok(host.every(v => typeof v === 'number' && v >= 0));
 });
 
 test('cadence: the list every 10 s, info every 30 s, version and disk use seldom', async () => {
@@ -370,6 +387,28 @@ test('model: running only keeps problems; empty; setup; loading, stale and faile
   assert.equal(M.model(empty.last(), {now: START}).hosts[0].empty, 'No containers on this host yet.');
 });
 
+test('model: stack cards across hosts, and sparkline paths', async () => {
+  const c = start({connections: both, respond: two()});
+  await c.settle();
+  await c.advance(5 * 60_000);
+  const M = model();
+  const m = M.model(c.last(), {now: c.clock.now, prefs: M.settings({look: 'stacks'})});
+  const cards = M.stacks(m);
+  assert.deepEqual(cards.slice(0, 2).map(k => [k.name, k.host]), [['shop', 'This Mac'], ['nextcloud', 'Tower']], 'stacks with problems first, the busier first');
+  assert.equal(new Set(cards.map(k => k.key)).size, cards.length, 'each host’s standalone containers get their own card');
+  assert.ok(cards.every(k => k.rows.length && typeof k.cpuValue === 'number'));
+  const web = m.hosts[0].groups[0].rows.find(r => r.service === 'web');
+  assert.ok(web.trend.length >= 10, 'rows carry their trend');
+  assert.ok(web.memShare > 0 && web.memShare < 1);
+  assert.ok(m.hosts[0].trend.length >= 10, 'the host carries its own');
+  assert.deepEqual(M.spark([], 100, 20), {line: '', area: ''});
+  assert.deepEqual(M.spark([5], 100, 20), {line: '', area: ''}, 'one point draws nothing');
+  const p = M.spark([0, 10, 5], 100, 20, 1);
+  assert.equal(p.line, 'M0.0 18.0L50.0 2.0L100.0 10.0');
+  assert.equal(p.area, p.line + 'L100 20L0 20Z');
+  assert.equal(M.spark([0.1, 0.2], 100, 20, 1).line, 'M0.0 16.4L100.0 14.8', 'an idle series stays near the bottom');
+});
+
 test('model: words and numbers as Docker Desktop shows them', () => {
   const M = model();
   assert.deepEqual([M.bytes(8531968), M.bytes(33599193088), M.bytes(512), M.bytes(null)], ['8.53 MB', '33.6 GB', '512 B', '–']);
@@ -392,7 +431,10 @@ test('model: words and numbers as Docker Desktop shows them', () => {
   assert.deepEqual(M.row({...base, state: 'paused'}, now, null, 0).actions, []);
   assert.equal(M.row(base, now, {connection: 0, id: 'x', action: 'stop'}, 0).busy, '', 'pending is for one container');
   assert.equal(M.row({...base, id: 'x'}, now, {connection: 0, id: 'x', action: 'stop'}, 0).busy, 'stop');
-  assert.deepEqual(M.settings({look: 'nope', appearance: 'dark', stopped: false}), {look: 'table', appearance: 'dark', stopped: false, controls: true});
+  assert.deepEqual(M.settings({look: 'nope', appearance: 'dark', stopped: false}), {look: 'command', appearance: 'dark', stopped: false, controls: true});
+  assert.equal(M.settings({look: 'tiles'}).look, 'command', '1.0’s Tiles opens as Command center');
+  assert.equal(M.settings({look: 'table'}).look, 'table');
+  assert.equal(M.settings({look: 'stacks'}).look, 'stacks');
   assert.equal(M.mode(M.settings({}), {mode: 'light'}), 'light');
   assert.equal(M.mode(M.settings({appearance: 'dark'}), {mode: 'light'}), 'dark');
 });

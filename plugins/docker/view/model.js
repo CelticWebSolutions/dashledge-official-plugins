@@ -1,7 +1,8 @@
 // Docker view model: pure functions from the connector's snapshot to what the view draws,
 // so tests can run them without a page (tests/docker.test.mjs loads this file alone).
 (function (root) {
-  const LOOKS = ['table', 'tiles'];
+  // Command center, Stacks board and Live table. 1.0's Tiles became Command center.
+  const LOOKS = ['command', 'stacks', 'table'];
   const MODES = ['auto', 'light', 'dark'];
   const STALE = 60 * 1000;
   // A container that restarted this recently, or restarts this often, is flapping.
@@ -11,7 +12,7 @@
   function settings(values) {
     const v = values && typeof values === 'object' ? values : {};
     return {
-      look: LOOKS.includes(v.look) ? v.look : 'table',
+      look: LOOKS.includes(v.look) ? v.look : v.look === 'tiles' ? 'command' : 'command',
       appearance: MODES.includes(v.appearance) ? v.appearance : 'auto',
       stopped: v.stopped !== false,
       controls: v.controls !== false,
@@ -109,6 +110,9 @@
       age: c.state === 'running' && c.started ? short(now - c.started) : '',
       cpu: c.state === 'running' ? percent(c.cpu) : '',
       cpuValue: c.state === 'running' && typeof c.cpu === 'number' ? c.cpu : null,
+      trend: c.state === 'running' && Array.isArray(c.trend) ? c.trend : [],
+      // Memory against the container's limit (the host's memory when it has none).
+      memShare: c.state === 'running' && typeof c.memory === 'number' && c.limit > 0 ? Math.min(1, c.memory / c.limit) : 0,
       memory: c.state === 'running' && typeof c.memory === 'number' ? bytes(c.memory) : '',
       restarts: typeof c.restarts === 'number' ? c.restarts : null,
       ports: (c.ports || []).join(', '),
@@ -165,13 +169,15 @@
     const cpus = info.cpus || 0;
     const disk = [];
     if (df.at && !df.off) {
-      if (typeof df.images === 'number') disk.push({label: 'Images', value: bytes(df.images)});
-      if (typeof df.volumes === 'number' && df.volumes > 0) disk.push({label: 'Volumes', value: bytes(df.volumes)});
-      if (typeof df.cache === 'number' && df.cache > 0) disk.push({label: 'Build cache', value: bytes(df.cache)});
-      if (typeof df.reclaimable === 'number' && df.reclaimable > 0) disk.push({label: 'Reclaimable', value: bytes(df.reclaimable)});
+      if (typeof df.images === 'number') disk.push({label: 'Images', value: bytes(df.images), bytes: df.images});
+      if (typeof df.volumes === 'number' && df.volumes > 0) disk.push({label: 'Volumes', value: bytes(df.volumes), bytes: df.volumes});
+      if (typeof df.cache === 'number' && df.cache > 0) disk.push({label: 'Build cache', value: bytes(df.cache), bytes: df.cache});
+      if (typeof df.reclaimable === 'number' && df.reclaimable > 0) disk.push({label: 'Reclaimable', value: bytes(df.reclaimable), bytes: df.reclaimable});
     }
     return {
       key: 'h' + h.i, i: h.i,
+      trend: Array.isArray(h.trend) ? h.trend : [],
+      cpus,
       title: hostTitle(h, first, displayName),
       engine: [v.version ? 'Engine ' + v.version : '', info.os || ''].filter(Boolean).join(' · '),
       state, error: error ? error.message : '', errorKind: error ? error.kind : '',
@@ -198,6 +204,29 @@
     return {state: 'ready', error: failed, hosts, totals, pending: data.pending || null};
   }
 
+  // Every Compose project (and each host's standalone containers) as a card for the Stacks
+  // board, across hosts: problems first, then the busiest, then by name.
+  function stacks(m) {
+    const out = [];
+    for (const h of m.hosts) for (const g of h.groups) {
+      const cpu = g.rows.reduce((t, r) => t + (r.cpuValue || 0), 0);
+      out.push({...g, key: h.key + ':' + g.key, host: h.title, hostIndex: h.i, hostState: h.state, cpuValue: cpu});
+    }
+    return out.sort((a, b) => (b.problems > 0) - (a.problems > 0) || b.running - a.running || b.cpuValue - a.cpuValue || a.name.localeCompare(b.name));
+  }
+
+  // A sparkline's line and area paths in a w×h box. `floor` keeps an idle series flat
+  // near the bottom instead of stretching noise to the full height.
+  function spark(series, w, h, floor = 1) {
+    const s = (Array.isArray(series) ? series : []).filter(v => typeof v === 'number' && Number.isFinite(v));
+    if (s.length < 2) return {line: '', area: ''};
+    const top = Math.max(floor, ...s);
+    const pad = 2;
+    const pts = s.map((v, i) => [(i / (s.length - 1)) * w, h - pad - (v / top) * (h - pad * 2)]);
+    const line = 'M' + pts.map(([x, y]) => x.toFixed(1) + ' ' + y.toFixed(1)).join('L');
+    return {line, area: line + 'L' + w + ' ' + h + 'L0 ' + h + 'Z'};
+  }
+
   // The problems across hosts, for the attention strip: host, container and what's wrong.
   function attention(m) {
     const out = [];
@@ -209,5 +238,5 @@
   const DOING = {start: 'Starting…', stop: 'Stopping…', restart: 'Restarting…'};
   const CONFIRM = {stop: 'Stop?', restart: 'Restart?'};
 
-  root.DockerModel = {settings, mode, bytes, percent, span, short, problem, tone, stateText, actions, row, host, model, attention, LABELS, DOING, CONFIRM};
+  root.DockerModel = {stacks, spark, settings, mode, bytes, percent, span, short, problem, tone, stateText, actions, row, host, model, attention, LABELS, DOING, CONFIRM};
 })(typeof window !== 'undefined' ? window : globalThis);

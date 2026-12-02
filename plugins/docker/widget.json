@@ -3,7 +3,7 @@
   "id": "plugin.dashledge.docker",
   "title": "Docker",
   "description": "Your Docker hosts’ containers by Compose project: state, health, uptime, restarts, CPU and memory, with Start, Stop and Restart.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "category": "Servers & storage",
   "icon": "icon.svg",
   "license": "MIT",
@@ -124,16 +124,20 @@
       "type": "choice",
       "options": [
         {
-          "value": "table",
-          "label": "Containers"
+          "value": "command",
+          "label": "Command center"
         },
         {
-          "value": "tiles",
-          "label": "Tiles"
+          "value": "stacks",
+          "label": "Stacks board"
+        },
+        {
+          "value": "table",
+          "label": "Live table"
         }
       ],
-      "default": "table",
-      "help": "Docker Desktop’s container table, or a tile per container to see a whole host at a glance."
+      "default": "command",
+      "help": "Command center: rings and container tiles per host. Stacks board: a card per Compose project. Live table: Docker Desktop’s table with CPU graphs."
     },
     {
       "id": "appearance",

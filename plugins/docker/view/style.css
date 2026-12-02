@@ -1,7 +1,10 @@
-/* Docker, as Docker Desktop's Containers page draws it, in two looks a placement chooses
-   between: "Containers" (data-look=table), Docker Desktop's table with a row per Compose
-   project and its containers under it, and "Tiles" (data-look=tiles), a tile per container
-   to see a whole host at a glance.
+/* Docker, in Docker Desktop's colours and type, in three looks a placement chooses between:
+   - "Command center" (data-look=command): per host, CPU and memory rings, counts and disk
+     use beside a tile per container, each with its CPU sparkline, grouped by Compose project.
+   - "Stacks board" (data-look=stacks): every Compose project, from every host, as a card
+     across the Edge, with a state strip and a sparkline per service.
+   - "Live table" (data-look=table): Docker Desktop's Containers table under a band with the
+     host's CPU graph and big figures, each row with a CPU sparkline and a memory bar.
 
    Tokens (source: Docker Desktop 4.x's own MUI theme, read from the app's bundled UI, the
    same palette Docker publishes for extensions as @docker/docker-mui-theme):
@@ -16,22 +19,23 @@
      green 500 #00A58C, 600 #3CC1AD; red 400 #D1334C, 500 #E65264; amber 500 #DB7512, 600
      #ED8D25.
    - Shape: MUI's 4px radius (shape.borderRadius 4), 1px dividers, 8px spacing unit.
-   - Type: Roboto (as Docker Desktop), weights 400 and 500, and Roboto Mono for image names,
-     both SIL Open Font License 1.1 (fonts/OFL-roboto.txt, fonts/OFL-roboto-mono.txt),
-     Latin subsets. Tabular digits for every live number.
+   - Type: docker.com sets GT Standard (body), GT Planar (display) and GT Standard Mono,
+     Grilli Type's commercial faces, which a plugin may not bundle. The closest open faces
+     stand in: Inter (variable) for GT Standard, Inter Light at display sizes for GT Planar,
+     and Geist Mono for GT Standard Mono, both SIL Open Font License 1.1
+     (fonts/OFL-inter.txt, fonts/OFL-geist.txt). Tabular digits for every live number.
    - Adjusted for the Edge (not in Docker's theme): the status dot is larger, rows are at
      least 44px tall, and the light theme's faint text uses grey 600 for contrast.
    Light and dark each have their own tokens, so Dashledge's colours never leak in. Every
    view token is prefixed --dk-. Sizes are reference pixels times --dl-scale. Nothing that
    moves sits on a gradient, and there are no gradients at all. */
-@font-face{font-family:"Roboto";font-style:normal;font-weight:400;font-display:block;src:url("fonts/roboto-latin-400-normal.woff2") format("woff2")}
-@font-face{font-family:"Roboto";font-style:normal;font-weight:500;font-display:block;src:url("fonts/roboto-latin-500-normal.woff2") format("woff2")}
-@font-face{font-family:"Roboto Mono";font-style:normal;font-weight:100 700;font-display:block;src:url("fonts/roboto-mono-var-latin.woff2") format("woff2")}
+@font-face{font-family:"Inter";font-style:normal;font-weight:100 900;font-display:block;src:url("fonts/inter-var-latin.woff2") format("woff2")}
+@font-face{font-family:"Geist Mono";font-style:normal;font-weight:100 900;font-display:block;src:url("fonts/geist-mono.woff2") format("woff2")}
 
 :root{
   --s:var(--dl-scale);
-  --dk-font:"Roboto",-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;
-  --dk-mono:"Roboto Mono",ui-monospace,Menlo,monospace;
+  --dk-font:"Inter",-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;
+  --dk-mono:"Geist Mono",ui-monospace,Menlo,monospace;
   /* Docker Desktop, dark */
   --dk-page:#080B0E;
   --dk-card:#10151B;
@@ -60,6 +64,11 @@
   --dk-newer-bg:rgba(41,134,255,.16);
   --dk-radius:calc(4px*var(--s));
   --dk-radius-lg:calc(8px*var(--s));
+  --dk-radius-xl:calc(14px*var(--s));
+  /* The Live table's band: blue 100 of the dark palette, #051B50. */
+  --dk-band:#051B50;
+  --dk-band-text:#FFFFFF;
+  --dk-band-muted:rgba(255,255,255,.7);
   --dl-panel:var(--dk-card);
   --dl-bg:var(--dk-page);
   --dl-text:var(--dk-text);
@@ -95,37 +104,54 @@
   --dk-hover:#F4F4F6;
   --dk-healthy-bg:#E6F5F3;
   --dk-newer-bg:#E5F2FC;
+  /* blue 100 of the light palette. */
+  --dk-band:#E5F2FC;
+  --dk-band-text:rgba(0,0,0,.87);
+  --dk-band-muted:rgba(0,0,0,.6);
   color-scheme:light;
 }
+
 
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden}
 body.dl-surface{background:var(--dk-page);color:var(--dk-text);font-family:var(--dk-font);font-size:calc(17px*var(--s));line-height:1.35;-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit}
 [hidden]{display:none!important}
-.num,.usage-value,.c-cpu,.c-mem,.c-restarts,.count b,.g-cpu,.t-nums{font-variant-numeric:tabular-nums}
+b,.c-cpu,.s-cpu,.t-cpu,.h-cpu,.fig b,.count b,.ring b,.disk-item b,.mem-text{font-variant-numeric:tabular-nums}
 
-.dk{position:relative;display:flex;flex-direction:column;width:100%;height:100%;padding:calc(14px*var(--s)) calc(18px*var(--s));gap:calc(10px*var(--s));overflow:hidden}
+.dk{position:relative;display:flex;flex-direction:column;width:100%;height:100%;padding:calc(14px*var(--s)) calc(16px*var(--s));gap:calc(12px*var(--s));overflow:hidden}
 
-/* ---- Top bar: Docker Desktop's page title, host tabs, the attention line. */
+/* ---- Bar: the page title with Docker's blue mark, host tabs or chips, the attention line. */
 .bar{display:flex;align-items:center;gap:calc(14px*var(--s));min-height:var(--dl-tap);flex:none;min-width:0}
-.page-title{margin:0;font-size:calc(26px*var(--s));font-weight:500;letter-spacing:-.01em;white-space:nowrap;flex:none}
-.tabs{display:flex;gap:calc(4px*var(--s));min-width:0;overflow:hidden;flex:0 1 auto}
-.dk[data-layout="tabs"] .page-title{display:none}
-.dk[data-layout="tabs"] .tabs{flex:0 0 auto;max-width:72%}
+.page-title{display:flex;align-items:center;gap:calc(12px*var(--s));margin:0;font-size:calc(26px*var(--s));font-weight:400;letter-spacing:-.01em;white-space:nowrap;flex:none}
+.brand-mark{width:calc(34px*var(--s));height:calc(34px*var(--s));border-radius:calc(8px*var(--s));background:var(--dk-blue-strong);flex:none;
+  -webkit-mask:none;position:relative}
+.brand-mark::after{content:"";position:absolute;inset:calc(7px*var(--s));background:#fff;
+  -webkit-mask:url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 3 3 7.5l9 4.5 9-4.5zm-9 8 9 4.5 9-4.5-2-1-7 3.5-7-3.5zm0 4.5 9 4.5 9-4.5-2-1-7 3.5-7-3.5z"/></svg>') center/contain no-repeat}
+.dk[data-short="true"] .brand-mark{display:none}
+.tabs,.chips{display:flex;gap:calc(8px*var(--s));min-width:0;overflow:hidden;flex:0 1 auto}
 .tab{display:inline-flex;align-items:center;gap:calc(8px*var(--s));min-height:var(--dl-tap);padding:0 calc(14px*var(--s));border:0;border-bottom:calc(3px*var(--s)) solid transparent;background:none;color:var(--dk-muted);font-weight:500;cursor:pointer;max-width:calc(260px*var(--s));flex:0 1 auto;min-width:calc(110px*var(--s))}
 .tab[aria-selected="true"]{color:var(--dk-blue);border-bottom-color:var(--dk-blue)}
 .tab:active{background:var(--dk-hover)}
 .tab:focus-visible{outline:2px solid var(--dk-blue);outline-offset:-2px}
 .tab-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.tab-dot{width:calc(9px*var(--s));height:calc(9px*var(--s));border-radius:50%;background:var(--dk-green);flex:none}
-.tab[data-tone="bad"] .tab-dot{background:var(--dk-red)}
-.attention{margin:0;display:flex;flex-shrink:1;align-items:center;gap:calc(8px*var(--s));min-width:0;flex:1 1 auto;padding:calc(6px*var(--s)) calc(12px*var(--s));border-radius:var(--dk-radius);background:var(--dk-red-bg);color:var(--dk-red);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tab-dot{width:calc(11px*var(--s));height:calc(11px*var(--s));border-radius:50%;background:var(--dk-green);flex:none}
+[data-tone="bad"] > .tab-dot{background:var(--dk-red)}
+.dk[data-layout="tabs"] .page-title span:last-child{display:none}
+.dk[data-layout="tabs"] .tabs{flex:0 0 auto;max-width:72%}
+.chip{display:flex;align-items:center;gap:calc(12px*var(--s));min-width:0;flex:0 1 auto;height:calc(48px*var(--s));padding:0 calc(16px*var(--s)) 0 calc(14px*var(--s));border:1px solid var(--dk-line);border-radius:999px;background:var(--dk-card)}
+.chip-text{display:flex;align-items:baseline;gap:calc(8px*var(--s));min-width:0;white-space:nowrap}
+.chip-text b{font-size:calc(18px*var(--s));font-weight:500;flex:none}
+.chip-text small{color:var(--dk-faint);font-size:calc(14px*var(--s));overflow:hidden;text-overflow:ellipsis;min-width:0}
+.chip-spark{width:calc(120px*var(--s));height:calc(30px*var(--s));flex:none}
+.dk[data-narrow="true"] .chip-spark,.dk[data-narrow="true"] .chip-text small{display:none}
+.dk[data-narrow="true"] .page-title span:last-child{display:none}
+.attention{margin:0 0 0 auto;display:flex;align-items:center;gap:calc(8px*var(--s));min-width:0;flex:0 1 auto;padding:calc(9px*var(--s)) calc(18px*var(--s));border-radius:999px;background:var(--dk-red);color:#fff;font-weight:500;white-space:nowrap;overflow:hidden}
 .attention-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.attention::before{content:"";flex:none;width:calc(10px*var(--s));height:calc(10px*var(--s));border-radius:50%;background:var(--dk-red)}
 .status{display:flex;align-items:center;gap:calc(8px*var(--s));margin-left:auto;color:var(--dk-faint);white-space:nowrap;flex:none}
+.attention:not([hidden]) ~ .status{margin-left:0}
 .status .dot{width:calc(9px*var(--s));height:calc(9px*var(--s));border-radius:50%;background:var(--dk-faint)}
-.status[data-kind="stale"] .dot,.status[data-kind="failed"] .dot{background:var(--dk-amber)}
+.status[data-kind="failed"] .dot{background:var(--dk-amber)}
 .note{margin:0;flex:none;padding:calc(10px*var(--s)) calc(14px*var(--s));border-radius:var(--dk-radius);background:var(--dk-amber-bg);color:var(--dk-text);border-left:calc(4px*var(--s)) solid var(--dk-amber)}
 
 .btn{min-height:var(--dl-tap);min-width:var(--dl-tap);padding:0 calc(16px*var(--s));border:1px solid var(--dk-line);border-radius:var(--dk-radius);background:var(--dk-card);color:var(--dk-blue);font-weight:500;cursor:pointer;white-space:nowrap}
@@ -133,83 +159,27 @@ button{font:inherit;color:inherit}
 .btn:active{filter:brightness(.92)}
 .btn:focus-visible{outline:2px solid var(--dk-blue);outline-offset:2px}
 
-/* ---- Hosts: side by side, or one at a time behind the tabs. */
-.hosts{flex:1 1 auto;min-height:0;display:flex;gap:calc(14px*var(--s))}
-.host{flex:1 1 0;min-width:0;min-height:0;display:flex;flex-direction:column;gap:calc(10px*var(--s));background:var(--dk-card);border:1px solid var(--dk-line);border-radius:var(--dk-radius-lg);padding:calc(12px*var(--s)) calc(14px*var(--s));overflow:hidden}
-.host-head{display:flex;align-items:baseline;gap:calc(12px*var(--s));min-width:0;flex:none;min-height:calc(32px*var(--s))}
-.host-title{margin:0;font-size:calc(21px*var(--s));font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
-.host-engine{color:var(--dk-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1000 auto;font-size:calc(15px*var(--s))}
-.host-state{margin-left:auto;color:var(--dk-amber);white-space:nowrap;flex:none;font-size:calc(15px*var(--s))}
-.host-state:empty{display:none}
-.host-retry{align-self:center;flex:none}
-
-/* Docker Desktop's usage summary over the table. */
-.usage{display:flex;gap:calc(10px*var(--s));flex:none;min-width:0}
-.usage-card{display:flex;flex-direction:column;justify-content:center;gap:calc(4px*var(--s));min-width:0;padding:calc(8px*var(--s)) calc(12px*var(--s));border:1px solid var(--dk-line);border-radius:var(--dk-radius);background:var(--dk-card);flex:1 1 0}
-.usage-label{color:var(--dk-muted);font-size:calc(14px*var(--s));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.usage-line{display:flex;align-items:baseline;gap:calc(6px*var(--s));white-space:nowrap;min-width:0;overflow:hidden}
-.usage-value{font-size:calc(22px*var(--s));font-weight:500;flex:none}
-.usage-note{color:var(--dk-faint);font-size:calc(14px*var(--s));overflow:hidden;text-overflow:ellipsis}
-.usage-of{color:var(--dk-faint);font-size:calc(14px*var(--s));white-space:nowrap;flex:none}
-.meter{display:block;height:calc(4px*var(--s));border-radius:calc(2px*var(--s));background:var(--dk-track);overflow:hidden}
-.meter-fill{display:block;height:100%;background:var(--dk-blue);transform-origin:left;transform:scaleX(0);transition:transform .6s ease}
-.usage-card.counts{flex-direction:row;align-items:center;justify-content:space-around;gap:calc(8px*var(--s))}
-.count{display:flex;flex-direction:column;align-items:center;min-width:0}
-.count b{font-size:calc(22px*var(--s));font-weight:500;line-height:1.1}
-.count span{color:var(--dk-muted);font-size:calc(13px*var(--s));white-space:nowrap}
-.count.running b{color:var(--dk-green-text)}
-.count.problems[data-hot="true"] b{color:var(--dk-red)}
-.usage-card.disk{flex-direction:row;flex-wrap:wrap;align-content:center;gap:calc(2px*var(--s)) calc(14px*var(--s));flex:1.2 1 0}
-.disk-item{display:flex;flex-direction:column;min-width:0}
-.disk-item span{color:var(--dk-muted);font-size:calc(13px*var(--s));white-space:nowrap}
-.disk-item b{font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
-
-/* ---- The table. Columns by the host's width class; nothing is cut. */
-.table{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;border:1px solid var(--dk-line);border-radius:var(--dk-radius);overflow:hidden}
-.host{--cols:calc(22px*var(--s)) minmax(0,2.2fr) minmax(0,2fr) minmax(0,1.1fr) calc(84px*var(--s)) calc(92px*var(--s)) minmax(0,1.5fr) calc(82px*var(--s)) calc(108px*var(--s))}
-.thead,.row{display:grid;grid-template-columns:var(--cols);align-items:center;column-gap:calc(12px*var(--s));padding:0 calc(12px*var(--s))}
-.thead{flex:none;min-height:calc(38px*var(--s));background:var(--dk-group);border-bottom:1px solid var(--dk-line);color:var(--dk-muted);font-size:calc(14px*var(--s));font-weight:500;white-space:nowrap}
-.thead > span{overflow:hidden;text-overflow:ellipsis;font-family:var(--dk-font);font-size:inherit;color:inherit}
-.tbody{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-.row{min-height:max(var(--dl-tap),calc(50px*var(--s)));border-bottom:1px solid var(--dk-line-soft)}
-.row > span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.c-cpu,.c-mem,.c-restarts,.thead .c-cpu,.thead .c-mem,.thead .c-restarts{text-align:right}
-.c-actions{display:flex;justify-content:flex-end;gap:calc(4px*var(--s))}
-.c-image{font-family:var(--dk-mono);font-size:calc(14.5px*var(--s));color:var(--dk-link)}
-.c-ports{color:var(--dk-link);font-variant-numeric:tabular-nums}
-.c-state{color:var(--dk-muted)}
-.c-restarts[data-hot="true"]{color:var(--dk-red);font-weight:500}
-.c-dot{display:block;width:calc(12px*var(--s));height:calc(12px*var(--s));border-radius:50%;background:var(--dk-off);justify-self:center}
-.thead .c-dot{background:none}
-[data-tone="ok"] > .c-dot,[data-tone="ok"] .t-head .c-dot{background:var(--dk-green)}
-[data-tone="warn"] > .c-dot,[data-tone="warn"] .t-head .c-dot{background:var(--dk-amber)}
-[data-tone="bad"] > .c-dot,[data-tone="bad"] .t-head .c-dot{background:var(--dk-red)}
-[data-tone="idle"] > .c-dot,[data-tone="idle"] .t-head .c-dot{background:var(--dk-idle)}
-.row[data-tone="off"] .n-name{color:var(--dk-muted)}
-.row[data-tone="bad"]{background:var(--dk-red-bg)}
-.c-name{display:flex;flex-direction:column;justify-content:center;gap:calc(1px*var(--s))}
-.n-line{display:flex;align-items:center;gap:calc(8px*var(--s));min-width:0}
-.n-name{font-weight:500;color:var(--dk-link);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:0 1 auto}
-.row.in-project .n-name{padding-left:calc(2px*var(--s))}
-.n-sub{display:none;color:var(--dk-faint);font-size:calc(13.5px*var(--s));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* ---- Shared pieces: status dots, sparklines, badges, actions. */
+.c-dot{display:block;width:calc(12px*var(--s));height:calc(12px*var(--s));border-radius:50%;background:var(--dk-off);justify-self:center;flex:none}
+[data-tone="ok"] > .c-dot{background:var(--dk-green)}
+[data-tone="warn"] > .c-dot{background:var(--dk-amber)}
+[data-tone="bad"] > .c-dot{background:var(--dk-red)}
+[data-tone="idle"] > .c-dot{background:var(--dk-idle)}
+.spark{display:block;overflow:visible}
+.spark-line{fill:none;stroke:var(--dk-green-text);stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.spark-area{fill:var(--dk-green-text);opacity:.16}
+:is(.svc,.tile,.row)[data-tone="bad"] .spark-line{stroke:var(--dk-red)}:is(.svc,.tile,.row)[data-tone="bad"] .spark-area{fill:var(--dk-red)}
+:is(.svc,.tile,.row)[data-tone="warn"] .spark-line{stroke:var(--dk-amber)}:is(.svc,.tile,.row)[data-tone="warn"] .spark-area{fill:var(--dk-amber)}
+.chip-spark .spark-line,.band-chart .spark-line{stroke:var(--dk-blue)}
+.chip-spark .spark-area,.band-chart .spark-area{fill:var(--dk-blue)}
 .badges{display:flex;gap:calc(4px*var(--s));flex:none}
-.badge{padding:calc(1px*var(--s)) calc(7px*var(--s));border-radius:calc(10px*var(--s));font-size:calc(12.5px*var(--s));font-weight:500;white-space:nowrap}
+.badge{padding:calc(1px*var(--s)) calc(8px*var(--s));border-radius:calc(10px*var(--s));font-size:calc(12.5px*var(--s));font-weight:500;white-space:nowrap}
 .badge.issue{background:var(--dk-red);color:#fff}
 .badge.issue[data-tone="warn"]{background:var(--dk-amber)}
 .badge.healthy{background:var(--dk-healthy-bg);color:var(--dk-green-text)}
 .badge.starting{background:var(--dk-amber-bg);color:var(--dk-amber)}
 .badge.newer{background:var(--dk-newer-bg);color:var(--dk-link)}
-/* A Compose project's row, with Docker Desktop's stack icon. */
-.grow{display:grid;grid-template-columns:calc(22px*var(--s)) minmax(0,1fr) auto;align-items:center;column-gap:calc(12px*var(--s));padding:0 calc(12px*var(--s)) 0 calc(12px*var(--s));min-height:calc(42px*var(--s));background:var(--dk-group);border-bottom:1px solid var(--dk-line-soft)}
-.gdot{width:calc(10px*var(--s));height:calc(10px*var(--s))}
-.grow[data-tone="part"] > .c-dot{background:var(--dk-idle)}
-.g-name{display:flex;align-items:center;gap:calc(8px*var(--s));min-width:0;white-space:nowrap}
-.g-name svg{width:calc(20px*var(--s));height:calc(20px*var(--s));fill:var(--dk-blue);flex:none}
-.g-name b{font-weight:500;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.g-name small{color:var(--dk-faint);font-size:calc(14px*var(--s));overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1000 auto}
-.g-cpu{color:var(--dk-muted);text-align:right;font-size:calc(14px*var(--s))}
-
-/* Start, Stop, Restart: Docker Desktop's icon buttons; Stop and Restart ask once more. */
+.c-actions{display:flex;justify-content:flex-end;gap:calc(6px*var(--s))}
 .act{display:inline-flex;align-items:center;justify-content:center;gap:calc(6px*var(--s));min-width:var(--dl-tap);min-height:var(--dl-tap);padding:0;border:0;border-radius:var(--dk-radius);background:none;color:var(--dk-muted);cursor:pointer}
 .act svg{width:calc(22px*var(--s));height:calc(22px*var(--s));fill:currentColor;flex:none}
 .act.start{color:var(--dk-blue)}
@@ -217,71 +187,192 @@ button{font:inherit;color:inherit}
 .act:focus-visible{outline:2px solid var(--dk-blue);outline-offset:-2px}
 .act.confirm{padding:0 calc(12px*var(--s));background:var(--dk-red);color:#fff;font-weight:500}
 .act.confirm.restart{background:var(--dk-amber)}
-.busy{color:var(--dk-muted);font-size:calc(14px*var(--s));white-space:nowrap;padding-right:calc(6px*var(--s))}
+.busy{color:var(--dk-muted);font-size:calc(14px*var(--s));white-space:nowrap;padding:0 calc(6px*var(--s))}
+.heading{display:flex;align-items:center;gap:calc(10px*var(--s));min-width:0;white-space:nowrap}
+.heading svg{width:calc(20px*var(--s));height:calc(20px*var(--s));fill:var(--dk-blue);flex:none}
+.heading b{font-weight:500;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.heading small{color:var(--dk-faint);font-size:calc(14px*var(--s));overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1000 auto}
+.heading .h-cpu{margin-left:auto;color:var(--dk-muted);font-size:calc(14px*var(--s))}
 
-/* Narrower hosts drop columns in order; the name cell then carries image and status. */
-.host[data-size="l"]{--cols:calc(22px*var(--s)) minmax(0,2.2fr) minmax(0,1.8fr) calc(80px*var(--s)) calc(88px*var(--s)) minmax(0,1.4fr) calc(108px*var(--s))}
-.host[data-size="l"] .c-ports,.host[data-size="l"] .c-restarts{display:none}
-.host[data-size="m"]{--cols:calc(22px*var(--s)) minmax(0,1fr) calc(76px*var(--s)) calc(84px*var(--s)) calc(108px*var(--s))}
-.host[data-size="m"] :is(.c-ports,.c-restarts,.c-image,.c-state){display:none}
-.host[data-size="m"] .n-sub{display:block}
-.host:is([data-size="s"],[data-size="xs"]){--cols:calc(22px*var(--s)) minmax(0,1fr) calc(72px*var(--s)) auto;padding:calc(8px*var(--s)) calc(10px*var(--s))}
-.host:is([data-size="s"],[data-size="xs"]) :is(.c-ports,.c-restarts,.c-image,.c-state,.c-mem){display:none}
-.host:is([data-size="s"],[data-size="xs"]) .n-sub{display:block}
-.host[data-size="xs"]{--cols:calc(20px*var(--s)) minmax(0,1fr) auto}
-.host[data-size="xs"] .c-cpu{display:none}
-.host[data-size="xs"] .badge.healthy,.host[data-size="xs"] .badge.newer{display:none}
-/* The usage cards fold away as space runs out: the CPU note, then disk, then counts, then all. */
-.host:not([data-size="xl"]) .usage-note{display:none}
-.host[data-size="l"] .disk-item:nth-child(n+3){display:none}
-.host[data-size="l"] .count span{font-size:calc(12px*var(--s))}
-.host:is([data-size="m"],[data-size="s"],[data-size="xs"]) .usage-card.disk{display:none}
-.host:is([data-size="s"],[data-size="xs"]) .usage-card.counts{display:none}
-.host[data-size="xs"] .usage{display:none}
-.host[data-height="mid"] .usage-card.disk{display:none}
-.host[data-height="short"] .usage{display:none}
-.host[data-height="short"] .host-engine{display:none}
-.host[data-height="short"] .thead{display:none}
-.host[data-size="xs"] .host-engine{display:none}
-.dk[data-layout="tabs"] .host-head{display:none}
-.dk[data-layout="tabs"][data-hosts="1"] .host-head{display:flex}
-.dk[data-layout="tabs"] .host:not([data-state="ready"]) .host-head{display:flex}
-.dk[data-layout="tabs"] .host:not([data-state="ready"]) .host-title{display:none}
-.dk[data-layout="tabs"] .host{border:0;padding:0;background:none}
-.dk[data-layout="tabs"] .table{background:var(--dk-card)}
+/* ---- Hosts: side by side, or one at a time behind the tabs. */
+.hosts{flex:1 1 auto;min-height:0;display:flex;gap:calc(14px*var(--s))}
+.host{flex:1 1 0;min-width:0;min-height:0;display:flex;flex-direction:column;gap:calc(12px*var(--s));background:var(--dk-card);border:1px solid var(--dk-line);border-radius:var(--dk-radius-xl);padding:calc(16px*var(--s));overflow:hidden}
+.side{display:flex;flex-direction:column;gap:calc(14px*var(--s));min-width:0;min-height:0;flex:none}
+.host-head{display:flex;align-items:baseline;flex-wrap:wrap;column-gap:calc(12px*var(--s));min-width:0;flex:none}
+.host-title{margin:0;font-size:calc(30px*var(--s));font-weight:400;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:100%}
+.host-engine{color:var(--dk-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;font-size:calc(15px*var(--s))}
+.host-state{color:var(--dk-amber);white-space:nowrap;font-size:calc(15px*var(--s))}
+.host-state:empty{display:none}
+.host-retry{align-self:center}
+.host-empty{margin:auto;max-width:calc(560px*var(--s));text-align:center;color:var(--dk-muted);padding:calc(12px*var(--s))}
+.host-empty[data-kind="failed"]{color:var(--dk-text)}
 
-/* ---- Tiles: a section per project, a tile per container. */
-.tiles{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(210px*var(--s)),1fr));grid-auto-rows:min-content;gap:calc(8px*var(--s));align-content:start}
-.tile-group{grid-column:1/-1;display:flex;align-items:center;gap:calc(8px*var(--s));margin:calc(6px*var(--s)) 0 0;font-size:calc(16px*var(--s));font-weight:500;white-space:nowrap;min-width:0}
-.tile-group:first-child{margin-top:0}
-.tile-group svg{width:calc(20px*var(--s));height:calc(20px*var(--s));fill:var(--dk-blue);flex:none}
-.tile-group b{overflow:hidden;text-overflow:ellipsis;min-width:0;font-weight:500}
-.tile-group small{color:var(--dk-faint);font-weight:400;font-size:calc(14px*var(--s));overflow:hidden;text-overflow:ellipsis;min-width:0}
-.tile{position:relative;display:grid;grid-template-rows:auto auto auto;gap:calc(4px*var(--s));min-width:0;min-height:calc(96px*var(--s));padding:calc(10px*var(--s)) calc(12px*var(--s));border:1px solid var(--dk-line);border-left:calc(4px*var(--s)) solid var(--dk-off);border-radius:var(--dk-radius);background:var(--dk-card);cursor:pointer;overflow:hidden}
-.tile[data-tone="ok"]{border-left-color:var(--dk-green)}
-.tile[data-tone="warn"]{border-left-color:var(--dk-amber)}
-.tile[data-tone="idle"]{border-left-color:var(--dk-idle)}
-.tile[data-tone="bad"]{border-left-color:var(--dk-red);background:var(--dk-red-bg)}
+/* ---- Command center: the host's rings, counts and disk beside its container tiles. */
+.dk[data-look="command"] .host{display:grid;grid-template-columns:calc(320px*var(--s)) minmax(0,1fr);grid-template-rows:minmax(0,1fr);column-gap:calc(20px*var(--s))}
+.dk[data-look="command"] .host > .host-empty{grid-column:1/-1}
+.dk[data-look="command"] .host:is([data-state="failed"],[data-state="loading"]){display:flex}
+.rings{display:flex;gap:calc(16px*var(--s))}
+.ring{position:relative;width:calc(140px*var(--s));height:calc(140px*var(--s));flex:none}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring-track,.ring-fill{fill:none;stroke-width:11}
+.ring-track{stroke:var(--dk-track)}
+.ring-fill{stroke:var(--dk-blue);stroke-linecap:round;stroke-dasharray:0 314.2;transition:stroke-dasharray .8s ease}
+.ring.mem .ring-fill{stroke:var(--dk-green-text)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:calc(28px*var(--s));font-weight:300;padding-bottom:calc(8px*var(--s))}
+.ring small{position:absolute;left:0;right:0;bottom:calc(30px*var(--s));text-align:center;color:var(--dk-faint);font-size:calc(12.5px*var(--s));white-space:nowrap}
+.counts{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(8px*var(--s))}
+.count{display:flex;flex-direction:column;justify-content:center;min-width:0;background:var(--dk-group);border-radius:var(--dk-radius-lg);padding:calc(10px*var(--s)) calc(12px*var(--s))}
+.count b{font-size:calc(32px*var(--s));font-weight:300;line-height:1.1}
+.count span{color:var(--dk-faint);font-size:calc(13px*var(--s));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.count.run b{color:var(--dk-green-text)}
+.count.bad[data-hot="true"] b{color:var(--dk-red)}
+.disk{display:flex;flex-direction:column;gap:calc(8px*var(--s))}
+.disk-bar{display:flex;gap:calc(2px*var(--s));height:calc(12px*var(--s));border-radius:calc(6px*var(--s));overflow:hidden;background:var(--dk-track)}
+.disk-bar i{display:block;flex:1 1 0;background:var(--dk-blue)}
+.disk-bar i[data-part="Volumes"],.disk-item[data-part="Volumes"] i{background:var(--dk-green-text)}
+.disk-bar i[data-part="Build cache"],.disk-item[data-part="Build cache"] i{background:var(--dk-amber)}
+.disk-legend{display:flex;flex-wrap:wrap;gap:calc(4px*var(--s)) calc(14px*var(--s));font-size:calc(13.5px*var(--s));color:var(--dk-faint)}
+.disk-item{display:flex;align-items:center;gap:calc(6px*var(--s));white-space:nowrap}
+.disk-item i{width:calc(10px*var(--s));height:calc(10px*var(--s));border-radius:calc(2px*var(--s));background:var(--dk-blue)}
+.disk-item[data-part="Reclaimable"] i{background:none;border:1px dashed var(--dk-faint)}
+.disk-item b{color:var(--dk-text);font-weight:500}
+.grid{min-height:0;overflow-y:auto;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(210px*var(--s)),1fr));grid-auto-rows:min-content;gap:calc(10px*var(--s));align-content:start}
+.grid > .heading{grid-column:1/-1;margin:calc(6px*var(--s)) 0 calc(-2px*var(--s));font-size:calc(17px*var(--s))}
+.grid > .heading:first-child{margin-top:0}
+.grid > .heading .h-cpu{display:none}
+.tile{position:relative;display:flex;flex-direction:column;gap:calc(2px*var(--s));min-width:0;height:calc(92px*var(--s));padding:calc(10px*var(--s)) calc(12px*var(--s)) 0 calc(14px*var(--s));border:1px solid var(--dk-line);border-radius:var(--dk-radius-lg);background:var(--dk-group);cursor:pointer;overflow:hidden}
+.tile::before{content:"";position:absolute;left:0;top:0;bottom:0;width:calc(4px*var(--s));background:var(--dk-off)}
+.tile[data-tone="ok"]::before{background:var(--dk-green)}
+.tile[data-tone="warn"]{border-color:var(--dk-amber)}.tile[data-tone="warn"]::before{background:var(--dk-amber)}
+.tile[data-tone="bad"]{border-color:var(--dk-red);background:var(--dk-red-bg)}.tile[data-tone="bad"]::before{background:var(--dk-red)}
+.tile[data-tone="idle"]::before{background:var(--dk-idle)}
 .tile:focus-visible{outline:2px solid var(--dk-blue);outline-offset:2px}
-.tile:active{filter:brightness(.97)}
-.t-head{display:flex;align-items:center;gap:calc(8px*var(--s));min-width:0}
-.t-head .c-dot{width:calc(10px*var(--s));height:calc(10px*var(--s));flex:none}
-.t-name{font-weight:500;color:var(--dk-link);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.tile[data-tone="off"] .t-name{color:var(--dk-muted)}
-.t-state{color:var(--dk-muted);font-size:calc(14px*var(--s));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.t-head{display:flex;align-items:baseline;gap:calc(8px*var(--s));min-width:0}
+.t-name{font-weight:500;color:var(--dk-link);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1 1 auto}
+.tile[data-tone="off"] .t-name{color:var(--dk-faint)}
+.t-cpu{font-weight:500;flex:none}
+.t-state{color:var(--dk-faint);font-size:calc(13.5px*var(--s));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tile[data-tone="bad"] .t-state{color:var(--dk-red);font-weight:500}
-.t-nums{display:flex;justify-content:space-between;gap:calc(8px*var(--s));color:var(--dk-faint);font-size:calc(14px*var(--s));white-space:nowrap}
+.tile[data-tone="warn"] .t-state{color:var(--dk-amber);font-weight:500}
+.tile-spark{position:absolute;left:0;right:0;bottom:0;width:100%;height:calc(34px*var(--s))}
 .tile .c-actions{position:absolute;inset:0;display:none;align-items:center;justify-content:center;gap:calc(8px*var(--s));background:var(--dk-card)}
 .tile[data-open="true"] .c-actions{display:flex}
 .tile[data-open="true"] .act{border:1px solid var(--dk-line)}
 .tile[data-open="true"] .act.confirm{border-color:transparent}
-.host:is([data-size="xs"]) .tiles{grid-template-columns:repeat(auto-fill,minmax(calc(150px*var(--s)),1fr))}
-.host[data-height="short"] .tile{min-height:calc(70px*var(--s))}
-.host[data-height="short"] .t-nums{display:none}
+/* Narrower: the rings, counts and disk go on top in one row; then the rings go. */
+.dk[data-look="command"] .host:is([data-size="m"],[data-size="s"],[data-size="xs"]){display:flex}
+.dk[data-look="command"] .host:is([data-size="m"],[data-size="s"],[data-size="xs"]) .side{flex-direction:row;flex-wrap:wrap;align-items:center;gap:calc(10px*var(--s)) calc(16px*var(--s))}
+.dk[data-look="command"] .host:is([data-size="m"],[data-size="s"],[data-size="xs"]) .host-head{flex:1 1 100%}
+.dk[data-look="command"] .host:is([data-size="m"],[data-size="s"],[data-size="xs"]) .ring{width:calc(96px*var(--s));height:calc(96px*var(--s))}
+.dk[data-look="command"] .host:is([data-size="m"],[data-size="s"],[data-size="xs"]) .ring b{font-size:calc(19px*var(--s))}
+.dk[data-look="command"] .host:is([data-size="m"],[data-size="s"],[data-size="xs"]) .ring small{bottom:calc(19px*var(--s));font-size:calc(11px*var(--s))}
+.dk[data-look="command"] .host:is([data-size="m"],[data-size="s"],[data-size="xs"]) .counts{flex:1 1 auto}
+.dk[data-look="command"] .host:is([data-size="m"],[data-size="s"],[data-size="xs"]) .disk{display:none}
+.dk[data-look="command"] .host:is([data-size="m"],[data-size="s"],[data-size="xs"]) .grid{flex:1 1 auto}
+.dk[data-look="command"] .host:is([data-size="s"],[data-size="xs"]) .rings{display:none}
+.dk[data-look="command"] .host[data-height="mid"] .disk{display:none}
+.dk[data-look="command"] .host[data-height="short"] .side{display:none}
+.dk[data-look="command"] .host[data-size="xs"] .counts{display:none}
+.dk[data-look="command"] .host[data-size="xs"] .grid{grid-template-columns:repeat(auto-fill,minmax(calc(160px*var(--s)),1fr))}
+
+/* ---- Live table: a band with the host's CPU graph and figures over the table. */
+.dk[data-look="table"] .host{padding:0;gap:0}
+.dk[data-look="table"] .side{position:relative;flex:none;padding:calc(14px*var(--s)) calc(20px*var(--s)) calc(58px*var(--s));background:var(--dk-band);color:var(--dk-band-text);min-height:calc(132px*var(--s));overflow:hidden;gap:calc(8px*var(--s))}
+.dk[data-look="table"] .host-engine{color:var(--dk-band-muted)}
+.band{position:static}
+.band-chart{position:absolute;left:0;right:0;bottom:0;width:100%;height:calc(48px*var(--s));pointer-events:none}
+.dk[data-look="table"] .host-head,.figures{z-index:1}
+.dk[data-look="table"] .host-head{position:relative}
+.band-chart .spark-area{opacity:.28}
+.figures{position:relative;display:flex;gap:calc(32px*var(--s));flex-wrap:wrap}
+.fig{display:flex;flex-direction:column;min-width:0}
+.fig b{font-size:calc(42px*var(--s));font-weight:300;line-height:1.05;letter-spacing:-.02em}
+.fig span{color:var(--dk-band-muted);font-size:calc(12.5px*var(--s));text-transform:uppercase;letter-spacing:.06em}
+.fig.run b{color:var(--dk-green-text)}
+.fig.bad[data-hot="true"] b{color:var(--dk-red)}
+.fig.stop{display:none}
+.table{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.host{--cols:calc(14px*var(--s)) minmax(0,1.5fr) minmax(0,1.4fr) calc(170px*var(--s)) calc(76px*var(--s)) calc(150px*var(--s)) minmax(0,1.1fr) calc(108px*var(--s))}
+.thead,.row{display:grid;grid-template-columns:var(--cols);align-items:center;column-gap:calc(14px*var(--s));padding:0 calc(18px*var(--s))}
+.thead{flex:none;min-height:calc(38px*var(--s));background:var(--dk-group);border-bottom:1px solid var(--dk-line);color:var(--dk-muted);font-size:calc(14px*var(--s));font-weight:500;white-space:nowrap}
+.thead > span{overflow:hidden;text-overflow:ellipsis}
+.tbody{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.row{min-height:max(var(--dl-tap),calc(54px*var(--s)));border-bottom:1px solid var(--dk-line-soft)}
+.row > span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row[data-tone="bad"]{background:var(--dk-red-bg)}
+.grow{min-height:calc(42px*var(--s));padding:0 calc(18px*var(--s));background:var(--dk-group);border-bottom:1px solid var(--dk-line-soft)}
+.c-cpu,.thead .c-cpu{text-align:right}
+.c-cpu{font-weight:500}
+.c-image{font-family:var(--dk-mono);font-size:calc(14px*var(--s));color:var(--dk-faint)}
+.thead > span{font-family:var(--dk-font);font-size:inherit;color:inherit}
+.c-state{color:var(--dk-muted);font-size:calc(15px*var(--s))}
+.c-trend .spark{width:100%;height:calc(34px*var(--s))}
+.c-mem{display:flex;flex-direction:column;gap:calc(4px*var(--s))}
+.mem-text{font-size:calc(14px*var(--s));color:var(--dk-muted)}
+.mem-bar{display:block;height:calc(7px*var(--s));border-radius:calc(4px*var(--s));background:var(--dk-track);overflow:hidden}
+.mem-bar i{display:block;height:100%;background:var(--dk-blue);transform-origin:left;transform:scaleX(0);transition:transform .6s ease}
+.c-name{display:flex;flex-direction:column;justify-content:center}
+.n-line{display:flex;align-items:center;gap:calc(8px*var(--s));min-width:0}
+.n-name{font-weight:500;color:var(--dk-link);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:0 1 auto}
+.row[data-tone="off"] .n-name{color:var(--dk-faint)}
+.n-sub{display:none;color:var(--dk-faint);font-size:calc(13px*var(--s));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.host[data-size="l"]{--cols:calc(14px*var(--s)) minmax(0,1.6fr) calc(150px*var(--s)) calc(76px*var(--s)) calc(130px*var(--s)) minmax(0,1fr) calc(108px*var(--s))}
+.host[data-size="l"] .c-image{display:none}
+.host[data-size="m"]{--cols:calc(14px*var(--s)) minmax(0,1fr) calc(130px*var(--s)) calc(70px*var(--s)) calc(108px*var(--s))}
+.host[data-size="m"] :is(.c-image,.c-state,.c-mem){display:none}
+.host[data-size="m"] .n-sub{display:block}
+.host:is([data-size="s"],[data-size="xs"]){--cols:calc(14px*var(--s)) minmax(0,1fr) calc(70px*var(--s)) auto}
+.host:is([data-size="s"],[data-size="xs"]) :is(.c-image,.c-state,.c-mem,.c-trend){display:none}
+.host:is([data-size="s"],[data-size="xs"]) .n-sub{display:block}
+.host:is([data-size="s"],[data-size="xs"]) .badges{display:none}
+.host:is([data-size="m"],[data-size="s"],[data-size="xs"]) .fig b{font-size:calc(28px*var(--s))}
+.host:is([data-size="m"],[data-size="s"],[data-size="xs"]) .figures{gap:calc(18px*var(--s))}
+.host:is([data-size="s"],[data-size="xs"]) .fig.mem{display:none}
+.dk[data-look="table"] .host[data-height="short"] .side{min-height:0;padding:calc(8px*var(--s)) calc(14px*var(--s)) calc(30px*var(--s))}
+.dk[data-look="table"] .host[data-height="short"] :is(.figures,.host-engine,.thead){display:none}
+.dk[data-look="table"] .host[data-height="short"] .band-chart{height:calc(26px*var(--s))}
+
+/* ---- Stacks board: a card per Compose project; more than fit scroll sideways. */
+.board{flex:1 1 auto;min-height:0;display:flex;gap:calc(14px*var(--s));overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
+.card{flex:1 0 calc(360px*var(--s));max-width:calc(560px*var(--s));display:flex;flex-direction:column;gap:calc(10px*var(--s));min-width:0;min-height:0;background:var(--dk-card);border:1px solid var(--dk-line);border-radius:var(--dk-radius-xl);padding:calc(14px*var(--s)) calc(16px*var(--s));scroll-snap-align:start;overflow:hidden}
+.card[data-tone="bad"]{border-color:var(--dk-red)}
+.card-head{display:flex;align-items:center;gap:calc(10px*var(--s));min-width:0}
+.card-head svg{width:calc(22px*var(--s));height:calc(22px*var(--s));fill:var(--dk-blue);flex:none}
+.card-name{font-size:calc(21px*var(--s));font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.card-count{margin-left:auto;color:var(--dk-faint);font-size:calc(15px*var(--s));flex:none}
+.card-meta{display:flex;gap:calc(10px*var(--s));color:var(--dk-faint);font-size:calc(14px*var(--s));margin-top:calc(-6px*var(--s));white-space:nowrap;min-width:0}
+.card-host{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.card-cpu{margin-left:auto;flex:none}
+.strip{display:flex;gap:calc(3px*var(--s));height:calc(8px*var(--s));flex:none}
+.strip i{flex:1 1 0;border-radius:calc(2px*var(--s));background:var(--dk-off)}
+.strip i[data-tone="ok"]{background:var(--dk-green)}
+.strip i[data-tone="warn"]{background:var(--dk-amber)}
+.strip i[data-tone="bad"]{background:var(--dk-red)}
+.strip i[data-tone="idle"]{background:var(--dk-idle)}
+.services{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.svc{position:relative;display:grid;grid-template-columns:calc(12px*var(--s)) minmax(0,1fr) calc(96px*var(--s)) calc(62px*var(--s));align-items:center;gap:calc(10px*var(--s));min-height:max(var(--dl-tap),calc(52px*var(--s)));border-top:1px solid var(--dk-line-soft);cursor:pointer}
+.svc:focus-visible{outline:2px solid var(--dk-blue);outline-offset:-2px}
+.s-name{display:flex;flex-direction:column;min-width:0}
+.s-name b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.s-name small{color:var(--dk-faint);font-size:calc(13px*var(--s));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.svc[data-tone="bad"] .s-name small{color:var(--dk-red);font-weight:500}
+.svc[data-tone="warn"] .s-name small{color:var(--dk-amber);font-weight:500}
+.svc[data-tone="off"] .s-name b{color:var(--dk-faint)}
+.svc-spark{width:100%;height:calc(28px*var(--s))}
+.s-cpu{text-align:right;font-weight:500}
+.svc .c-actions{position:absolute;inset:0;display:none;align-items:center;justify-content:flex-end;gap:calc(8px*var(--s));background:var(--dk-card);padding-right:calc(4px*var(--s))}
+.svc[data-open="true"] .c-actions{display:flex}
+.svc[data-open="true"] .act{border:1px solid var(--dk-line)}
+.svc[data-open="true"] .act.confirm{border-color:transparent}
+.card.down{justify-content:center;align-items:flex-start;border-style:dashed}
+.down-text{margin:0;color:var(--dk-muted)}
+.dk[data-narrow="true"] .card{flex-basis:calc(300px*var(--s))}
+.dk[data-short="true"] .card{padding:calc(8px*var(--s)) calc(12px*var(--s));gap:calc(6px*var(--s))}
+.dk[data-short="true"] .card-meta{display:none}
+.dk[data-short="true"] .svc-spark{display:none}
+.dk[data-short="true"] .svc{grid-template-columns:calc(12px*var(--s)) minmax(0,1fr) calc(62px*var(--s))}
 
 /* ---- States. */
-.host-empty{margin:auto;max-width:calc(560px*var(--s));text-align:center;color:var(--dk-muted);padding:calc(12px*var(--s))}
-.host-empty[data-kind="failed"]{color:var(--dk-text)}
 .message{margin:auto;display:flex;flex-direction:column;align-items:center;gap:calc(10px*var(--s));max-width:calc(620px*var(--s));text-align:center}
 .message-title{margin:0;font-size:calc(22px*var(--s));font-weight:500}
 .message-text{margin:0;color:var(--dk-muted)}
@@ -289,14 +380,12 @@ button{font:inherit;color:inherit}
 .loading{margin:auto;display:flex;align-items:center;gap:calc(12px*var(--s));color:var(--dk-muted)}
 .spinner{width:calc(26px*var(--s));height:calc(26px*var(--s));border-radius:50%;border:calc(3px*var(--s)) solid var(--dk-track);border-top-color:var(--dk-blue);animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.spinner{animation-duration:3s}.meter-fill{transition:none}}
+@media (prefers-reduced-motion:reduce){.spinner{animation-duration:3s}.mem-bar i,.ring-fill{transition:none}}
 
-/* A short or narrow placement: a tighter frame. */
-@media (max-height:320px){
-  .dk{padding:calc(8px*var(--s)) calc(10px*var(--s));gap:calc(6px*var(--s))}
-  .page-title{font-size:calc(20px*var(--s))}
-}
-@media (max-width:460px){
-  .page-title{display:none}
-  .attention{padding:calc(4px*var(--s)) calc(8px*var(--s))}
-}
+/* A short placement: a tighter frame. */
+.dk[data-short="true"]{padding:calc(8px*var(--s)) calc(10px*var(--s));gap:calc(8px*var(--s))}
+.dk[data-short="true"] .page-title{font-size:calc(20px*var(--s))}
+.dk[data-short="true"] .host{padding:calc(10px*var(--s))}
+.dk[data-short="true"][data-look="table"] .host{padding:0}
+.dk[data-short="true"] .chip{height:var(--dl-tap)}
+.dk[data-short="true"] .attention{padding:calc(6px*var(--s)) calc(12px*var(--s))}

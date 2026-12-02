@@ -29,6 +29,10 @@ const TICK = 1000;
 const EVERY = {version: 10 * 60e3, info: 30e3, containers: 10e3, images: 5 * 60e3, df: 10 * 60e3};
 const INSPECT_AGE = 2 * 60e3;
 const STATS_AGE = 15e3;
+// CPU history for the sparklines: per running container, and the host's total, one point
+// per sample (about every 15 s), so 30 points are 7½ minutes and 60 are 15.
+const TREND = 30;
+const HOST_TREND = 60;
 const PER_ROUND = 12;
 const MAX_CONTAINERS = 300;
 const MAX_IMAGES = 2000;
@@ -76,6 +80,8 @@ const hosts = (dashledge.connections || []).map((connection, i) => ({
   df: {at: 0, next: 0, error: null, off: false, images: null, containers: null, volumes: null, cache: null, reclaimable: null},
   inspected: new Map(),
   sampled: new Map(),
+  trend: [],
+  trendAt: 0,
 }));
 const SECTIONS = ['version', 'info', 'containers', 'images', 'df'];
 let pending = null;
@@ -237,6 +243,7 @@ function container(h, c) {
     cpu: c.state === 'running' && s ? s.cpu : null,
     memory: c.state === 'running' && s ? s.memory : null,
     limit: s ? s.limit : null,
+    trend: c.state === 'running' && s?.trend ? s.trend : [],
     newer: Boolean(current && c.imageId && current !== c.imageId && !/^sha256:/.test(c.image) && !/@sha256:/.test(c.image)),
     proxy: isProxy(c),
   };
@@ -249,6 +256,7 @@ function view(h) {
     i: h.i, name: h.name, address: h.address, error: h.error,
     version, info, df,
     images: {at: h.images.at, off: h.images.off},
+    trend: h.trend,
     containers: {at: h.containers.at, error: h.containers.error, list: h.containers.list.map(c => container(h, c))},
   };
 }
@@ -314,10 +322,21 @@ async function readStats(h) {
     try {
       const s = parseStats(await json(h, 'containers/' + c.id + '/stats?stream=false&one-shot=true'), before?.sample);
       // The first sample gives memory only; CPU needs the second.
-      h.sampled.set(c.id, {...s, cpu: s.cpu ?? (before ? before.cpu : null), at: Date.now()});
+      const trend = before?.trend ? before.trend.slice(-(TREND - 1)) : [];
+      if (s.cpu !== null) trend.push(Math.round(s.cpu * 100) / 100);
+      h.sampled.set(c.id, {...s, cpu: s.cpu ?? (before ? before.cpu : null), trend, at: Date.now()});
     } catch (e) {
       if (HOST_WIDE.includes(e?.kind) && e.kind !== 'refused') throw e;
-      h.sampled.set(c.id, {...(before || {sample: null, cpu: null, memory: null, limit: null}), at: Date.now()});
+      h.sampled.set(c.id, {...(before || {sample: null, cpu: null, memory: null, limit: null, trend: []}), at: Date.now()});
+    }
+  }
+  // The host's total, once per stats period, from every running container's latest reading.
+  if (Date.now() - h.trendAt >= STATS_AGE) {
+    let total = 0, any = false;
+    for (const v of h.sampled.values()) if (typeof v.cpu === 'number') { total += v.cpu; any = true; }
+    if (any) {
+      h.trend = [...h.trend.slice(-(HOST_TREND - 1)), Math.round(total * 100) / 100];
+      h.trendAt = Date.now();
     }
   }
   return due.length;

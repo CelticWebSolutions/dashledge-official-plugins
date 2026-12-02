@@ -1,8 +1,13 @@
 // Docker view. It runs in a sandboxed frame and reaches Dashledge only through
 // window.Dashledge. The connector reads every Docker host of this placement and emits
-// {connected, pending, hosts}; this view draws them side by side, or one at a time behind
-// tabs when they don't fit. Start, Stop and Restart go back to the connector as commands;
-// Dashledge lets them through only while the widget is on screen, right after a tap in it.
+// {connected, pending, hosts}; this view draws them in one of three looks:
+//   command  Command center: per host, CPU and memory rings, counts and disk use beside a
+//            tile per container with its CPU sparkline, grouped by Compose project.
+//   stacks   Stacks board: every Compose project, from every host, as a card across the Edge.
+//   table    Live table: per host, a band with its CPU graph and figures over Docker
+//            Desktop's table, each row with a CPU sparkline and a memory bar.
+// Start, Stop and Restart go back to the connector as commands; Dashledge lets them through
+// only while the widget is on screen, right after a tap in it.
 (function () {
   const M = window.DockerModel;
   const D = window.Dashledge;
@@ -11,6 +16,7 @@
   const CONFIRM_FOR = 4000;
   const NOTE_FOR = 8000;
   const COLUMN_MIN = 560;
+  const RING = 2 * Math.PI * 50;
 
   let data = null, failed = '', prefs = M.settings(D.settings.values), theme = null;
   let selected = 0, confirm = null, note = null, opened = '';
@@ -19,7 +25,7 @@
   function el(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
   const scale = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dl-scale')) || 1;
 
-  // Icons drawn here (no Docker artwork): play, stop, restart, a stack for a Compose project.
+  // Icons drawn here (no Docker artwork): play, stop, restart, a stack, a box.
   const ICONS = {
     start: 'M8 5.5v13l10.5-6.5z',
     stop: 'M7 7h10v10H7z',
@@ -31,10 +37,36 @@
     const svg = document.createElementNS(SVG, 'svg');
     svg.setAttribute('viewBox', '0 0 24 24');
     svg.setAttribute('aria-hidden', 'true');
+    svg.dataset.icon = name;
     const path = document.createElementNS(SVG, 'path');
     path.setAttribute('d', ICONS[name]);
     svg.append(path);
     return svg;
+  }
+
+  // A sparkline: an area and a line, redrawn only when its numbers change.
+  function sparkSvg(cls, w, h) {
+    const svg = document.createElementNS(SVG, 'svg');
+    svg.setAttribute('class', 'spark ' + cls);
+    svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+    svg.setAttribute('preserveAspectRatio', 'none');
+    svg.setAttribute('aria-hidden', 'true');
+    for (const c of ['spark-area', 'spark-line']) {
+      const p = document.createElementNS(SVG, 'path');
+      p.setAttribute('class', c);
+      svg.append(p);
+    }
+    svg.dataset.w = w;
+    svg.dataset.h = h;
+    return svg;
+  }
+  function fillSpark(svg, series, floor) {
+    const key = (series || []).join(',');
+    if (svg.dataset.key === key) return;
+    svg.dataset.key = key;
+    const {line, area} = M.spark(series, Number(svg.dataset.w), Number(svg.dataset.h), floor);
+    svg.querySelector('.spark-line').setAttribute('d', line);
+    svg.querySelector('.spark-area').setAttribute('d', area);
   }
 
   // ---- Keyed reuse, so a refresh never rebuilds rows, loses focus or scroll.
@@ -42,7 +74,7 @@
     const existing = new Map([...list.children].map(n => [n.dataset.key, n]));
     items.forEach((item, i) => {
       let n = existing.get(item.key);
-      if (n && n.dataset.kind !== item.kind) { n.remove(); n = null; }
+      if (n && n.dataset.kind !== (item.kind || '')) { n.remove(); n = null; }
       if (n) existing.delete(item.key); else { n = make(item); n.dataset.key = item.key; n.dataset.kind = item.kind || ''; }
       fill(n, item);
       if (list.children[i] !== n) list.insertBefore(n, list.children[i] || null);
@@ -81,27 +113,6 @@
       return b;
     }));
   }
-
-  // ---- The table: a group row per Compose project, then its containers.
-  function makeItem(item) {
-    if (item.kind === 'group') {
-      const g = el('div', 'grow');
-      g.setAttribute('role', 'row');
-      const name = el('span', 'g-name');
-      name.append(icon(item.project ? 'stack' : 'box'), el('b'), el('small'));
-      g.append(el('span', 'c-dot gdot'), name, el('span', 'g-cpu'));
-      return g;
-    }
-    const r = el('div', 'row');
-    r.setAttribute('role', 'row');
-    const name = el('span', 'c-name');
-    const line = el('span', 'n-line');
-    line.append(el('b', 'n-name'), el('span', 'badges'));
-    name.append(line, el('small', 'n-sub'));
-    r.append(el('span', 'c-dot'), name, el('span', 'c-image'), el('span', 'c-ports'), el('span', 'c-cpu'), el('span', 'c-mem'),
-      el('span', 'c-state'), el('span', 'c-restarts'), el('span', 'c-actions'));
-    return r;
-  }
   function badges(box, r) {
     const want = [];
     if (r.issue) want.push(['issue', r.issue]);
@@ -111,88 +122,109 @@
     const sig = want.map(w => w.join(':')).join('|') + '|' + r.tone;
     if (box.dataset.sig === sig) return;
     box.dataset.sig = sig;
-    box.replaceChildren(...want.map(([k, t]) => { const s = el('span', 'badge ' + k, t); if (k === 'issue') s.dataset.tone = r.tone; if (k === 'newer') s.title = 'A newer image for this tag is on the host. Recreate the container to use it.'; return s; }));
+    box.replaceChildren(...want.map(([k, t]) => {
+      const s = el('span', 'badge ' + k, t);
+      if (k === 'issue') s.dataset.tone = r.tone;
+      if (k === 'newer') s.title = 'A newer image for this tag is on the host. Recreate the container to use it.';
+      return s;
+    }));
   }
-  function fillItem(n, item) {
-    if (item.kind === 'group') {
-      const g = item.group;
-      n.dataset.tone = g.tone;
-      set(n.querySelector('b'), g.name);
-      set(n.querySelector('small'), g.summary + (g.problems ? ' · ' + g.problems + ' need attention' : ''));
-      set(n.querySelector('.g-cpu'), g.cpu);
-      return;
-    }
-    const r = item.row;
-    n.dataset.tone = r.tone;
-    n.dataset.state = r.state;
-    n.classList.toggle('in-project', item.inProject);
-    set(n.querySelector('.n-name'), item.inProject ? r.service : r.name);
-    n.querySelector('.n-name').title = r.name;
-    badges(n.querySelector('.badges'), r);
-    set(n.querySelector('.n-sub'), [r.image, r.status].filter(Boolean).join(' · '));
-    set(n.querySelector('.c-image'), r.image);
-    n.querySelector('.c-image').title = r.image;
-    set(n.querySelector('.c-ports'), r.ports);
-    set(n.querySelector('.c-cpu'), r.cpu);
-    set(n.querySelector('.c-mem'), r.memory);
-    set(n.querySelector('.c-state'), r.status);
-    set(n.querySelector('.c-restarts'), r.restarts === null ? '' : String(r.restarts));
-    n.querySelector('.c-restarts').dataset.hot = String(Boolean(r.restarts && r.issue));
-    fillActions(n.querySelector('.c-actions'), r, item.host);
-  }
+  const tapKey = (host, id) => host + ':' + id;
+  const isOpen = (host, r) => opened === tapKey(host, r.id) && Boolean(prefs.controls && (r.actions.length || r.busy));
 
-  // ---- Tiles: a section per project, a tile per container; tap one for its buttons.
-  function makeTileItem(item) {
-    if (item.kind === 'group') {
-      const h = el('h3', 'tile-group');
-      h.append(icon(item.project ? 'stack' : 'box'), el('b'), el('small'));
-      return h;
-    }
-    const t = el('div', 'tile');
-    t.tabIndex = 0;
-    t.setAttribute('role', 'button');
-    const head = el('span', 't-head');
-    head.append(el('span', 'c-dot'), el('b', 't-name'));
-    const nums = el('span', 't-nums');
-    nums.append(el('span', 't-cpu'), el('span', 't-mem'));
-    t.append(head, el('span', 't-state'), nums, el('span', 'c-actions'));
-    return t;
-  }
-  function fillTileItem(n, item) {
-    if (item.kind === 'group') {
-      n.dataset.tone = item.group.tone;
-      set(n.querySelector('b'), item.group.name);
-      set(n.querySelector('small'), item.group.summary);
-      return;
-    }
-    const r = item.row;
-    const key = item.host + ':' + r.id;
-    n.dataset.tone = r.tone;
-    n.dataset.open = String(opened === key && Boolean(prefs.controls && (r.actions.length || r.busy)));
-    n.dataset.tile = key;
-    set(n.querySelector('.t-name'), item.inProject ? r.service : r.name);
-    n.querySelector('.t-name').title = r.name;
-    set(n.querySelector('.t-state'), r.issue || r.text);
-    set(n.querySelector('.t-cpu'), r.cpu ? r.cpu + ' CPU' : '');
-    set(n.querySelector('.t-mem'), r.memory);
-    n.setAttribute('aria-label', r.name + ', ' + (r.issue || r.text));
-    fillActions(n.querySelector('.c-actions'), r, item.host);
-  }
-
+  // ---- Items: a heading per Compose project, then its containers.
   function items(h) {
     const out = [];
     for (const g of h.groups) {
-      out.push({key: 'g:' + g.key, kind: 'group', group: g, project: g.project});
+      out.push({key: 'g:' + g.key, kind: 'group', group: g});
       for (const r of g.rows) out.push({key: r.key, kind: 'row', row: r, host: h.i, inProject: g.project});
     }
     return out;
   }
+  function makeHeading(item, tag) {
+    const n = el(tag, 'heading');
+    n.append(icon(item.group.project ? 'stack' : 'box'), el('b'), el('small'), el('span', 'h-cpu'));
+    return n;
+  }
+  function fillHeading(n, g) {
+    n.dataset.tone = g.tone;
+    set(n.querySelector('b'), g.name);
+    set(n.querySelector('small'), g.summary + (g.problems ? ' · ' + g.problems + ' need attention' : ''));
+    set(n.querySelector('.h-cpu'), g.cpu);
+  }
 
-  // ---- A host panel.
+  // ---- Live table rows.
+  function makeRow(item) {
+    if (item.kind === 'group') { const g = makeHeading(item, 'div'); g.classList.add('grow'); g.setAttribute('role', 'row'); return g; }
+    const r = el('div', 'row');
+    r.setAttribute('role', 'row');
+    const name = el('span', 'c-name');
+    const line = el('span', 'n-line');
+    line.append(el('b', 'n-name'), el('span', 'badges'));
+    name.append(line, el('small', 'n-sub'));
+    const mem = el('span', 'c-mem');
+    const bar = el('span', 'mem-bar');
+    bar.append(el('i'));
+    mem.append(el('span', 'mem-text'), bar);
+    const trend = el('span', 'c-trend');
+    trend.append(sparkSvg('row-spark', 200, 34));
+    r.append(el('span', 'c-dot'), name, el('span', 'c-image'), trend, el('span', 'c-cpu'), mem, el('span', 'c-state'), el('span', 'c-actions'));
+    return r;
+  }
+  function fillRow(n, item) {
+    if (item.kind === 'group') return fillHeading(n, item.group);
+    const r = item.row;
+    n.dataset.tone = r.tone;
+    set(n.querySelector('.n-name'), item.inProject ? r.service : r.name);
+    n.querySelector('.n-name').title = r.name;
+    badges(n.querySelector('.badges'), r);
+    set(n.querySelector('.n-sub'), [r.issue, r.image, r.status].filter(Boolean).join(' · '));
+    set(n.querySelector('.c-image'), r.image);
+    n.querySelector('.c-image').title = r.image;
+    fillSpark(n.querySelector('.row-spark'), r.trend, 1);
+    set(n.querySelector('.c-cpu'), r.cpu);
+    set(n.querySelector('.mem-text'), r.memory);
+    n.querySelector('.mem-bar').hidden = !r.memory;
+    n.querySelector('.mem-bar i').style.transform = 'scaleX(' + r.memShare + ')';
+    set(n.querySelector('.c-state'), r.status);
+    fillActions(n.querySelector('.c-actions'), r, item.host);
+  }
+
+  // ---- Command center tiles.
+  function makeTile(item) {
+    if (item.kind === 'group') return makeHeading(item, 'h3');
+    const t = el('div', 'tile');
+    t.tabIndex = 0;
+    t.setAttribute('role', 'button');
+    const head = el('span', 't-head');
+    head.append(el('b', 't-name'), el('span', 't-cpu'));
+    t.append(head, el('span', 't-state'), sparkSvg('tile-spark', 200, 40), el('span', 'c-actions'));
+    return t;
+  }
+  function fillTile(n, item) {
+    if (item.kind === 'group') return fillHeading(n, item.group);
+    const r = item.row;
+    n.dataset.tone = r.tone;
+    n.dataset.open = String(isOpen(item.host, r));
+    n.dataset.tap = tapKey(item.host, r.id);
+    set(n.querySelector('.t-name'), item.inProject ? r.service : r.name);
+    n.querySelector('.t-name').title = r.name;
+    set(n.querySelector('.t-cpu'), r.cpu);
+    set(n.querySelector('.t-state'), [r.issue || r.status, r.memory].filter(Boolean).join(' · '));
+    fillSpark(n.querySelector('.tile-spark'), r.trend, 1);
+    n.setAttribute('aria-label', r.name + ', ' + (r.issue || r.text) + (r.cpu ? ', CPU ' + r.cpu : ''));
+    fillActions(n.querySelector('.c-actions'), r, item.host);
+  }
+
+  // ---- A host panel (Command center and Live table).
   function makeHost() {
     const n = $('hostTemplate').content.firstElementChild.cloneNode(true);
-    if (window.ResizeObserver) sizer.observe(n);
+    if (sizer) sizer.observe(n);
     return n;
+  }
+  function ring(node, share, text) {
+    node.querySelector('.ring-fill').style.strokeDasharray = (RING * Math.max(0, Math.min(1, share))).toFixed(1) + ' ' + RING.toFixed(1);
+    set(node.querySelector('b'), text);
   }
   function fillHost(n, h) {
     n.dataset.state = h.state;
@@ -200,39 +232,49 @@
     set(n.querySelector('.host-title'), h.title);
     set(n.querySelector('.host-engine'), h.engine);
     const st = n.querySelector('.host-state');
-    st.dataset.kind = h.state;
     const why = {refused: 'Proxy refuses', auth: 'Sign-in refused', notdocker: 'Not Docker'}[h.errorKind] || 'Not answering';
     set(st, h.state === 'stale' ? (h.age ? 'Last read ' + h.age + ' ago' : why) : h.state === 'failed' ? why : h.state === 'loading' ? 'Connecting' : '');
+    st.dataset.kind = h.state;
     st.title = h.error;
     n.querySelector('.host-retry').hidden = !(h.state === 'stale' || h.state === 'failed');
 
-    const cpu = n.querySelector('.usage-card.cpu');
-    set(cpu.querySelector('.usage-value'), h.cpu.text);
-    set(cpu.querySelector('.usage-of'), h.cpu.of ? '/ ' + h.cpu.of : '');
-    set(cpu.querySelector('.usage-note'), h.cpu.note);
-    cpu.querySelector('.meter-fill').style.transform = 'scaleX(' + h.cpu.share + ')';
-    const mem = n.querySelector('.usage-card.memory');
-    set(mem.querySelector('.usage-value'), h.memory.text);
-    set(mem.querySelector('.usage-of'), h.memory.of ? '/ ' + h.memory.of : '');
-    mem.querySelector('.meter-fill').style.transform = 'scaleX(' + h.memory.share + ')';
+    // Figures, for the band (Live table) and the rings and counts (Command center).
+    const figs = n.querySelector('.figures');
+    set(figs.querySelector('.cpu b'), h.cpu.text);
+    set(figs.querySelector('.mem b'), h.memory.text);
+    set(figs.querySelector('.run b'), String(h.counts.running));
+    set(figs.querySelector('.stop b'), String(h.counts.stopped));
+    set(figs.querySelector('.bad b'), String(h.counts.problems));
+    figs.querySelector('.bad').dataset.hot = String(h.counts.problems > 0);
+    fillSpark(n.querySelector('.band-chart'), h.trend, 1);
+    ring(n.querySelector('.ring.cpu'), h.cpu.share, h.cpu.text);
+    ring(n.querySelector('.ring.mem'), h.memory.share, h.memory.text);
+    set(n.querySelector('.ring.cpu small'), h.cpu.of ? 'CPU of ' + h.cpu.of : 'CPU');
+    set(n.querySelector('.ring.mem small'), h.memory.of ? 'of ' + h.memory.of : 'Memory');
     const counts = n.querySelector('.counts');
-    set(counts.querySelector('.running b'), String(h.counts.running));
-    set(counts.querySelector('.stopped b'), String(h.counts.stopped));
-    set(counts.querySelector('.problems b'), String(h.counts.problems));
-    counts.querySelector('.problems').dataset.hot = String(h.counts.problems > 0);
-    const disk = n.querySelector('.usage-card.disk');
-    disk.hidden = !h.disk.length;
-    reconcile(disk, h.disk.map(d => ({key: d.label, ...d})), () => { const s = el('span', 'disk-item'); s.append(el('span'), el('b')); return s; },
-      (s, d) => { set(s.firstChild, d.label); set(s.lastChild, d.value); });
+    set(counts.querySelector('.run b'), String(h.counts.running));
+    set(counts.querySelector('.stop b'), String(h.counts.stopped));
+    set(counts.querySelector('.bad b'), String(h.counts.problems));
+    counts.querySelector('.bad').dataset.hot = String(h.counts.problems > 0);
+    const disk = n.querySelector('.disk');
+    const parts = h.disk.filter(d => d.label !== 'Reclaimable');
+    const total = parts.reduce((t, d) => t + (d.bytes || 0), 0) || 1;
+    reconcile(n.querySelector('.disk-bar'), parts.map(d => ({key: d.label, ...d})), () => el('i'),
+      (i, d) => { i.style.flexGrow = String(Math.max(0.02, (d.bytes || 0) / total)); i.dataset.part = d.label; });
+    reconcile(n.querySelector('.disk-legend'), h.disk.map(d => ({key: d.label, ...d})),
+      d => { const s = el('span', 'disk-item'); s.dataset.part = d.label; s.append(el('i'), el('span'), el('b')); return s; },
+      (s, d) => { set(s.children[1], d.label); set(s.lastChild, d.value); });
 
-    const failedOnly = h.state === 'failed' || h.state === 'loading';
+    const quiet = h.state === 'failed' || h.state === 'loading';
     const list = items(h);
-    const table = n.querySelector('.table'), tiles = n.querySelector('.tiles');
-    table.hidden = prefs.look !== 'table' || failedOnly || !list.length;
-    tiles.hidden = prefs.look !== 'tiles' || failedOnly || !list.length;
-    n.querySelector('.usage').hidden = h.state === 'failed' || h.state === 'loading';
-    if (!table.hidden) reconcile(n.querySelector('.tbody'), list, makeItem, fillItem);
-    if (!tiles.hidden) reconcile(tiles, list, makeTileItem, fillTileItem);
+    const table = n.querySelector('.table'), grid = n.querySelector('.grid');
+    table.hidden = prefs.look !== 'table' || quiet || !list.length;
+    grid.hidden = prefs.look !== 'command' || quiet || !list.length;
+    n.querySelector('.band').hidden = prefs.look !== 'table' || quiet;
+    for (const part of ['.rings', '.counts']) n.querySelector(part).hidden = prefs.look !== 'command' || quiet;
+    disk.hidden = prefs.look !== 'command' || quiet || !h.disk.length;
+    if (!table.hidden) reconcile(n.querySelector('.tbody'), list, makeRow, fillRow);
+    if (!grid.hidden) reconcile(grid, list, makeTile, fillTile);
     const empty = n.querySelector('.host-empty');
     const text = h.state === 'failed' ? h.error || 'Docker didn’t answer.' : h.state === 'loading' ? 'Reading Docker…' : h.empty;
     empty.hidden = !text;
@@ -240,8 +282,73 @@
     set(empty, text);
   }
 
-  // ---- Sizes: each host panel gets a size from its width in reference pixels, so its
-  // columns drop in order (ports, restarts, image, status) before anything shrinks.
+  // ---- Stacks board: a card per Compose project, from every host.
+  function makeCard(c) {
+    if (c.down) {
+      const d = el('section', 'card down');
+      const b = el('button', 'btn retry', 'Retry');
+      b.type = 'button';
+      b.setAttribute('data-retry', '');
+      d.append(el('b', 'card-name'), el('p', 'down-text'), b);
+      return d;
+    }
+    const card = el('section', 'card');
+    const head = el('header', 'card-head');
+    head.append(icon(c.project ? 'stack' : 'box'), el('b', 'card-name'), el('span', 'card-count'));
+    const meta = el('div', 'card-meta');
+    meta.append(el('span', 'card-host'), el('span', 'card-cpu'));
+    card.append(head, meta, el('div', 'strip'), el('div', 'services'));
+    return card;
+  }
+  function makeService() {
+    const s = el('div', 'svc');
+    s.tabIndex = 0;
+    s.setAttribute('role', 'button');
+    const name = el('span', 's-name');
+    name.append(el('b'), el('small'));
+    s.append(el('span', 'c-dot'), name, sparkSvg('svc-spark', 120, 30), el('span', 's-cpu'), el('span', 'c-actions'));
+    return s;
+  }
+  function fillCard(c, card) {
+    if (card.down) {
+      set(c.querySelector('.card-name'), card.host);
+      set(c.querySelector('.down-text'), card.state === 'loading' ? 'Reading Docker…' : card.error || 'Docker didn’t answer.');
+      c.querySelector('.btn').hidden = card.state === 'loading';
+      return;
+    }
+    c.dataset.tone = card.tone;
+    set(c.querySelector('.card-name'), card.name);
+    set(c.querySelector('.card-count'), card.running + ' / ' + card.total);
+    set(c.querySelector('.card-host'), card.multi ? card.host : card.summary);
+    set(c.querySelector('.card-cpu'), card.cpu ? 'CPU ' + card.cpu : '');
+    reconcile(c.querySelector('.strip'), card.rows.map(r => ({key: r.key, r})), () => el('i'), (i, {r}) => { i.dataset.tone = r.tone; });
+    reconcile(c.querySelector('.services'), card.rows.map(r => ({key: r.key, r})), makeService, (s, {r}) => {
+      s.dataset.tone = r.tone;
+      s.dataset.open = String(isOpen(card.hostIndex, r));
+      s.dataset.tap = tapKey(card.hostIndex, r.id);
+      set(s.querySelector('.s-name b'), card.project ? r.service : r.name);
+      s.querySelector('.s-name b').title = r.name;
+      set(s.querySelector('.s-name small'), r.issue || r.status);
+      fillSpark(s.querySelector('.svc-spark'), r.trend, 1);
+      set(s.querySelector('.s-cpu'), r.cpu);
+      s.setAttribute('aria-label', r.name + ', ' + (r.issue || r.text));
+      fillActions(s.querySelector('.c-actions'), r, card.hostIndex);
+    });
+  }
+  function drawBoard(m) {
+    const board = $('board');
+    board.hidden = prefs.look !== 'stacks' || m.state !== 'ready';
+    if (board.hidden) return;
+    const multi = m.hosts.length > 1;
+    const cards = M.stacks(m).map(c => ({...c, multi, kind: 'card'}));
+    // A host that isn't answering still gets a card, so it can't drop out of sight.
+    for (const h of m.hosts) if (h.state === 'failed' || h.state === 'loading')
+      cards.unshift({key: h.key + ':down', kind: 'down', down: true, host: h.title, state: h.state, error: h.error, hostIndex: h.i});
+    if (!cards.length) cards.push({key: 'empty', kind: 'down', down: true, host: 'No containers', state: 'empty', error: m.hosts[0]?.empty || ''});
+    reconcile(board, cards, makeCard, fillCard);
+  }
+
+  // ---- Sizes: each host panel gets a size from its width and height in reference pixels.
   const SIZES = [['xl', 1150], ['l', 900], ['m', 680], ['s', 480], ['xs', 0]];
   const sizer = window.ResizeObserver ? new ResizeObserver(entries => {
     for (const e of entries) {
@@ -255,9 +362,11 @@
 
   function layout(m) {
     const main = $('main');
-    const w = main.clientWidth / scale();
+    const w = main.clientWidth / scale(), hgt = main.clientHeight / scale();
+    main.dataset.short = String(hgt < 320);
+    main.dataset.narrow = String(w < 700);
     const n = Math.max(1, m.hosts.length);
-    const next = n > 1 && w / n < COLUMN_MIN ? 'tabs' : 'columns';
+    const next = prefs.look !== 'stacks' && n > 1 && w / n < COLUMN_MIN ? 'tabs' : 'columns';
     if (main.dataset.layout !== next) main.dataset.layout = next;
     main.dataset.hosts = String(n);
     if (selected >= n) selected = 0;
@@ -276,6 +385,24 @@
         b.setAttribute('aria-selected', String(h.i === selected));
         set(b.querySelector('.tab-name'), h.title);
         b.title = h.title + (h.counts.problems ? ', ' + h.counts.problems + ' need attention' : '');
+      });
+    }
+    // The Stacks board names its hosts in the bar, each with its CPU trace.
+    const chips = $('chips');
+    chips.hidden = prefs.look !== 'stacks' || m.state !== 'ready';
+    if (!chips.hidden) {
+      reconcile(chips, m.hosts.map(h => ({key: h.key, h})), () => {
+        const c = el('span', 'chip');
+        const text = el('span', 'chip-text');
+        text.append(el('b'), el('small'));
+        c.append(el('span', 'tab-dot'), text, sparkSvg('chip-spark', 120, 30));
+        return c;
+      }, (c, {h}) => {
+        c.dataset.tone = h.counts.problems || h.state === 'failed' || h.state === 'stale' ? 'bad' : 'ok';
+        set(c.querySelector('b'), h.title);
+        set(c.querySelector('small'), h.state === 'ready' ? h.counts.running + ' running · CPU ' + h.cpu.text + ' · ' + h.memory.text
+          : h.state === 'stale' ? 'Last read ' + h.age + ' ago' : h.state === 'loading' ? 'Connecting' : 'Not answering');
+        fillSpark(c.querySelector('.chip-spark'), h.trend, 1);
       });
     }
   }
@@ -297,7 +424,7 @@
       const first = att[0];
       const where = m.hosts.length > 1 ? ' on ' + first.host : '';
       const text = $('attentionText');
-      set(text, att.length === 1 ? first.name + where + ': ' + first.issue : att.length + ' containers need attention · ' + first.name + ': ' + first.issue);
+      set(text, att.length === 1 ? first.name + where + ': ' + first.issue : att.length + ' need attention · ' + first.name + ': ' + first.issue);
       // Too long for the bar: just the count.
       if (text.scrollWidth > text.clientWidth + 1) set(text, att.length === 1 ? first.name + ': ' + first.issue : att.length + ' need attention');
       a.title = att.map(x => x.name + (m.hosts.length > 1 ? ' on ' + x.host : '') + ': ' + x.issue).join('\n');
@@ -330,8 +457,10 @@
     main.dataset.look = prefs.look;
     $('loading').hidden = m.state !== 'loading';
     layout(m);
-    reconcile($('hosts'), m.hosts.map(h => ({...h, kind: 'host'})), makeHost, fillHost);
-    $('hosts').hidden = m.state !== 'ready';
+    const hosts = $('hosts');
+    hosts.hidden = m.state !== 'ready' || prefs.look === 'stacks';
+    if (!hosts.hidden) reconcile(hosts, m.hosts.map(h => ({...h, kind: 'host'})), makeHost, fillHost);
+    drawBoard(m);
     drawStatus(m);
     drawMessage(m);
     drawNote();
@@ -376,6 +505,7 @@
     draw();
   });
 
+  const toggle = node => { opened = opened === node.dataset.tap ? '' : node.dataset.tap; draw(); };
   document.addEventListener('click', event => {
     const button = event.target.closest('button');
     if (button && !button.disabled) {
@@ -384,12 +514,12 @@
       if (button.hasAttribute('data-settings')) return D.settings.open();
       if (button.classList.contains('tab')) { selected = Number(button.dataset.host) || 0; return draw(); }
     }
-    const tile = event.target.closest('.tile');
-    if (tile) { opened = opened === tile.dataset.tile ? '' : tile.dataset.tile; draw(); }
+    const tap = event.target.closest('.tile, .svc');
+    if (tap) toggle(tap);
   });
   document.addEventListener('keydown', event => {
-    const tile = event.target.closest?.('.tile');
-    if (tile && event.target === tile && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); opened = opened === tile.dataset.tile ? '' : tile.dataset.tile; draw(); }
+    const tap = event.target.closest?.('.tile, .svc');
+    if (tap && event.target === tap && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); toggle(tap); }
   });
   window.addEventListener('resize', draw);
   // Keep uptimes and ages true while nothing new arrives.

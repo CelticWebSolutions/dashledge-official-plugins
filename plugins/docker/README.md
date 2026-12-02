@@ -6,25 +6,27 @@ Docker only answers on its own socket, so the widget reaches each host through a
 
 ## What it shows
 
-It looks like Docker Desktop's **Containers** page, laid out for a touch display, in a light and a dark design that follow Dashledge's appearance (or the **Appearance** setting). The **Look** setting picks between Docker Desktop's table and a tile per container.
+It looks like Docker Desktop's **Containers** page, laid out for a touch display, in a light and a dark design that follow Dashledge's appearance (or the **Appearance** setting). The **Look** setting picks one of three designs: **Command center**, **Stacks board** or **Live table**.
 
 - **What needs attention**, noticed first: a red line under the title names the containers that are unhealthy, restarting, dead, killed for memory, exited with an error, or restarted in the last 15 minutes. A container someone stopped (Exited (143) or (137), from `docker stop` or `docker kill`) isn't a problem, and a stopped container's last health result doesn't count. Their rows sit at the top of their project, tinted, with a badge in Docker's words (**Unhealthy**, **Restarting**, **Exited (137)**, **Restarted**). Projects with a problem come first.
 - **Each host:** its name (the connection's name, else the host name Docker reports), its Docker Engine version and OS, then Docker Desktop's summary: **Container CPU usage** out of the host's CPUs (such as 1.23% / 400%), **Container memory usage** out of the host's memory, **Running**, **Stopped** and **Need attention** counts, and disk use: **Images**, **Volumes**, **Build cache** and what's **Reclaimable**.
-- **Containers** look: Docker Desktop's table. A row per Compose project, with its stack icon, how many of its containers run and their CPU, then a row per container:
-  - a status dot (green running, amber starting or just restarted, red in trouble, grey stopped);
-  - the service name, with a **Healthy** badge from its health check, and **New image** when a newer image for its tag has been pulled but the container still runs the old one;
-  - **Image**, **Port(s)**, **CPU (%)**, **Memory**, **Status** (such as Up 3 hours, Exited (0) 2 days ago), **Restarts** and **Actions**.
+- **Each container**, in every look:
+  - a status colour (green running, amber starting or just restarted, red in trouble, grey stopped);
+  - its service name, with a **Healthy** badge from its health check, and **New image** when a newer image for its tag has been pulled but the container still runs the old one;
+  - its CPU now and a **sparkline** of its CPU over the last 7½ minutes, its memory and its status (such as Up 3 hours, Exited (0) 2 days ago).
   - Containers outside a Compose project, such as Unraid's templates, are under **Standalone containers**.
-- **Tiles** look: a tile per container under its project's heading, with its state, CPU and memory, so a whole host fits at a glance. Tap a tile for its buttons.
+- **Command center** look (the default): for each host, big **CPU** and **memory** rings (out of its CPUs and memory), **Running**, **Stopped** and **Attention** counts, and a disk bar of images, volumes and build cache. Beside them, a tile per container under its project's heading, its sparkline along the bottom. Tap a tile for its buttons.
+- **Stacks board** look: every Compose project, from every host, as a card across the Edge, with a strip of its containers' states and a row per service with its sparkline. Projects with a problem come first, then the busiest. The header names each host with its running count, CPU, memory and a trace of its CPU over 15 minutes. More cards than fit scroll sideways; tap a service for its buttons.
+- **Live table** look: Docker Desktop's table, under a band in Docker's dark blue with the host's big CPU, memory, running and attention figures over a graph of its CPU for the last 15 minutes. Each row has its CPU sparkline and a memory bar, and the **Actions** column.
 - **Actions:** **Start** on a stopped container; **Stop** and **Restart** on a running one. Stop and Restart turn into **Stop?** and **Restart?** on the first tap, and act on a second tap within four seconds. While Docker answers, the row says **Stopping…**. Dashledge lets these through only while the widget is on screen, right after a tap in it. The widget never offers to stop the socket proxy it reaches Docker through, which would cut it off.
 - **Layout:**
   - Several hosts sit side by side when each gets room; otherwise tabs in the header pick one, each with a red dot when it needs attention.
-  - As a host's panel narrows, columns are left out in order (ports and restarts, then image and status, which move under the name, then memory and CPU), and the summary cards fold away (the CPU note, disk, counts, then all), rather than anything shrinking. The list scrolls.
+  - As a host's panel narrows, pieces are left out in order rather than anything shrinking: in Command center the disk bar, then the rings, then the counts; in Live table the image, then status and memory, which move under the name, then the sparkline. The lists scroll.
 - **States:** connecting; no host chosen (with **Choose a Docker host**); a host not answering, refusing the container list, refusing the sign-in, or not being Docker, each said so with **Retry**; an empty host; and stale data after a failed refresh or a restart, with how old it is. With several hosts, the others carry on.
 
 ## Settings (per placement)
 
-- **Look:** **Containers** (the default), Docker Desktop's table, or **Tiles**.
+- **Look:** **Command center** (the default), **Stacks board** or **Live table**. A placement set to 1.0's **Tiles** opens as Command center, and one set to **Containers** as Live table.
 - **Appearance:** **Automatic** (the default) follows Dashledge's light or dark appearance; **Light** or **Dark** keeps this placement in one.
 - **Show stopped containers:** on by default. Off shows only running ones, as Docker Desktop's "Only show running containers" does; containers that need attention always show.
 - **Container controls:** on by default. Off leaves out Start, Stop and Restart, for a host whose proxy allows only reading.
@@ -212,7 +214,7 @@ The last good list is stored, up to 256 KiB, so a restart shows it at once, mark
 
 ## Credits
 
-- Type: [Roboto](https://github.com/googlefonts/roboto-classic) and [Roboto Mono](https://github.com/googlefonts/RobotoMono) by The Roboto Project Authors, which Docker Desktop uses, subset to Latin (`view/fonts/`), under the SIL Open Font License 1.1 (`view/fonts/OFL-roboto.txt`, `view/fonts/OFL-roboto-mono.txt`).
+- Type: docker.com sets GT Standard, GT Planar and GT Standard Mono, Grilli Type's commercial faces, which a plugin may not bundle. The closest open faces stand in: [Inter](https://github.com/rsms/inter) by The Inter Project Authors (variable, Latin) for GT Standard, Inter Light at display sizes for GT Planar, and [Geist Mono](https://github.com/vercel/geist-font) by Vercel for GT Standard Mono, both under the SIL Open Font License 1.1 (`view/fonts/OFL-inter.txt`, `view/fonts/OFL-geist.txt`).
 - Colours: Docker Desktop's own theme, the palette Docker publishes for extensions as `@docker/docker-mui-theme`: Docker blue `#1D63ED`, its greys, green, red and amber in light and dark. `view/style.css` lists each value.
 - The icon and every glyph are the plugin's own drawings, not Docker's logo.
 
@@ -220,4 +222,5 @@ Docker and Docker Desktop are trademarks of Docker, Inc. This plugin is not made
 
 ## Changes
 
+- **1.1.0:** Three looks: Command center (the new default), Stacks board and Live table, with a CPU sparkline for every running container and a CPU graph for each host. Type in Inter and Geist Mono, the closest open faces to docker.com's.
 - **1.0.0:** First release. Containers by Compose project with state, health, uptime, restarts, CPU and memory; each host's counts, engine and disk use; Start, Stop and Restart with a second tap for Stop and Restart; several hosts side by side; Containers and Tiles looks, each light and dark.
