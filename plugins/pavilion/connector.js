@@ -232,3 +232,239 @@ function normalizeSummary(json, now = Date.now()) {
     venue: text(json.gameInfo?.venue?.fullName, 60),
   };
 }
+
+// ── Polling ─────────────────────────────────────────────────────────────────────────
+// ESPN is free and unauthenticated, so this is a polite guest. One score panel lists all of
+// cricket, so one request serves every placement; summaries are read only for the match on a
+// board that is on screen. Jitter, a backoff ladder and Retry-After.
+const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR;
+const LEASE = 5 * MIN;            // views renew every 2 minutes
+const BACKOFF = [1, 2, 5, 10, 15].map(m => m * MIN);
+const AHEAD_TTL = 12 * HOUR;      // looking at coming days for the next match
+const AHEAD_DAYS = 7;
+const FORGET = 10 * MIN;          // a board's match nobody features any more
+const MAX_FEATURED = 2;
+const SITE = 'https://site.api.espn.com/apis/site/v2/sports/cricket';
+
+const S = {leases: new Map(), panel: null, ahead: null, details: new Map(), teams: new Map(), timer: 0, fails: 0, error: '',
+  loading: new Set(), refreshedAt: 0};
+
+function leased(now = Date.now()) {
+  const competitions = new Set(), featured = new Set();
+  for (const [lease, value] of S.leases) {
+    if (value.until <= now) { S.leases.delete(lease); continue; }
+    value.competitions.forEach(c => competitions.add(c));
+    value.featured.forEach(f => featured.add(f));
+  }
+  return {competitions, featured: [...featured].slice(0, MAX_FEATURED)};
+}
+
+async function getJson(url) {
+  const r = await fetch(url, {headers: {Accept: 'application/json'}});
+  if (!r.ok) throw Object.assign(new Error(`ESPN answered ${r.status}`), {status: r.status, retry: r.headers.get('retry-after')});
+  return r.json();
+}
+
+const shownOf = (matches, competitions) => (matches || []).filter(m => competitions.has(m.competition));
+// How long until the next look at the score panel, before jitter.
+function interval(now = Date.now()) {
+  const {competitions} = leased(now);
+  const shown = shownOf(S.panel?.matches, competitions);
+  if (shown.some(m => m.state === 'in')) return 30_000;
+  const soonest = Math.min(...shown.filter(m => m.state === 'pre' && m.start > now - HOUR).map(m => m.start));
+  if (Number.isFinite(soonest)) {
+    if (soonest - now <= 15 * MIN) return 2 * MIN;
+    if (soonest - now <= 12 * HOUR) return Math.max(2 * MIN, Math.min(15 * MIN, soonest - now - 15 * MIN));
+  }
+  // Nothing of yours in the coming week: twice a day.
+  if (!shown.length && S.ahead && !S.ahead.start) return 12 * HOUR;
+  if (!shown.length && S.ahead?.start && S.ahead.start - now > AHEAD_DAYS * DAY) return 12 * HOUR;
+  return 30 * MIN;
+}
+const jitter = ms => Math.round(ms * (1 + Math.random() * 0.2));
+
+// Retry-After in seconds or as an HTTP date, kept between a minute and six hours.
+function retryAfter(value, now = Date.now()) {
+  if (!value) return null;
+  const seconds = Number(value);
+  const ms = Number.isFinite(seconds) ? seconds * 1000 : Date.parse(value) - now;
+  return Number.isFinite(ms) ? Math.min(6 * HOUR, Math.max(MIN, ms)) : null;
+}
+
+function schedule(ms) {
+  clearTimeout(S.timer);
+  S.timer = setTimeout(poll, ms);
+}
+
+async function once(name, fn) {
+  if (S.loading.has(name)) return;
+  S.loading.add(name);
+  try { await fn(); } catch (error) { console.warn(`${name}: ${error.message}`); } finally { S.loading.delete(name); }
+}
+
+// The teams a placement can follow: the Test nations, then every side seen playing.
+function learnTeams(matches) {
+  for (const m of matches) for (const t of m.teams) if (t.id && t.name && !S.teams.has(t.id)) S.teams.set(t.id, {id: t.id, name: t.name, abbr: t.abbr});
+  while (S.teams.size > 400) S.teams.delete(S.teams.keys().next().value);
+}
+
+// On a day with nothing to show, the coming days one at a time, at most every 12 hours,
+// to say when this cricket is back.
+const dayKey = ms => new Date(ms).toISOString().slice(0, 10).replace(/-/g, '');
+function lookAhead(now = Date.now()) {
+  const {competitions} = leased(now);
+  const key = [...competitions].sort().join();
+  if (S.ahead && S.ahead.key === key && now - S.ahead.at < AHEAD_TTL) return;
+  return once('ahead', async () => {
+    let found = null;
+    for (let d = 1; d <= AHEAD_DAYS && !found; d++) {
+      const day = dayKey(now + d * DAY);
+      const matches = shownOf(normalizePanel(await getJson(`${SITE}/scorepanel?dates=${day}`)), competitions).filter(m => m.state === 'pre');
+      if (matches.length) found = {day, start: Math.min(...matches.map(m => m.start || Infinity)), matches: matches.slice(0, 12)};
+      if (!found && d < AHEAD_DAYS) await new Promise(r => setTimeout(r, 2000));
+    }
+    S.ahead = {key, at: Date.now(), day: found?.day || '', start: found?.start || null, matches: found?.matches || []};
+    save('ahead', S.ahead);
+    publish();
+  });
+}
+
+// The board's match: its summary, every 30 seconds while it's live, once otherwise.
+function loadDetail(matchId, now = Date.now()) {
+  const [series, event] = matchId.split(':');
+  if (!id(series) || !id(event)) return;
+  const cached = S.details.get(matchId);
+  const live = (S.panel?.matches || []).find(m => m.id === matchId)?.state === 'in' || cached?.data?.state === 'in';
+  const finishedSince = cached && cached.data.state !== 'post' && (S.panel?.matches || []).find(m => m.id === matchId)?.state === 'post';
+  if (cached && !finishedSince && (live ? now - cached.at < 25_000 : true)) return;
+  return once('detail:' + matchId, async () => {
+    const data = normalizeSummary(await getJson(`${SITE}/${series}/summary?event=${event}`), Date.now());
+    S.details.set(matchId, {at: Date.now(), used: Date.now(), data});
+    saveDetails();
+    publish();
+  });
+}
+function loadFeatured(now = Date.now()) {
+  const {featured} = leased(now);
+  for (const matchId of featured) {
+    const d = S.details.get(matchId);
+    if (d) d.used = now;
+    loadDetail(matchId, now);
+  }
+  for (const [matchId, d] of S.details) if (now - (d.used || d.at) > FORGET) S.details.delete(matchId);
+}
+
+async function poll() {
+  S.timer = 0;
+  const now = Date.now();
+  if (!leased(now).competitions.size) { publish(); return; } // nobody is looking: stop until a view asks again
+  try {
+    const matches = normalizePanel(await getJson(`${SITE}/scorepanel`));
+    S.panel = {at: Date.now(), matches};
+    S.fails = 0;
+    S.error = '';
+    learnTeams(matches);
+    save('panel', S.panel);
+    save('teams', [...S.teams.values()]);
+    if (!shownOf(matches, leased().competitions).some(m => m.state !== 'post')) await lookAhead();
+    loadFeatured();
+    publish();
+    schedule(jitter(interval()));
+  } catch (error) {
+    const n = S.fails = S.fails + 1;
+    let wait = BACKOFF[Math.min(n, BACKOFF.length) - 1];
+    if (error.status === 429 || error.status === 503) wait = retryAfter(error.retry) ?? 15 * MIN;
+    S.error = error.status ? `ESPN answered ${error.status}` : 'ESPN didn’t answer';
+    console.warn(`scorepanel: ${error.message}; next try in ${Math.round(wait / 1000)} s`);
+    publish();
+    schedule(wait);
+  }
+}
+
+// Start polling when a view asks: right away when the last panel is due, otherwise when it
+// would have been.
+function start() {
+  if (S.timer) return;
+  const now = Date.now();
+  const due = S.panel ? S.panel.at + interval(S.panel.at) - now : 0;
+  schedule(Math.max(due, 0));
+}
+
+function publish() {
+  const now = Date.now();
+  const {competitions, featured} = leased(now);
+  const details = {};
+  for (const matchId of featured) if (S.details.has(matchId)) details[matchId] = S.details.get(matchId).data;
+  const teams = [...TEST_NATIONS.map(([teamId, name]) => ({id: teamId, name, abbr: '', nation: true})),
+    ...[...S.teams.values()].filter(t => !TEST_NATIONS.some(([n]) => n === t.id)).sort((a, b) => a.name.localeCompare(b.name))];
+  dashledge.emit({
+    competitions: [...competitions],
+    matches: shownOf(S.panel?.matches, competitions),
+    ahead: S.ahead && S.ahead.start ? {day: S.ahead.day, start: S.ahead.start, matches: shownOf(S.ahead.matches, competitions)} : null,
+    details, teams, error: S.error, updated: S.panel?.at || 0,
+  });
+}
+
+function save(key, value) {
+  try { dashledge.storage.set(key, value); } catch (error) { console.warn(`storage: ${error.message}`); }
+}
+function saveDetails() {
+  save('details', Object.fromEntries([...S.details].slice(-MAX_FEATURED * 2)));
+}
+function restore() {
+  const now = Date.now();
+  const panel = dashledge.storage.get('panel'), ahead = dashledge.storage.get('ahead');
+  const teams = dashledge.storage.get('teams'), details = dashledge.storage.get('details');
+  // Scores from the last few hours show at once; older ones would mislead.
+  if (panel && Array.isArray(panel.matches) && now - panel.at < 12 * HOUR) S.panel = panel;
+  if (ahead && typeof ahead.key === 'string') S.ahead = ahead;
+  if (Array.isArray(teams)) for (const t of teams) if (id(t?.id)) S.teams.set(t.id, t);
+  if (details && typeof details === 'object') for (const [matchId, d] of Object.entries(details)) if (d?.data && now - d.at < 12 * HOUR) S.details.set(matchId, d);
+}
+
+// ── Commands ────────────────────────────────────────────────────────────────────────
+// watch: a view's competitions and the match on its board, renewed every two minutes. The
+// connector serves every placement, and settings reach only views, so this is how it learns
+// what to fetch.
+const matchIdOk = value => /^\d{1,12}:\d{1,12}$/.test(String(value ?? ''));
+dashledge.onCommand('watch', (args = {}) => {
+  const lease = text(String(args.id ?? ''), 40);
+  if (!lease) throw new Error('watch needs an id');
+  const competitions = (Array.isArray(args.competitions) ? args.competitions : []).filter(c => COMPETITIONS.includes(c));
+  const featured = (Array.isArray(args.featured) ? args.featured : []).filter(matchIdOk).slice(0, 1);
+  const before = JSON.stringify(leased());
+  if (competitions.length) S.leases.set(lease, {competitions, featured, until: Date.now() + LEASE});
+  else S.leases.delete(lease);
+  start();
+  if (S.panel) loadFeatured();
+  if (JSON.stringify(leased()) !== before) publish();
+  return {competitions: [...leased().competitions]};
+});
+
+// refresh: the Retry button. Resets the backoff once; at most every 30 seconds.
+dashledge.onCommand('refresh', () => {
+  const now = Date.now();
+  if (now - S.refreshedAt < 30_000) return {ok: false};
+  S.refreshedAt = now;
+  S.fails = 0;
+  schedule(0);
+  return {ok: true};
+});
+
+// detail: a match's summary when it's tapped, so the board can show it at once.
+dashledge.onCommand('detail', async (args = {}) => {
+  const matchId = String(args.id ?? '');
+  if (!matchIdOk(matchId)) throw new Error('Not a match');
+  const cached = S.details.get(matchId);
+  const live = cached?.data?.state === 'in';
+  if (cached && Date.now() - cached.at < (live ? 25_000 : 10 * MIN)) return cached.data;
+  const [series, event] = matchId.split(':');
+  const data = normalizeSummary(await getJson(`${SITE}/${series}/summary?event=${event}`), Date.now());
+  S.details.set(matchId, {at: Date.now(), used: Date.now(), data});
+  while (S.details.size > 6) S.details.delete(S.details.keys().next().value);
+  saveDetails();
+  return data;
+});
+
+restore();
+publish();

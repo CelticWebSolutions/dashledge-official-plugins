@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
-import {sample, manifest, pluginDir} from './harness.mjs';
+import {sample, manifest, pluginDir, loadConnector} from './harness.mjs';
+const MIN = 60_000, HOUR = 60 * MIN;
 
 // Recorded ESPN replies (tests/pavilion/espn, from scripts/pavilion/record.mjs), recorded on
 // 2 December 2026 at about 03:50 UTC: England's tour of Australia, the Quaid-e-Azam Trophy and
@@ -130,4 +131,172 @@ test('markup and entities never reach the view', () => {
 test('a strange reply is skipped, not fatal', () => {
   assert.deepEqual([...A.normalizePanel({scores: [{leagues: [{id: '8048'}], events: [{id: '1'}, null, {competitions: [{}]}]}]})], []);
   assert.throws(() => A.normalizeSummary({}), /not a match summary/);
+});
+
+// ── The connector, run by the harness ───────────────────────────────────────────────
+// Routes requests to recorded replies. `panel(n, url)` may vary the n-th score panel.
+function espn({panel = () => file('scorepanel'), ahead = () => ({scores: []}), summaries = {}} = {}) {
+  let panels = 0;
+  return url => {
+    if (url.includes('/scorepanel?dates=')) { const r = ahead(url.split('dates=')[1]); return r?.status ? r : {json: r}; }
+    if (url.endsWith('/scorepanel')) { const r = panel(panels++, url); return r?.status ? r : {json: r}; }
+    const event = /summary\?event=(\d+)/.exec(url)?.[1];
+    if (event && summaries[event]) return {json: file(summaries[event])};
+    return {status: 404};
+  };
+}
+const load = (options = {}) => loadConnector('pavilion', {start: NOW, random: () => 0, ...options});
+const watch = (c, competitions = ['tests', 'odis', 't20is'], featured = [], id = 'view-1') => c.command('watch', {id, competitions, featured});
+// Advance the clock as a view on screen would: renewing its lease every two minutes.
+async function onScreen(c, ms, renew = () => watch(c)) {
+  for (let left = ms; left > 0; left -= 2 * MIN) { await c.advance(Math.min(left, 2 * MIN)); if (left > 2 * MIN) await renew(); }
+}
+const panels = c => c.requests.filter(r => r.url.endsWith('/scorepanel')).length;
+const summaries = c => c.requests.filter(r => r.url.includes('/summary?')).length;
+// Today's panel with England's T20I put into play.
+function livePanel() {
+  const json = file('scorepanel');
+  const group = json.scores.find(s => s.leagues[0].id === '24273');
+  const e = group.events[0];
+  e.status.type.state = 'in';
+  e.competitions[0].competitors[0].score = '181/7';
+  e.competitions[0].competitors[1].score = '120/3 (14.2/20 ov, target 182)';
+  e.competitions[0].competitors[1].linescores = [{isBatting: true, isCurrent: 1}];
+  return json;
+}
+
+test('nothing is fetched until a view watches, and then one panel serves it', async () => {
+  const c = load({respond: espn()});
+  await c.advance(10 * MIN);
+  assert.equal(c.requests.length, 0);
+  await watch(c);
+  await c.advance(1000);
+  assert.equal(panels(c), 1);
+  const data = c.last();
+  assert.deepEqual(data.competitions.sort(), ['odis', 't20is', 'tests']);
+  assert.ok(data.matches.every(m => ['tests', 'odis', 't20is'].includes(m.competition)));
+  assert.ok(data.matches.some(m => m.series.name === 'England tour of Australia'));
+  assert.equal(data.error, '');
+  assert.equal(data.teams[0].name, 'England', 'the Test nations come first');
+  assert.ok(data.teams.some(t => t.name === 'Desert Vipers'), 'sides seen playing join them');
+});
+
+test('a match later today: the panel every 15 minutes; two placements share it', async () => {
+  const c = load({respond: espn()});
+  await watch(c);
+  await watch(c, ['t20is', 'ipl'], [], 'view-2');
+  await c.advance(1000);
+  assert.equal(panels(c), 1);
+  await onScreen(c, 14 * MIN);
+  assert.equal(panels(c), 1);
+  await onScreen(c, 2 * MIN);
+  assert.equal(panels(c), 2);
+});
+
+test('a live match: the panel every 30 seconds and the board’s summary with it', async () => {
+  const c = load({respond: espn({panel: livePanel, summaries: {1528710: 'summary-1528709-t20i-result'}})});
+  await watch(c, ['t20is'], ['24273:1528710']);
+  await c.advance(1000);
+  assert.equal(panels(c), 1);
+  assert.equal(summaries(c), 1);
+  await c.advance(30_500);
+  assert.equal(panels(c), 2);
+  const data = c.last();
+  const m = data.matches.find(x => x.id === '24273:1528710');
+  assert.deepEqual(plain(m.chase), {target: 182, runs: 62, balls: 34, bpo: 6, rrr: 10.94});
+  assert.equal(data.details['24273:1528710'].teams[0].name, 'England');
+});
+
+test('an off-screen board stops its summary; the lease runs out and polling stops', async () => {
+  const c = load({respond: espn({panel: livePanel, summaries: {1528710: 'summary-1528709-t20i-result'}})});
+  await watch(c, ['t20is'], ['24273:1528710']);
+  await c.advance(1000);
+  await watch(c, ['t20is'], []); // the view moved its board to nothing
+  const before = summaries(c);
+  await c.advance(2 * MIN);
+  assert.equal(summaries(c), before, 'no summary for a match nobody features');
+  await c.advance(6 * MIN); // no renewal: the lease is gone
+  const n = panels(c);
+  await c.advance(10 * MIN);
+  assert.equal(panels(c), n);
+});
+
+test('ESPN failing: the error is shown, the waits grow 1, 2, 5 minutes, and recovery clears it', async () => {
+  let fail = 3;
+  const c = load({respond: espn({panel: () => (fail-- > 0 ? {status: 500} : file('scorepanel'))})});
+  await watch(c);
+  await c.advance(1000);
+  assert.equal(c.last().error, 'ESPN answered 500');
+  await onScreen(c, MIN);
+  assert.equal(panels(c), 2);
+  await onScreen(c, 2 * MIN);
+  assert.equal(panels(c), 3);
+  await onScreen(c, 4 * MIN);
+  assert.equal(panels(c), 3);
+  await onScreen(c, MIN + 1000);
+  assert.equal(panels(c), 4);
+  assert.equal(c.last().error, '');
+  assert.ok(c.last().matches.length);
+});
+
+test('a 429 waits for Retry-After, and Retry resets the backoff at most every 30 seconds', async () => {
+  let calls = 0;
+  const c = load({respond: url => (url.endsWith('/scorepanel') && calls++ === 0 ? {status: 429, headers: {'retry-after': '600'}} : espn()(url))});
+  await watch(c);
+  await c.advance(1000);
+  await onScreen(c, 9 * MIN);
+  assert.equal(panels(c), 1);
+  await onScreen(c, MIN + 1000);
+  assert.equal(panels(c), 2);
+  assert.deepEqual(await c.command('refresh'), {ok: true});
+  assert.deepEqual(await c.command('refresh'), {ok: false});
+  await c.advance(1000);
+  assert.equal(panels(c), 3);
+});
+
+test('a restart shows the last panel and the board at once, before asking ESPN again', async () => {
+  const storage = {};
+  const first = load({storage, respond: espn({panel: livePanel, summaries: {1528710: 'summary-1528709-t20i-result'}})});
+  await watch(first, ['t20is'], ['24273:1528710']);
+  await first.advance(1000);
+  assert.ok(!first.logs.some(l => l.text.startsWith('storage:')), 'what it keeps fits its 1 MiB');
+  const again = load({storage, start: NOW + 5 * MIN, respond: () => { throw new Error('offline'); }});
+  await watch(again, ['t20is'], ['24273:1528710']);
+  const data = again.last();
+  assert.ok(data.matches.some(m => m.id === '24273:1528710'));
+  assert.ok(data.details['24273:1528710']);
+  assert.ok(data.updated > 0 && data.updated < NOW + 5 * MIN);
+});
+
+test('nothing of yours today: it looks ahead day by day and says when your cricket is back', async () => {
+  const asked = [];
+  const c = load({respond: espn({ahead: day => { asked.push(day); return day === '20261205' ? file('scorepanel-20261215') : {scores: []}; }})});
+  await watch(c, ['bbl']);
+  await c.advance(30_000);
+  assert.deepEqual(asked, ['20261203', '20261204', '20261205']);
+  const ahead = c.last().ahead;
+  assert.equal(ahead.day, '20261205');
+  assert.ok(ahead.matches.every(m => m.competition === 'bbl'));
+});
+
+test('nothing in the coming week: twice a day', async () => {
+  const c = load({respond: espn()});
+  await watch(c, ['county']);
+  await c.advance(30_000);
+  assert.equal(c.last().ahead, null);
+  const n = panels(c);
+  const renew = () => watch(c, ['county']);
+  await onScreen(c, 11 * HOUR, renew);
+  assert.equal(panels(c), n, 'still waiting');
+  await onScreen(c, 2 * HOUR, renew);
+  assert.ok(panels(c) > n);
+});
+
+test('detail reads a tapped match once, and refuses anything that isn’t a match', async () => {
+  const c = load({respond: espn({summaries: {1561034: 'summary-1561034-fc-stumps'}})});
+  const d = await c.command('detail', {id: '1561011:1561034'});
+  assert.equal(d.multi.stumps, true);
+  await c.command('detail', {id: '1561011:1561034'});
+  assert.equal(summaries(c), 1, 'cached');
+  await assert.rejects(c.command('detail', {id: '../x:1'}), /Not a match/);
 });
