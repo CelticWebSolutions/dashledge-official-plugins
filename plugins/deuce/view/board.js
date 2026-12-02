@@ -37,6 +37,8 @@
   }
 
   function side(v, now, n) {
+    const own = list => list.filter(m => !v.event || m.event === v.event.id);
+    v = {...v, upcoming: own(v.upcoming), results: own(v.results)};
     const res = v.results.slice(0, Math.max(2, n - Math.min(v.upcoming.length, n - 2))).map(m => `<div class="sb-line"><span class="t">${esc(short(m.round))}</span><span class="w">${esc(m.sides[m.winner]?.name || '')} <em>d.</em> ${esc(m.sides[1 - m.winner]?.name || '')}</span><span class="s">${esc(M.scoreLine(m))}${m.phase === 'ret' ? ' ret.' : m.phase === 'wo' ? ' w/o' : ''}</span></div>`).join('');
     const up = v.upcoming.slice(0, n - 3).map(m => `<div class="sb-line"><span class="t">${esc(when(m, now))}</span><span class="w">${esc(m.sides.map(s => s.tbd ? 'TBD' : s.name).join(' v '))}</span><span class="s">${esc(m.court)}</span></div>`).join('');
     return `<aside class="sb-side">${up ? `<h3>Still to come</h3>${up}` : ''}${res ? `<h3>Results</h3>${res}` : ''}</aside>`;
