@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {loadConnector, sample, manifest} from './harness.mjs';
+import {loadConnector, loadViewScript, sample, manifest} from './harness.mjs';
 
 // Recorded ESPN replies (tests/walkout/espn, from scripts/walkout/record.mjs), recorded on
 // 1 December 2026: each promotion's next card (UFC Fight Night 5 December, PFL Lyon
@@ -338,4 +338,102 @@ test('storage that isn’t Walkout’s shape is ignored', async () => {
   await watch(c, ['ufc', 'pfl'], {tape: ['1']});
   assert.deepEqual(c.last().cards, []);
   assert.deepEqual(c.last().tape, {});
+});
+
+// ── View model ──────────────────────────────────────────────────────────────────────
+// The model runs in its own realm: copy what it returns, so deepEqual compares values.
+const realm = loadViewScript('walkout', 'view/model.js').WalkoutModel;
+const plain = x => (x && typeof x === 'object' ? JSON.parse(JSON.stringify(x)) : x);
+const M = new Proxy(realm, {get: (t, k) => (typeof t[k] === 'function' ? (...a) => plain(t[k](...a)) : plain(t[k]))});
+async function cards(boards = {}, leagues = ['ufc', 'pfl'], tape) {
+  const c = load({respond: espn(boards)});
+  await watch(c, leagues, tape ? {tape} : {});
+  await c.advance(8000);
+  return c.last();
+}
+
+test('model: live first, then the soonest poster, then the latest results; settings pick promotions', async () => {
+  const data = await cards();
+  const order = M.cardsFor(data, {leagues: ['ufc', 'pfl']});
+  assert.deepEqual(order.map(c => [c.league, M.modeOf(c)]), [['ufc', 'poster'], ['pfl', 'poster'], ['ufc', 'results'], ['pfl', 'results']]);
+  assert.deepEqual(M.cardsFor(data, {leagues: ['pfl']}).map(c => c.league), ['pfl', 'pfl']);
+  assert.deepEqual(M.cardsFor(data, {leagues: ['*']}).length, 4);
+  assert.deepEqual(M.cardsFor(data, {leagues: []}), []);
+  assert.deepEqual(M.cardsFor(null, {}), []);
+  const live = file('pfl-scoreboard');
+  live.events[0].competitions[0].status = {period: 1, displayClock: '1:00', type: {state: 'in'}};
+  assert.equal(M.cardsFor(await cards({pfl: live}), {leagues: ['ufc', 'pfl']})[0].league, 'pfl', 'a live card leads');
+});
+
+test('model: countdown, running order and segments without prelims', async () => {
+  const card = M.cardsFor(await cards(), {leagues: ['ufc']})[0];
+  assert.deepEqual(M.countdown(card.start, START), {d: 3, h: 17, m: 0, s: 0, past: false});
+  assert.equal(M.countdown(card.start, card.start + 1).past, true);
+  const segs = M.segments(card);
+  assert.deepEqual(segs.map(s => s.name), ['Main card', 'Prelims']);
+  assert.equal(segs[0].bouts[0].billing, 'main', 'the main event tops the running order');
+  assert.deepEqual(M.segments(card, false).map(s => s.name), ['Main card']);
+  assert.equal(M.mainEvent(card).fighters[0].last, 'Adesanya');
+  assert.equal(M.pad(3), '03');
+});
+
+test('model: results text, judges’ cards, hidden results', async () => {
+  const card = M.cardsFor(await cards(), {leagues: ['ufc']}).find(c => M.modeOf(c) === 'results');
+  const main = M.mainEvent(card);
+  assert.equal(M.methodText(main.method), 'KO/TKO');
+  assert.equal(M.resultLine(main), 'R2 · 4:58');
+  const split = card.bouts.find(b => b.method.detail === 'Split');
+  assert.equal(M.methodText(split.method), 'Decision (S)');
+  assert.equal(M.methodText(split.method, true), 'Split decision');
+  assert.equal(M.resultLine(split), '28-29  29-28  30-27', 'from the winner’s side');
+  assert.equal(M.winnerOf(split).name, 'Santiago Luna');
+  assert.equal(M.hidden(split, {spoilers: false}), false);
+  assert.equal(M.hidden(split, {spoilers: true}, new Set()), true);
+  assert.equal(M.hidden(split, {spoilers: true}, new Set([split.id])), false);
+  assert.equal(M.methodText({kind: 'draw', label: 'Draw', detail: 'Majority'}), 'Draw (M)');
+  assert.equal(M.methodText(null), '');
+});
+
+test('model: a live bout, its line, and staleness', async () => {
+  const json = file('ufc-scoreboard-20261121');
+  const comps = json.events[0].competitions;
+  comps.forEach((c, i) => { if (i === 8) c.status = {period: 2, displayClock: '3:12', type: {state: 'in'}}; if (i > 8) c.status = {period: 0, displayClock: '-', type: {state: 'pre'}}; });
+  const card = (await cards({ufc: json}, ['ufc'])).cards.find(c => M.modeOf(c) === 'live');
+  const bout = M.current(card);
+  assert.equal(bout.fighters[0].name, 'Kyoji Horiguchi');
+  assert.equal(M.liveLine(bout, Date.UTC(2026, 11, 1, 22), () => '10:00 PM'), 'R2 · 3:12 as of 10:00 PM');
+  assert.equal(M.upcoming(card).length, 3);
+  assert.equal(M.finished(card).length, 8);
+  assert.equal(M.stale(card, card.at + 2 * MIN), false);
+  assert.equal(M.stale(card, card.at + 4 * MIN), true);
+  // Between bouts the next one is up.
+  comps[8].status = {period: 3, displayClock: '5:00', type: {state: 'post'}};
+  const between = (await cards({ufc: json}, ['ufc'])).cards.find(c => M.modeOf(c) === 'live');
+  assert.equal(M.current(between).order, 9, 'the next bout on the card');
+  assert.equal(M.liveLine(M.current(between)), '');
+});
+
+test('model: the tale of the tape marks the edge', async () => {
+  const data = await cards({}, ['ufc'], ['4285679', '4421784']);
+  const card = M.cardsFor(data, {leagues: ['ufc']})[0];
+  assert.deepEqual(M.tapeIds(card).sort(), ['4285679', '4421784', card.bouts.at(-2).fighters[0].id, card.bouts.at(-2).fighters[1].id].sort());
+  const rows = M.tapeRows(M.mainEvent(card), data.tape);
+  const row = k => rows.find(r => r[0] === k);
+  assert.deepEqual(row('Height'), ['Height', '6\' 4"', '6\' 2"', 0]);
+  assert.deepEqual(row('Reach'), ['Reach', '80"', '73"', 0]);
+  assert.deepEqual(row('KO wins'), ['KO wins', 16, 12, 0]);
+  assert.deepEqual(row('Sub wins'), ['Sub wins', 0, 0, -1]);
+  assert.deepEqual(M.tapeRows(M.mainEvent(card), {}), []);
+});
+
+test('model: tiers by size, and what each leaves out', () => {
+  assert.equal(M.tier(2560, 720), 'edge');
+  assert.equal(M.tier(1266, 540), 'wide');
+  assert.equal(M.tier(631, 540), 'tile');
+  assert.equal(M.tier(631, 263), 'strip');
+  assert.equal(M.tier(373, 263), 'tiny');
+  assert.equal(M.tier(2560 * 2, 720 * 2, 2), 'edge', 'scaled frames measure in Dashledge units');
+  assert.equal(M.PIECES.strip.photos, false);
+  assert.equal(M.PIECES.tiny.records, false);
+  assert.equal(M.headshot('42'), 'https://a.espncdn.com/i/headshots/mma/players/full/42.png');
 });
