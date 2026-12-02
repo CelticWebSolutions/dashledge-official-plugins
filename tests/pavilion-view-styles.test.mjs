@@ -22,7 +22,7 @@ test('views have no network of their own', () => {
 });
 
 test('every button is at least the tap size, and sizes follow Dashledge’s scale', () => {
-  for (const sel of ['.auto', '.row', '.act']) {
+  for (const sel of ['.auto', '.row', '.act', '.mini']) {
     const rule = new RegExp(`\\${sel} \\{[^}]*min-height: var\\(--dl-tap\\)`);
     assert.match(css, rule, sel);
   }

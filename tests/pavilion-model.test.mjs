@@ -52,6 +52,7 @@ test('what fits: whole pieces leave as the frame shrinks, the same for every loo
   assert.deepEqual(plain(M.layout(631, 540)), {size: 'tile', board: true, card: false, ledger: false});
   assert.equal(M.layout(631, 263).size, 'strip');
   assert.equal(M.layout(373, 263).size, 'line');
+  assert.equal(M.layout.length, 2, 'the layout depends on the size alone, never on the look');
 });
 
 test('cricket wording: innings, overs, the chase, the day and the lead', () => {

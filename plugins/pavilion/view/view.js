@@ -7,7 +7,7 @@
   const app = document.getElementById('app');
   const dev = window.__PAVILION_DEV || {};
   const state = {raw: null, error: null, view: null, pinned: null, now: () => (dev.now ? dev.now : Date.now()),
-    settings: {competitions: ['tests', 'odis', 't20is', 'ipl', 'bbl', 'hundred'], teams: [], followedOnly: false, finals: true, look: 'pavilion'}};
+    settings: {competitions: ['tests', 'odis', 't20is', 'ipl', 'bbl', 'hundred'], look: 'pavilion', teams: [], followedOnly: false, finals: true}};
 
   // ── Building nodes ────────────────────────────────────────────────────────────────
   function h(tag, props, ...kids) {
@@ -108,6 +108,15 @@
     }
     return h('div', {class: 'plates-row', role: 'img', 'aria-label': `${cur.runs} for ${cur.wkts}, ${M.oversText(cur.overs)} overs`}, cells);
   }
+  // The Scorecard look prints the score instead of hanging plates.
+  function printedScore(m, lay) {
+    const cur = current(m);
+    if (!cur) return null;
+    const extra = m.chase ? `Target ${m.chase.target}` : ''; // a Test's lead is in the line below
+    return h('div', {class: 'printed', role: 'img', 'aria-label': `${cur.runs} for ${cur.wkts}, ${M.oversText(cur.overs)} overs`},
+      h('span', {class: 'score num'}, String(cur.runs), h('span', {class: 'slash'}, '/'), String(cur.wkts)),
+      h('span', {class: 'overs num'}, [`${M.oversText(cur.overs)} ${m.format.kind === 'hundred' ? 'sets' : 'overs'}`, lay.size === 'tile' ? '' : extra].filter(Boolean).join(' · ')));
+  }
   function boardEl(m, lay) {
     const tag = tagOf(m);
     const head = h('div', {class: 'head'},
@@ -121,7 +130,7 @@
       ? h('div', {class: 'closes'}, m.detail.multi.closes.map(c => h('div', {}, h('span', {class: 'd caps'}, `Day ${c.day}`), h('span', {}, c.text)))) : null;
     const middle = m.state === 'post'
       ? h('div', {class: closes ? 'middle post' : 'middle'}, h('div', {class: 'result-line'}, m.status), closes)
-      : m.state === 'in' ? h('div', {class: 'middle'}, plateRow(m, lay), creaseOf(m, lay)) : h('div', {class: 'middle'}, h('div', {class: 'result-line'}, m.status));
+      : m.state === 'in' ? h('div', {class: 'middle'}, look() === 'scorecard' ? printedScore(m, lay) : plateRow(m, lay), creaseOf(m, lay)) : h('div', {class: 'middle'}, h('div', {class: 'result-line'}, m.status));
     const stale = M.stateOf(state.view, state.now()) === 'stale'
       ? h('div', {class: 'stale'}, `Last updated ${new Date(state.view.updated).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'})}`) : null;
     return h('section', {class: 'board', 'aria-label': 'Featured match'}, head, teams, middle, footOf(m), stale);
@@ -165,16 +174,27 @@
   function ledgerEl(list, title) {
     return h('section', {class: 'ledger', 'aria-label': title}, h('div', {class: 'kicker caps'}, title), h('div', {class: 'rule2'}), list.slice(0, 12).map(rowEl));
   }
+  // The Scoreboard look: every other match on a small board of its own.
+  function miniEl(m) {
+    const st = m.state === 'pre' ? `Starts ${M.startText(m.start, state.now())}` : m.state === 'in' && m.chase ? M.needText(m.chase, m.format.kind) : m.status;
+    return h('button', {class: m.id === state.pinned ? 'mini on' : 'mini', type: 'button', 'data-id': m.id, onclick: () => pin(m.id)},
+      h('div', {class: 'lab'}, `${M.seriesText(m.series)} · ${m.format.label}`),
+      m.teams.map(t => h('div', {class: 'mt'}, h('span', {class: 'nm'}, t.batting && m.state === 'in' ? h('span', {class: 'live'}, '● ') : null, t.name,
+        t.fav ? h('span', {class: 'fav', 'aria-label': 'followed'}, '★') : null), h('span', {class: 'ms num'}, t.score.replace(/ \(.*/, '') || '–'))),
+      h('div', {class: 'sub'}, st));
+  }
+  const minisEl = (list, title) => h('section', {class: 'minis', 'aria-label': title}, list.slice(0, 12).map(miniEl));
+
   // Rows that don't fit leave whole, with a count of what's not shown.
   function trimLedger() {
-    const box = app.querySelector('.ledger');
+    const box = app.querySelector('.ledger, .minis');
     if (!box) return;
     const bottom = box.getBoundingClientRect().bottom;
-    const rows = [...box.querySelectorAll('.row')];
+    const rows = [...box.querySelectorAll('.row, .mini')];
     const gone = rows.filter(r => r.getBoundingClientRect().bottom > bottom - 2);
     if (!gone.length) return;
     gone.forEach(r => r.remove());
-    const left = [...box.querySelectorAll('.row')];
+    const left = [...box.querySelectorAll('.row, .mini')];
     const note = h('div', {class: 'more'}, `${gone.length} more`);
     box.append(note);
     if (note.getBoundingClientRect().bottom > bottom && left.length) { left.at(-1).remove(); note.textContent = `${gone.length + 1} more`; }
@@ -196,12 +216,24 @@
 
   // ── Render ────────────────────────────────────────────────────────────────────────
   const scale = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--px-scale')) || 1;
+  const LOOKS = ['pavilion', 'scoreboard', 'scorecard'];
+  const look = () => (LOOKS.includes(state.settings.look) ? state.settings.look : 'pavilion');
   function render() {
     const lay = M.layout(innerWidth / scale(), innerHeight / scale());
-    app.className = lay.size;
+    app.className = `${lay.size} look-${look()}`;
+    document.documentElement.className = `look-${look()}`;
     const v = state.view, kind = M.stateOf(v, state.now());
     if (kind !== 'ok' && kind !== 'stale') { app.replaceChildren(stateEl(kind)); return; }
     const featured = M.board(M.featured(v.matches, state.pinned), v.details);
+    if (look() === 'scoreboard') {
+      // One green wall: the board, then every other match on a small board.
+      const rest = lay.ledger ? M.ledger(v.matches, [featured.id]) : [];
+      const list = rest.length ? rest : lay.ledger ? v.ahead?.matches || [] : [];
+      app.replaceChildren(boardEl(featured, lay), ...(list.length ? [minisEl(list, rest.length ? 'Elsewhere today' : 'Coming up')] : []));
+      trimLedger();
+      watchBoard(featured.id);
+      return;
+    }
     const card = lay.card ? M.resultCard(v.matches, featured.id) : null;
     const pieces = [boardEl(featured, lay)];
     if (card) pieces.push(cardEl(M.board(card, v.details)));

@@ -26,18 +26,73 @@
       "label": "Cricket to show",
       "type": "multi",
       "options": [
-        {"value": "tests", "label": "Men’s Tests"},
-        {"value": "odis", "label": "Men’s ODIs"},
-        {"value": "t20is", "label": "Men’s T20 internationals"},
-        {"value": "women", "label": "Women’s internationals"},
-        {"value": "ipl", "label": "Indian Premier League"},
-        {"value": "bbl", "label": "Big Bash (BBL and WBBL)"},
-        {"value": "hundred", "label": "The Hundred"},
-        {"value": "county", "label": "County cricket (Championship, Blast, One-Day Cup)"},
-        {"value": "franchise", "label": "Other T20 leagues (SA20, PSL, CPL, MLC, ILT20, WPL)"}
+        {
+          "value": "tests",
+          "label": "Men’s Tests"
+        },
+        {
+          "value": "odis",
+          "label": "Men’s ODIs"
+        },
+        {
+          "value": "t20is",
+          "label": "Men’s T20 internationals"
+        },
+        {
+          "value": "women",
+          "label": "Women’s internationals"
+        },
+        {
+          "value": "ipl",
+          "label": "Indian Premier League"
+        },
+        {
+          "value": "bbl",
+          "label": "Big Bash (BBL and WBBL)"
+        },
+        {
+          "value": "hundred",
+          "label": "The Hundred"
+        },
+        {
+          "value": "county",
+          "label": "County cricket (Championship, Blast, One-Day Cup)"
+        },
+        {
+          "value": "franchise",
+          "label": "Other T20 leagues (SA20, PSL, CPL, MLC, ILT20, WPL)"
+        }
       ],
-      "default": ["tests", "odis", "t20is", "ipl", "bbl", "hundred"],
+      "default": [
+        "tests",
+        "odis",
+        "t20is",
+        "ipl",
+        "bbl",
+        "hundred"
+      ],
       "help": "Pavilion asks ESPN for today’s cricket once and shows what you pick. International series are found as they start."
+    },
+    {
+      "id": "look",
+      "label": "Look",
+      "type": "choice",
+      "options": [
+        {
+          "value": "pavilion",
+          "label": "Pavilion: green board, cream scorecard and ledger"
+        },
+        {
+          "value": "scoreboard",
+          "label": "Scoreboard: all green, every match on its own board"
+        },
+        {
+          "value": "scorecard",
+          "label": "Scorecard: all cream paper, printed numerals"
+        }
+      ],
+      "default": "pavilion",
+      "help": "How this placement looks. Each look shows the same cricket."
     },
     {
       "id": "teams",

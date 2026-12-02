@@ -32,6 +32,10 @@ test('the manifest asks for the hosts, images and settings the plugin uses', () 
   assert.ok(!m.permissions.includes('media'), 'ESPN has no cricket clips, so no media grant');
   assert.equal(m.sources, undefined, 'no connection to set up');
   assert.deepEqual(m.settings.find(s => s.id === 'competitions').options.map(o => o.value), ['tests', 'odis', 't20is', 'women', 'ipl', 'bbl', 'hundred', 'county', 'franchise']);
+  const look = m.settings.find(s => s.id === 'look');
+  assert.equal(look.type, 'choice');
+  assert.equal(look.default, 'pavilion');
+  assert.deepEqual(look.options.map(o => o.value), ['pavilion', 'scoreboard', 'scorecard']);
   const teams = m.settings.find(s => s.id === 'teams');
   assert.ok(teams.dynamic && teams.type === 'multi');
 });

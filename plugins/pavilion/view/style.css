@@ -182,3 +182,45 @@ button:focus-visible { outline: calc(3 * var(--u)) solid var(--pv-brass); outlin
   font: calc(16 * var(--u)) var(--pv-caps); letter-spacing: .12em; text-transform: uppercase; display: inline-flex; align-items: center; justify-content: center; }
 .act:active { background: var(--pv-board-lo); }
 .line .state p, .strip .state p { font-size: calc(20 * var(--u)); }
+
+/* ── The Scoreboard look: one green wall ─────────────────────────────────────────── */
+.minis { flex: 0 0 calc(1060 * var(--u)); height: 100%; background: var(--pv-board); border-left: 1px solid var(--pv-rule); padding: calc(40 * var(--u));
+  display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: min-content; gap: calc(16 * var(--u)); align-content: start; overflow: hidden; }
+.wide .minis { flex-basis: calc(500 * var(--u)); grid-template-columns: 1fr; padding: calc(30 * var(--u)); }
+.mini { min-height: var(--dl-tap); padding: calc(18 * var(--u)) calc(24 * var(--u)); border: 1px solid var(--pv-rule); display: flex; flex-direction: column; gap: calc(6 * var(--u)); color: var(--pv-chalk); }
+.mini:active, .mini.on { background: var(--pv-board-lo); }
+.mini .lab { color: var(--pv-brass); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0; }
+.mini .mt { display: flex; justify-content: space-between; align-items: baseline; gap: calc(12 * var(--u)); font-size: calc(24 * var(--u)); }
+.mini .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mini .live { color: var(--pv-live); }
+.mini .ms { font-family: var(--pv-plate); font-size: calc(32 * var(--u)); letter-spacing: .04em; white-space: nowrap; }
+.mini .sub { color: var(--pv-chalk-2); font-style: italic; font-size: calc(17 * var(--u)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ── The Scorecard look: all paper, printed numerals ─────────────────────────────── */
+html.look-scorecard, html.look-scorecard body { background: var(--pv-paper); }
+.look-scorecard .board { background: var(--pv-paper); color: var(--pv-ink); border-right: 1px solid var(--pv-ink-rule); }
+.look-scorecard .board::before { border-color: transparent; }
+.look-scorecard .board .kicker { color: var(--pv-ink-2); }
+.look-scorecard .board .sub, .look-scorecard .foot, .look-scorecard .bowl-row, .look-scorecard .closes { color: var(--pv-ink-2); }
+.look-scorecard .board .tag { color: var(--pv-ink); }
+.look-scorecard .board .tag.live { color: var(--pv-red); }
+.look-scorecard .team { color: var(--pv-ink-2); }
+.look-scorecard .team.bat, .look-scorecard .foot b, .look-scorecard .result-line, .look-scorecard .bowl-row .fig { color: var(--pv-ink); }
+.look-scorecard .lab, .look-scorecard .bat-row .b, .look-scorecard .bat-row .x { color: var(--pv-ink-2); }
+.look-scorecard .bat-row, .look-scorecard .bowl-row, .look-scorecard .closes > div { border-top-color: var(--pv-ink-rule); }
+.look-scorecard .bat-row .who .on, .look-scorecard .bat-row .r .no, .look-scorecard .closes .d { color: var(--pv-brass); }
+.look-scorecard .auto { color: var(--pv-ink-2); border-color: var(--pv-ink-rule); }
+.look-scorecard .stale { color: var(--pv-red); }
+.look-scorecard .badge .ab { color: var(--pv-ink-3); }
+.look-scorecard .state { color: var(--pv-ink); }
+.look-scorecard .state .kicker { color: var(--pv-ink-2); }
+.look-scorecard .state p { color: var(--pv-ink); }
+.look-scorecard .state p.small-note { color: var(--pv-ink-2); }
+.look-scorecard .act { color: var(--pv-ink); border-color: var(--pv-ink); }
+.printed { display: flex; flex-direction: column; gap: calc(6 * var(--u)); flex: none; }
+.printed .score { font-family: var(--pv-num); font-size: calc(168 * var(--u)); line-height: .9; color: var(--pv-ink); }
+.printed .slash { color: var(--pv-ink-3); margin: 0 .04em; }
+.printed .overs { font-style: italic; font-size: calc(30 * var(--u)); color: var(--pv-ink-2); white-space: nowrap; }
+.wide .printed .score { font-size: calc(130 * var(--u)); }
+.tile .printed .score { font-size: calc(104 * var(--u)); }
+.tile .printed .overs { font-size: calc(20 * var(--u)); }

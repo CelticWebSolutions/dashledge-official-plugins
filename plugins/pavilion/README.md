@@ -17,12 +17,19 @@ Live cricket on the XENEON EDGE, drawn like a pavilion scoreboard. The match in 
 
 It fits every Dashledge layout. On the full Edge it shows the board, the scorecard and the ledger side by side. A split page drops the scorecard, a tile keeps the board, and a thin strip keeps the score line and the batters.
 
-The look is fixed, green board and cream paper, in Dashledge's light and dark themes alike.
+Three looks, chosen per placement:
+
+- **Pavilion**, the default: the green board beside cream scorecard paper and the ledger.
+- **Scoreboard**: all green, every other match on a small board of its own.
+- **Scorecard**: all cream paper, the score in large printed numerals.
+
+Each look stays the same in Dashledge's light and dark themes.
 
 ## Settings
 
 Each placement has its own:
 
+- **Look**: Pavilion (the default), Scoreboard or Scorecard.
 - **Cricket to show:**
   - men's Tests, ODIs and T20 internationals;
   - women's internationals;
@@ -67,7 +74,7 @@ ESPN can change or close its API without notice. If it does, the scores stop unt
 | Command `refresh` | **Retry** after ESPN fails: reads the score panel again now. |
 | Command `detail` | Tapping a match in the ledger: reads that match's summary so the board can show it. |
 | `images` | Team badges from `a.espncdn.com/i/teamlogos/cricket/500/`. |
-| `settings` | Each placement keeps its own competitions, teams and choices. |
+| `settings` | Each placement keeps its own competitions, look, teams and choices. |
 | `settings.choices` | Fills Teams to follow with the Test nations and the sides Pavilion has seen. |
 | `ui` | Dashledge's sizing tokens, behind Pavilion's own look. |
 
@@ -81,4 +88,4 @@ Pavilion uses Bodoni 72, Baskerville, DIN Condensed and Copperplate, which come 
 
 ## Changes
 
-- **1.0.0:** First release: the pavilion board with batters, bowler and chase, Test days and stumps, results with runs per over, the day's ledger, and teams to follow.
+- **1.0.0:** First release: the pavilion board with batters, bowler and chase, Test days and stumps, results with runs per over, the day's ledger, teams to follow, and three looks (Pavilion, Scoreboard, Scorecard).
