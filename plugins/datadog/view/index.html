@@ -16,6 +16,7 @@
     <svg class="mark" aria-hidden="true" viewBox="0 0 24 24"><g class="paw"><path d="M12 11.3c-2.3 0-4.7 2.5-5.1 4.7-.3 1.9 1 2.9 2.6 2.5.9-.2 1.6-.6 2.5-.6s1.6.4 2.5.6c1.6.4 2.9-.6 2.6-2.5-.4-2.2-2.8-4.7-5.1-4.7z"/><ellipse cx="6.6" cy="10.1" rx="1.7" ry="2.25" transform="rotate(-22 6.6 10.1)"/><ellipse cx="9.95" cy="6.95" rx="1.7" ry="2.3" transform="rotate(-8 9.95 6.95)"/><ellipse cx="14.05" cy="6.95" rx="1.7" ry="2.3" transform="rotate(8 14.05 6.95)"/><ellipse cx="17.4" cy="10.1" rx="1.7" ry="2.25" transform="rotate(22 17.4 10.1)"/></g></svg>
     <button class="rail-item" type="button" data-page="overview" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg><span>Overview</span></button>
     <button class="rail-item" type="button" data-page="monitors" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21h4"/></svg><span>Monitors</span></button>
+    <button class="rail-item" type="button" data-page="metrics" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 18.5h17M5 15l4.5-5 3.5 3 6-7"/></svg><span>Metrics</span></button>
     <button class="rail-item" type="button" data-page="slos" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8"/></svg><span>SLOs</span></button>
     <button class="rail-item" type="button" data-page="incidents" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 20h19zM12 10v4.5M12 17.2v.3"/></svg><span>Incidents</span></button>
   </nav>
@@ -70,17 +71,8 @@
       </section>
 
       <aside class="side" id="side">
-        <!-- Timeseries widget -->
-        <section class="pane widget metric" id="metricPane" aria-labelledby="metricTitle" hidden>
-          <header class="pane-head"><h2 id="metricTitle">Metric</h2>
-            <p class="reading"><span class="value" id="metricValue">–</span><span class="unit" id="metricUnit"></span></p></header>
-          <div class="chart" id="chart">
-            <div class="y-axis" id="yAxis" aria-hidden="true"></div>
-            <svg class="spark" id="spark" viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true"><g id="grid"></g><path class="spark-area" id="sparkArea"/><path class="spark-line" id="sparkLine"/></svg>
-            <div class="x-axis" id="xAxis" aria-hidden="true"></div>
-          </div>
-          <p class="section-note" id="metricNote" hidden></p>
-        </section>
+        <!-- Timeseries widgets, one per graph (view.js builds them) -->
+        <div class="metric metric-grid" id="metricPane" role="group" aria-label="Metrics" hidden></div>
 
         <!-- SLO List widget -->
         <section class="pane widget slos" id="slosPane" aria-labelledby="slosTitle">

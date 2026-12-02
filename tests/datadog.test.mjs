@@ -10,6 +10,7 @@ const triggered = sample('datadog', 'monitor-search-triggered.json');
 const incidents = sample('datadog', 'incidents-search.json');
 const slos = sample('datadog', 'slo-search.json');
 const query = sample('datadog', 'query.json');
+const metricList = sample('datadog', 'metrics.json');
 
 const ADDRESS = 'https://api.datadoghq.com/';
 const connections = [{address: ADDRESS, name: '', type: ''}];
@@ -24,6 +25,7 @@ const datadog = (o = {}) => url => {
   if (route === 'api/v2/incidents/search') return pick('incidents', {json: incidents});
   if (route === 'api/v1/slo/search') return pick('slos', {json: slos});
   if (route === 'api/v1/query') return pick('query', {json: query});
+  if (route === 'api/v1/metrics') return pick('metrics', {json: metricList});
   return {status: 404};
 };
 const start = (options = {}) => loadConnector('datadog', {connections, start: START, ...options});
@@ -42,11 +44,12 @@ test('the manifest asks for a read-only bearer connection to the API origin and 
   assert.equal(m.sources.address, 'origin');
   assert.deepEqual(m.sources.test, ['api/v1/monitor/search?per_page=1'], 'Test needs the token and monitors_read');
   assert.deepEqual(m.links, ['https://*.datadoghq.com', 'https://*.datadoghq.eu', 'https://*.ddog-gov.com']);
-  assert.deepEqual(m.permissions, ['links', 'settings', 'ui']);
+  assert.deepEqual(m.permissions, ['links', 'settings', 'settings.choices', 'ui']);
   assert.deepEqual(m.connector.commands, ['refresh', 'watch'], 'nothing that mutes, resolves or changes');
+  assert.ok(m.permissions.includes('settings.choices'), 'offers the org’s metrics');
   assert.equal(m.connector.hosts, undefined, 'nothing but the connection');
   assert.ok(m.description.length <= 140);
-  for (const scope of ['monitors_read', 'incident_read', 'slos_read', 'timeseries_query']) {
+  for (const scope of ['monitors_read', 'incident_read', 'slos_read', 'metrics_read', 'timeseries_query']) {
     assert.ok(m.sources.setup.steps.join(' ').includes(scope), 'the setup names ' + scope);
   }
 });
@@ -76,6 +79,7 @@ test('monitors, incidents and SLOs arrive in one object, with only GETs', async 
   assert.deepEqual([checkout.timeframe, checkout.target, checkout.sli, checkout.budget, checkout.state], ['30d', 99.9, 99.87, -32.5, 'breached'],
     'the overall_status for the primary threshold’s timeframe, not the first entry (90d)');
   assert.deepEqual(data.metrics, {}, 'no metric until a view asks');
+  assert.equal(data.available.names.length, 17, 'what can be graphed');
 });
 
 test('the view lists the triggered monitors most severe first, each opening its monitor on the right site', async () => {
@@ -130,7 +134,7 @@ test('a view’s monitor filter and metric are read for it, URL-encoded, and for
   const c = start({respond: datadog()});
   await c.settle();
   const answer = await c.command('watch', {monitors: 'tag:team:payments env:prod', metric: 'avg:system.cpu.user{env:prod} by {host}'});
-  assert.deepEqual(answer, {monitors: true, metric: true});
+  assert.deepEqual([answer.monitors, answer.metric], [true, true]);
   await c.settle();
   assert.ok(queries(c, 'api/v1/monitor/search').includes('tag:team:payments env:prod'));
   assert.ok(queries(c, 'api/v1/monitor/search').includes('tag:team:payments env:prod status:(alert OR warn OR "no data")'));
@@ -159,7 +163,7 @@ test('views can’t make the connector read without limit', async () => {
   await c.settle();
   const data = c.last();
   assert.equal(Object.keys(data.monitors).length, 9, 'every monitor plus 8 filters');
-  assert.equal(Object.keys(data.metrics).length, 8);
+  assert.equal(Object.keys(data.metrics).length, 12, 'up to 16 metrics across every placement');
   const refused = await c.command('watch', {monitors: 'tag:team:new'});
   assert.equal(refused.monitors, false, 'no room while the others were asked for within a minute');
   // A long or odd query is trimmed and cleaned, never sent raw.
@@ -168,7 +172,8 @@ test('views can’t make the connector read without limit', async () => {
   await c.settle();
   const long = Object.keys(c.last().monitors).find(k => k.startsWith('xxx'));
   assert.equal(long.length, 300);
-  assert.deepEqual(await c.command('watch', {monitors: 42, metric: {}}), {monitors: true, metric: true}, 'not text: nothing new is read');
+  const odd = await c.command('watch', {monitors: 42, metric: {}});
+  assert.deepEqual([odd.monitors, odd.metric, odd.metrics], [true, true, {}], 'not text: nothing new is read');
 });
 
 test('a token without incident_read still shows its monitors and SLOs', async () => {
@@ -260,7 +265,7 @@ test('an empty org reads as empty, not as a failure', async () => {
 
 test('settings, layouts and the status map keep every target a fingertip wide', () => {
   const M = model();
-  assert.deepEqual(M.settings({}), {look: 'console', monitors: '', metric: '', metricLabel: '', show: ['incidents', 'slos', 'metric'], appearance: 'auto'});
+  assert.deepEqual(M.settings({}), {look: 'console', monitors: '', metric: '', metricLabel: '', metrics: [], metricTags: '', show: ['incidents', 'slos', 'metric'], appearance: 'auto'});
   assert.deepEqual(M.settings({look: 'hexmap', show: ['slos', 'nope'], appearance: 'light'}).show, ['slos']);
   assert.equal(M.mode({appearance: 'auto'}, {mode: 'light'}), 'light');
   assert.equal(M.mode({appearance: 'dark'}, {mode: 'light'}), 'dark');
@@ -362,4 +367,39 @@ test('a time metric in nanoseconds reads in ms or s', () => {
   assert.deepEqual(M.reading({...ns, points: [[1, 75000000]]}), {value: '75.0', unit: 'ms'});
   assert.deepEqual(M.reading({...ns, points: [[1, 1444000000]]}), {value: '1.44', unit: 's'});
   assert.deepEqual(M.reading({unit: '%', unitFamily: 'percentage', scale: 1, points: [[1, 13.81]]}), {value: '13.8', unit: '%'});
+});
+
+test('the org’s metrics are offered by name, known ones first, and each picked one graphs with the right query', async () => {
+  const c = start({respond: datadog()});
+  await c.settle();
+  assert.match(reads(c, 'api/v1/metrics')[0].url, /from=\d+$/, 'the last day');
+  const M = model();
+  const offers = M.metricOffers(c.last().available.names, []);
+  assert.deepEqual(offers.slice(0, 4).map(o => o.label), ['CPU user', 'Load', 'Memory usable', 'APM requests'], 'known metrics first, by plain name');
+  assert.ok(!offers.some(o => o.value.endsWith('.p99') || o.value.endsWith('.by_http_status')), 'no percentile or breakdown variants');
+  assert.deepEqual(offers.find(o => o.value === 'checkout.orders.placed'), {value: 'checkout.orders.placed', label: 'Orders placed', detail: 'checkout.orders.placed'});
+  assert.ok(offers.every(o => /^[A-Za-z0-9_.]{1,128}$/.test(o.value)), 'every value is a valid setting choice');
+  assert.equal(M.metricOffers(c.last().available.names, ['gone.metric']).find(o => o.value === 'gone.metric').detail, 'gone.metric · not reported in the last day');
+  const prefs = M.settings({metrics: ['aws.lambda.errors', 'system.cpu.user', 'checkout.payment.latency'], metricTags: 'env:prod', metric: 'avg:x{*}', metricLabel: 'X'});
+  assert.deepEqual(M.metricList(prefs), [
+    {query: 'sum:aws.lambda.errors{env:prod}.as_count()', label: 'Lambda errors'},
+    {query: 'avg:system.cpu.user{env:prod}', label: 'CPU user'},
+    {query: 'avg:checkout.payment.latency{env:prod}', label: 'Payment latency'},
+    {query: 'avg:x{*}', label: 'X'}]);
+  assert.equal(M.metricQuery('a.b', '{evil} } x'), 'avg:a.b{evilx}', 'tags can’t break out of the scope');
+  // A placement watches all its graphs at once, and no more than five.
+  const answer = await c.command('watch', {metrics: M.metricList(prefs).map(m => m.query).concat(['avg:a{*}', 'avg:b{*}'])});
+  assert.equal(Object.keys(answer.metrics).length, 5);
+  await c.settle();
+  assert.equal(Object.keys(c.last().metrics).length, 5);
+});
+
+test('a token without metrics_read still graphs a custom query', async () => {
+  const c = start({respond: datadog({metrics: {status: 403, json: {errors: ['Forbidden']}}})});
+  await c.settle();
+  assert.equal(c.last().available.error.kind, 'auth');
+  assert.match(c.last().available.error.message, /metrics_read/);
+  await c.command('watch', {metrics: ['avg:system.cpu.user{*}']});
+  await c.settle();
+  assert.equal(c.last().metrics['avg:system.cpu.user{*}'].error, null);
 });

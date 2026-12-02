@@ -46,20 +46,33 @@
 
   // ---- Asking the connector for this placement's monitors and metric.
   let watched = '', sent = 0, full = {monitors: false, metric: false};
+  const graphs = () => (prefs.show.includes('metric') ? M.metricList(prefs) : []);
   function watch(force) {
     if (!data?.connected) return;
-    const metric = prefs.show.includes('metric') ? prefs.metric : '';
-    // A connector that restarted has forgotten this placement's filter or metric: ask again,
+    const metrics = graphs().map(g => g.query);
+    // A connector that restarted has forgotten this placement's filter or metrics: ask again,
     // at most every 10 seconds.
-    const missing = (prefs.monitors && !data.monitors?.[prefs.monitors]) || (metric && !data.metrics?.[metric]);
-    const want = JSON.stringify([prefs.monitors, metric]);
+    const missing = (prefs.monitors && !data.monitors?.[prefs.monitors]) || metrics.some(q => !data.metrics?.[q]);
+    const want = JSON.stringify([prefs.monitors, metrics]);
     if (!force && want === watched && !(missing && Date.now() - sent > 10 * 1000)) return;
     watched = want;
     sent = Date.now();
-    D.command('watch', {monitors: prefs.monitors, metric}).then(answer => {
+    D.command('watch', {monitors: prefs.monitors, metrics}).then(answer => {
       const next = {monitors: answer?.monitors === false, metric: answer?.metric === false};
       if (next.monitors !== full.monitors || next.metric !== full.metric) { full = next; draw(); }
     }).catch(() => { watched = ''; });
+  }
+
+  // The org's metrics, offered to this placement's Metrics setting when they change.
+  let offered = '';
+  function offer() {
+    const names = data?.available?.names;
+    if (!Array.isArray(names) || !names.length || !D.settings?.offer) return;
+    const options = M.metricOffers(names, prefs.metrics);
+    const key = JSON.stringify(options);
+    if (key === offered) return;
+    offered = key;
+    D.settings.offer('metrics', options).catch(() => { offered = ''; });
   }
   setInterval(() => watch(true), 2 * 60 * 1000);
 
@@ -191,20 +204,32 @@
     linkTo(li.querySelector('button'), row.link, [row.name, row.stateLabel, 'SLI ' + row.sli, row.target ? 'target ' + row.target : '', row.budget ? row.budget + ' error budget left' : ''].filter(Boolean).join(', '));
   }
 
-  // ---- Timeseries widget: the past hour on round y-axis ticks, with times along the bottom.
+  // ---- Timeseries widgets: each graph's past hour on round y-axis ticks, with times along
+  // the bottom and its latest value in the title bar.
   const clock = t => new Date(t).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'});
-  function drawChart(metric) {
+  const makeGraph = () => html(`
+    <section class="widget graph">
+      <header class="pane-head"><h2 class="graph-title"></h2><p class="reading"><span class="value"></span><span class="unit"></span></p></header>
+      <div class="chart">
+        <div class="y-axis" aria-hidden="true"></div>
+        <svg class="spark" viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true"><g class="grid"></g><path class="spark-area"/><path class="spark-line"/></svg>
+        <div class="x-axis" aria-hidden="true"></div>
+      </div>
+      <p class="section-note" hidden></p>
+    </section>`);
+  function drawChart(el, metric) {
     const points = Array.isArray(metric?.points) ? metric.points : [];
     const values = points.map(p => p[1]).filter(Number.isFinite);
     const ticks = values.length ? M.ticks(Math.min(...values), Math.max(...values), 4) : [];
     const range = ticks.length > 1 ? [ticks[0], ticks[ticks.length - 1]] : null;
     const sp = M.sparkline(points, 400, 100, 0, range);
-    attr($('sparkLine'), 'd', sp.line || null);
-    attr($('sparkArea'), 'd', sp.area || null);
+    attr(el.querySelector('.spark-line'), 'd', sp.line || null);
+    attr(el.querySelector('.spark-area'), 'd', sp.area || null);
+    const chart = el.querySelector('.chart');
     const key = ticks.join(',') + '|' + (points[0]?.[0] || '') + '|' + (points.at(-1)?.[0] || '');
-    if ($('chart').dataset.key === key) return;
-    $('chart').dataset.key = key;
-    const y = $('yAxis'), grid = $('grid'), x = $('xAxis');
+    if (chart.dataset.key === key) return;
+    chart.dataset.key = key;
+    const y = el.querySelector('.y-axis'), grid = el.querySelector('.grid'), x = el.querySelector('.x-axis');
     y.replaceChildren(); grid.replaceChildren(); x.replaceChildren();
     if (!range) return;
     for (const v of ticks) {
@@ -216,6 +241,28 @@
     for (const f of [0, 1 / 3, 2 / 3, 1]) {
       const label = document.createElement('span'); label.textContent = clock(t0 + (t1 - t0) * f); label.style.left = (f * 100) + '%'; x.append(label);
     }
+  }
+  // Each graph, with its own state: reading, no data, a refused query or scope, no room.
+  function drawGraphs(list, now) {
+    const states = [];
+    reconcile($('metricPane'), list.map(g => ({...g, key: g.query})), makeGraph, (el, g) => {
+      const metric = data.metrics?.[g.query];
+      const st = M.sectionState(metric, now, M.MAX_AGE.metric);
+      states.push(st);
+      set(el.querySelector('.graph-title'), g.label || metric?.name || g.query);
+      el.title = g.query;
+      const r = M.reading(metric);
+      set(el.querySelector('.value'), r.value || '–');
+      set(el.querySelector('.unit'), r.unit);
+      drawChart(el, metric);
+      const noteEl = el.querySelector('.section-note');
+      if (st.kind === 'loading' && full.metric) note(noteEl, {kind: 'failed', error: {message: 'Other placements on this connection already graph 16 metrics. This one is read as soon as one makes room.'}}, 'The metric');
+      else if (st.kind === 'loading') { note(noteEl, {kind: 'loading', error: {message: 'Reading the metric…'}}, 'The metric'); }
+      else if (st.kind === 'ok' && metric && !metric.points?.length) note(noteEl, {kind: 'stale', error: {message: 'No data in the past hour.'}}, 'The metric');
+      else note(noteEl, st.auth ? {...st, error: {message: 'This token can’t graph metrics. Give it the timeseries_query scope.'}} : st, 'The metric');
+    });
+    $('metricPane').dataset.count = String(list.length);
+    return states;
   }
 
   // ---- Header: the server, the filter and how fresh the data is.
@@ -266,7 +313,7 @@
     if (main.dataset.layout !== layout) main.dataset.layout = layout;
     if (main.dataset.look !== prefs.look) main.dataset.look = prefs.look;
     // A list the placement leaves out can't be picked.
-    const canShow = {overview: true, monitors: true, slos: prefs.show.includes('slos'), incidents: prefs.show.includes('incidents')};
+    const canShow = {overview: true, monitors: true, metrics: prefs.show.includes('metric') && M.metricList(prefs).length > 0, slos: prefs.show.includes('slos'), incidents: prefs.show.includes('incidents')};
     if (!canShow[page]) page = 'overview';
     if (main.dataset.page !== page) main.dataset.page = page;
     for (const item of document.querySelectorAll('.rail-item')) {
@@ -284,8 +331,10 @@
     const mon = M.sectionState(section, now, M.MAX_AGE.monitors);
     const inc = M.sectionState(data.incidents, now, M.MAX_AGE.incidents);
     const slo = M.sectionState(data.slos, now, M.MAX_AGE.slos);
-    const metric = prefs.metric ? data.metrics?.[prefs.metric] : null;
-    const met = M.sectionState(metric, now, M.MAX_AGE.metric);
+    // The graphs this layout has room for: two on the overview, four on the Metrics view,
+    // one on a large split.
+    const allGraphs = graphs();
+    const room = layout === 'wide' ? (page === 'metrics' ? 4 : 2) : 1;
 
     // Nothing read yet and the monitors failed: one message for the widget.
     if (mon.kind === 'failed' && !prefs.monitors) {
@@ -302,7 +351,9 @@
     // What the side column shows: what the placement asked for, less what has no room.
     const showing = M.sidePanes(layout, prefs, (data.incidents?.items || []).length > 0);
     main.dataset.showMetric = String(showing.metric);
-    drawHeader(now, [mon, showing.incidents ? inc : null, showing.slos ? slo : null, showing.metric ? met : null].filter(Boolean));
+    const graphStates = showing.metric ? drawGraphs(allGraphs.slice(0, room), now) : [];
+    drawHeader(now, [mon, showing.incidents ? inc : null, showing.slos ? slo : null, ...graphStates].filter(Boolean));
+    offer();
 
     // Summary: the four counts, each opening the Manage list filtered to that status.
     const c = M.counts(section);
@@ -366,16 +417,6 @@
 
     // Side: metric, incidents, SLOs. Each is left out when hidden or when there's no room.
     $('metricPane').hidden = !showing.metric;
-    if (showing.metric) {
-      set($('metricTitle'), prefs.metricLabel || metric?.name || prefs.metric);
-      const r = M.reading(metric);
-      set($('metricValue'), r.value || '–');
-      set($('metricUnit'), r.unit);
-      drawChart(metric);
-      if (met.kind === 'loading' && full.metric) Object.assign(met, {kind: 'failed', error: {message: 'Other placements on this connection already show 8 metrics. This one is read as soon as one makes room.'}});
-      note($('metricNote'), met.kind === 'loading' ? {kind: 'stale', error: {message: 'Reading the metric…'}} : met.kind === 'ok' && metric && !metric.points?.length ? {kind: 'stale', error: {message: 'No data in the past hour.'}} : met, 'The metric');
-      if (met.kind === 'loading') $('metricNote').dataset.kind = 'loading';
-    }
     $('incidentsPane').hidden = !showing.incidents;
     if (showing.incidents) {
       const list = M.incidentRows(data.incidents, {now, app});
@@ -420,6 +461,8 @@
     draw();
   });
 
+  // Check now in this placement's settings: read everything again, and offer the metrics anew.
+  if (D.settings?.onRefresh) D.settings.onRefresh(() => { offered = ''; retry(); });
   window.addEventListener('resize', draw);
   $('status').addEventListener('click', event => {
     if ($('status').dataset.kind !== 'stale' || event.target.closest('button')) return;

@@ -304,6 +304,9 @@ ol{list-style:none}
 /* ---- Side: the Timeseries widget over the SLO List and the incidents. */
 .side{min-width:0;min-height:0;display:flex;flex-direction:column;gap:calc(12px * var(--s))}
 .side .metric{flex:none}
+.metric-grid{display:grid;gap:calc(12px * var(--s));grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.graph{display:flex;flex-direction:column;min-height:0}
+.graph .section-note{order:0}
 .side .incidents{flex:0 1 auto}
 .side .slos{flex:1 1 0}
 .dd[data-layout="wide"] .side{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"metric metric" "slos incidents"}
@@ -311,16 +314,23 @@ ol{list-style:none}
 .dd[data-layout="wide"] .slos{grid-area:slos}
 .dd[data-layout="wide"] .incidents{grid-area:incidents}
 .dd[data-layout="wide"] .side:has(.metric[hidden]){grid-template-rows:0 minmax(0,1fr);row-gap:0}
+/* The Metrics view: up to four graphs, two by two, filling the space beside the counts. */
+.dd[data-layout="wide"][data-page="metrics"] .monitors{display:none}
+.dd[data-layout="wide"][data-page="metrics"] .side{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);grid-template-areas:"metric";row-gap:0}
+.dd[data-layout="wide"][data-page="metrics"] .slos,.dd[data-layout="wide"][data-page="metrics"] .incidents{display:none}
+.dd[data-layout="wide"][data-page="metrics"] .metric-grid{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);min-height:0}
+.dd[data-layout="wide"][data-page="metrics"] .metric-grid[data-count="1"]{grid-template-columns:minmax(0,1fr)}
+.dd[data-layout="wide"][data-page="metrics"] .chart{flex:1;height:auto;min-height:0}
 .dd[data-layout="wide"] .side:has(.incidents[hidden]){grid-template-areas:"metric metric" "slos slos"}
 .dd[data-layout="wide"] .side:has(.slos[hidden]){grid-template-areas:"metric metric" "incidents incidents"}
 
 .reading{margin-left:auto;padding-right:calc(10px * var(--s));display:flex;align-items:baseline;gap:calc(4px * var(--s));white-space:nowrap}
 .value{font-size:calc(20px * var(--s));font-weight:600}
 .unit{font-size:calc(14px * var(--s));color:var(--dd-text-2)}
-.chart{position:relative;height:calc(170px * var(--s));margin:0 calc(14px * var(--s)) calc(8px * var(--s)) calc(56px * var(--s))}
+.chart{position:relative;flex:none;height:calc(170px * var(--s));margin:0 calc(14px * var(--s)) calc(8px * var(--s)) calc(56px * var(--s))}
 .dd[data-layout="medium"] .chart{height:calc(120px * var(--s))}
 .spark{position:absolute;left:0;right:0;top:calc(6px * var(--s));width:100%;height:calc(100% - 28px * var(--s))}
-#grid path{stroke:var(--dd-rule);stroke-width:1;vector-effect:non-scaling-stroke}
+.grid path{stroke:var(--dd-rule);stroke-width:1;vector-effect:non-scaling-stroke}
 .spark-line{fill:none;stroke:var(--dd-line);stroke-width:2.5;vector-effect:non-scaling-stroke;stroke-linejoin:round}
 .spark-area{fill:var(--dd-line);opacity:.14}
 .y-axis{position:absolute;left:calc(-50px * var(--s));top:calc(6px * var(--s));height:calc(100% - 28px * var(--s));width:calc(42px * var(--s))}

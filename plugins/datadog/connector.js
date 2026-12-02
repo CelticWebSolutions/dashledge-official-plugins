@@ -9,6 +9,8 @@
 //   api/v2/incidents/search active and stable incidents, newest first    every 60 seconds
 //   api/v1/slo/search       SLOs with their status and error budget       every 5 minutes
 //   api/v1/query            per metric query: the last hour               every 60 seconds
+//   api/v1/metrics          the metrics the org reported in the last day,
+//                           so placements can offer them                  every 30 minutes
 //
 // A connector serves every placement on the connection, and placement settings reach only
 // the view. So each view asks for its own monitor filter and metric query with the `watch`
@@ -24,7 +26,10 @@ const METRIC_EVERY = 60 * 1000;
 const METRIC_SPAN = 60 * 60;          // seconds of history for a metric
 const FORGET = 10 * 60 * 1000;        // a filter or query nobody asked for in this long
 const MAX_FILTERS = 8;                // monitor filters besides "every monitor"
-const MAX_METRICS = 8;
+const MAX_METRICS = 16;              // every placement's metrics together
+const PER_VIEW = 5;                  // one placement's: four picked and a custom query
+const AVAILABLE_EVERY = 30 * 60 * 1000;
+const MAX_AVAILABLE = 2000;
 const MAX_QUERY = 300;
 const PER_PAGE = 100;
 const MAX_INCIDENTS = 25;
@@ -219,6 +224,15 @@ async function readMetric(q) {
     unit: str(unit?.short_name || unit?.plural || unit?.name, 20), unitFamily: str(unit?.family, 20), scale: num(unit?.scale_factor) || 1};
 }
 
+// ---- What can be graphed ---------------------------------------------------------------
+
+// Every metric the org reported in the last day (needs metrics_read): only plain names.
+async function readAvailable() {
+  const json = await get('api/v1/metrics?from=' + (Math.floor(Date.now() / 1000) - 24 * 60 * 60), 'metrics_read');
+  if (!json || !Array.isArray(json.metrics)) throw new ReadError('format', 'Datadog sent a metric list this widget doesn’t understand.');
+  return {names: json.metrics.filter(n => typeof n === 'string' && /^[A-Za-z0-9_.]{1,128}$/.test(n)).slice(0, MAX_AVAILABLE)};
+}
+
 // ---- State ----------------------------------------------------------------------------
 
 // After `failures` failures in a row: 10 s, 30 s, 1, 2, then 5 minutes. A rate limit waits
@@ -231,6 +245,7 @@ const state = {
   monitors: new Map([['', section({counts: null, items: [], history: []})]]),
   incidents: section({items: []}),
   slos: section({items: []}),
+  available: section({names: []}),
   metrics: new Map(),
 };
 
@@ -250,7 +265,8 @@ function snapshot() {
   for (const [q, s] of state.metrics) metrics[q] = Object.assign(view(s), {name: s.name, unit: s.unit, unitFamily: s.unitFamily, scale: s.scale, points: s.points, series: s.series});
   return {connected: Boolean(connection), site, monitors, metrics,
     incidents: Object.assign(view(state.incidents), {items: state.incidents.items}),
-    slos: Object.assign(view(state.slos), {items: state.slos.items})};
+    slos: Object.assign(view(state.slos), {items: state.slos.items}),
+    available: Object.assign(view(state.available), {names: state.available.names})};
 }
 const publish = () => dashledge.emit(snapshot());
 
@@ -299,6 +315,7 @@ function due() {
   for (const [filter, s] of state.monitors) if (!s.busy && s.next <= now) read(s, async () => withHistory(s, await readMonitors(filter)), MONITORS_EVERY);
   if (!state.incidents.busy && state.incidents.next <= now) read(state.incidents, async () => ({items: await readIncidents()}), INCIDENTS_EVERY);
   if (!state.slos.busy && state.slos.next <= now) read(state.slos, async () => ({items: await readSlos()}), SLOS_EVERY);
+  if (!state.available.busy && state.available.next <= now) read(state.available, readAvailable, AVAILABLE_EVERY);
   for (const [q, s] of state.metrics) if (!s.busy && s.next <= now) read(s, async () => readMetric(q), METRIC_EVERY);
 }
 
@@ -318,17 +335,22 @@ function ask(map, key, limit, make) {
 
 // A view's filter and query. Answers whether each is being read.
 dashledge.onCommand('watch', (args = {}) => {
-  const filter = query(args?.monitors), metric = query(args?.metric);
-  const out = {monitors: true, metric: true};
+  const filter = query(args?.monitors);
+  // `metrics` is a list of queries; `metric`, one (older views).
+  const metrics = [...new Set([...(Array.isArray(args?.metrics) ? args.metrics : []), args?.metric].map(query).filter(Boolean))].slice(0, PER_VIEW);
+  const out = {monitors: true, metric: true, metrics: {}};
   if (filter) out.monitors = ask(state.monitors, filter, MAX_FILTERS, () => section({counts: null, items: [], history: []}));
-  if (metric) out.metric = ask(state.metrics, metric, MAX_METRICS, () => section({name: '', unit: '', unitFamily: '', scale: 1, points: [], series: 0}));
+  for (const q of metrics) {
+    out.metrics[q] = ask(state.metrics, q, MAX_METRICS, () => section({name: '', unit: '', unitFamily: '', scale: 1, points: [], series: 0}));
+    if (!out.metrics[q]) out.metric = false;
+  }
   due();
   return out;
 });
 
 // Retry and Check now: read everything now, forgetting the backoff.
 dashledge.onCommand('refresh', () => {
-  const all = [...state.monitors.values(), state.incidents, state.slos, ...state.metrics.values()];
+  const all = [...state.monitors.values(), state.incidents, state.slos, state.available, ...state.metrics.values()];
   for (const s of all) if (!s.busy) { s.next = 0; s.failures = 0; }
   due();
   return {ok: Boolean(connection)};

@@ -1,0 +1,22 @@
+{
+ "metrics": [
+  "system.cpu.user",
+  "system.load.1",
+  "system.mem.pct_usable",
+  "trace.http.request",
+  "trace.http.request.hits",
+  "trace.http.request.errors",
+  "trace.http.request.hits.by_http_status",
+  "aws.lambda.invocations",
+  "aws.lambda.errors",
+  "aws.lambda.duration",
+  "aws.lambda.duration.p99",
+  "aws.applicationelb.request_count",
+  "aws.applicationelb.httpcode_target_5xx",
+  "aws.sqs.approximate_number_of_messages_visible",
+  "checkout.orders.placed",
+  "checkout.payment.latency",
+  "datadog.estimated_usage.hosts"
+ ],
+ "from": "1764183600"
+}

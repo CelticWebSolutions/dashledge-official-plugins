@@ -24,7 +24,7 @@
           "value": 604,
           "unit": "seconds"
          },
-         "indexed_at": 1796187865,
+         "indexed_at": 1796214866,
          "status": 100,
          "target": 99.9,
          "timeframe": "7d",
@@ -64,7 +64,7 @@
          "value": 604,
          "unit": "seconds"
         },
-        "indexed_at": 1796187865,
+        "indexed_at": 1796214866,
         "sli": 100,
         "span_precision": 3,
         "state": "ok"
@@ -74,7 +74,7 @@
         "level": "healthy",
         "timeframe": "2h",
         "error_budget_consumed": 0,
-        "indexed_at": 1796187865
+        "indexed_at": 1796214866
        },
        "timeframe": "7d",
        "warning_threshold": 0,
@@ -103,7 +103,7 @@
           "value": -604195,
           "unit": "seconds"
          },
-         "indexed_at": 1796188206,
+         "indexed_at": 1796215208,
          "status": 0,
          "target": 99.9,
          "timeframe": "7d",
@@ -144,7 +144,7 @@
          "value": -604195,
          "unit": "seconds"
         },
-        "indexed_at": 1796188206,
+        "indexed_at": 1796215208,
         "sli": 0,
         "span_precision": 3,
         "state": "breached"
@@ -154,7 +154,7 @@
         "level": "critical",
         "timeframe": "2h",
         "error_budget_consumed": 1190.4761904763218,
-        "indexed_at": 1796188206
+        "indexed_at": 1796215208
        },
        "timeframe": "7d",
        "warning_threshold": 0,

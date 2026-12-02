@@ -131,6 +131,7 @@ const raw = {
   triggered: await get(search('status:(alert OR warn OR "no data")')),
   incidents: await get('api/v2/incidents/search?query=' + encodeURIComponent('state:(active OR stable)') + '&sort=-created&page[size]=25').catch(e => ({error: e.message})),
   slos: await get('api/v1/slo/search?page[size]=50&page[number]=0').catch(e => ({error: e.message})),
+  metrics: await get('api/v1/metrics?from=' + (now - 86400)).catch(e => ({error: e.message})),
   query: await get('api/v1/query?from=' + (now - 3600) + '&to=' + now + '&query=' + encodeURIComponent(metric)).catch(e => ({error: e.message})),
 };
 // Shift every time so this moment lands 5 minutes before the tests' clock.
@@ -140,7 +141,10 @@ mkdirSync(out, {recursive: true});
 const write = (file, json) => { writeFileSync(join(out, file), JSON.stringify(json, null, 1) + '\n'); console.log('wrote tests/datadog/recorded/' + file); };
 write('monitor-search.json', monitorReply(raw.monitors));
 write('monitor-search-triggered.json', monitorReply(raw.triggered));
-for (const [name, fn, file] of [['incidents', incidentReply, 'incidents-search.json'], ['slos', sloReply, 'slo-search.json'], ['query', queryReply, 'query.json']]) {
+// Only integrations' own metrics: an org's custom metric names can say what it builds.
+const INTEGRATION = /^(aws|azure|gcp|system|container|kubernetes|docker|trace|rum|synthetics|vercel|datadog|nginx|postgresql|redis)\./;
+const metricReply = json => ({metrics: (json.metrics || []).filter(n => INTEGRATION.test(n)), from: json.from});
+for (const [name, fn, file] of [['metrics', metricReply, 'metrics.json'], ['incidents', incidentReply, 'incidents-search.json'], ['slos', sloReply, 'slo-search.json'], ['query', queryReply, 'query.json']]) {
   if (raw[name].error) console.log('skipped ' + file + ': ' + raw[name].error);
   else write(file, fn(raw[name]));
 }

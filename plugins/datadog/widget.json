@@ -28,7 +28,7 @@
         "Enter your site's API address. It follows the address you sign in at: app.datadoghq.com is https://api.datadoghq.com, us3.datadoghq.com is https://api.us3.datadoghq.com, app.datadoghq.eu is https://api.datadoghq.eu.",
         "Best for a display: a service access token. In Datadog open Organization Settings → Service Accounts, choose or create a read-only account, and under Access Tokens click New Token. It can be set never to expire.",
         "Or a personal one: Personal Settings → Access Tokens → New Access Token. It expires within a year.",
-        "Give it the scopes monitors_read, incident_read and slos_read, plus timeseries_query to show a metric. A token can only have scopes its owner has.",
+        "Give it the scopes monitors_read, incident_read and slos_read, plus metrics_read and timeseries_query to graph metrics. A token can only have scopes its owner has.",
         "Copy the token (it starts ddsat_ or ddpat_): Datadog may show it only once. This widget only ever reads."
       ],
       "link": {
@@ -49,6 +49,7 @@
   "permissions": [
     "links",
     "settings",
+    "settings.choices",
     "ui"
   ],
   "links": [
@@ -97,7 +98,7 @@
         },
         {
           "value": "metric",
-          "label": "Metric"
+          "label": "Metrics"
         }
       ],
       "default": [
@@ -106,20 +107,36 @@
       "help": "What to show beside the monitors, when there's room."
     },
     {
+      "id": "metrics",
+      "label": "Metrics",
+      "type": "multi",
+      "dynamic": true,
+      "default": [],
+      "help": "Up to four metrics to graph, from what your org has reported in the last day. Needs the metrics_read and timeseries_query scopes."
+    },
+    {
+      "id": "metricTags",
+      "label": "Metric tags",
+      "type": "text",
+      "default": "",
+      "maxLength": 120,
+      "help": "Narrow every metric to these tags, such as env:prod or service:checkout,env:prod. Everything unless you set it."
+    },
+    {
       "id": "metric",
-      "label": "Metric query",
+      "label": "Custom metric query",
       "type": "text",
       "default": "",
       "maxLength": 300,
-      "help": "A metric query to show as a live reading with its last hour, such as avg:system.cpu.user{env:prod}. Needs the timeseries_query scope."
+      "help": "Any other metric query, graphed after the ones picked above, such as avg:system.cpu.user{env:prod}."
     },
     {
       "id": "metricLabel",
-      "label": "Metric name",
+      "label": "Custom query name",
       "type": "text",
       "default": "",
       "maxLength": 40,
-      "help": "What to call the metric. The query itself unless you name it."
+      "help": "What to call the custom query. The query itself unless you name it."
     },
     {
       "id": "appearance",

@@ -11,6 +11,68 @@
 
   const text = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
+  // Metrics people graph most, with a plain name and how to aggregate them. `sum` ones are
+  // counts, graphed with .as_count(); `avg` ones are gauges. Offered first when the org has them.
+  const RECIPES = [
+    ['system.cpu.user', 'CPU user', 'avg'], ['system.load.1', 'Load', 'avg'], ['system.mem.pct_usable', 'Memory usable', 'avg'],
+    ['system.disk.in_use', 'Disk in use', 'avg'], ['system.net.bytes_rcvd', 'Network in', 'avg'],
+    ['container.cpu.usage', 'Container CPU', 'avg'], ['kubernetes.cpu.usage.total', 'Kubernetes CPU', 'avg'], ['kubernetes.memory.usage', 'Kubernetes memory', 'avg'],
+    ['trace.http.request.hits', 'APM requests', 'sum'], ['trace.http.request.errors', 'APM errors', 'sum'], ['trace.http.request', 'APM latency', 'avg'],
+    ['aws.applicationelb.request_count', 'Load balancer requests', 'sum'], ['aws.applicationelb.httpcode_target_5xx', 'Load balancer 5xx', 'sum'],
+    ['aws.applicationelb.target_response_time.average', 'Load balancer response time', 'avg'],
+    ['aws.lambda.invocations', 'Lambda invocations', 'sum'], ['aws.lambda.errors', 'Lambda errors', 'sum'], ['aws.lambda.duration', 'Lambda duration', 'avg'],
+    ['aws.lambda.throttles', 'Lambda throttles', 'sum'], ['aws.ecs.cpuutilization', 'ECS CPU', 'avg'], ['aws.ecs.memory_utilization', 'ECS memory', 'avg'],
+    ['aws.apigateway.count', 'API Gateway requests', 'sum'], ['aws.apigateway.latency', 'API Gateway latency', 'avg'], ['aws.apigateway.5xxerror', 'API Gateway 5xx', 'sum'],
+    ['aws.sqs.approximate_number_of_messages_visible', 'SQS backlog', 'avg'], ['aws.sqs.approximate_age_of_oldest_message', 'SQS oldest message', 'avg'],
+    ['aws.rds.cpuutilization', 'RDS CPU', 'avg'], ['aws.rds.database_connections', 'RDS connections', 'avg'],
+    ['aws.dynamodb.consumed_read_capacity_units', 'DynamoDB reads', 'sum'], ['aws.dynamodb.consumed_write_capacity_units', 'DynamoDB writes', 'sum'],
+    ['aws.ec2.cpuutilization', 'EC2 CPU', 'avg'], ['aws.cloudfront.requests', 'CloudFront requests', 'sum'], ['aws.cloudfront.5xx_error_rate', 'CloudFront 5xx rate', 'avg'],
+    ['gcp.cloudsql.database.cpu.utilization', 'Cloud SQL CPU', 'avg'], ['azure.vm.percentage_cpu', 'Azure VM CPU', 'avg'],
+    ['vercel.functions.invocations', 'Vercel invocations', 'sum'], ['vercel.functions.errors', 'Vercel errors', 'sum'], ['vercel.functions.duration', 'Vercel duration', 'avg'],
+    ['rum.measure.session', 'RUM sessions', 'sum'], ['rum.measure.error', 'RUM errors', 'sum'],
+    ['synthetics.browser.step.duration', 'Synthetic step time', 'avg'], ['synthetics.http.response.time', 'Synthetic response time', 'avg'],
+    ['nginx.net.request_per_s', 'Nginx requests', 'avg'], ['postgresql.connections', 'Postgres connections', 'avg'], ['redis.net.clients', 'Redis clients', 'avg'],
+    ['datadog.estimated_usage.hosts', 'Billable hosts', 'avg'], ['datadog.estimated_usage.logs.ingested_events', 'Logs ingested', 'sum'],
+    ['datadog.apis.rate_limit.usage.per_org_pct', 'Datadog API quota', 'avg'],
+  ];
+  const RECIPE = new Map(RECIPES.map(([metric, label, agg]) => [metric, {label, agg}]));
+  // Variants of a metric that would crowd the list: percentiles, statistics and breakdowns.
+  const VARIANT = /\.(p50|p75|p90|p95|p99|maximum|minimum|samplecount|sum|average|avg|max|min|median|count|distrib|by_tag|by_http_status|95percentile)$|_by_(host|tag)$/;
+  const COUNTISH = /(\.|_)(count|hits|errors?|invocations|requests?|events|throttles|failures|5xx\w*|4xx\w*)$/;
+  // The query for a metric picked from the list, narrowed by the placement's tags.
+  function metricQuery(name, tags) {
+    const scope = (typeof tags === 'string' && tags.replace(/[{}\s]+/g, '').replace(/[^A-Za-z0-9_.:\/,!*-]/g, '')) || '*';
+    const agg = RECIPE.get(name)?.agg || (COUNTISH.test(name) ? 'sum' : 'avg');
+    return agg + ':' + name + '{' + scope + '}' + (agg === 'sum' ? '.as_count()' : '');
+  }
+  // A plain name for a metric: its recipe's, else its last parts made readable.
+  function metricLabel(name) {
+    if (RECIPE.has(name)) return RECIPE.get(name).label;
+    const parts = String(name).split('.');
+    const words = parts.slice(-2).join(' ').replace(/_/g, ' ');
+    return (words.charAt(0).toUpperCase() + words.slice(1)).slice(0, 64);
+  }
+  // The org's metrics as setting options: the known ones first, then the rest without their
+  // variants, alphabetically, up to Dashledge's 64 (always keeping the ones already picked).
+  function metricOffers(names, picked = []) {
+    const have = new Set(Array.isArray(names) ? names : []);
+    const out = [], seen = new Set();
+    const add = (value, detail) => { if (out.length < 64 && !seen.has(value)) { seen.add(value); out.push({value, label: metricLabel(value), detail}); } };
+    for (const [metric] of RECIPES) if (have.has(metric)) add(metric, metric);
+    for (const n of Array.isArray(picked) ? picked : []) {
+      if (typeof n === 'string' && /^[A-Za-z0-9_.]{1,128}$/.test(n)) add(n, have.has(n) ? n : n + ' · not reported in the last day');
+    }
+    for (const n of [...have].filter(n => !RECIPE.has(n) && !VARIANT.test(n)).sort()) add(n, n);
+    return out;
+  }
+  // The graphs a placement shows: its picked metrics, then its custom query. Four at most.
+  function metricList(prefs) {
+    const list = prefs.metrics.map(name => ({query: metricQuery(name, prefs.metricTags), label: metricLabel(name)}));
+    if (prefs.metric) list.push({query: prefs.metric, label: prefs.metricLabel || ''});
+    const seen = new Set();
+    return list.filter(m => !seen.has(m.query) && seen.add(m.query)).slice(0, 4);
+  }
+
   function settings(values) {
     const v = values && typeof values === 'object' ? values : {};
     const show = Array.isArray(v.show) ? (v.show.includes('*') ? SHOW.slice() : v.show.filter(s => SHOW.includes(s))) : SHOW.slice();
@@ -19,6 +81,8 @@
       monitors: text(v.monitors, 200),
       metric: text(v.metric, 300),
       metricLabel: text(v.metricLabel, 40),
+      metrics: Array.isArray(v.metrics) ? v.metrics.filter(n => typeof n === 'string' && /^[A-Za-z0-9_.]{1,128}$/.test(n)).slice(0, 4) : [],
+      metricTags: text(v.metricTags, 120),
       show,
       appearance: ['light', 'dark'].includes(v.appearance) ? v.appearance : 'auto',
     };
@@ -211,7 +275,7 @@
   // The side panes a placement shows. A medium placement has room for the metric and one
   // list: the incidents while there are any, else the SLOs. A narrow or short one has none.
   function sidePanes(layout, prefs, incidentsNow) {
-    const want = {metric: prefs.show.includes('metric') && Boolean(prefs.metric), incidents: prefs.show.includes('incidents'), slos: prefs.show.includes('slos')};
+    const want = {metric: prefs.show.includes('metric') && (Boolean(prefs.metric) || prefs.metrics.length > 0), incidents: prefs.show.includes('incidents'), slos: prefs.show.includes('slos')};
     if (layout === 'wide') return want;
     if (layout !== 'medium') return {metric: false, incidents: false, slos: false};
     if (want.metric && want.incidents && want.slos) return {metric: true, incidents: incidentsNow, slos: !incidentsNow};
@@ -290,5 +354,5 @@
   }
 
   root.DatadogModel = {LOOKS, SHOW, MAX_AGE, LABEL, settings, mode, appOrigin, siteName, links, since, ago, sectionState,
-    shownTags, monitorRows, counts, overall, incidentRows, sloRows, percent, reading, sparkline, ticks, short, trend, change, kind, sidePanes, layout, hexGrid, hexFit};
+    shownTags, monitorRows, counts, overall, incidentRows, sloRows, percent, reading, sparkline, ticks, short, trend, metricQuery, metricLabel, metricOffers, metricList, RECIPES, change, kind, sidePanes, layout, hexGrid, hexFit};
 })(typeof window === 'undefined' ? globalThis : window);
