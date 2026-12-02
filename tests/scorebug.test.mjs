@@ -134,6 +134,23 @@ test('the interval follows the games: live 30 s, a start soon 2 min, later today
   assert.deepEqual(scoreboardTimes(c), [0, 15 * MIN, 25 * MIN, 27 * MIN, 29 * MIN]);
 });
 
+test('between seasons, the last final stays out of the ticker and the league is read twice a day', async () => {
+  // ESPN's WNBA scoreboard on 2026-12-01: the season's last final, from October 31.
+  const start = Date.UTC(2026, 11, 1, 12);
+  const c = timed(loadConnector('scorebug', {start, random: () => 0, respond: url => (url.includes('/scoreboard')
+    ? {json: sample('scorebug', 'espn/basketball-wnba-scoreboard-offseason-20261201.json')} : {status: 404})}));
+  await c.command('watch', {id: 'v', leagues: ['wnba']});
+  for (let left = 13 * HOUR; left > 0; left -= 2 * MIN) {
+    await c.advance(2 * MIN);
+    await c.command('watch', {id: 'v', leagues: ['wnba']});
+  }
+  const data = c.last();
+  assert.deepEqual(data.games, [], 'no month-old final');
+  assert.deepEqual(data.seasons.wnba, {ended: true});
+  const times = scoreboardTimes(c);
+  assert.equal(times[1] - times[0], 12 * HOUR, 'twice a day, not hourly');
+});
+
 test('every interval gets up to 20 % jitter, so installs don’t arrive together', async () => {
   const gaps = [];
   for (const random of [0, 0.5, 0.999]) {

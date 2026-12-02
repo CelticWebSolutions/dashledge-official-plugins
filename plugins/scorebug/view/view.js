@@ -223,7 +223,8 @@
     return inner;
   }
   function seasonNote() {
-    return Object.entries(state.data?.seasons || {}).filter(([, s]) => s?.starts).map(([key, s]) => {
+    return Object.entries(state.data?.seasons || {}).filter(([, s]) => s?.starts || s?.ended).map(([key, s]) => {
+      if (!s.starts) return `${bug(key)}<div class="season">Between seasons</div>`;
       const date = new Date(s.starts).toLocaleDateString([], {month: 'short', day: 'numeric'});
       return `${bug(key)}<div class="season">Season starts <b>${esc(date)}</b></div>`;
     }).join('');
@@ -337,8 +338,9 @@
     return `<div class="rail"><div class="track">${railHtml(games, extra)}</div></div>`;
   }
   function seasonText() {
-    return Object.entries(state.data?.seasons || {}).filter(([, s]) => s?.starts).map(([key, s]) =>
-      `${LEAGUE[key]?.label || key} season starts ${new Date(s.starts).toLocaleDateString([], {month: 'long', day: 'numeric'})}.`).join(' ');
+    return Object.entries(state.data?.seasons || {}).filter(([, s]) => s?.starts || s?.ended).map(([key, s]) => !s.starts
+      ? `${LEAGUE[key]?.label || key} is between seasons.`
+      : `${LEAGUE[key]?.label || key} season starts ${new Date(s.starts).toLocaleDateString([], {month: 'long', day: 'numeric'})}.`).join(' ');
   }
   const pauseButton = () => `<button class="pause" type="button" data-act="pause" aria-pressed="${state.paused}" aria-label="${state.paused ? 'Play ticker' : 'Pause ticker'}">${state.paused
     ? '<svg viewBox="0 0 24 24"><path d="M7 4l14 8-14 8z"/></svg>'

@@ -89,7 +89,9 @@ function normalizeScoreboard(json, key) {
       // Skip this event only.
     }
   }
-  return {league: key, day: text(json?.day?.date, 10), season: num(json?.season?.year), games};
+  // The end of the league's calendar: after it, ESPN keeps serving the season's last final.
+  const seasonEnd = Date.parse(json?.leagues?.[0]?.calendarEndDate) || null;
+  return {league: key, day: text(json?.day?.date, 10), season: num(json?.season?.year), seasonEnd, games};
 }
 
 // One game's summary reply → the detail a tapped game shows. Every section is optional:
@@ -204,7 +206,7 @@ function watched(now = Date.now()) {
 
 // How long until this league's next poll, before jitter.
 function interval(board, now = Date.now()) {
-  if (board.starts) return 12 * HOUR;
+  if (board.starts || board.ended) return 12 * HOUR;
   const games = board.games;
   if (games.some(g => g.state === 'in')) return 30_000;
   const soonest = Math.min(...games.filter(g => g.state === 'pre' && g.start).map(g => g.start));
@@ -267,6 +269,10 @@ async function poll(key) {
     const now = Date.now();
     const soonest = Math.min(...board.games.map(g => g.start || Infinity));
     board.starts = board.games.length && board.games.every(g => g.state === 'pre') && soonest - now > OFFSEASON ? soonest : null;
+    // Between seasons ESPN answers with the last final, weeks old: that isn't today's score.
+    const newest = Math.max(...board.games.map(g => g.start || 0));
+    board.ended = !board.starts && board.games.length > 0 && board.games.every(g => g.state === 'post')
+      && ((board.seasonEnd != null && board.seasonEnd < now) || now - newest > OFFSEASON);
     board.at = now;
     withSlugs(board);
     S.boards[key] = board;
@@ -312,6 +318,7 @@ function publish() {
     if (!board) continue;
     updated = Math.max(updated, board.at || 0);
     if (board.starts) seasons[key] = {starts: board.starts};
+    else if (board.ended) seasons[key] = {ended: true};
     else games.push(...board.games);
   }
   dashledge.emit({leagues, games, seasons, errors, updated, teams});
