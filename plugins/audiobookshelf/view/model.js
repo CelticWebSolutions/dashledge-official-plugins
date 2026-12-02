@@ -4,7 +4,7 @@
 (function (root) {
   // Older than this, a section's data is stale even without an error, as after a restart.
   const MAX_AGE = {live: 2 * 60 * 1000, progress: 5 * 60 * 1000, shelves: 60 * 60 * 1000};
-  const COVER = /^api\/items\/[A-Za-z0-9_-]{1,64}\/cover\?width=\d{1,4}$/;
+  const COVER = /^api\/(items\/[A-Za-z0-9_-]{1,64}\/cover|authors\/[A-Za-z0-9_-]{1,64}\/image)\?width=\d{1,4}$/;
   const LOOKS = ['player', 'library'];
   const MODES = ['light', 'dark', 'black'];
 
@@ -25,8 +25,11 @@
   // Which of Audiobookshelf's themes to draw: the one chosen, or Dashledge's light or dark.
   const mode = (appearance, themeMode) => (MODES.includes(appearance) ? appearance : themeMode === 'light' ? 'light' : 'dark');
 
-  // Only covers the manifest's `images` pattern allows.
+  // Only covers and author portraits the manifest's `images` patterns allow.
   const isCover = path => typeof path === 'string' && COVER.test(path);
+  // The same cover, larger, for the stage and the dock: a separate cache entry from the
+  // shelves' 480-pixel one.
+  const big = path => (isCover(path) ? path.replace(/width=\d{1,4}$/, 'width=1024') : '');
 
   // Seconds as "4:05", "23:14" or "1:21:08", as Audiobookshelf's player writes them.
   function clock(seconds) {
@@ -123,6 +126,7 @@
       elapsed: clock(i.position || 0), total: clock(i.duration || 0),
       when: i.updated ? ageLabel(i.updated, now) : '',
       updated: i.updated || 0,
+      where: i.lastDevice ? [i.lastDevice === 'Dashledge' ? 'Dashledge' : i.lastDevice.split(' · ').pop(), i.lastAt ? ageLabel(i.lastAt, now) : ''].filter(Boolean).join(' · ') : '',
     }));
   }
 
@@ -275,10 +279,19 @@
     const mix = (c, to, f) => Math.round(c + (to - c) * f);
     const hex = a => '#' + a.map(c => Math.max(0, Math.min(255, Math.round(c))).toString(16).padStart(2, '0')).join('');
     const light = mode === 'light';
+    // The accent for text and progress: the hue kept, its brightness pushed until it reads on
+    // the backdrop (bright on dark themes, deep on light).
+    const accent = (c, lit) => {
+      const m = lit ? c.map(v => mix(v, 0, 0.25)) : c.map(v => mix(v, 255, 0.25));
+      const top = Math.max(...m);
+      if (!lit && top < 210) return m.map(v => Math.min(255, v + (210 - top) + (v / top) * 20));
+      if (lit && top > 150) return m.map(v => v * 150 / top);
+      return m;
+    };
     return {
       backdrop: hex(rgb.map(c => (light ? mix(c, 255, 0.86) : mix(c, mode === 'black' ? 0 : 14, 0.78)))),
       surface: hex(rgb.map(c => (light ? mix(c, 255, 0.74) : mix(c, 20, 0.66)))),
-      glow: hex(rgb.map(c => (light ? mix(c, 0, 0.25) : mix(c, 255, 0.25)))),
+      glow: hex(accent(rgb, light)),
     };
   }
 
@@ -329,7 +342,7 @@
   // The key the view gives Dashledge's player, and back: "<itemId>/<episodeId>".
   const playKey = row => (row && row.itemId ? row.itemId + '/' + (row.episodeId || '') : '');
   const ACTIVE = ['loading', 'playing', 'paused', 'error'];
-  const RATES = [0.75, 1, 1.25, 1.5, 1.75, 2];
+  const RATES = [0.75, 1, 1.25, 1.5, 1.75, 2, 2.5];
   const SLEEPS = [15, 30, 45, 60];
   const nextRate = rate => RATES.find(r => r > (rate || 1) + 0.01) ?? RATES[0];
   const rateLabel = rate => { const r = Math.round((rate || 1) * 100) / 100; return (Number.isInteger(r) ? r.toFixed(1) : String(r)) + '×'; };
@@ -440,11 +453,70 @@
   const historyRows = (list, now) => (Array.isArray(list) ? list : []).filter(h => h.updated).map(h => ({
     time: h.at || 0, at: clock(h.at || 0), when: ageLabel(h.updated, now), device: h.device || '', listened: span(h.listened || 0)}));
 
+  // ---- ChapterCue: the wide app's screens.
+
+  // Where the app is: a stack of screens. A rail button starts a new stack at its screen;
+  // a book, series or author opens on top; Back goes down one. The same screen twice in a
+  // row is one entry, and the stack never grows past 12.
+  const ROOTS = ['now', 'library', 'series', 'authors', 'search'];
+  const sameScreen = (a, b) => a && b && a.name === b.name && (a.id || '') === (b.id || '') && (a.by || '') === (b.by || '') && (a.query || '') === (b.query || '');
+  function navigate(stack, to) {
+    if (!to || !to.name) return stack;
+    if (ROOTS.includes(to.name) && !to.keep) return [{name: to.name}];
+    const now = Array.isArray(stack) && stack.length ? stack : [{name: 'now'}];
+    if (sameScreen(now[now.length - 1], to)) return now;
+    return now.concat([to]).slice(-12);
+  }
+  const back = stack => (Array.isArray(stack) && stack.length > 1 ? stack.slice(0, -1) : stack && stack.length ? stack : [{name: 'now'}]);
+  // The rail button a screen belongs to.
+  const railOf = stack => {
+    const s = Array.isArray(stack) ? stack : [];
+    for (let i = s.length - 1; i >= 0; i--) if (ROOTS.includes(s[i].name)) return s[i].name;
+    return 'now';
+  };
+
+  // The daily goal as the rail's ring: an SVG circle's dash, never a gradient. `r` is the
+  // circle's radius; the fraction stops at a whole circle.
+  function ring(listening, goal, r = 25) {
+    const today = Math.max(0, (listening?.today || 0) / 60);
+    const length = 2 * Math.PI * r;
+    const f = goal > 0 ? Math.min(1, today / goal) : 0;
+    return {minutes: Math.floor(today), goal: goal > 0 ? goal : 0, met: goal > 0 && today >= goal, fraction: f,
+      length: +length.toFixed(2), dash: +(length * f).toFixed(2), streak: listening?.streak || 0};
+  }
+
+  // Series and authors as their pages tile them.
+  function seriesRows(items) {
+    return (Array.isArray(items) ? items : []).filter(x => x && x.id).map(x => ({
+      id: x.id, libraryId: x.libraryId || '', name: x.name || 'Series', count: x.count || 0,
+      covers: (x.covers || []).filter(isCover).slice(0, 4),
+      detail: [x.count ? x.count + (x.count === 1 ? ' book' : ' books') : '', span(x.duration || 0)].filter(Boolean).join(' · '),
+    }));
+  }
+  function authorRows(items) {
+    return (Array.isArray(items) ? items : []).filter(x => x && x.id).map(x => ({
+      id: x.id, libraryId: x.libraryId || '', name: x.name || 'Unknown author', image: isCover(x.image) ? x.image : '',
+      initials: initials(x.name), detail: x.books ? x.books + (x.books === 1 ? ' book' : ' books') : '',
+    }));
+  }
+  // A book page's facts, from the row and `prepare`'s about.
+  function bookFacts(row, about) {
+    const a = about || {};
+    const out = [];
+    if (row?.length) out.push(['Length', row.length]);
+    if (a.series) out.push(['Series', a.series.name + (a.series.sequence ? ' · ' + a.series.sequence : '')]);
+    if (row?.progress > 0 && row.left) out.push(['Left', row.left.replace(/ left$/, '')]);
+    else if (a.year) out.push(['Published', a.year]);
+    if (a.genres?.length && out.length < 4) out.push(['Genre', a.genres.slice(0, 2).join(', ')]);
+    return out;
+  }
+
   // Others' rows without the one this Mac plays (its session shows on the stage instead).
   const withoutLocal = (rows, local) => (local ? rows.filter(r => !(r.itemId === local.itemId && (r.episodeId || '') === local.episodeId)) : rows);
 
   root.AbsModel = {MAX_AGE, settings, mode, isCover, clock, span, left, hours, bytes, ageLabel, addedLabel, liveRows, progressRows,
     shelves, totals, week, paneState, shelfState, freshness, unavailable, firstPane, libraryOptions, featured, tint, initials, artCache,
     playKey, RATES, nextRate, rateLabel, nextSleep, sleepLabel, chapterOf, chapterJump, localRow, withoutLocal, browseRows, bookLibraries,
-    chapterList, stoppedRow, rewindFor, resumeAt, chapterSleep, bookmarkRows, historyRows};
+    chapterList, stoppedRow, rewindFor, resumeAt, chapterSleep, bookmarkRows, historyRows,
+    big, navigate, back, railOf, ring, seriesRows, authorRows, bookFacts, group};
 })(globalThis);

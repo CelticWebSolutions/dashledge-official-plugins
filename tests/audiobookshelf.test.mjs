@@ -574,7 +574,7 @@ test('chapter buttons, speed and sleep step as Audiobookshelf’s player does', 
   assert.equal(M.chapterJump(ch, 101, -1), 0, 'within 3 seconds of its start: the chapter before');
   assert.equal(M.chapterJump(ch, 250, 1), null, 'no next after the last');
   assert.equal(M.chapterJump([], 10, 1), null);
-  assert.deepEqual([1, 1.25, 2].map(M.nextRate), [1.25, 1.5, 0.75]);
+  assert.deepEqual([1, 1.25, 2, 2.5].map(M.nextRate), [1.25, 1.5, 2.5, 0.75], 'up to 2.5×, which Dashledge’s player allows');
   assert.deepEqual([null, 15 * 60, 14 * 60, 60 * 60].map(M.nextSleep), [15, 30, 30, null]);
   assert.equal(M.sleepLabel(null), 'Sleep');
 });
@@ -767,12 +767,43 @@ test('a book’s description comes as plain text, its markup and entities resolv
   assert.deepEqual(a.genres, ['Classics', 'Romance', 'Fiction']);
 });
 
+test('ChapterCue: the rail starts a stack, screens open on top, Back goes down; the goal ring; series, authors and facts', () => {
+  const M = model();
+  let s = M.navigate(null, {name: 'library'});
+  assert.deepEqual(s, [{name: 'library'}]);
+  s = M.navigate(s, {name: 'book', id: 'b1'});
+  s = M.navigate(s, {name: 'book', id: 'b1'});
+  assert.equal(s.length, 2, 'the same screen twice is one entry');
+  s = M.navigate(s, {name: 'books', by: 'series', id: 'ser1'});
+  assert.equal(M.railOf(s), 'library');
+  assert.deepEqual(M.back(s).at(-1), {name: 'book', id: 'b1'});
+  assert.deepEqual(M.back([{name: 'now'}]), [{name: 'now'}]);
+  assert.deepEqual(M.navigate(s, {name: 'series'}), [{name: 'series'}], 'a rail button starts again');
+  let deep = [{name: 'now'}];
+  for (let i = 0; i < 30; i++) deep = M.navigate(deep, {name: 'book', id: 'b' + i});
+  assert.equal(deep.length, 12);
+  const r = M.ring({today: 45 * 60, streak: 5}, 30);
+  assert.deepEqual([r.minutes, r.met, r.fraction, r.dash, r.streak], [45, true, 1, r.length, 5]);
+  assert.equal(M.ring({today: 15 * 60}, 30).dash, +(r.length / 2).toFixed(2));
+  assert.equal(M.ring({today: 600}, 0).dash, 0, 'no goal, no arc');
+  assert.deepEqual(M.seriesRows([{id: 's', name: 'Gothic', count: 3, duration: 96300, covers: ['api/items/a/cover?width=480', '../x']}])[0],
+    {id: 's', libraryId: '', name: 'Gothic', count: 3, covers: ['api/items/a/cover?width=480'], detail: '3 books · 26 h 45 min'});
+  assert.deepEqual(M.authorRows([{id: 'a', name: 'Jane Austen', books: 1, image: 'api/authors/a/image?width=320'}])[0],
+    {id: 'a', libraryId: '', name: 'Jane Austen', image: 'api/authors/a/image?width=320', initials: 'JA', detail: '1 book'});
+  assert.equal(M.big('api/items/a/cover?width=480'), 'api/items/a/cover?width=1024');
+  assert.equal(M.big('http://evil/x'), '');
+  assert.deepEqual(M.bookFacts({length: '11 h 55 min', progress: 0.5, left: '4 h left'}, {series: {name: 'Austen', sequence: '2'}, year: '1813', genres: ['Classics']}),
+    [['Length', '11 h 55 min'], ['Series', 'Austen · 2'], ['Left', '4 h'], ['Genre', 'Classics']]);
+  const going = M.progressRows({items: [{id: 'x/', itemId: 'x', cover: '', title: 'T', duration: 100, position: 50, progress: 0.5, lastDevice: 'Abs Android · Pixel 8', lastAt: START - 7200000}]}, {now: START});
+  assert.match(going[0].where, /^Pixel 8 · 2 h/);
+});
+
 test('the view has no gradients, no network and no markup sinks', async () => {
   const {readFileSync} = await import('node:fs');
   const dir = new URL('../plugins/audiobookshelf/view/', import.meta.url);
-  const css = readFileSync(new URL('style.css', dir), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const css = (readFileSync(new URL('style.css', dir), 'utf8') + readFileSync(new URL('cue.css', dir), 'utf8')).replace(/\/\*[\s\S]*?\*\//g, '');
   assert.ok(!/gradient\(/.test(css), 'no CSS gradient anywhere: progress moves over these surfaces');
-  const js = readFileSync(new URL('view.js', dir), 'utf8') + readFileSync(new URL('model.js', dir), 'utf8');
+  const js = ['view.js', 'model.js', 'cue.js'].map(f => readFileSync(new URL(f, dir), 'utf8')).join('\n');
   assert.ok(!/\bfetch\(|XMLHttpRequest|WebSocket/.test(js), 'no network from the view');
   assert.ok(!/innerHTML|insertAdjacentHTML|outerHTML/.test(js), 'text goes in as text');
   assert.ok(!/createLinearGradient|createRadialGradient|shadowBlur/.test(js));

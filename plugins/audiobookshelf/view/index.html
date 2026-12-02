@@ -3,9 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Audiobookshelf</title>
+<title>ChapterCue</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="cue.css">
 <script defer src="model.js"></script>
+<script defer src="cue.js"></script>
 <script defer src="view.js"></script>
 </head>
 <body class="dl-surface">
@@ -35,6 +37,54 @@
   <template id="renameIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></template>
   <template id="deleteIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg></template>
   <template id="findIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5l5 5"/></svg></template>
+
+
+  <!-- ChapterCue: the wide app. A rail of screens, the screen, and a dock for what plays. -->
+  <template id="cueIcons">
+    <svg data-i="play" viewBox="0 0 24 24"><path class="solid" d="M8 5.2v13.6L19 12z"/></svg>
+    <svg data-i="pause" viewBox="0 0 24 24"><path class="solid" d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg>
+    <svg data-i="back" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5"/><path d="M4.5 3.5v4h4"/></svg>
+    <svg data-i="ahead" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.4-5.5"/><path d="M19.5 3.5v4h-4"/></svg>
+    <svg data-i="prev" viewBox="0 0 24 24"><path d="M6 5v14"/><path class="solid" d="M18 5.5v13L9 12z"/></svg>
+    <svg data-i="next" viewBox="0 0 24 24"><path d="M18 5v14"/><path class="solid" d="M6 5.5v13L15 12z"/></svg>
+    <svg data-i="now" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path class="solid" d="M10 8.5v7l6-3.5z"/></svg>
+    <svg data-i="library" viewBox="0 0 24 24"><path d="M5 4v16M10 4v16M15.5 4.5l4 15"/></svg>
+    <svg data-i="series" viewBox="0 0 24 24"><rect x="4" y="8" width="12" height="12" rx="2"/><path d="M8 4h10a2 2 0 0 1 2 2v10"/></svg>
+    <svg data-i="authors" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>
+    <svg data-i="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5l5 5"/></svg>
+    <svg data-i="chev" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>
+    <svg data-i="more" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+    <svg data-i="moon" viewBox="0 0 24 24"><path d="M19 14.5A7.5 7.5 0 1 1 9.5 5a6 6 0 0 0 9.5 9.5z"/></svg>
+    <svg data-i="mark" viewBox="0 0 24 24"><path d="M7 4h10v16l-5-4-5 4z"/></svg>
+    <svg data-i="list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>
+    <svg data-i="stop" viewBox="0 0 24 24"><rect class="solid" x="7" y="7" width="10" height="10" rx="1.5"/></svg>
+    <svg data-i="device" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg>
+    <svg data-i="check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+  </template>
+  <div class="cue" id="cue" hidden>
+    <nav class="cue-rail" id="cueRail" aria-label="ChapterCue">
+      <img class="cue-logo" src="mark.svg" alt="">
+      <button class="cue-rb" type="button" data-root="now"><span class="cue-i" data-icon="now"></span><span>Now Playing</span></button>
+      <button class="cue-rb" type="button" data-root="library"><span class="cue-i" data-icon="library"></span><span>Library</span></button>
+      <button class="cue-rb" type="button" data-root="series"><span class="cue-i" data-icon="series"></span><span>Series</span></button>
+      <button class="cue-rb" type="button" data-root="authors"><span class="cue-i" data-icon="authors"></span><span>Authors</span></button>
+      <button class="cue-rb" type="button" data-root="search" id="cueSearchRail"><span class="cue-i" data-icon="search"></span><span>Search</span></button>
+      <div class="cue-foot" id="cueFoot" hidden>
+        <svg class="cue-ring" viewBox="0 0 60 60" aria-hidden="true"><circle class="track" cx="30" cy="30" r="25"/><circle class="arc" id="cueArc" cx="30" cy="30" r="25"/></svg>
+        <b class="cue-today" id="cueToday"></b>
+        <span id="cueGoal"></span>
+        <span id="cueStreak"></span>
+      </div>
+    </nav>
+    <section class="cue-main" id="cueMain">
+      <div class="cue-status" id="cueStatus" role="status" hidden><span class="dot" aria-hidden="true"></span><span id="cueStatusText"></span><button class="cue-chip" type="button" data-retry>Retry</button></div>
+      <div class="cue-screen" id="cueNow" data-screen="now" hidden></div>
+      <div class="cue-screen" id="cueLibrary" data-screen="library" hidden></div>
+      <div class="cue-screen" id="cueGrid" data-screen="grid" hidden></div>
+      <div class="cue-screen" id="cueBook" data-screen="book" hidden></div>
+    </section>
+    <aside class="cue-dock" id="cueDock" hidden></aside>
+  </div>
 
   <header class="top">
     <div class="brand"><img class="mark" src="mark.svg" alt=""><span class="name">audiobookshelf</span></div>
