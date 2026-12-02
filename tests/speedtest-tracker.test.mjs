@@ -218,15 +218,15 @@ test('a failed newest test: the chip says so, the reading stays on the last good
   assert.equal(s.latest.id, 1001);
 });
 
-test('a running test is read every 10 seconds, and the chip says it’s testing', async () => {
+test('a running test is read every 4 seconds, and the chip says it’s testing', async () => {
   let running = true;
   const c = start({respond: server({latest: () => ({json: running ? latestRunning : latest})})});
   await ready(c);
   assert.equal(M.status(c.last(), prefs(), START + 2000).chip.kind, 'running');
   const count = () => c.requests.filter(r => r.url === LATEST_URL).length;
   const before = count();
-  await c.advance(10 * 1000);
-  assert.equal(count(), before + 1, 'again after 10 s while it runs');
+  await c.advance(4 * 1000);
+  assert.equal(count(), before + 1, 'again after 4 s while it runs');
   running = false;
   const histories = c.requests.filter(r => r.url === HISTORY_URL).length;
   await c.advance(12 * 1000);
@@ -469,20 +469,12 @@ test('settings are tidied', () => {
   assert.equal(M.niceTop(41), 50);
 });
 
-test('the gauge maps a speed onto its non-linear marks, and widens past 1 Gbps', () => {
-  const g = M.gauge(500);
-  assert.deepEqual(g.ticks.map(t => t.label), ['0', '5', '10', '50', '100', '250', '500', '750', '1000']);
-  assert.equal(g.frac, 6 / 8, '500 sits on its mark');
-  assert.equal(M.gauge(0).frac, 0);
-  assert.equal(M.gauge(1000).frac, 1);
-  assert.equal(M.gauge(7.5).frac, 1.5 / 8, 'halfway between 5 and 10');
-  let last = -1;
-  for (const v of [0, 1, 5, 9, 10, 40, 100, 249, 250, 600, 999, 1000]) { const f = M.gauge(v).frac; assert.ok(f >= last, 'never runs backwards at ' + v); last = f; }
-  const big = M.gauge(2500);
-  assert.equal(big.ticks.at(-1).label, '10G');
-  assert.equal(big.frac, 5 / 8);
-  assert.equal(M.gauge(50000).frac, 1, 'clamped at the top');
-  assert.deepEqual([M.gauge(null).frac, M.gauge(null).known, M.gauge(-4).known], [0, false, false]);
+test('a running test names its stage in Speedtest Tracker’s order', () => {
+  assert.deepEqual(['waiting', 'started', 'checking', 'running', 'benchmarking'].map(st => M.stage(st).step), [1, 2, 2, 3, 4]);
+  assert.equal(M.stage('running').label, 'Testing speed');
+  assert.equal(M.stage('running').total, 4);
+  assert.equal(M.stage('something new').step, 1, 'an unknown status counts as queued');
+  for (const st of M.RUNNING) assert.ok(M.STAGES.some(x => x.statuses.includes(st)), st + ' has a stage');
 });
 
 test('the manifest offers Appearance: automatic, light or dark', () => {

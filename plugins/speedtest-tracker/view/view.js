@@ -28,32 +28,6 @@
     $(name).dataset.low = String(Boolean(flag));
   }
 
-  // ---- The gauge: the arc and its marks are drawn once per value; only the needle moves,
-  // on its own layer, by transform. The gradient arc never repaints while it sweeps.
-  let ticksKey = '';
-  function drawGauge(item) {
-    const g = M.gauge(item?.down);
-    const key = g.ticks.map(t => t.label).join();
-    if (key !== ticksKey) {
-      ticksKey = key;
-      $('ticks').replaceChildren(...g.ticks.map(t => {
-        const a = (-135 + t.frac * 270) * Math.PI / 180;
-        const span = document.createElement('span');
-        span.textContent = t.label;
-        // On a circle 31% of the gauge's width out from its hub (the arc runs at 40%).
-        span.style.left = (50 + 31 * Math.sin(a)).toFixed(2) + '%';
-        span.style.top = (50 - 31 * Math.cos(a)).toFixed(2) + '%';
-        return span;
-      }));
-    }
-    $('arcFill').setAttribute('stroke-dasharray', g.frac.toFixed(4) + ' 1');
-    $('gauge').style.setProperty('--angle', (-135 + g.frac * 270).toFixed(2) + 'deg');
-    $('gauge').dataset.known = String(g.known);
-    const d = M.speed(item?.down);
-    set($('gaugeValue'), d.value === '–' ? '– –' : d.value);
-    set($('gaugeUnit'), d.unit);
-  }
-
   function drawReadings(s, now) {
     const item = s.reading;
     const low = M.low(item, prefs);
@@ -81,9 +55,7 @@
     set($('serverName'), item?.server || '');
     set($('serverPlace'), item?.location || '');
     $('where').hidden = !item?.server;
-    set($('when'), rows.when ? 'Tested ' + rows.when.value : '');
-    set($('whenLine'), $('when').textContent);
-    drawGauge(item);
+    set($('whenLine'), rows.when ? 'Tested ' + rows.when.value : '');
     // Under the reading, in words the Edge can show (it has no tooltips): why the data is
     // old, why Run a test now didn't start one, or a failed or running newest test.
     const note = $('note');
@@ -94,11 +66,16 @@
     const [text, tone] = s.chip.kind === 'offline' ? [s.chip.note, 'failed']
       : runError ? [runError, 'failed']
       : latest && latest !== item && latest.status === 'failed' ? ['Latest test failed ' + M.ageLabel(latest.at, now) + ': ' + (latest.error || ''), 'failed']
-      : running ? ['Testing now. These are the last results until it finishes.', 'running']
-      : started ? ['Test requested. Speedtest Tracker starts it in a moment.', 'running'] : ['', 'info'];
-    note.hidden = !text;
+      : running || started ? [null, 'running'] : ['', 'info'];
+    // A running test: its stage, step n of 4, with a pip per stage. A test just requested
+    // and not yet in the results is queued.
+    const st = M.stage(running ? latest.status : 'waiting');
+    const shown = text === null ? 'Step ' + st.step + ' of ' + st.total + ': ' + st.label + '. The last results show until it finishes.' : text;
+    note.hidden = !shown;
     note.dataset.tone = tone;
-    set($('noteText'), text);
+    note.dataset.step = tone === 'running' ? String(st.step) : '';
+    set($('noteText'), shown);
+    [...$('steps').children].forEach((pip, i) => { pip.dataset.state = i + 1 < st.step ? 'done' : i + 1 === st.step ? 'now' : ''; });
     $('now').dataset.running = String(running || started);
     $('stage').dataset.running = String(running || started);
   }
