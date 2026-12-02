@@ -1,0 +1,182 @@
+{
+  "apiVersion": 2,
+  "id": "plugin.dashledge.gainline",
+  "title": "Gainline",
+  "description": "Live rugby union and league: Six Nations, Premiership, URC, Top 14, Super Rugby, NRL and more, with sin-bins and tables.",
+  "version": "1.0.0",
+  "category": "Sports",
+  "icon": "icon.svg",
+  "license": "MIT",
+  "homepage": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/gainline",
+  "minAppVersion": "0.13.0",
+  "view": {
+    "entry": "view/index.html",
+    "viewport": "native",
+    "theme": true
+  },
+  "permissions": [
+    "images",
+    "settings",
+    "settings.choices",
+    "ui"
+  ],
+  "settings": [
+    {
+      "id": "competitions",
+      "label": "Competitions",
+      "type": "multi",
+      "options": [
+        {
+          "value": "six-nations",
+          "label": "Six Nations"
+        },
+        {
+          "value": "rugby-championship",
+          "label": "Rugby Championship"
+        },
+        {
+          "value": "world-cup",
+          "label": "Rugby World Cup"
+        },
+        {
+          "value": "tests",
+          "label": "Test matches"
+        },
+        {
+          "value": "premiership",
+          "label": "Premiership"
+        },
+        {
+          "value": "urc",
+          "label": "United Rugby Championship"
+        },
+        {
+          "value": "top-14",
+          "label": "Top 14"
+        },
+        {
+          "value": "super-rugby",
+          "label": "Super Rugby Pacific"
+        },
+        {
+          "value": "champions-cup",
+          "label": "Champions Cup"
+        },
+        {
+          "value": "challenge-cup",
+          "label": "Challenge Cup"
+        },
+        {
+          "value": "nrl",
+          "label": "NRL (rugby league)"
+        }
+      ],
+      "default": [
+        "six-nations",
+        "premiership",
+        "urc",
+        "nrl"
+      ],
+      "help": "Gainline fetches only the competitions your placements show. The feed has no Super League."
+    },
+    {
+      "id": "look",
+      "label": "Look",
+      "type": "choice",
+      "options": [
+        {
+          "value": "chalk",
+          "label": "Chalk: dark ground, chalk try line"
+        },
+        {
+          "value": "clubhouse",
+          "label": "Clubhouse: oxblood and gold leaf"
+        },
+        {
+          "value": "programme",
+          "label": "Programme: cream matchday programme"
+        }
+      ],
+      "default": "chalk",
+      "help": "Programme is light only; the other two are dark."
+    },
+    {
+      "id": "finals",
+      "label": "Show results",
+      "type": "toggle",
+      "default": true,
+      "help": "Finished matches stay on for two days after kick-off."
+    },
+    {
+      "id": "favNations",
+      "label": "Nations to follow",
+      "type": "multi",
+      "dynamic": true,
+      "default": [],
+      "help": "Turn on the Six Nations or the Rugby Championship above; their nations show up here once loaded. A followed nation is marked everywhere."
+    },
+    {
+      "id": "favPrem",
+      "label": "Premiership clubs to follow",
+      "type": "multi",
+      "dynamic": true,
+      "default": [],
+      "help": "Turn on Premiership above; its teams show up here once Gainline has loaded them. A followed team is marked everywhere."
+    },
+    {
+      "id": "favUrc",
+      "label": "URC clubs to follow",
+      "type": "multi",
+      "dynamic": true,
+      "default": [],
+      "help": "Turn on United Rugby Championship above; its teams show up here once Gainline has loaded them. A followed team is marked everywhere."
+    },
+    {
+      "id": "favTop14",
+      "label": "Top 14 clubs to follow",
+      "type": "multi",
+      "dynamic": true,
+      "default": [],
+      "help": "Turn on Top 14 above; its teams show up here once Gainline has loaded them. A followed team is marked everywhere."
+    },
+    {
+      "id": "favSuper",
+      "label": "Super Rugby teams to follow",
+      "type": "multi",
+      "dynamic": true,
+      "default": [],
+      "help": "Turn on Super Rugby Pacific above; its teams show up here once Gainline has loaded them. A followed team is marked everywhere."
+    },
+    {
+      "id": "favNrl",
+      "label": "NRL clubs to follow",
+      "type": "multi",
+      "dynamic": true,
+      "default": [],
+      "help": "Turn on NRL above; its teams show up here once Gainline has loaded them. A followed team is marked everywhere."
+    },
+    {
+      "id": "followOnly",
+      "label": "Only teams I follow",
+      "type": "toggle",
+      "default": false,
+      "help": "Show just the matches your teams play. With no teams picked, every match shows."
+    }
+  ],
+  "connector": {
+    "entry": "connector.js",
+    "hosts": [
+      "https://site.api.espn.com",
+      "https://a.espncdn.com"
+    ],
+    "commands": [
+      "watch",
+      "refresh",
+      "detail"
+    ],
+    "storage": 1048576
+  },
+  "images": [
+    "https://a.espncdn.com/i/teamlogos/rugby/teams/500/*.png"
+  ]
+}
