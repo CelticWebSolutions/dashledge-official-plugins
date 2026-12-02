@@ -66,8 +66,10 @@
     return out;
   }
   // The graphs a placement shows: its picked metrics, then its custom query. Four at most.
-  function metricList(prefs) {
-    const list = prefs.metrics.map(name => ({query: metricQuery(name, prefs.metricTags), label: metricLabel(name)}));
+  function metricList(prefs, available = []) {
+    // Every metric picked: the first four the list offers, so the common ones.
+    const names = prefs.metrics.includes('*') ? metricOffers(available, []).slice(0, 4).map(o => o.value) : prefs.metrics;
+    const list = names.map(name => ({query: metricQuery(name, prefs.metricTags), label: metricLabel(name)}));
     if (prefs.metric) list.push({query: prefs.metric, label: prefs.metricLabel || ''});
     const seen = new Set();
     return list.filter(m => !seen.has(m.query) && seen.add(m.query)).slice(0, 4);
@@ -81,7 +83,8 @@
       monitors: text(v.monitors, 200),
       metric: text(v.metric, 300),
       metricLabel: text(v.metricLabel, 40),
-      metrics: Array.isArray(v.metrics) ? v.metrics.filter(n => typeof n === 'string' && /^[A-Za-z0-9_.]{1,128}$/.test(n)).slice(0, 4) : [],
+      // ["*"] is every option: the view fills it from the org's metrics (metricList).
+      metrics: Array.isArray(v.metrics) ? (v.metrics.includes('*') ? ['*'] : v.metrics.filter(n => typeof n === 'string' && /^[A-Za-z0-9_.]{1,128}$/.test(n)).slice(0, 4)) : [],
       metricTags: text(v.metricTags, 120),
       show,
       appearance: ['light', 'dark'].includes(v.appearance) ? v.appearance : 'auto',

@@ -46,7 +46,7 @@
 
   // ---- Asking the connector for this placement's monitors and metric.
   let watched = '', sent = 0, full = {monitors: false, metric: false};
-  const graphs = () => (prefs.show.includes('metric') ? M.metricList(prefs) : []);
+  const graphs = () => (prefs.show.includes('metric') ? M.metricList(prefs, data?.available?.names) : []);
   function watch(force) {
     if (!data?.connected) return;
     const metrics = graphs().map(g => g.query);
@@ -68,7 +68,7 @@
   function offer() {
     const names = data?.available?.names;
     if (!Array.isArray(names) || !names.length || !D.settings?.offer) return;
-    const options = M.metricOffers(names, prefs.metrics);
+    const options = M.metricOffers(names, prefs.metrics.filter(n => n !== '*'));
     const key = JSON.stringify(options);
     if (key === offered) return;
     offered = key;
@@ -313,7 +313,7 @@
     if (main.dataset.layout !== layout) main.dataset.layout = layout;
     if (main.dataset.look !== prefs.look) main.dataset.look = prefs.look;
     // A list the placement leaves out can't be picked.
-    const canShow = {overview: true, monitors: true, metrics: prefs.show.includes('metric') && M.metricList(prefs).length > 0, slos: prefs.show.includes('slos'), incidents: prefs.show.includes('incidents')};
+    const canShow = {overview: true, monitors: true, metrics: graphs().length > 0, slos: prefs.show.includes('slos'), incidents: prefs.show.includes('incidents')};
     if (!canShow[page]) page = 'overview';
     if (main.dataset.page !== page) main.dataset.page = page;
     for (const item of document.querySelectorAll('.rail-item')) {

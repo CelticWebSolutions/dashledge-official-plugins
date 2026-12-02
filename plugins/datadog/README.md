@@ -30,7 +30,7 @@ It's drawn as one of Datadog's dashboards, in Datadog's own design tokens: the p
 - **Look:** **Monitor list** (the default) or **Status map**.
 - **Monitors:** a monitor search, as in Datadog's Monitors list, such as `tag:team:payments` or `env:prod`. Empty shows every monitor.
 - **Show:** **Incidents**, **SLOs** and **Metric** beside the monitors, when there's room. All of them by default.
-- **Metrics:** pick up to four from a list of what your org has reported in the last day, found automatically. Common ones come first by plain name (Lambda errors, ECS CPU, APM requests, CPU user…), then the rest by metric name. Each graphs with the right query: counts are summed, gauges averaged. Needs the `metrics_read` and `timeseries_query` scopes. **Check now** looks again.
+- **Metrics:** pick up to four from a list of what your org has reported in the last day, found automatically. Common ones come first by plain name (Lambda errors, ECS CPU, APM requests, CPU user…), then the rest by metric name. Each graphs with the right query: counts are summed, gauges averaged. Picking more than four, or all of them, graphs the first four in the list. Needs the `metrics_read` and `timeseries_query` scopes. **Check now** looks again.
 - **Metric tags:** narrows every picked metric, such as `env:prod` or `service:checkout,env:prod`.
 - **Custom metric query:** any other query, such as `avg:system.cpu.user{env:prod}`, graphed after the picked ones. **Custom query name** names it.
 - **Appearance:** **Automatic** (the default) follows Dashledge's light or dark theme; **Light** or **Dark** keeps one.

@@ -403,3 +403,14 @@ test('a token without metrics_read still graphs a custom query', async () => {
   await c.settle();
   assert.equal(c.last().metrics['avg:system.cpu.user{*}'].error, null);
 });
+
+test('picking every metric graphs the first four the list offers', async () => {
+  const c = start({respond: datadog()});
+  await c.settle();
+  const M = model();
+  const prefs = M.settings({metrics: ['*']});
+  assert.deepEqual(prefs.metrics, ['*']);
+  assert.deepEqual(M.metricList(prefs, c.last().available.names).map(m => m.label), ['CPU user', 'Load', 'Memory usable', 'APM requests']);
+  assert.deepEqual(M.metricList(prefs, []), [], 'nothing until the list arrives');
+  assert.equal(M.sidePanes('wide', prefs, false).metric, true);
+});

@@ -112,7 +112,7 @@
       "type": "multi",
       "dynamic": true,
       "default": [],
-      "help": "Up to four metrics to graph, from what your org has reported in the last day. Needs the metrics_read and timeseries_query scopes."
+      "help": "Up to four metrics to graph, from what your org reported in the last day. Picking more, or all, graphs the first four in this list. Needs the metrics_read and timeseries_query scopes."
     },
     {
       "id": "metricTags",
