@@ -1,6 +1,6 @@
 # Scorebug
 
-Live scores on the XENEON EDGE, styled like the score graphic in the corner of a broadcast. NFL, NBA, NHL, MLB, FBS college football and Division I men's college basketball, from ESPN. There's nothing to connect and no key to enter.
+Live scores on the XENEON EDGE, styled like the score graphic in the corner of a broadcast. NFL, NBA, WNBA, NHL, MLB, FBS college football and Division I men's and women's college basketball, from ESPN. There's nothing to connect and no key to enter.
 
 - **Ticker.** Every game in team colours with logos, scores, the period and clock, who has the ball, the down and distance, and the red zone. Live games come first, then upcoming, then finals. A score that just changed flashes. Pause it with the button at its end.
 - **Spotlight.** On a full page or a big tile, the closest late games in large type above the ticker, taking turns every 10 seconds.
@@ -14,8 +14,8 @@ It fits every Dashledge layout: the full Edge, a split page, a tall column and t
 
 Each placement has its own:
 
-- **Leagues** to show.
-- **College games**: just games with a Top 25 team (the default), or every game.
+- **Leagues** to show. New placements show the NFL, NBA, NHL and MLB; turn on the WNBA, college football or men's and women's college basketball here.
+- **College games**: just games with a Top 25 team (the default), or every game. It applies to college football and both college basketball leagues.
 - **Show final scores**.
 - **Favorite teams**, one list per league. Pro leagues list every team once Scorebug has loaded that league. College lists the teams playing today, ranked teams first. A team you picked stays picked on days it doesn't play. A favorite's college game shows even when the placement shows only Top 25 games.
 - **Only my favorites' games**: just the games your favorite teams play. With no favorites picked, every game shows.
@@ -59,6 +59,7 @@ Barlow Condensed is by Jeremy Tribby, under the SIL Open Font License (`view/fon
 
 ## Changes
 
+- **1.3.0:** The WNBA and Division I women's college basketball. Both are off until you turn them on under Leagues, each with its own Favorite teams list: every WNBA team, and the women's college teams playing today, ranked first. Women's college games follow the College games setting. A league between seasons no longer shows its last final for months: it says so and asks ESPN twice a day.
 - **1.2.0:** Favorite teams. Pick teams per league; their games lead the ticker, the column and the spotlight, with a gold star, and a favorite's college game shows even when the placement shows only Top 25 games. An option shows only your favorites' games. Needs a new grant, `settings.choices`, to list each league's teams.
 - **1.1.2:** In the column, every card's status takes the same width, so the scores line up. In a game's detail, nothing runs past its panel: a line score too wide for its space leaves out its earliest periods (keeping the latest and the total), and long info chips end in an ellipsis.
 - **1.1.1:** Three-digit scores shrink to fit the featured card, so they no longer run over the team logos.

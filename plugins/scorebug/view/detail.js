@@ -22,7 +22,7 @@
   const S = {id: null, data: null, tab: 0, timer: 0, refresh: 0, idle: 0, player: null, playing: false};
   const IDLE = 120_000; // back to the ticker after two minutes untouched
   const GT = 'https://game-thumbs.swvn.io';
-  const THUMBS = {nfl: 'nfl', nba: 'nba', mlb: 'mlb', nhl: 'nhl', cfb: 'ncaaf', cbb: 'ncaam'};
+  const THUMBS = {nfl: 'nfl', nba: 'nba', mlb: 'mlb', nhl: 'nhl', cfb: 'ncaaf', cbb: 'ncaam', wnba: 'wnba', wcbb: 'ncaaw'};
 
   const dev = window.__SCORES_DEV || {};
   const game = () => (K.state.data?.games || []).find(g => g.id === S.id);

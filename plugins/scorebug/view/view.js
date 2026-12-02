@@ -6,15 +6,18 @@
   const LEAGUE = {
     nfl: {label: 'NFL', logo: 'https://a.espncdn.com/i/teamlogos/leagues/500/nfl.png', periods: 4, unit: 'Q'},
     nba: {label: 'NBA', logo: 'https://a.espncdn.com/i/teamlogos/leagues/500/nba.png', periods: 4, unit: 'Q'},
+    wnba: {label: 'WNBA', logo: 'https://a.espncdn.com/i/teamlogos/leagues/500/wnba.png', periods: 4, unit: 'Q'},
     mlb: {label: 'MLB', logo: 'https://a.espncdn.com/i/teamlogos/leagues/500/mlb.png', periods: 9, unit: 'inning'},
     nhl: {label: 'NHL', logo: 'https://a.espncdn.com/i/teamlogos/leagues/500/nhl.png', periods: 3, unit: 'P'},
     cfb: {label: 'NCAAF', logo: '', periods: 4, unit: 'Q'},
     cbb: {label: 'NCAAM', logo: '', periods: 2, unit: 'H'},
+    wcbb: {label: 'NCAAW', logo: '', periods: 4, unit: 'Q'},
   };
   const dev = window.__SCORES_DEV || {};
   const state = {data: null, raw: null, error: null, paused: dev.paused === true, spot: 0, mode: '', w: 0, h: 0, seen: new Map(), now: () => Date.now(),
     settings: {leagues: ['nfl', 'nba', 'nhl', 'mlb'], college: 'ranked', finals: true, favoritesOnly: false}};
-  const ALL = ['nfl', 'nba', 'nhl', 'mlb', 'cfb', 'cbb'];
+  const ALL = ['nfl', 'nba', 'wnba', 'nhl', 'mlb', 'cfb', 'cbb', 'wcbb'];
+  const COLLEGE = new Set(['cfb', 'cbb', 'wcbb']);
   LEAGUE.fav = {label: 'Favorites'}; // the group a placement's favorite teams' games lead with
 
   // ── This placement's choices ──────────────────────────────────────────────────────
@@ -33,7 +36,7 @@
   function shown(raw) {
     if (!raw) return null;
     const mine = leaguesOf(state.settings);
-    const college = key => key === 'cfb' || key === 'cbb';
+    const college = key => COLLEGE.has(key);
     const favs = favoritesOf(state.settings);
     const mark = g => {
       const fav = t => Boolean(t.id) && favs.has(`${g.league}:${t.id}`);
@@ -74,7 +77,7 @@
       let options;
       if (raw.teams?.[key]?.length) {
         options = raw.teams[key].map(t => ({value: `${key}:${t.id}`, label: t.name, detail: t.abbr}));
-      } else if (key === 'cfb' || key === 'cbb') {
+      } else if (COLLEGE.has(key)) {
         const teams = new Map();
         for (const g of raw.games || []) if (g.league === key) for (const t of [g.away, g.home]) if (t.id) teams.set(t.id, t);
         options = [...teams.values()].sort((a, b) => (a.rank || 99) - (b.rank || 99) || String(a.name).localeCompare(b.name)).slice(0, 64)
@@ -179,7 +182,7 @@
   }
 
   // ── Ordering ──────────────────────────────────────────────────────────────────────
-  const order = ['nfl', 'nba', 'nhl', 'mlb', 'cfb', 'cbb'];
+  const order = ALL;
   const stateRank = {in: 0, pre: 1, post: 2};
   // By league, live games first; a favorite team's games lead in a group of their own.
   function groups(games) {
@@ -196,7 +199,7 @@
       const L = LEAGUE[g.league] || {periods: 4};
       const late = Math.min(1, (g.period || 0) / L.periods);
       const margin = Math.abs((g.home.score ?? 0) - (g.away.score ?? 0));
-      const close = 1 / (1 + margin / ({nba: 6, cbb: 6, nfl: 7, cfb: 7}[g.league] || 1));
+      const close = 1 / (1 + margin / ({nba: 6, wnba: 6, cbb: 6, wcbb: 6, nfl: 7, cfb: 7}[g.league] || 1));
       return late * 2 + close * 2 + (g.situation?.redZone ? .6 : 0) + (g.changed ? .4 : 0);
     };
     // A favorite team's game comes first: live, then next up.
@@ -223,7 +226,8 @@
     return inner;
   }
   function seasonNote() {
-    return Object.entries(state.data?.seasons || {}).filter(([, s]) => s?.starts).map(([key, s]) => {
+    return Object.entries(state.data?.seasons || {}).filter(([, s]) => s?.starts || s?.ended).map(([key, s]) => {
+      if (!s.starts) return `${bug(key)}<div class="season">Between seasons</div>`;
       const date = new Date(s.starts).toLocaleDateString([], {month: 'short', day: 'numeric'});
       return `${bug(key)}<div class="season">Season starts <b>${esc(date)}</b></div>`;
     }).join('');
@@ -337,8 +341,9 @@
     return `<div class="rail"><div class="track">${railHtml(games, extra)}</div></div>`;
   }
   function seasonText() {
-    return Object.entries(state.data?.seasons || {}).filter(([, s]) => s?.starts).map(([key, s]) =>
-      `${LEAGUE[key]?.label || key} season starts ${new Date(s.starts).toLocaleDateString([], {month: 'long', day: 'numeric'})}.`).join(' ');
+    return Object.entries(state.data?.seasons || {}).filter(([, s]) => s?.starts || s?.ended).map(([key, s]) => !s.starts
+      ? `${LEAGUE[key]?.label || key} is between seasons.`
+      : `${LEAGUE[key]?.label || key} season starts ${new Date(s.starts).toLocaleDateString([], {month: 'long', day: 'numeric'})}.`).join(' ');
   }
   const pauseButton = () => `<button class="pause" type="button" data-act="pause" aria-pressed="${state.paused}" aria-label="${state.paused ? 'Play ticker' : 'Pause ticker'}">${state.paused
     ? '<svg viewBox="0 0 24 24"><path d="M7 4l14 8-14 8z"/></svg>'
@@ -420,6 +425,6 @@
   // Shared with detail.js.
   window.__scoresKit = {D, state, esc, logo, statusOf, subOf, startLabel, LEAGUE, scale, hydrate, ordinal, pickMode,
     pause: on => app.querySelector('.rail, .vrail')?.classList.toggle('held', on)};
-  window.__scores = {state, render};
+  window.__scores = {state, render, shown};
   if (!state.data) render();
 })();

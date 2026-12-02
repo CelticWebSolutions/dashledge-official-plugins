@@ -8,9 +8,11 @@ const BASE = 'https://site.api.espn.com/apis/site/v2/sports';
 const LEAGUES = {
   nfl: 'football/nfl',
   nba: 'basketball/nba',
+  wnba: 'basketball/wnba',
   nhl: 'hockey/nhl',
   'college-football': 'football/college-football?groups=80&limit=400',
   'mens-college-basketball': 'basketball/mens-college-basketball?groups=50&limit=400',
+  'womens-college-basketball': 'basketball/womens-college-basketball?groups=50&limit=400',
 };
 const stopHour = Number(process.argv[2] ?? 5);
 const stopAt = (() => {
