@@ -38,8 +38,10 @@
       || pick(matches.filter(m => m.state === 'pre').sort((a, b) => fav(b) - fav(a) || (a.start || 0) - (b.start || 0)));
   }
   // The result card beside the board: the latest finished match that isn't on the board.
+  // Followed teams first, then internationals, then the most recent.
+  const INTL = new Set(['tests', 'odis', 't20is', 'women']);
   const resultCard = (matches, boardId) => (matches || []).filter(m => m.state === 'post' && m.id !== boardId)
-    .sort((a, b) => fav(b) - fav(a) || (b.start || 0) - (a.start || 0))[0] || null;
+    .sort((a, b) => fav(b) - fav(a) || INTL.has(b.competition) - INTL.has(a.competition) || (b.start || 0) - (a.start || 0))[0] || null;
   // The ledger: live first, then results, then what's to come; followed teams lead each.
   const RANK = {in: 0, post: 1, pre: 2};
   function ledger(matches, exclude = []) {
@@ -48,10 +50,10 @@
   }
 
   // ── What fits ─────────────────────────────────────────────────────────────────────
-  // By the frame's real size in CSS pixels at the native viewport. Every look uses the same
-  // pieces: whole pieces drop out as the frame shrinks, the reading never does.
+  // By the frame's size in Dashledge's reference pixels (the whole Edge is 1920 × 540). Every
+  // look uses the same pieces: whole pieces drop out as the frame shrinks, the reading never does.
   function layout(w, h) {
-    if (w >= 1900 && h >= 600) return {size: 'edge', board: true, card: true, ledger: true};
+    if (w >= 1700 && h >= 480) return {size: 'edge', board: true, card: true, ledger: true};
     if (w >= 1100 && h >= 420) return {size: 'wide', board: true, card: false, ledger: true};
     if (w >= 520 && h >= 400) return {size: 'tile', board: true, card: false, ledger: false};
     if (w >= 520) return {size: 'strip', board: false, strip: true, card: false, ledger: false};

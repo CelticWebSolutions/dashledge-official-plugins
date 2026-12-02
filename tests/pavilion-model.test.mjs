@@ -47,7 +47,7 @@ test('the board: a followed team live, else the closest chase, else a result, el
 });
 
 test('what fits: whole pieces leave as the frame shrinks, the same for every look', () => {
-  assert.deepEqual(plain(M.layout(2560, 720)), {size: 'edge', board: true, card: true, ledger: true});
+  assert.deepEqual(plain(M.layout(1920, 540)), {size: 'edge', board: true, card: true, ledger: true}, 'the whole Edge in reference px');
   assert.deepEqual(plain(M.layout(1266, 540)), {size: 'wide', board: true, card: false, ledger: true});
   assert.deepEqual(plain(M.layout(631, 540)), {size: 'tile', board: true, card: false, ledger: false});
   assert.equal(M.layout(631, 263).size, 'strip');
