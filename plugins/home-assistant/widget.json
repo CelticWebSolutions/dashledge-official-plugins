@@ -66,11 +66,12 @@
       "label": "Look",
       "type": "choice",
       "options": [
+        {"value": "edge", "label": "Edge"},
         {"value": "tiles", "label": "Tiles"},
         {"value": "entities", "label": "Entities card"}
       ],
-      "default": "tiles",
-      "help": "Tiles are Home Assistant’s tile cards, with controls on each. The entities card is a compact list with a switch or reading on each row."
+      "default": "edge",
+      "help": "Edge: people and alerts on top, a thermostat and what’s playing up front, rooms beside. Tiles: Home Assistant’s tile cards. Entities card: a compact list."
     },
     {
       "id": "areas",

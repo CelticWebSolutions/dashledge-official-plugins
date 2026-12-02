@@ -1,7 +1,15 @@
 # Home Assistant
 
-The Home Assistant entities you choose, drawn the way Home Assistant draws them: its tile cards,
-grouped by area, or its entities card. Tap to control them from the Edge.
+The Home Assistant entities you choose, drawn the way Home Assistant draws them, in one of three
+looks. Tap to control them from the Edge.
+
+- **Edge** (the default): made for the wide Edge. Your people, the outside temperature and
+  humidity sit in badges across the top, with anything that needs attention (an unlocked door, an
+  open garage, a wet floor) in red, or "All quiet". A thermostat dial and what's playing take
+  the front, as Home Assistant's own thermostat and player; your rooms sit beside them, lights as
+  brightness bars you drag. Placements too small for it show Tiles.
+- **Tiles:** Home Assistant's tile cards under area headings, each with its controls.
+- **Entities card:** Home Assistant's compact list, with a switch or reading on each row.
 
 - **Lights:** on and off from the icon, brightness on the tile, and in the details colour and
   white presets.
@@ -39,8 +47,7 @@ Each placement keeps its own:
 
 - **Entities:** the entities to show, in your order. The list is grouped by area and searchable
   by name, area or entity ID.
-- **Look:** **Tiles** (Home Assistant's tile cards with controls) or **Entities card** (a compact
-  list with a switch or reading on each row).
+- **Look:** **Edge**, **Tiles** or **Entities card**, as above.
 - **Group by area:** a heading per area, in the order its first entity appears in your list.
 - **Sensor history:** the 24-hour line on number sensors.
 - **Appearance:** Automatic (follows Dashledge), Light or Dark, each with Home Assistant's own
@@ -87,6 +94,6 @@ top of `view/style.css`. Icons are from Material Design Icons by Pictogrammers (
 
 ## Changes
 
-- **1.0.0:** First release: tiles and entities card, grouped by area, with lights, switches,
+- **1.0.0:** First release: the Edge look, tiles and entities card, grouped by area, with lights, switches,
   fans, climate, covers, locks, media players, sensors with history, binary sensors, scenes,
   scripts, buttons and people. Needs Dashledge 0.30.0.

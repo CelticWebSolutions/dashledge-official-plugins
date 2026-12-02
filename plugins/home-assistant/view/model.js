@@ -2,7 +2,7 @@
 // State words follow Home Assistant's own English strings (frontend translations), and
 // state colours its --state-*-color tokens (see style.css).
 (function (root) {
-  const LOOKS = ['tiles', 'entities'];
+  const LOOKS = ['edge', 'tiles', 'entities'];
   const APPEARANCES = ['auto', 'light', 'dark'];
   const STALE_AFTER = 60 * 1000;
   const ENTITY = /^[a-z0-9_]+\.[a-z0-9_]+$/;
@@ -12,7 +12,7 @@
     const entities = Array.isArray(s.entities) ? s.entities.filter(id => typeof id === 'string' && (id === '*' || ENTITY.test(id))) : [];
     return {
       entities,
-      look: LOOKS.includes(s.look) ? s.look : 'tiles',
+      look: LOOKS.includes(s.look) ? s.look : 'edge',
       areas: s.areas !== false,
       history: s.history !== false,
       appearance: APPEARANCES.includes(s.appearance) ? s.appearance : 'auto',
@@ -284,6 +284,68 @@
     return cols.map(c => c.items);
   }
 
+
+  // --- the Edge look ------------------------------------------------------------------
+  const ALERT_CLASSES = ['moisture', 'smoke', 'gas', 'carbon_monoxide', 'problem', 'safety', 'tamper', 'heat'];
+  const nameOf = e => String(e?.attributes?.friendly_name || e?.id || '');
+  // What the Edge look puts where: badges across the top (people, the first temperature and
+  // humidity, and anything that needs attention), a hero climate and a hero player, and
+  // the rest by room.
+  function edgePlan(ids, entities, areaNames, byArea = true) {
+    const list = ids.map(id => entities?.[id]).filter(Boolean);
+    const of = domain => list.filter(e => domainOf(e.id) === domain);
+    const climate = of('climate').find(e => e.state !== 'off' && e.state !== 'unavailable') || of('climate')[0] || null;
+    const media = of('media_player').find(e => e.state === 'playing') || of('media_player').find(e => e.state === 'paused') || null;
+    const people = of('person');
+    const sensor = cls => of('sensor').find(e => e.attributes?.device_class === cls && finite(e.state)) || null;
+    const alerts = [];
+    for (const e of list) {
+      const d = domainOf(e.id), a = e.attributes || {};
+      if (d === 'lock' && (e.state === 'unlocked' || e.state === 'open' || e.state === 'jammed')) alerts.push({id: e.id, text: nameOf(e) + ' ' + (e.state === 'jammed' ? 'jammed' : 'unlocked')});
+      if (d === 'cover' && ['garage', 'door', 'gate'].includes(a.device_class) && e.state === 'open') alerts.push({id: e.id, text: nameOf(e) + ' open'});
+      if (d === 'binary_sensor' && e.state === 'on' && ALERT_CLASSES.includes(a.device_class)) alerts.push({id: e.id, text: nameOf(e) + ': ' + stateText(e)});
+    }
+    const placed = new Set([climate?.id, media?.id, ...people.map(e => e.id)].filter(Boolean));
+    const rest = ids.filter(id => !placed.has(id));
+    return {people, temperature: sensor('temperature'), humidity: sensor('humidity'), alerts, climate, media,
+      rooms: sections(rest, entities, areaNames, byArea)};
+  }
+
+  // The thermostat dial: a 270° arc from min to max, open at the bottom, as Home Assistant's.
+  const DIAL_FROM = 135, DIAL_SWEEP = 270;
+  function dialPoint(t, r, c = 100) {
+    const a = (DIAL_FROM + DIAL_SWEEP * Math.max(0, Math.min(1, t))) * Math.PI / 180;
+    return [Math.round((c + r * Math.cos(a)) * 100) / 100, Math.round((c + r * Math.sin(a)) * 100) / 100];
+  }
+  function dialArc(t0, t1, r, c = 100) {
+    const a = Math.max(0, Math.min(1, t0)), b = Math.max(a, Math.min(1, t1));
+    const [x0, y0] = dialPoint(a, r, c), [x1, y1] = dialPoint(b, r, c);
+    const large = (b - a) * DIAL_SWEEP > 180 ? 1 : 0;
+    return 'M' + x0 + ' ' + y0 + 'A' + r + ' ' + r + ' 0 ' + large + ' 1 ' + x1 + ' ' + y1;
+  }
+  // Where the dial's arcs and marks fall for a climate entity, as fractions of its range.
+  function dial(e) {
+    const a = e?.attributes || {};
+    const lo = finite(a.min_temp) ? Number(a.min_temp) : 7, hi = finite(a.max_temp) ? Number(a.max_temp) : 35;
+    const at = v => (finite(v) ? (Number(v) - lo) / (hi - lo || 1) : null);
+    const dual = finite(a.target_temp_low) && finite(a.target_temp_high);
+    return {lo, hi, current: at(a.current_temperature), target: dual ? null : at(a.temperature),
+      low: dual ? at(a.target_temp_low) : null, high: dual ? at(a.target_temp_high) : null};
+  }
+  // Media progress at `now`: position plus the time since Home Assistant last reported it.
+  function progress(e, now = Date.now()) {
+    const a = e?.attributes || {};
+    if (!finite(a.media_duration) || !finite(a.media_position) || Number(a.media_duration) <= 0) return null;
+    const since = e.state === 'playing' && a.media_position_updated_at ? Math.max(0, (now - Date.parse(a.media_position_updated_at)) / 1000) : 0;
+    const position = Math.min(Number(a.media_duration), Number(a.media_position) + (Number.isFinite(since) ? since : 0));
+    return {position, duration: Number(a.media_duration), fraction: position / Number(a.media_duration)};
+  }
+  const clock = seconds => {
+    const s = Math.max(0, Math.round(seconds)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), r = s % 60;
+    return (h ? h + ':' + String(m).padStart(2, '0') : String(m)) + ':' + String(r).padStart(2, '0');
+  };
+  const initials = name => String(name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || '?';
+
   // The ids a placement shows: its saved list, or every offered entity for "All".
   function chosen(prefs, data) {
     if (prefs.entities.length === 1 && prefs.entities[0] === '*') {
@@ -312,5 +374,5 @@
   }
 
   root.HassModel = {STALE_AFTER, settings, mode, domainOf, offers, stateText, relative, active, icon, color, control, tapAction,
-    brightness, dimmable, colorable, stepTarget, sparkline, sections, columns, chosen, screen, freshness, number, withUnit, HVAC};
+    brightness, dimmable, colorable, stepTarget, sparkline, sections, columns, chosen, edgePlan, dialPoint, dialArc, dial, progress, clock, initials, screen, freshness, number, withUnit, HVAC};
 })(typeof window !== 'undefined' ? window : globalThis);

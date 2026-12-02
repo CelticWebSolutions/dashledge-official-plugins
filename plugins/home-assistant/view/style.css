@@ -216,3 +216,88 @@ svg{display:block;fill:currentColor}
 .ha[data-h=short] .section-title{display:none}
 .ha[data-h=short] .card-title{display:none}
 .ha[data-w=xs] .row-value{max-width:40%}
+
+/* The Edge look: badges across the top, a hero thermostat and player, rooms beside them.
+   Badges follow Home Assistant's dashboard badges (2024.8+): a pill on the card colour with
+   a state-coloured icon; the dial follows its circular thermostat slider (ha-state-control-
+   climate-temperature): a 270° track open at the bottom, the active range in the mode's
+   colour, a handle per target and a dot for the current temperature. */
+.board.edge-board{display:block;padding:calc(10px*var(--s)) calc(20px*var(--s)) calc(12px*var(--s));overflow:hidden}
+.ha[data-look=edge] .toolbar{display:none}
+.edge{height:100%;display:flex;flex-direction:column;gap:calc(14px*var(--s))}
+.badges{flex:none;display:flex;gap:calc(8px*var(--s));align-items:center;min-width:0;overflow:hidden}
+.badges-spacer{flex:1 1 auto}
+.badge{flex:none;display:flex;align-items:center;gap:calc(8px*var(--s));height:calc(44px*var(--s));padding:0 calc(16px*var(--s)) 0 calc(6px*var(--s));border-radius:calc(22px*var(--s));background:var(--hass-card);border:1px solid var(--hass-line);max-width:calc(320px*var(--s))}
+.badge>svg{width:calc(22px*var(--s));height:calc(22px*var(--s));color:var(--tile);margin-left:calc(6px*var(--s))}
+.badge-text{display:flex;flex-direction:column;align-items:flex-start;min-width:0;line-height:1.15}
+.badge-label{font-size:calc(14px*var(--s));font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;font-variant-numeric:tabular-nums}
+.badge-detail{font-size:calc(11px*var(--s));color:var(--hass-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.avatar{width:calc(32px*var(--s));height:calc(32px*var(--s));border-radius:50%;display:grid;place-items:center;font-size:calc(13px*var(--s));font-weight:500;background:color-mix(in srgb,var(--tile) 22%,var(--hass-card));color:var(--tile);box-shadow:0 0 0 calc(2px*var(--s)) var(--tile)}
+.badge.away .avatar{filter:saturate(.4)}
+.badge.alert{border-color:color-mix(in srgb,var(--hass-red) 45%,transparent);background:color-mix(in srgb,var(--hass-red) 12%,var(--hass-card))}
+.badge.alert>svg{color:var(--hass-red)}
+.badge.calm>svg{color:var(--hass-green)}
+.badge.calm{cursor:default}
+.stage{flex:1 1 auto;min-height:0;display:flex;gap:calc(14px*var(--s))}
+.hero{flex:0 0 calc(546px*var(--s));min-width:0;display:flex;flex-direction:column;gap:calc(14px*var(--s));min-height:0}
+.hero-card{background:var(--hass-card);border:1px solid var(--hass-line);border-radius:calc(20px*var(--s));min-height:0;position:relative;overflow:hidden}
+.hero-head{display:flex;align-items:center;padding:calc(12px*var(--s)) calc(18px*var(--s)) 0}
+.hero-name{display:flex;flex-direction:column;align-items:flex-start;min-width:0;min-height:var(--hass-tap);justify-content:center;text-align:left}
+.climate-card{flex:1 1 auto;display:grid;grid-template-columns:1fr auto;align-items:center}
+.climate-card .hero-head{position:absolute;left:0;top:0;z-index:1}
+.dial-face{position:relative;height:calc(100% - 20px*var(--s));min-height:0;aspect-ratio:1;justify-self:center;margin:calc(14px*var(--s)) 0 calc(6px*var(--s)) calc(60px*var(--s))}
+.dial{width:100%;height:100%;overflow:visible}
+.dial-track{fill:none;stroke:color-mix(in srgb,var(--tile) 18%,transparent);stroke-width:16;stroke-linecap:round}
+.dial-active{fill:none;stroke:var(--tile);stroke-width:16;stroke-linecap:round}
+.dial-handle{fill:var(--hass-card);stroke:var(--tile);stroke-width:4}
+.dial-current{fill:var(--hass-text);opacity:.85}
+.dial-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+.dial-action{font-size:calc(14px*var(--s));font-weight:500;color:var(--tile)}
+.dial-value{font-size:calc(64px*var(--s));line-height:1;font-weight:400;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.dial-unit{font-size:calc(28px*var(--s));vertical-align:top;margin-left:calc(2px*var(--s));color:var(--hass-muted)}
+.dial-now{font-size:calc(13px*var(--s));color:var(--hass-muted);margin-top:calc(4px*var(--s));font-variant-numeric:tabular-nums}
+.dial-buttons{flex-direction:column;padding:0 calc(22px*var(--s)) 0 0;gap:calc(14px*var(--s))}
+.dial-buttons .feature-button{flex:none;width:calc(64px*var(--s));height:calc(64px*var(--s));border-radius:50%;background:color-mix(in srgb,var(--tile) 16%,transparent);color:var(--tile)}
+.dial-buttons .feature-button svg{width:calc(28px*var(--s));height:calc(28px*var(--s))}
+.media-card{flex:0 0 calc(178px*var(--s));display:flex;gap:calc(18px*var(--s));padding:calc(16px*var(--s))}
+.art{flex:none;aspect-ratio:1;height:100%;border-radius:calc(14px*var(--s));display:grid;place-items:center;background:color-mix(in srgb,var(--tile) 18%,var(--hass-card));color:var(--tile)}
+.art svg{width:42%;height:42%}
+.media-info{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;justify-content:space-between}
+.media-info .hero-name{min-height:0}
+.media-title{margin:0;font-size:calc(20px*var(--s));font-weight:500;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.media-artist{margin:0;color:var(--hass-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.progress{height:calc(4px*var(--s));border-radius:2px;background:color-mix(in srgb,var(--tile) 20%,transparent);overflow:hidden}
+.progress-fill{display:block;height:100%;background:var(--tile);border-radius:inherit}
+.progress-times{display:flex;justify-content:space-between;font-size:calc(11px*var(--s));color:var(--hass-muted)}
+.media-controls{display:flex;align-items:center;gap:calc(6px*var(--s))}
+.media-controls .round-button.play{background:var(--tile);color:#fff;width:calc(52px*var(--s));height:calc(52px*var(--s))}
+.media-controls .slider{height:calc(36px*var(--s));margin-left:calc(10px*var(--s))}
+.rooms{flex:1 1 auto;min-width:0;display:flex;gap:calc(14px*var(--s));align-items:flex-start;overflow-y:auto;scrollbar-width:none}
+.rooms::-webkit-scrollbar{display:none}
+.room-column{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:calc(14px*var(--s))}
+.room{background:var(--hass-card);border:1px solid var(--hass-line);border-radius:calc(20px*var(--s));padding:calc(6px*var(--s)) calc(8px*var(--s)) calc(8px*var(--s));display:flex;flex-direction:column;gap:calc(4px*var(--s))}
+.room-title{margin:0;padding:calc(8px*var(--s)) calc(8px*var(--s)) calc(2px*var(--s));font-size:calc(16px*var(--s));font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.room .row{padding:0 calc(4px*var(--s)) 0 0;min-height:calc(50px*var(--s))}
+.room .row .tile-icon .disc{width:calc(36px*var(--s));height:calc(36px*var(--s))}
+.room .row .tile-icon .disc::before{display:block}
+.light-bar{display:flex;align-items:center;gap:calc(4px*var(--s));min-height:calc(54px*var(--s))}
+.light-bar .slider.wide{height:calc(48px*var(--s));border-radius:calc(14px*var(--s))}
+.light-bar .slider.wide .fill{border-radius:calc(14px*var(--s))}
+.light-bar .light-name{position:absolute;left:calc(14px*var(--s));top:0;bottom:0;right:calc(64px*var(--s));display:flex;align-items:center;pointer-events:none;min-width:0}
+.light-bar .light-name .primary{color:var(--hass-text)}
+.light-bar .slider.wide .fill{background:color-mix(in srgb,var(--tile) 62%,var(--hass-card))}
+.light-bar .slider.wide .fill::after{background:var(--hass-text);opacity:.55}
+.light-bar[data-pending] .disc{animation:pulse 1.2s ease-in-out infinite}
+.ha[data-h=mid] .media-card{flex-basis:calc(150px*var(--s))}
+.ha[data-h=mid] .badge-detail{display:none}
+.ha[data-w=m] .hero{flex-basis:calc(380px*var(--s))}
+.ha[data-w=m] .dial-face{margin-left:calc(16px*var(--s))}
+.ha[data-w=m] .dial-buttons{padding-right:calc(14px*var(--s))}
+.ha[data-w=m] .dial-buttons .feature-button{width:calc(52px*var(--s));height:calc(52px*var(--s))}
+.ha[data-w=m] .media-card{gap:calc(12px*var(--s));padding:calc(12px*var(--s))}
+.ha[data-w=m] .media-controls .slider{display:none}
+.ha[data-w=m] .media-title{font-size:calc(17px*var(--s))}
+.light-bar .light-name{right:calc(72px*var(--s))}
+.light-bar .light-name .primary{min-width:0;max-width:100%}
+.media-controls .slider .fill{background:color-mix(in srgb,var(--tile) 55%,var(--hass-card))}
+.media-controls .slider .label{color:var(--hass-text)}

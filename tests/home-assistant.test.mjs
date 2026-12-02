@@ -55,7 +55,9 @@ test('the manifest uses a bearer token, gates service calls on a tap and asks fo
   assert.ok(entities.dynamic && entities.ordered);
   assert.deepEqual(entities.default, []);
   assert.deepEqual(m.settings.find(s => s.id === 'appearance').options.map(o => o.value), ['auto', 'light', 'dark']);
-  assert.deepEqual(m.settings.find(s => s.id === 'look').options.map(o => o.value), ['tiles', 'entities']);
+  const look = m.settings.find(s => s.id === 'look');
+  assert.deepEqual(look.options.map(o => o.value), ['edge', 'tiles', 'entities']);
+  assert.equal(look.default, 'edge');
   assert.ok(m.description.length <= 140);
   assert.equal(m.minAppVersion, '0.30.0', 'grouped choices and connector touch commands arrive in 0.30.0');
 });
@@ -237,9 +239,9 @@ test('an unknown entity in a service call answers Home Assistant’s empty list 
 
 // --- the view's model ---------------------------------------------------------------
 
-test('settings default to tiles, areas, history and automatic appearance', () => {
+test('settings default to the Edge look, areas, history and automatic appearance', () => {
   const m = model();
-  assert.deepEqual(plain(m.settings({})), {entities: [], look: 'tiles', areas: true, history: true, appearance: 'auto'});
+  assert.deepEqual(plain(m.settings({})), {entities: [], look: 'edge', areas: true, history: true, appearance: 'auto'});
   assert.deepEqual(plain(m.settings({entities: ['light.a', 'bad id', 7], look: 'nope', appearance: 'light'})).entities, ['light.a']);
   assert.equal(m.mode(m.settings({}), {mode: 'light'}), 'light');
   assert.equal(m.mode(m.settings({appearance: 'dark'}), {mode: 'light'}), 'dark');
@@ -355,4 +357,59 @@ test('screens: loading, empty, refused, unavailable and ready', () => {
   assert.equal(m.screen({status: 'stale', count: 5, lastOk: START}, PICK, ''), 'ready');
   assert.equal(m.freshness({status: 'stale', lastOk: START}, START + 3 * 60 * 1000), 'Updated 3 minutes ago');
   assert.equal(m.freshness({status: 'ok', lastOk: START}, START + 5000), '');
+});
+
+test('the Edge look: people and readings as badges, attention first, a hero thermostat and player, the rest by room', async () => {
+  const m = model();
+  const ids = ['person.alex', 'person.sam', 'sensor.outside_temperature', 'sensor.outside_humidity', 'climate.heatpump', 'climate.hvac',
+    'media_player.living_room', 'media_player.bedroom', 'lock.front_door', 'lock.kitchen_door', 'cover.garage_door', 'binary_sensor.basement_floor_wet', 'light.bed_light'];
+  const c = await watching({}, ids);
+  const d = c.last();
+  const plan = plain(m.edgePlan(ids, d.entities, d.areas, true));
+  assert.deepEqual(plan.people.map(p => p.id), ['person.alex', 'person.sam']);
+  assert.equal(plan.temperature.id, 'sensor.outside_temperature');
+  assert.equal(plan.humidity.id, 'sensor.outside_humidity');
+  assert.equal(plan.climate.id, 'climate.heatpump', 'the first climate that is on');
+  assert.equal(plan.media.id, 'media_player.living_room', 'the first one playing');
+  assert.deepEqual(plan.alerts, [{id: 'lock.kitchen_door', text: 'Kitchen Door unlocked'}], 'a closed garage and a dry floor need nothing');
+  const placed = plan.rooms.flatMap(r => r.items.map(i => i.id));
+  for (const id of ['person.alex', 'climate.heatpump', 'media_player.living_room']) assert.ok(!placed.includes(id), id + ' is in the hero or badges');
+  assert.ok(placed.includes('climate.hvac') && placed.includes('media_player.bedroom'), 'the others stay in their rooms');
+  // A wet floor and an open garage are attention too.
+  const wet = {...d.entities, 'binary_sensor.basement_floor_wet': {...d.entities['binary_sensor.basement_floor_wet'], state: 'on'},
+    'cover.garage_door': {...d.entities['cover.garage_door'], state: 'open'}};
+  assert.deepEqual(plain(m.edgePlan(ids, wet, d.areas).alerts).map(a => a.text),
+    ['Kitchen Door unlocked', 'Garage Door open', 'Basement Floor Wet: Wet']);
+});
+
+test('the thermostat dial: a 270° arc open at the bottom, with the range in the entity’s limits', async () => {
+  const m = model();
+  assert.deepEqual(plain(m.dialPoint(0, 84)), [40.6, 159.4], 'starts at the bottom left');
+  assert.deepEqual(plain(m.dialPoint(0.5, 84)), [100, 16], 'the middle is at the top');
+  assert.deepEqual(plain(m.dialPoint(1, 84)), [159.4, 159.4], 'ends at the bottom right');
+  assert.equal(m.dialArc(0, 1, 84), 'M40.6 159.4A84 84 0 1 1 159.4 159.4');
+  assert.equal(m.dialArc(0, 0.5, 84), 'M40.6 159.4A84 84 0 0 1 100 16');
+  const c = await watching({}, ['climate.heatpump', 'climate.ecobee']);
+  const e = c.last().entities;
+  const heat = plain(m.dial(e['climate.heatpump']));
+  assert.deepEqual([heat.lo, heat.hi], [7, 35]);
+  assert.equal(heat.target, (20 - 7) / 28);
+  assert.equal(heat.current, (25 - 7) / 28);
+  const dual = plain(m.dial(e['climate.ecobee']));
+  assert.equal(dual.target, null);
+  assert.deepEqual([dual.low, dual.high], [(21 - 7) / 28, (24 - 7) / 28]);
+});
+
+test('media progress runs on from the reported position, and never past the end', () => {
+  const m = model();
+  const at = Date.parse('2026-12-02T05:00:00Z');
+  const e = {id: 'media_player.x', state: 'playing', attributes: {media_duration: 300, media_position: 45, media_position_updated_at: new Date(at).toISOString()}};
+  assert.deepEqual(plain(m.progress(e, at + 20 * 1000)), {position: 65, duration: 300, fraction: 65 / 300});
+  assert.equal(m.progress({...e, state: 'paused'}, at + 20 * 1000).position, 45, 'paused stays put');
+  assert.equal(m.progress(e, at + 3600 * 1000).position, 300);
+  assert.equal(m.progress({id: 'media_player.x', state: 'playing', attributes: {}}), null);
+  assert.equal(m.clock(65), '1:05');
+  assert.equal(m.clock(3 * 3600 + 5), '3:00:05');
+  assert.equal(m.initials('Anne Therese'), 'AT');
+  assert.equal(m.initials(''), '?');
 });

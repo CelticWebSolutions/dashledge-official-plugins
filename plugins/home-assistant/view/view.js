@@ -15,6 +15,10 @@
   const targets = new Map(); // climate entity → {value, at}: the target last sent, until it's reported
   let drawn = '';
 
+  // Reference pixels per CSS pixel. --dl-scale is var(--px-scale, 1), which a computed style
+  // returns unresolved, so read --px-scale itself.
+  const scaleOf = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--px-scale')) || 1;
+
   // --- small builders -----------------------------------------------------------------
   function el(tag, cls, text) {
     const node = document.createElement(tag);
@@ -278,6 +282,9 @@
   }
 
   function drawBoard() {
+    main.dataset.look = edgeFits() ? 'edge' : prefs.look === 'entities' ? 'entities' : 'tiles';
+    board.classList.remove('edge-board');
+    if (main.dataset.look === 'edge') return drawEdge();
     const ids = M.chosen(prefs, data);
     const entities = {};
     for (const id of ids) entities[id] = shown(id);
@@ -285,7 +292,7 @@
     const top = board.scrollTop;
     const nodes = sections.map(section => {
       const s = el('section', 'section');
-      if (prefs.look === 'entities') {
+      if (main.dataset.look === 'entities') {
         const card = el('div', 'card');
         if (section.title) card.append(el('h2', 'card-title', section.title));
         for (const item of section.items) card.append(row(item));
@@ -299,13 +306,13 @@
       return s;
     });
     // Columns as wide as Home Assistant's sections; a single section spreads over them all.
-    const scale = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dl-scale')) || 1;
+    const scale = scaleOf();
     const width = (board.clientWidth || innerWidth) / scale - 32;
     const count = nodes.length === 1 ? 1 : Math.max(1, Math.floor((width + 16) / (main.dataset.w === 'xs' ? 300 : 400)));
     const tilesAcross = Math.max(1, Math.floor((width / count + 8) / 198));
     const featured = main.dataset.h === 'tall';
     const heights = sections.map(section => {
-      if (prefs.look === 'entities') return (section.title ? 44 : 0) + 12 + section.items.length * 52;
+      if (main.dataset.look === 'entities') return (section.title ? 44 : 0) + 12 + section.items.length * 52;
       let h = section.title ? 32 : 0;
       for (let i = 0; i < section.items.length; i += tilesAcross) {
         const row = section.items.slice(i, i + tilesAcross);
@@ -321,6 +328,177 @@
     board.replaceChildren(...cols);
     board.scrollTop = top;
   }
+
+
+  // --- the Edge look ------------------------------------------------------------------
+  const svgEl = (tag, attrs) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); return n; };
+  function badge(cls, iconNode, label, detail, onTap) {
+    const b = button('badge ' + cls, '', onTap || (() => {}));
+    if (!onTap) b.tabIndex = -1;
+    const text = el('span', 'badge-text');
+    text.append(el('span', 'badge-label', label));
+    if (detail) text.append(el('span', 'badge-detail', detail));
+    b.append(iconNode, text);
+    return b;
+  }
+  function badges(plan) {
+    const row = el('div', 'badges');
+    for (const p of plan.people) {
+      const home = p.state === 'home';
+      const avatar = el('span', 'avatar', M.initials(p.attributes?.friendly_name));
+      const b = badge(home ? 'home' : 'away', avatar, String(p.attributes?.friendly_name || p.id), M.stateText(p), () => openDialog(p.id));
+      paint(b, p);
+      row.append(b);
+    }
+    for (const e of [plan.temperature, plan.humidity].filter(Boolean)) {
+      const b = badge('reading', icon(M.icon(e, has)), M.stateText(e), String(e.attributes?.friendly_name || ''), () => openDialog(e.id));
+      paint(b, e);
+      row.append(b);
+    }
+    const spacer = el('span', 'badges-spacer');
+    row.append(spacer);
+    if (plan.alerts.length) {
+      for (const a of plan.alerts.slice(0, 3)) {
+        const b = badge('alert', icon('alert-circle'), a.text, '', () => openDialog(a.id));
+        row.append(b);
+      }
+    } else {
+      row.append(badge('calm', icon('shield-check'), 'All quiet', 'Doors locked, nothing wet'));
+    }
+    return row;
+  }
+
+  function thermostat(e) {
+    const card = el('section', 'hero-card climate-card');
+    paint(card, e);
+    const a = e.attributes || {}, d = M.dial(e), mode = e.state;
+    const head = el('header', 'hero-head');
+    const nameButton = button('hero-name', '', () => openDialog(e.id));
+    nameButton.append(el('span', 'primary', String(a.friendly_name || e.id)), el('span', 'secondary', M.stateText(e)));
+    head.append(nameButton);
+    const svg = svgEl('svg', {viewBox: '0 0 200 200', class: 'dial', role: 'img', 'aria-label': M.stateText(e)});
+    svg.append(svgEl('path', {d: M.dialArc(0, 1, 84), class: 'dial-track'}));
+    let from = null, to = null;
+    if (d.low !== null && d.high !== null) { from = d.low; to = d.high; }
+    else if (d.target !== null && (mode === 'heat' || mode === 'auto')) { from = 0; to = d.target; }
+    else if (d.target !== null && (mode === 'cool' || mode === 'dry' || mode === 'fan_only')) { from = d.target; to = 1; }
+    if (from !== null && mode !== 'off') svg.append(svgEl('path', {d: M.dialArc(from, to, 84), class: 'dial-active'}));
+    if (d.current !== null) { const [x, y] = M.dialPoint(d.current, 84); svg.append(svgEl('circle', {cx: x, cy: y, r: 3.5, class: 'dial-current'})); }
+    for (const t of [d.target, d.low, d.high].filter(v => v !== null)) {
+      const [x, y] = M.dialPoint(t, 84);
+      svg.append(svgEl('circle', {cx: x, cy: y, r: 9, class: 'dial-handle'}));
+    }
+    const center = el('div', 'dial-center');
+    const sent = targets.get(e.id)?.value;
+    const big = d.low !== null ? M.number(a.target_temp_low) + '–' + M.number(a.target_temp_high) : M.number(sent ?? a.temperature);
+    const value = el('span', 'dial-value');
+    value.append(document.createTextNode(mode === 'off' ? 'Off' : big), ...(mode === 'off' ? [] : [el('span', 'dial-unit', '°')]));
+    center.append(el('span', 'dial-action', M.stateText(e).split(' · ')[0]), value,
+      el('span', 'dial-now', a.current_temperature !== undefined ? 'Currently ' + M.withUnit(M.number(a.current_temperature), '°') : ''));
+    const face = el('div', 'dial-face');
+    face.append(svg, center);
+    card.append(head, face);
+    if (a.temperature !== undefined && a.temperature !== null && mode !== 'off') {
+      const row = targetRow(e, true);
+      row.classList.add('dial-buttons');
+      row.querySelector('.feature-value')?.remove();
+      card.append(row);
+    }
+    return card;
+  }
+
+  function player(e) {
+    const card = el('section', 'hero-card media-card');
+    paint(card, e);
+    const a = e.attributes || {}, playing = e.state === 'playing';
+    const art = el('div', 'art');
+    art.append(icon(a.device_class === 'tv' ? 'television' : 'speaker'));
+    const info = el('div', 'media-info');
+    const where = button('hero-name', '', () => openDialog(e.id));
+    where.append(el('span', 'secondary', String(a.friendly_name || e.id) + (a.app_name ? ' · ' + a.app_name : '')));
+    info.append(where, el('p', 'media-title', String(a.media_title || M.stateText(e))),
+      el('p', 'media-artist', [a.media_artist || a.media_series_title, a.media_album_name].filter(Boolean).join(' · ')));
+    const p = M.progress(e);
+    if (p) {
+      const bar = el('div', 'progress'), fill = el('span', 'progress-fill');
+      fill.style.width = (p.fraction * 100).toFixed(2) + '%';
+      bar.append(fill);
+      const times = el('div', 'progress-times');
+      const at = el('span', 'num', M.clock(p.position));
+      at.dataset.progress = e.id;
+      times.append(at, el('span', 'num', M.clock(p.duration)));
+      fill.dataset.progress = e.id;
+      info.append(bar, times);
+    }
+    const controls = el('div', 'media-controls');
+    controls.append(button('round-button', 'Previous', () => call(e.id, 'media_previous_track'), icon('skip-previous')),
+      button('round-button play', playing ? 'Pause' : 'Play', () => call(e.id, 'media_play_pause'), icon(playing ? 'pause' : 'play')),
+      button('round-button', 'Next', () => call(e.id, 'media_next_track'), icon('skip-next')));
+    if (a.volume_level !== undefined) controls.append(volumeSlider(e));
+    info.append(controls);
+    card.append(art, info);
+    return card;
+  }
+
+  // A room's light: a bar the finger drags, with the name and brightness on it.
+  function lightBar(e) {
+    const on = e.state === 'on', name = String(e.attributes?.friendly_name || e.id);
+    const wrap = el('div', 'light-bar');
+    paint(wrap, e);
+    if (pending.has(e.id)) wrap.dataset.pending = '';
+    const ic = button('tile-icon', iconLabel(e, name), () => tap(e), disc(e));
+    const bar = M.dimmable(e) ? slider({value: M.brightness(e), name: 'Brightness: ' + name, label: v => (v ? v + '%' : 'Off'),
+      commit: v => (v ? call(e.id, 'turn_on', {brightness_pct: v}) : call(e.id, 'turn_off'))}) : null;
+    // The bar is the control, as Home Assistant's own brightness slider: a tap sets that level.
+    const label = el('span', 'light-name');
+    label.append(el('span', 'primary', name));
+    if (bar) { bar.classList.add('wide'); bar.append(label); wrap.append(ic, bar); }
+    else { const sw = el('div', 'slider wide'); sw.dataset.empty = ''; const f = el('span', 'fill'); f.style.width = on ? '100%' : '0'; sw.append(f, label, el('span', 'label', on ? 'On' : 'Off')); wrap.append(ic, sw); }
+    return wrap;
+  }
+
+  function roomCard(section) {
+    const card = el('section', 'room');
+    if (section.title) card.append(el('h2', 'room-title', section.title));
+    const lights = section.items.filter(i => i.entity && M.domainOf(i.id) === 'light');
+    const others = section.items.filter(i => !lights.includes(i));
+    for (const item of lights) card.append(lightBar(item.entity));
+    for (const item of others) card.append(row(item));
+    return card;
+  }
+
+  function drawEdge() {
+    const ids = M.chosen(prefs, data), entities = {};
+    for (const id of ids) entities[id] = shown(id);
+    const plan = M.edgePlan(ids, entities, data.areas, prefs.areas);
+    const root = el('div', 'edge');
+    root.append(badges(plan));
+    const stage = el('div', 'stage');
+    if (plan.climate || plan.media) {
+      const hero = el('div', 'hero');
+      if (plan.climate) hero.append(thermostat(plan.climate));
+      if (plan.media) hero.append(player(plan.media));
+      stage.append(hero);
+    }
+    const rooms = el('div', 'rooms');
+    const cards = plan.rooms.map(roomCard);
+    const scale = scaleOf();
+    const heroWidth = plan.climate || plan.media ? (main.dataset.w === 'm' ? 394 : 560) : 0;
+    const width = innerWidth / scale - 40 - heroWidth;
+    const count = Math.max(1, Math.floor((width + 14) / 270));
+    const heights = plan.rooms.map(r => (r.title ? 36 : 0) + 16 + r.items.reduce((h, i) => h + (M.domainOf(i.id) === 'light' ? 58 : 52), 0));
+    for (const list of M.columns(heights, count)) {
+      const col = el('div', 'room-column');
+      col.append(...list.map(i => cards[i]));
+      rooms.append(col);
+    }
+    stage.append(rooms);
+    root.append(stage);
+    board.classList.add('edge-board');
+    board.replaceChildren(root);
+  }
+  // The Edge look needs room for its hero; smaller placements show tiles.
+  const edgeFits = () => prefs.look === 'edge' && (main.dataset.w === 'l' || main.dataset.w === 'm') && main.dataset.h !== 'short';
 
   // --- the more-info dialog -----------------------------------------------------------
   function openDialog(id) {
@@ -459,7 +637,7 @@
 
   // --- drawing ------------------------------------------------------------------------
   function size() {
-    const scale = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dl-scale')) || 1;
+    const scale = scaleOf();
     const w = innerWidth / scale, h = innerHeight / scale;
     main.dataset.w = w < 420 ? 'xs' : w < 760 ? 's' : w < 1200 ? 'm' : 'l';
     main.dataset.h = h < 280 ? 'short' : h < 440 ? 'mid' : 'tall';
@@ -543,5 +721,14 @@
   // Keep watching while on screen, and keep relative times true.
   setInterval(() => watch(true), WATCH_EVERY);
   setInterval(draw, 30 * 1000);
+  // Move what's playing along each second: only the bar's width and the time, no redraw.
+  setInterval(() => {
+    for (const node of document.querySelectorAll('[data-progress]')) {
+      const p = M.progress(shown(node.dataset.progress));
+      if (!p) continue;
+      if (node.classList.contains('progress-fill')) node.style.width = (p.fraction * 100).toFixed(2) + '%';
+      else node.textContent = M.clock(p.position);
+    }
+  }, 1000);
   draw();
 })();
