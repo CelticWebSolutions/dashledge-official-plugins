@@ -59,6 +59,7 @@ test('a session past its start that ESPN still calls scheduled counts as under w
   const d = await dataAt(fp3 - 30 * MIN);
   const w = M.weekend(d, fp3 + 25 * MIN); // ESPN's reply from before the start
   assert.equal(w.live.kind, 'fp3');
+  assert.equal(w.live.detail, '', 'not ESPN’s scheduled time as the live detail');
   assert.equal(w.next.kind, 'qual');
   assert.equal(M.phase(d, fp3 + 25 * MIN), 'live');
 });

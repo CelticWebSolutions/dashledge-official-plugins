@@ -65,7 +65,7 @@
       const live = e ? e.state === 'in' || (e.state === 'pre' && at <= now && now < end) : at <= now && now < end;
       const done = e ? e.state === 'post' || (e.state !== 'in' && end <= now) : end <= now;
       return {kind: s.kind, name: SESSION[s.kind], short: SHORT[s.kind], at, end, tbc: Boolean(s.tbc) && !e,
-        live, done: done && !live, tv: e?.tv || [], detail: e?.detail || '', order: e?.order || []};
+        live, done: done && !live, tv: e?.tv || [], detail: e?.state === 'in' ? e.detail : '', order: e?.order || []};
     });
     const next = sessions.find(s => !s.done && !s.live) || null;
     for (const s of sessions) s.status = s.live ? 'live' : s.done ? 'done' : s === next ? 'next' : 'later';
