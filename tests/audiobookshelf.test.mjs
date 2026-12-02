@@ -74,7 +74,7 @@ test('the manifest is first-party and declares only what the connector reads', (
   assert.equal(m.title, 'ChapterCue');
   assert.ok(m.description.length <= 140);
   assert.deepEqual(m.connector.commands, ['refresh', 'prepare', 'bookmark', 'finish', 'browse', 'related', 'nextInSeries', 'bookmarks',
-    'renameBookmark', 'removeBookmark', 'history', 'restore', 'stream', 'books', 'series', 'authors']);
+    'renameBookmark', 'removeBookmark', 'history', 'restore', 'stream', 'books', 'series', 'authors', 'transcript']);
   assert.deepEqual(m.media, ['api/items/*/file/*', 'hls/*/*'], 'files as they are, or Audiobookshelf’s converted stream');
   assert.ok(m.permissions.includes('keyboard'), 'search types on Dashledge’s keyboard');
   assert.ok(m.permissions.includes('audio'), 'it plays through Dashledge’s player');
@@ -407,6 +407,13 @@ test('the Now Playing tint takes the cover’s most common vivid colour, flat, p
   assert.ok(lum(light.backdrop) > 600, 'light: a pale backdrop under dark text');
   assert.ok(parseInt(dark.backdrop.slice(5, 7), 16) > parseInt(dark.backdrop.slice(1, 3), 16), 'keeps the navy’s blue');
   assert.equal(M.tint(Array(576 * 4).fill(128), 'dark'), null, 'a grey cover gives no tint');
+  const rgbOf = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  const [r, g, b] = rgbOf(dark.glow);
+  assert.ok(r > b && r > 180, 'the accent is the gold, not the navy: ' + dark.glow);
+  const navy = [];
+  for (let i = 0; i < 576; i++) navy.push(...(i < 570 ? [24, 46, 92, 255] : [222, 186, 110, 255]));
+  const [r2, , b2] = rgbOf(M.tint(navy, 'dark').glow);
+  assert.ok(b2 > r2, 'a speck of gold doesn’t make the accent');
   assert.equal(M.initials('margaret'), 'M');
   assert.equal(M.initials('theo.lin'), 'TL');
   assert.equal(M.initials(''), '?');
@@ -796,6 +803,46 @@ test('ChapterCue: the rail starts a stack, screens open on top, Back goes down; 
     [['Length', '11 h 55 min'], ['Series', 'Austen · 2'], ['Left', '4 h'], ['Genre', 'Classics']]);
   const going = M.progressRows({items: [{id: 'x/', itemId: 'x', cover: '', title: 'T', duration: 100, position: 50, progress: 0.5, lastDevice: 'Abs Android · Pixel 8', lastAt: START - 7200000}]}, {now: START});
   assert.match(going[0].where, /^Pixel 8 · 2 h/);
+});
+
+test('read along: a transcript per part, offset to where the part starts; one LRC for a whole book; plain text, a window at a time', async () => {
+  const item = JSON.parse(JSON.stringify(R('item-book').json));
+  const file = (ino, filename) => ({ino, metadata: {filename, ext: filename.slice(filename.lastIndexOf('.')), path: '/audiobooks/Austen/' + filename, size: 100}, fileType: 'unknown'});
+  item.libraryFiles = [file('9000000201', 'Pride and Prejudice - Part 1.vtt'), file('9000000202', 'Pride and Prejudice - Part 2.srt'), file('9000000203', 'notes.txt'), file('../x', 'Evil.vtt')];
+  const vtt = 'WEBVTT\n\n1\n00:00:01.000 --> 00:00:04.500\nIt is a truth <i>universally</i> acknowledged,\n\n00:00:04.500 --> 00:00:08.000\nthat a single man &amp; his fortune\n';
+  const srt = '1\r\n00:00:02,000 --> 00:00:05,250\r\nPart two begins<script>x</script>\r\n\r\n2\r\n00:00:05,250 --> 00:00:09,000\r\nwith a ball.\r\n';
+  const asked = [];
+  const respond = abs({book: {json: item}});
+  const c = start({respond: (url, init) => {
+    const route = url.slice(ADDRESS.length).split('?')[0];
+    if (route.endsWith('/file/9000000201')) { asked.push(route); return {text: vtt}; }
+    if (route.endsWith('/file/9000000202')) { asked.push(route); return {text: srt}; }
+    return respond(url, init);
+  }});
+  await c.settle();
+  const p = await c.command('prepare', {itemId: BOOK});
+  assert.equal(p.readAlong, true);
+  const t = await c.command('transcript', {itemId: BOOK, from: 0, to: 20000});
+  assert.deepEqual(t.cues, [[1, 4.5, 'It is a truth universally acknowledged,'], [4.5, 8, 'that a single man & his fortune']]);
+  assert.equal(t.total, 4);
+  assert.ok(!asked.some(r => r.includes('..')) && asked.length === 2, 'only the transcripts, never a bad ID or the notes');
+  const w = await c.command('transcript', {itemId: BOOK, from: 14000, to: 99999});
+  assert.equal(w.to, 14000 + 1800, 'at most 30 minutes at a time');
+  assert.deepEqual(w.cues, [[14302.1, 14305.35, 'Part two begins'], [14305.35, 14309.1, 'with a ball.']], 'part two, from where part two starts');
+  assert.equal(asked.length, 2, 'parsed once, then windows from memory');
+
+  const single = JSON.parse(JSON.stringify(R('item-book').json));
+  single.libraryFiles = [file('9000000301', 'book.lrc')];
+  const r2 = abs({book: {json: single}});
+  const c2 = start({respond: (url, init) => (url.includes('/file/9000000301') ? {text: '[ar:Austen]\n[00:01.50]First line\n[00:03]Second\n[60:00.00]Much later'} : r2(url, init))});
+  await c2.settle();
+  const l = await c2.command('transcript', {itemId: BOOK, from: 0, to: 1800});
+  assert.deepEqual(l.cues, [[1.5, 3, 'First line'], [3, 18, 'Second']], 'one LRC beside the book covers it; an hour later is outside the window');
+
+  const none = start({respond: abs()});
+  await none.settle();
+  assert.equal((await none.command('prepare', {itemId: BOOK})).readAlong, false);
+  assert.deepEqual(await none.command('transcript', {itemId: BOOK}), {available: false, cues: [], from: 0, to: 0});
 });
 
 test('the view has no gradients, no network and no markup sinks', async () => {

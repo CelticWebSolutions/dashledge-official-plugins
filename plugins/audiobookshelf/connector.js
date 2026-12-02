@@ -581,6 +581,7 @@ dashledge.onCommand('prepare', async args => {
   }
   return {
     key: playKey(itemId, episodeId), position, duration, updated, convert, about: podcast ? null : about(item),
+    readAlong: podcast ? false : transcripts(item).length > 0,
     tracks: tracks.map(({path, duration: d}) => ({path, duration: d})),
     meta: {title, artist, album, chapters: chapters.slice(0, 2000).map(c => ({start: num(c.start) ?? 0, end: num(c.end) ?? 0, title: str(c.title, 160)})).filter(c => c.end > c.start)},
   };
@@ -891,6 +892,104 @@ dashledge.onCommand('restore', async args => {
   await send('api/me/progress/' + itemId + (episodeId ? '/' + episodeId : ''), 'PATCH', {currentTime: pos(args?.time), isFinished: false});
   state_now();
   return {ok: true};
+});
+
+// --- Read along ---------------------------------------------------------------------------
+
+// A timed transcript in the book's folder: WebVTT, SubRip or LRC. Audiobookshelf lists every
+// file in the folder (`libraryFiles`) and serves each at api/items/:id/file/:ino. A transcript
+// is matched to the audio file of the same name, so one per file works for a book in parts;
+// one transcript beside a single file covers it all.
+const TIMED = ['.vtt', '.srt', '.lrc'];
+const MAX_TRANSCRIPT = 6 * 1024 * 1024;
+const MAX_CUES = 60000;
+const baseName = name => str(name, 300).replace(/\.[^.]*$/, '').toLowerCase();
+function transcripts(item) {
+  const media = obj(item.media);
+  const files = list(item.libraryFiles).filter(f => TIMED.includes(low(obj(f.metadata).ext)) && /^\d{1,20}$/.test(str(f.ino, 30)));
+  if (!files.length) return [];
+  const tracks = list(media.tracks).map(t => ({start: num(t.startOffset) ?? 0, name: baseName(obj(t.metadata).filename)}));
+  const out = [];
+  for (const f of files) {
+    const name = baseName(obj(f.metadata).filename);
+    const track = tracks.find(t => t.name && t.name === name);
+    if (track) out.push({ino: str(f.ino, 30), ext: low(obj(f.metadata).ext), offset: track.start});
+  }
+  // One transcript that names no file covers the whole book.
+  if (!out.length && files.length === 1) out.push({ino: str(files[0].ino, 30), ext: low(obj(files[0].metadata).ext), offset: 0});
+  return out;
+}
+// "01:02:03.450", "02:03,450" or "2:03.45" in seconds.
+function stamp(text) {
+  const m = String(text).trim().match(/^(?:(\d{1,3}):)?(\d{1,2}):(\d{1,2})(?:[.,](\d{1,3}))?$/);
+  if (!m) return null;
+  return (Number(m[1] || 0) * 3600) + Number(m[2]) * 60 + Number(m[3]) + (m[4] ? Number(m[4].padEnd(3, '0')) / 1000 : 0);
+}
+// Cue text as plain text: no tags, no entities, one line.
+const cueText = t => plainText(String(t).replace(/\{[^}]*\}/g, ' '), 400).replace(/\s+/g, ' ').trim();
+function parseCues(text, ext) {
+  const cues = [];
+  const body = String(text).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  if (ext === '.lrc') {
+    for (const line of body.split('\n')) {
+      // [mm:ss], [mm:ss.xx] or [mm:ss:xx]; a line may carry several.
+      const times = [...line.matchAll(/\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]/g)].map(m => Number(m[1]) * 60 + Number(m[2]) + (m[3] ? Number(m[3].padEnd(3, '0')) / 1000 : 0));
+      const words = cueText(line.replace(/\[[^\]]*\]/g, ''));
+      for (const t of times) if (words) cues.push({s: t, e: 0, t: words});
+    }
+    cues.sort((a, b) => a.s - b.s);
+    // An LRC line lasts until the next one, but no more than 15 seconds (a pause in the words).
+    cues.forEach((c, i) => { c.e = Math.min(cues[i + 1] ? cues[i + 1].s : Infinity, c.s + 15); });
+  } else {
+    for (const block of body.split(/\n{2,}/)) {
+      const lines = block.split('\n');
+      const at = lines.findIndex(l => l.includes('-->'));
+      if (at < 0) continue;
+      const [a, b] = lines[at].split('-->');
+      const s = stamp(a), e = stamp(String(b).trim().split(/\s+/)[0]);
+      const words = cueText(lines.slice(at + 1).join(' '));
+      if (s !== null && e !== null && e > s && words) cues.push({s, e, t: words});
+    }
+    cues.sort((x, y) => x.s - y.s);
+  }
+  return cues.slice(0, MAX_CUES);
+}
+async function getText(path) {
+  let response;
+  try { response = await fetch(base + path, {headers: {accept: 'text/vtt, application/x-subrip, text/plain, */*'}}); }
+  catch (error) { throw new ReadError('unreachable', 'Audiobookshelf didn’t answer. ' + str(String(error?.message || error), 120)); }
+  if (response.status === 401) throw new ReadError('auth', 'Audiobookshelf refused the API key (HTTP 401).', 401);
+  if (!response.ok) throw new ReadError('unreachable', 'Audiobookshelf answered HTTP ' + response.status + '.', response.status);
+  const text = await response.text();
+  if (text.length > MAX_TRANSCRIPT) throw new Error('This transcript is too large to read along.');
+  return text;
+}
+// The last book's transcript, parsed once, kept while it's read along.
+let transcriptCache = null; // {itemId, cues, at}
+async function loadTranscript(itemId) {
+  if (transcriptCache?.itemId === itemId && Date.now() - transcriptCache.at < 30 * 60 * 1000) return transcriptCache.cues;
+  const item = obj(await get('api/items/' + itemId + '?expanded=1'));
+  const files = transcripts(item);
+  if (!files.length) return null;
+  let cues = [];
+  for (const f of files.slice(0, 64)) {
+    const part = parseCues(await getText('api/items/' + itemId + '/file/' + f.ino), f.ext);
+    cues = cues.concat(part.map(c => ({s: c.s + f.offset, e: c.e + f.offset, t: c.t})));
+    if (cues.length > MAX_CUES) break;
+  }
+  cues.sort((a, b) => a.s - b.s);
+  transcriptCache = {itemId, cues: cues.slice(0, MAX_CUES), at: Date.now()};
+  return transcriptCache.cues;
+}
+// The lines from `from` to `to` seconds (at most 30 minutes), as the view scrolls them.
+dashledge.onCommand('transcript', async args => {
+  const itemId = id(args?.itemId);
+  if (!itemId) throw new Error('No book.');
+  const cues = await loadTranscript(itemId);
+  if (!cues) return {available: false, cues: [], from: 0, to: 0};
+  const from = Math.max(0, pos(args?.from)), to = Math.min(from + 1800, pos(args?.to) || from + 600);
+  return {available: true, from, to, total: cues.length,
+    cues: cues.filter(c => c.e > from && c.s < to).slice(0, 4000).map(c => [Math.round(c.s * 1000) / 1000, Math.round(c.e * 1000) / 1000, c.t])};
 });
 
 // Retry: read everything now, forgetting the backoff.

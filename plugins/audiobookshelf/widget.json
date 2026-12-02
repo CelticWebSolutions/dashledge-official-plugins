@@ -157,7 +157,8 @@
       "stream",
       "books",
       "series",
-      "authors"
+      "authors",
+      "transcript"
     ],
     "storage": 262144
   },

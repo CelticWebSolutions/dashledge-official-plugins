@@ -155,7 +155,7 @@
       const p = el('section', 'cue-panel');
       const tabs = el('div', 'cue-tabs');
       tabs.setAttribute('role', 'tablist');
-      for (const [t, text] of [['chapters', 'Chapters'], ['bookmarks', 'Bookmarks'], ['history', 'History']]) {
+      for (const [t, text] of [['read', 'Read along'], ['chapters', 'Chapters'], ['bookmarks', 'Bookmarks'], ['history', 'History']]) {
         const b = button('cue-chip', text);
         b.dataset.tab = t;
         b.setAttribute('role', 'tab');
@@ -164,13 +164,15 @@
       }
       const list = el('div', 'cue-list');
       list.setAttribute('role', 'tabpanel');
-      p.append(tabs, list, el('p', 'cue-empty-line'));
+      const read = el('div', 'cue-read');
+      const tag = el('p', 'cue-read-tag', 'From the book’s transcript · tap a line to go there');
+      p.append(tabs, read, list, el('p', 'cue-empty-line'), tag);
       p.addEventListener('click', event => {
         const row = p._row;
         if (!row) return;
         const c = contentState(row.itemId);
         const t = event.target.closest('[data-tab]');
-        if (t) { c.tab = t.dataset.tab; c.confirm = -1; api.redraw(); return loadContents(row); }
+        if (t) { c.tab = t.dataset.tab; c.chosen = true; c.confirm = -1; api.redraw(); return loadContents(row); }
         const edit = event.target.closest('[data-rename],[data-remove]');
         if (edit) return editMark(row, Number(edit.dataset.rename ?? edit.dataset.remove), edit.hasAttribute('data-remove'));
         const go = event.target.closest('[data-at]');
@@ -178,20 +180,19 @@
       });
       return p;
     }
-    function drawPanel(p, row, chapters, position) {
+    function drawPanel(p, row, chapters, position, readAlong) {
       p._row = row;
       const c = contentState(row.itemId);
       const list = M.chapterList(chapters, position);
-      // Without chapters (or before they arrive) Bookmarks shows, but Chapters stays chosen.
-      const tab = c.tab === 'chapters' && list.length < 2 ? 'bookmarks' : c.tab;
+      // A book with a transcript opens on Read along until another tab is chosen. Without
+      // chapters (or before they arrive) Bookmarks shows, but Chapters stays chosen.
+      let tab = readAlong && !c.chosen ? 'read' : c.tab;
+      if (tab === 'read' && !readAlong) tab = 'chapters';
+      if (tab === 'chapters' && list.length < 2) tab = 'bookmarks';
+      p.dataset.tab = tab;
+      if (tab === 'read') { drawRead(p, row, c, position); return tabsOnly(p, tab, list, c, readAlong); }
       if (tab !== 'chapters' && ((tab === 'bookmarks' && !c.marks) || (tab === 'history' && !c.history))) loadContents(row, tab);
-      for (const b of p.querySelector('.cue-tabs').children) {
-        b.hidden = b.dataset.tab === 'chapters' && list.length < 2;
-        const on = b.dataset.tab === tab;
-        b.classList.toggle('on', on);
-        b.setAttribute('aria-selected', String(on));
-        set(b.querySelector('.n'), b.dataset.tab === 'chapters' ? String(list.length) : b.dataset.tab === 'bookmarks' && Array.isArray(c.marks) && c.marks.length ? String(c.marks.length) : '');
-      }
+      tabsOnly(p, tab, list, c, readAlong);
       let rows = [], empty = '';
       if (tab === 'chapters') {
         rows = list.map(ch => ({key: 'c' + ch.start, at: ch.start, n: String(ch.index), title: ch.title, side: ch.at, current: ch.current,
@@ -243,6 +244,61 @@
         return line;
       }));
       if (fresh) box.querySelector('[aria-current="true"]')?.scrollIntoView({block: 'center'});
+    }
+
+    function tabsOnly(p, tab, list, c, readAlong) {
+      for (const b of p.querySelector('.cue-tabs').children) {
+        b.hidden = (b.dataset.tab === 'chapters' && list.length < 2) || (b.dataset.tab === 'read' && !readAlong);
+        const on = b.dataset.tab === tab;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-selected', String(on));
+        set(b.querySelector('.n'), b.dataset.tab === 'chapters' ? String(list.length) : b.dataset.tab === 'bookmarks' && Array.isArray(c.marks) && c.marks.length ? String(c.marks.length) : '');
+      }
+    }
+
+    // ---- Read along: the transcript's lines around where the book is, the current one bold.
+    // The connector parses the transcript once and hands over a window of it at a time.
+    async function loadRead(row, c, at) {
+      const r = c.read || (c.read = {from: 0, to: 0, cues: [], busy: false, error: ''});
+      r.busy = true; r.error = '';
+      const from = Math.max(0, at - 120), to = at + 900;
+      try {
+        const reply = await D.command('transcript', {itemId: row.itemId, from, to});
+        r.cues = Array.isArray(reply?.cues) ? reply.cues : [];
+        r.from = from; r.to = to; r.none = reply?.available === false;
+      } catch (error) { r.error = api.reason(error); r.to = 0; r.failedAt = Date.now(); }
+      r.busy = false;
+      api.redraw();
+    }
+    function drawRead(p, row, c, at) {
+      const r = c.read;
+      const want = !r || (!r.busy && !(r.error && Date.now() - (r.failedAt || 0) < 30000) && (at < r.from || at > r.to - 60));
+      if (want) loadRead(row, c, at);
+      const box = p.querySelector('.cue-read');
+      const cues = r?.cues || [];
+      let i = -1;
+      for (let k = 0; k < cues.length && cues[k][0] <= at; k++) i = k;
+      const first = Math.max(0, i - 2), shown = cues.slice(first, first + 7);
+      const empty = r?.error || (r?.none ? 'This book has no transcript.' : !cues.length ? (r?.busy || !r ? 'Loading the transcript…' : 'No words here.') : '');
+      const line = p.querySelector('.cue-empty-line');
+      line.hidden = !empty;
+      set(line, empty);
+      const key = row.itemId + ':' + first + ':' + i + ':' + shown.length;
+      if (box.dataset.key === key) return;
+      box.dataset.key = key;
+      sync(box, shown, q => String(q[0]), q => {
+        const b = el('button', 'cue-rl');
+        b.type = 'button';
+        b.addEventListener('click', () => goTo(p._row, b._at));
+        return b;
+      }, (b, q) => {
+        b._at = q[0];
+        set(b, q[2]);
+        const n = cues.indexOf(q);
+        b.dataset.when = n < i ? 'past' : n === i ? 'now' : n === i + 1 ? 'soon' : 'later';
+        if (n === i) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+        label(b, 'Go to ' + M.clock(q[0]) + ': ' + q[2]);
+      });
     }
 
     // ---- Transport, for what plays here.
@@ -407,7 +463,8 @@
       const chapters = mine ? ctx.audioState?.meta?.chapters : prepared(r)?.meta?.chapters;
       const position = mine ? r.position : prepared(r)?.position || 0;
       now.panel.hidden = r.kind === 'podcast' && !mine || !r.itemId;
-      if (!now.panel.hidden) drawPanel(now.panel, mine ? {...r, id: r.key} : r, chapters, position);
+      const readAlong = Boolean(prepared(r)?.readAlong);
+      if (!now.panel.hidden) drawPanel(now.panel, mine ? {...r, id: r.key} : r, chapters, position, readAlong);
     }
     // What `prepare` read for a row, starting the read if needed (it starts nothing on the server).
     function prepared(row) {
@@ -845,7 +902,7 @@
       bookUi.note.hidden = !text;
       set(bookUi.note, text);
       bookUi.panel.hidden = r.kind === 'podcast' && !r.episodeId;
-      if (!bookUi.panel.hidden) drawPanel(bookUi.panel, r, mine ? ctx.audioState?.meta?.chapters : p?.meta?.chapters, mine ? ctx.local.position : p?.position || 0);
+      if (!bookUi.panel.hidden) drawPanel(bookUi.panel, r, mine ? ctx.audioState?.meta?.chapters : p?.meta?.chapters, mine ? ctx.local.position : p?.position || 0, Boolean(p?.readAlong));
     }
 
     // ---- Each frame of the app.

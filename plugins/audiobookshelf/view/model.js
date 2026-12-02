@@ -276,6 +276,12 @@
     for (const bin of bins.values()) if (!best || bin.w > best.w) best = bin;
     if (!best || best.n < 3) return null;
     const rgb = [best.r / best.w, best.g / best.w, best.b / best.w];
+    // The accent: the cover's most vivid bright colour (the orange on a navy cover), when it
+    // covers enough of it to be the cover's own; else the backdrop's hue.
+    const vivid = bin => { const c = [bin.r / bin.w, bin.g / bin.w, bin.b / bin.w]; const mx = Math.max(...c), mn = Math.min(...c); return mx < 110 ? 0 : ((mx - mn) / mx) * (mx / 255); };
+    let pop = null;
+    for (const bin of bins.values()) if (bin.n >= Math.max(3, best.n * 0.08) && (!pop || vivid(bin) * Math.sqrt(bin.n) > vivid(pop) * Math.sqrt(pop.n))) pop = bin;
+    const hue = pop && vivid(pop) > vivid(best) * 1.15 ? [pop.r / pop.w, pop.g / pop.w, pop.b / pop.w] : rgb;
     const mix = (c, to, f) => Math.round(c + (to - c) * f);
     const hex = a => '#' + a.map(c => Math.max(0, Math.min(255, Math.round(c))).toString(16).padStart(2, '0')).join('');
     const light = mode === 'light';
@@ -291,7 +297,7 @@
     return {
       backdrop: hex(rgb.map(c => (light ? mix(c, 255, 0.86) : mix(c, mode === 'black' ? 0 : 14, 0.78)))),
       surface: hex(rgb.map(c => (light ? mix(c, 255, 0.74) : mix(c, 20, 0.66)))),
-      glow: hex(accent(rgb, light)),
+      glow: hex(accent(hue, light)),
     };
   }
 
