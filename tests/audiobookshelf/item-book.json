@@ -1,0 +1,210 @@
+{
+ "id": "0f1e2d3c-4b5a-4968-8776-000000000002",
+ "ino": "9000000100",
+ "oldLibraryItemId": null,
+ "libraryId": "4b5b5c2e-7f3a-4c51-9d0e-2a1f6b8c9d01",
+ "folderId": "f0f0f0f0-0000-4000-8000-000000000001",
+ "path": "/audiobooks/Jane Austen/Pride and Prejudice",
+ "relPath": "Jane Austen/Pride and Prejudice",
+ "isFile": false,
+ "mtimeMs": 1764000000000,
+ "ctimeMs": 1764000000000,
+ "birthtimeMs": 0,
+ "addedAt": 1764000000000,
+ "updatedAt": 1764000000000,
+ "isMissing": false,
+ "isInvalid": false,
+ "mediaType": "book",
+ "media": {
+  "id": "b0b0b0b0-0000-4000-8000-000000000002",
+  "libraryItemId": "0f1e2d3c-4b5a-4968-8776-000000000002",
+  "metadata": {
+   "title": "Pride and Prejudice",
+   "titleIgnorePrefix": "Pride and Prejudice",
+   "subtitle": null,
+   "authors": [
+    {
+     "id": "a0a0a0a0-0000-4000-8000-000000000001",
+     "name": "Jane Austen"
+    }
+   ],
+   "narrators": [
+    "Karen Savage"
+   ],
+   "series": [],
+   "genres": [
+    "Classics"
+   ],
+   "publishedYear": "1813",
+   "publisher": null,
+   "description": "A novel of manners.",
+   "isbn": null,
+   "asin": null,
+   "language": "English",
+   "explicit": false,
+   "abridged": false,
+   "authorName": "Jane Austen",
+   "authorNameLF": "Austen, Jane",
+   "narratorName": "Karen Savage",
+   "seriesName": "",
+   "descriptionPlain": "A novel of manners."
+  },
+  "coverPath": "/metadata/items/0f1e2d3c-4b5a-4968-8776-000000000002/cover.jpg",
+  "tags": [],
+  "audioFiles": [
+   {
+    "index": 1,
+    "ino": "9000000101",
+    "metadata": {
+     "filename": "Pride and Prejudice - Part 1.mp3",
+     "ext": ".mp3",
+     "path": "/audiobooks/Jane Austen/Pride and Prejudice/Pride and Prejudice - Part 1.mp3",
+     "relPath": "Pride and Prejudice - Part 1.mp3",
+     "size": 171601200,
+     "mtimeMs": 1764000000000,
+     "ctimeMs": 1764000000000,
+     "birthtimeMs": 0
+    },
+    "duration": 14300.1,
+    "mimeType": "audio/mpeg",
+    "codec": "mp3"
+   },
+   {
+    "index": 2,
+    "ino": "9000000102",
+    "metadata": {
+     "filename": "Pride and Prejudice - Part 2.mp3",
+     "ext": ".mp3",
+     "path": "/audiobooks/Jane Austen/Pride and Prejudice/Pride and Prejudice - Part 2.mp3",
+     "relPath": "Pride and Prejudice - Part 2.mp3",
+     "size": 171601200,
+     "mtimeMs": 1764000000000,
+     "ctimeMs": 1764000000000,
+     "birthtimeMs": 0
+    },
+    "duration": 14300.2,
+    "mimeType": "audio/mpeg",
+    "codec": "mp3"
+   },
+   {
+    "index": 3,
+    "ino": "9000000103",
+    "metadata": {
+     "filename": "Pride and Prejudice - Part 3.mp3",
+     "ext": ".mp3",
+     "path": "/audiobooks/Jane Austen/Pride and Prejudice/Pride and Prejudice - Part 3.mp3",
+     "relPath": "Pride and Prejudice - Part 3.mp3",
+     "size": 171601200,
+     "mtimeMs": 1764000000000,
+     "ctimeMs": 1764000000000,
+     "birthtimeMs": 0
+    },
+    "duration": 14300.1,
+    "mimeType": "audio/mpeg",
+    "codec": "mp3"
+   }
+  ],
+  "chapters": [
+   {
+    "id": 0,
+    "start": 0,
+    "end": 7150.067,
+    "title": "Chapter 1"
+   },
+   {
+    "id": 1,
+    "start": 7150.067,
+    "end": 14300.133,
+    "title": "Chapter 2"
+   },
+   {
+    "id": 2,
+    "start": 14300.133,
+    "end": 21450.2,
+    "title": "Chapter 3"
+   },
+   {
+    "id": 3,
+    "start": 21450.2,
+    "end": 28600.267,
+    "title": "Chapter 4"
+   },
+   {
+    "id": 4,
+    "start": 28600.267,
+    "end": 35750.333,
+    "title": "Chapter 5"
+   },
+   {
+    "id": 5,
+    "start": 35750.333,
+    "end": 42900.4,
+    "title": "Chapter 6"
+   }
+  ],
+  "duration": 42900.4,
+  "size": 514803600,
+  "tracks": [
+   {
+    "index": 1,
+    "startOffset": 0,
+    "duration": 14300.1,
+    "title": "Pride and Prejudice - Part 1.mp3",
+    "contentUrl": "/api/items/0f1e2d3c-4b5a-4968-8776-000000000002/file/9000000101",
+    "mimeType": "audio/mpeg",
+    "codec": "mp3",
+    "metadata": {
+     "filename": "Pride and Prejudice - Part 1.mp3",
+     "ext": ".mp3",
+     "path": "/audiobooks/Jane Austen/Pride and Prejudice/Pride and Prejudice - Part 1.mp3",
+     "relPath": "Pride and Prejudice - Part 1.mp3",
+     "size": 171601200,
+     "mtimeMs": 1764000000000,
+     "ctimeMs": 1764000000000,
+     "birthtimeMs": 0
+    }
+   },
+   {
+    "index": 2,
+    "startOffset": 14300.1,
+    "duration": 14300.2,
+    "title": "Pride and Prejudice - Part 2.mp3",
+    "contentUrl": "/api/items/0f1e2d3c-4b5a-4968-8776-000000000002/file/9000000102",
+    "mimeType": "audio/mpeg",
+    "codec": "mp3",
+    "metadata": {
+     "filename": "Pride and Prejudice - Part 2.mp3",
+     "ext": ".mp3",
+     "path": "/audiobooks/Jane Austen/Pride and Prejudice/Pride and Prejudice - Part 2.mp3",
+     "relPath": "Pride and Prejudice - Part 2.mp3",
+     "size": 171601200,
+     "mtimeMs": 1764000000000,
+     "ctimeMs": 1764000000000,
+     "birthtimeMs": 0
+    }
+   },
+   {
+    "index": 3,
+    "startOffset": 28600.3,
+    "duration": 14300.1,
+    "title": "Pride and Prejudice - Part 3.mp3",
+    "contentUrl": "/api/items/0f1e2d3c-4b5a-4968-8776-000000000002/file/9000000103",
+    "mimeType": "audio/mpeg",
+    "codec": "mp3",
+    "metadata": {
+     "filename": "Pride and Prejudice - Part 3.mp3",
+     "ext": ".mp3",
+     "path": "/audiobooks/Jane Austen/Pride and Prejudice/Pride and Prejudice - Part 3.mp3",
+     "relPath": "Pride and Prejudice - Part 3.mp3",
+     "size": 171601200,
+     "mtimeMs": 1764000000000,
+     "ctimeMs": 1764000000000,
+     "birthtimeMs": 0
+    }
+   }
+  ],
+  "ebookFile": null
+ },
+ "libraryFiles": [],
+ "size": 514803600
+}

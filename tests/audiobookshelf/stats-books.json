@@ -1,0 +1,55 @@
+{
+  "largestItems": [
+    {
+      "id": "0f1e2d3c-4b5a-4968-8776-000000000001",
+      "title": "The Count of Monte Cristo",
+      "size": 3024960000
+    },
+    {
+      "id": "0f1e2d3c-4b5a-4968-8776-000000000002",
+      "title": "Pride and Prejudice",
+      "size": 686400000
+    },
+    {
+      "id": "0f1e2d3c-4b5a-4968-8776-000000000003",
+      "title": "Frankenstein; or, The Modern Prometheus",
+      "size": 494400000
+    }
+  ],
+  "totalAuthors": 214,
+  "authorsWithCount": [
+    {
+      "id": "au1",
+      "name": "Charles Dickens",
+      "count": 14
+    }
+  ],
+  "totalGenres": 31,
+  "genresWithCount": [
+    {
+      "genre": "Fiction",
+      "count": 402
+    }
+  ],
+  "totalItems": 612,
+  "longestItems": [
+    {
+      "id": "0f1e2d3c-4b5a-4968-8776-000000000001",
+      "title": "The Count of Monte Cristo",
+      "duration": 189060
+    },
+    {
+      "id": "0f1e2d3c-4b5a-4968-8776-000000000002",
+      "title": "Pride and Prejudice",
+      "duration": 42900
+    },
+    {
+      "id": "0f1e2d3c-4b5a-4968-8776-000000000003",
+      "title": "Frankenstein; or, The Modern Prometheus",
+      "duration": 30900
+    }
+  ],
+  "totalSize": 1032441098240,
+  "totalDuration": 6712340.5,
+  "numAudioTracks": 18402
+}

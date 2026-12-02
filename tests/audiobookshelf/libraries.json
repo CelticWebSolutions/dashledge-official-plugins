@@ -1,0 +1,86 @@
+{
+  "libraries": [
+    {
+      "id": "4b5b5c2e-7f3a-4c51-9d0e-2a1f6b8c9d01",
+      "name": "Audiobooks",
+      "folders": [
+        {
+          "id": "a1b2c3d4-0000-4000-8000-000000000001",
+          "fullPath": "/audiobooks",
+          "libraryId": "4b5b5c2e-7f3a-4c51-9d0e-2a1f6b8c9d01",
+          "addedAt": 1761246000000
+        }
+      ],
+      "displayOrder": 1,
+      "icon": "audiobookshelf",
+      "mediaType": "book",
+      "provider": "audible",
+      "settings": {
+        "coverAspectRatio": 1,
+        "disableWatcher": false,
+        "autoScanCronExpression": null,
+        "skipMatchingMediaWithAsin": false,
+        "skipMatchingMediaWithIsbn": false,
+        "audiobooksOnly": false,
+        "epubsAllowScriptedContent": false,
+        "hideSingleBookSeries": false,
+        "onlyShowLaterBooksInContinueSeries": false,
+        "metadataPrecedence": [
+          "folderStructure",
+          "audioMetatags",
+          "nfoFile",
+          "txtFiles",
+          "opfFile",
+          "absMetadata"
+        ],
+        "markAsFinishedPercentComplete": null,
+        "markAsFinishedTimeRemaining": 10
+      },
+      "lastScan": 1795784400000,
+      "lastScanVersion": "2.38.0",
+      "createdAt": 1761246000000,
+      "lastUpdate": 1795719600000
+    },
+    {
+      "id": "8e2d1a6b-3c4f-4e7a-b9d2-5f6a7b8c9d02",
+      "name": "Podcasts",
+      "folders": [
+        {
+          "id": "a1b2c3d4-0000-4000-8000-000000000002",
+          "fullPath": "/podcasts",
+          "libraryId": "8e2d1a6b-3c4f-4e7a-b9d2-5f6a7b8c9d02",
+          "addedAt": 1761246000000
+        }
+      ],
+      "displayOrder": 2,
+      "icon": "podcast",
+      "mediaType": "podcast",
+      "provider": "itunes",
+      "settings": {
+        "coverAspectRatio": 1,
+        "disableWatcher": false,
+        "autoScanCronExpression": null,
+        "skipMatchingMediaWithAsin": false,
+        "skipMatchingMediaWithIsbn": false,
+        "audiobooksOnly": false,
+        "epubsAllowScriptedContent": false,
+        "hideSingleBookSeries": false,
+        "onlyShowLaterBooksInContinueSeries": false,
+        "metadataPrecedence": [
+          "folderStructure",
+          "audioMetatags",
+          "nfoFile",
+          "txtFiles",
+          "opfFile",
+          "absMetadata"
+        ],
+        "markAsFinishedPercentComplete": null,
+        "markAsFinishedTimeRemaining": 10
+      },
+      "lastScan": 1795784400000,
+      "lastScanVersion": "2.38.0",
+      "createdAt": 1761246000000,
+      "lastUpdate": 1795719600000
+    }
+  ]
+}
