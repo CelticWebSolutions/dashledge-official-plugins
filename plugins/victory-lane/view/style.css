@@ -329,3 +329,4 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* Thin placements: one button steps through the series. */
 .switch .next { display: inline-flex; align-items: center; gap: calc(8 * var(--u)); opacity: 1; }
 .switch .next i { font-style: normal; opacity: .7; }
+.t-tiny .py-title { display: none; }
