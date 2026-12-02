@@ -157,8 +157,15 @@
   // A metric's latest value with its unit, in at most four significant digits.
   function reading(metric) {
     const points = Array.isArray(metric?.points) ? metric.points : [];
-    const last = points.length ? points[points.length - 1][1] : null;
+    let last = points.length ? points[points.length - 1][1] : null;
     if (!Number.isFinite(last)) return {value: '', unit: metric?.unit || ''};
+    // A time in nanoseconds or microseconds reads better in ms or s: Datadog's scale_factor
+    // is the unit's size in seconds.
+    if (metric.unitFamily === 'time' && Number.isFinite(metric.scale) && metric.scale > 0) {
+      const seconds = last * metric.scale, a = Math.abs(seconds);
+      const [v, u] = a >= 60 ? [seconds, 's'] : a >= 1 ? [seconds, 's'] : [seconds * 1000, 'ms'];
+      return {value: (Math.abs(v) >= 100 ? v.toFixed(0) : Math.abs(v) >= 10 ? v.toFixed(1) : v.toFixed(2)).replace('-', '−'), unit: u};
+    }
     const abs = Math.abs(last);
     let value, unit = metric.unit || '';
     if (abs >= 1e9) value = (last / 1e9).toPrecision(3) + 'B';

@@ -355,3 +355,11 @@ test('each read’s counts are kept for two hours, so the view can draw a trend 
   assert.deepEqual([M.kind('synthetics alert'), M.kind('log alert'), M.kind('query alert'), M.kind('service check'), M.kind('trace-analytics alert')],
     ['synthetics', 'log', 'metric', 'check', 'apm']);
 });
+
+test('a time metric in nanoseconds reads in ms or s', () => {
+  const M = model();
+  const ns = {unit: 'ns', unitFamily: 'time', scale: 1e-9};
+  assert.deepEqual(M.reading({...ns, points: [[1, 75000000]]}), {value: '75.0', unit: 'ms'});
+  assert.deepEqual(M.reading({...ns, points: [[1, 1444000000]]}), {value: '1.44', unit: 's'});
+  assert.deepEqual(M.reading({unit: '%', unitFamily: 'percentage', scale: 1, points: [[1, 13.81]]}), {value: '13.8', unit: '%'});
+});
