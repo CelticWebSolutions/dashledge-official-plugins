@@ -147,11 +147,13 @@
     linkTo(li.querySelector('button'), row.link, [row.severity, row.title, row.state, row.impacted ? 'customer impact' : '', row.age ? 'for ' + row.age : ''].filter(Boolean).join(', '));
   }
 
-  // ---- SLOs: state, name, the SLI against its target, and the error budget left.
+  // ---- SLOs, as Datadog's SLO List widget: name and target, the SLI in its state's colour,
+  // and the error budget left.
   const makeSlo = () => html(`
     <li class="item"><button class="slo" type="button">
-      <span class="slo-head"><i class="slo-dot"></i><b class="slo-name"></b><span class="slo-sli"></span></span>
-      <span class="slo-foot"><span class="slo-target"></span><span class="budget"><span class="budget-fill"></span></span><span class="slo-budget"></span></span>
+      <span class="slo-what"><b class="slo-name"></b><span class="slo-target"></span></span>
+      <span class="slo-sli"></span>
+      <span class="slo-budget-cell"><span class="slo-budget"></span><span class="budget"><span class="budget-fill"></span></span></span>
     </button></li>`);
   function fillSlo(li, row) {
     li.dataset.state = row.state;
@@ -159,16 +161,43 @@
     set(li.querySelector('.slo-name'), row.name);
     set(li.querySelector('.slo-sli'), row.sli);
     set(li.querySelector('.slo-target'), row.target ? 'Target ' + row.target + (row.timeframe ? ' · ' + row.timeframe : '') : row.timeframe);
-    set(li.querySelector('.slo-budget'), row.budget === 'Over' ? 'Over budget' : row.budget ? row.budget + ' budget' : 'No budget');
+    set(li.querySelector('.slo-budget'), row.budget === 'Over' ? 'Over budget' : row.budget || '–');
     li.querySelector('.budget-fill').style.width = row.budgetFill + '%';
     linkTo(li.querySelector('button'), row.link, [row.name, row.stateLabel, 'SLI ' + row.sli, row.target ? 'target ' + row.target : '', row.budget ? row.budget + ' error budget left' : ''].filter(Boolean).join(', '));
+  }
+
+  // ---- Timeseries widget: the past hour on round y-axis ticks, with times along the bottom.
+  const clock = t => new Date(t).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'});
+  function drawChart(metric) {
+    const points = Array.isArray(metric?.points) ? metric.points : [];
+    const values = points.map(p => p[1]).filter(Number.isFinite);
+    const ticks = values.length ? M.ticks(Math.min(...values), Math.max(...values), 4) : [];
+    const range = ticks.length > 1 ? [ticks[0], ticks[ticks.length - 1]] : null;
+    const sp = M.sparkline(points, 400, 100, 0, range);
+    attr($('sparkLine'), 'd', sp.line || null);
+    attr($('sparkArea'), 'd', sp.area || null);
+    const key = ticks.join(',') + '|' + (points[0]?.[0] || '') + '|' + (points.at(-1)?.[0] || '');
+    if ($('chart').dataset.key === key) return;
+    $('chart').dataset.key = key;
+    const y = $('yAxis'), grid = $('grid'), x = $('xAxis');
+    y.replaceChildren(); grid.replaceChildren(); x.replaceChildren();
+    if (!range) return;
+    for (const v of ticks) {
+      const f = 1 - (v - range[0]) / (range[1] - range[0]);
+      const label = document.createElement('span'); label.textContent = M.short(v); label.style.top = (f * 100) + '%'; y.append(label);
+      const line = document.createElementNS('http://www.w3.org/2000/svg', 'path'); line.setAttribute('d', 'M0 ' + (f * 100).toFixed(2) + 'H400'); grid.append(line);
+    }
+    const t0 = points[0][0], t1 = points.at(-1)[0];
+    for (const f of [0, 1 / 3, 2 / 3, 1]) {
+      const label = document.createElement('span'); label.textContent = clock(t0 + (t1 - t0) * f); label.style.left = (f * 100) + '%'; x.append(label);
+    }
   }
 
   // ---- Header: the server, the filter and how fresh the data is.
   function drawHeader(now, states) {
     set($('server'), [D.displayName ? D.displayName() : '', M.siteName(data?.site)].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(' · '));
     $('filter').hidden = !prefs.monitors;
-    set($('filter'), prefs.monitors);
+    set($('filterValue'), prefs.monitors);
     const failed = states.find(s => s.kind === 'stale' || s.kind === 'failed');
     const oldest = Math.min(...states.filter(s => s.at).map(s => s.at));
     const status = $('status');
@@ -239,6 +268,7 @@
     show('');
     // What the side column shows: what the placement asked for, less what has no room.
     const showing = M.sidePanes(layout, prefs, (data.incidents?.items || []).length > 0);
+    main.dataset.showMetric = String(showing.metric);
     drawHeader(now, [mon, showing.incidents ? inc : null, showing.slos ? slo : null, showing.metric ? met : null].filter(Boolean));
 
     // Summary: the four counts, each opening the Manage list filtered to that status.
@@ -298,9 +328,7 @@
       const r = M.reading(metric);
       set($('metricValue'), r.value || '–');
       set($('metricUnit'), r.unit);
-      const sp = M.sparkline(metric?.points, 400, 96, 4);
-      attr($('sparkLine'), 'd', sp.line || null);
-      attr($('sparkArea'), 'd', sp.area || null);
+      drawChart(metric);
       if (met.kind === 'loading' && full.metric) Object.assign(met, {kind: 'failed', error: {message: 'Other placements on this connection already show 8 metrics. This one is read as soon as one makes room.'}});
       note($('metricNote'), met.kind === 'loading' ? {kind: 'stale', error: {message: 'Reading the metric…'}} : met.kind === 'ok' && metric && !metric.points?.length ? {kind: 'stale', error: {message: 'No data in the past hour.'}} : met, 'The metric');
       if (met.kind === 'loading') $('metricNote').dataset.kind = 'loading';

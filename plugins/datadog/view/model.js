@@ -169,11 +169,30 @@
   }
 
   // A sparkline path in a width × height box, with the range it spans.
-  function sparkline(points, width, height, pad = 2) {
+  // Round axis ticks spanning the values, as a Timeseries widget labels its y-axis.
+  function ticks(min, max, count = 4) {
+    if (!Number.isFinite(min) || !Number.isFinite(max)) return [];
+    if (max === min) { max += 1; min = Math.max(0, min - 1); }
+    const raw = (max - min) / Math.max(1, count - 1);
+    const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    const step = [1, 2, 2.5, 5, 10].map(f => f * mag).find(s => s >= raw) || 10 * mag;
+    const lo = Math.floor(min / step) * step, hi = Math.ceil(max / step) * step;
+    const out = [];
+    for (let v = lo; v <= hi + step / 2 && out.length < 8; v += step) out.push(+v.toPrecision(12));
+    return out;
+  }
+  // A short label for an axis value: 1.2k, 3.4M, 0.25.
+  function short(v) {
+    const a = Math.abs(v);
+    const t = a >= 1e9 ? +(v / 1e9).toPrecision(3) + 'B' : a >= 1e6 ? +(v / 1e6).toPrecision(3) + 'M' : a >= 1e3 ? +(v / 1e3).toPrecision(3) + 'k' : String(+v.toPrecision(3));
+    return t.replace('-', '−');
+  }
+
+  function sparkline(points, width, height, pad = 2, range = null) {
     const list = (Array.isArray(points) ? points : []).filter(p => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]));
     if (list.length < 2) return {line: '', area: '', min: null, max: null};
     const t0 = list[0][0], t1 = list[list.length - 1][0];
-    let min = Math.min(...list.map(p => p[1])), max = Math.max(...list.map(p => p[1]));
+    let min = range ? range[0] : Math.min(...list.map(p => p[1])), max = range ? range[1] : Math.max(...list.map(p => p[1]));
     if (max === min) { max += 1; min -= 1; }
     const x = t => pad + ((t - t0) / Math.max(1, t1 - t0)) * (width - pad * 2);
     const y = v => pad + (1 - (v - min) / (max - min)) * (height - pad * 2);
@@ -230,5 +249,5 @@
   }
 
   root.DatadogModel = {LOOKS, SHOW, MAX_AGE, LABEL, settings, mode, appOrigin, siteName, links, since, ago, sectionState,
-    shownTags, monitorRows, counts, overall, incidentRows, sloRows, percent, reading, sparkline, sidePanes, layout, hexGrid, hexFit};
+    shownTags, monitorRows, counts, overall, incidentRows, sloRows, percent, reading, sparkline, ticks, short, sidePanes, layout, hexGrid, hexFit};
 })(typeof window === 'undefined' ? globalThis : window);

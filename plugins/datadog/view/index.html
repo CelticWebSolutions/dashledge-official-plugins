@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-mode="dark">
+<html lang="en" data-mode="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -10,96 +10,118 @@
 </head>
 <body class="dl-surface">
 <main class="dd" id="main" data-look="console" data-layout="wide" data-overall="unknown">
-  <header class="top">
-    <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20.5 7.4v9.2L12 21.5l-8.5-4.9V7.4z"/><path class="mark-cut" d="m8 9.5 4 2.4 4-2.4M12 11.9v4.6"/></svg>
-    <div class="ident">
-      <p class="title"><span id="title">Monitors</span><span class="filter" id="filter" hidden></span></p>
-      <p class="server" id="server"></p>
-    </div>
-    <div class="status" id="status" data-kind="loading" role="status">
-      <span class="dot" aria-hidden="true"></span><span class="status-text" id="statusText">Connecting</span>
-      <button class="dd-button retry" id="statusRetry" type="button" data-retry hidden>Retry</button>
-    </div>
-  </header>
+  <!-- Datadog's navigation rail: the brand's purple, with the mark at the top. -->
+  <nav class="rail" aria-hidden="true">
+    <svg class="mark" viewBox="0 0 24 24"><path d="M12 2.5 20.5 7.4v9.2L12 21.5l-8.5-4.9V7.4z"/><path class="mark-cut" d="m8 9.5 4 2.4 4-2.4M12 11.9v4.6"/></svg>
+    <span class="rail-item" data-on="true"><svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21h4"/></svg></span>
+    <span class="rail-item"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></svg></span>
+    <span class="rail-item"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8"/></svg></span>
+    <span class="rail-item"><svg viewBox="0 0 24 24"><path d="M12 3 2.5 20h19zM12 10v4.5M12 17.2v.3"/></svg></span>
+  </nav>
 
-  <div class="stage" id="stage" hidden>
-    <section class="summary" id="summary" aria-label="Monitors by status">
-      <button class="tile" type="button" data-status="alert"><span class="tile-label">Alert</span><span class="tile-count" id="countAlert">–</span></button>
-      <button class="tile" type="button" data-status="warn"><span class="tile-label">Warn</span><span class="tile-count" id="countWarn">–</span></button>
-      <button class="tile" type="button" data-status="nodata"><span class="tile-label">No Data</span><span class="tile-count" id="countNodata">–</span></button>
-      <button class="tile" type="button" data-status="ok"><span class="tile-label">OK</span><span class="tile-count" id="countOk">–</span></button>
-      <p class="muted-note" id="mutedNote"></p>
-      <p class="worst" id="worst" hidden></p>
-    </section>
-
-    <section class="pane monitors" id="monitorsPane" aria-labelledby="monitorsTitle">
-      <header class="pane-head">
-        <h2 id="monitorsTitle">Triggered monitors</h2><span class="count" id="monitorsCount"></span>
-        <button class="pane-link" type="button" id="monitorsLink">Manage monitors</button>
-      </header>
-      <div class="scroll" id="monitorsScroll" tabindex="0" aria-label="Triggered monitors">
-        <ol class="rows" id="monitorList"></ol>
-        <div class="hexmap" id="hexmap" role="list" aria-label="Every monitor by status"></div>
-        <div class="calm" id="monitorsCalm" hidden>
-          <svg class="calm-mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.3 3 3 6-6.3"/></svg>
-          <p class="calm-title" id="calmTitle">All monitors OK</p>
-          <p class="calm-text" id="calmText"></p>
-        </div>
+  <div class="app">
+    <!-- A dashboard's header: its title, the template variable, the time frame and freshness. -->
+    <header class="top">
+      <div class="ident">
+        <h1 class="title" id="title">Monitors</h1>
+        <span class="tv" id="filter" hidden><span class="tv-name">monitors</span><span class="tv-value" id="filterValue"></span></span>
+        <span class="server" id="server"></span>
       </div>
-      <p class="loading" id="monitorsLoading" role="status"><span class="spinner" aria-hidden="true"></span>Loading monitors…</p>
-      <div class="failed" id="monitorsFailed" role="alert" hidden>
-        <p id="monitorsFailedText"></p>
-        <div class="actions"><button class="dd-button" type="button" data-retry>Retry</button><button class="dd-button" type="button" data-fix hidden>Check connection</button></div>
+      <div class="status" id="status" data-kind="loading" role="status">
+        <span class="timeframe"><svg class="clock" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>Past 1 Hour</span></span>
+        <span class="live"><span class="dot" aria-hidden="true"></span><span class="status-text" id="statusText">Connecting</span></span>
+        <button class="dd-button retry" id="statusRetry" type="button" data-retry hidden>Retry</button>
       </div>
-    </section>
+    </header>
 
-    <aside class="side" id="side">
-      <section class="pane metric" id="metricPane" aria-labelledby="metricTitle" hidden>
-        <header class="pane-head"><h2 id="metricTitle">Metric</h2><span class="metric-span">Past hour</span></header>
-        <div class="metric-body">
-          <p class="reading"><span class="value" id="metricValue">–</span><span class="unit" id="metricUnit"></span></p>
-          <svg class="spark" id="spark" viewBox="0 0 400 96" preserveAspectRatio="none" aria-hidden="true"><path class="spark-area" id="sparkArea"/><path class="spark-line" id="sparkLine"/></svg>
+    <div class="stage" id="stage" hidden>
+      <!-- Query Value widgets: one per status, with Datadog's conditional formatting. -->
+      <section class="summary" id="summary" aria-label="Monitors by status">
+        <button class="tile widget" type="button" data-status="alert"><span class="w-title tile-label">Alert</span><span class="qv"><span class="tile-count" id="countAlert">–</span></span></button>
+        <button class="tile widget" type="button" data-status="warn"><span class="w-title tile-label">Warn</span><span class="qv"><span class="tile-count" id="countWarn">–</span></span></button>
+        <button class="tile widget" type="button" data-status="nodata"><span class="w-title tile-label">No Data</span><span class="qv"><span class="tile-count" id="countNodata">–</span></span></button>
+        <button class="tile widget" type="button" data-status="ok"><span class="w-title tile-label">OK</span><span class="qv"><span class="tile-count" id="countOk">–</span></span></button>
+        <p class="muted-note" id="mutedNote"></p>
+        <p class="worst" id="worst" hidden></p>
+      </section>
+
+      <!-- Monitor Summary widget, or a Hostmap-style map of every monitor. -->
+      <section class="pane widget monitors" id="monitorsPane" aria-labelledby="monitorsTitle">
+        <header class="pane-head">
+          <h2 id="monitorsTitle">Triggered monitors</h2><span class="count" id="monitorsCount"></span>
+          <button class="pane-link" type="button" id="monitorsLink">Manage monitors</button>
+        </header>
+        <div class="table-head" aria-hidden="true"><span>Status</span><span>Monitor</span><span></span><span>Duration</span></div>
+        <div class="scroll" id="monitorsScroll" tabindex="0" aria-label="Triggered monitors">
+          <ol class="rows" id="monitorList"></ol>
+          <div class="hexmap" id="hexmap" role="list" aria-label="Every monitor by status"></div>
+          <div class="calm" id="monitorsCalm" hidden>
+            <svg class="calm-mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.3 3 3 6-6.3"/></svg>
+            <p class="calm-title" id="calmTitle">All monitors OK</p>
+            <p class="calm-text" id="calmText"></p>
+          </div>
         </div>
-        <p class="section-note" id="metricNote" hidden></p>
+        <p class="loading" id="monitorsLoading" role="status"><span class="spinner" aria-hidden="true"></span>Loading monitors…</p>
+        <div class="failed" id="monitorsFailed" role="alert" hidden>
+          <p id="monitorsFailedText"></p>
+          <div class="actions"><button class="dd-button" type="button" data-retry>Retry</button><button class="dd-button" type="button" data-fix hidden>Check connection</button></div>
+        </div>
       </section>
 
-      <section class="pane incidents" id="incidentsPane" aria-labelledby="incidentsTitle">
-        <header class="pane-head"><h2 id="incidentsTitle">Incidents</h2><span class="count" id="incidentsCount"></span>
-          <button class="pane-link" type="button" id="incidentsLink">All incidents</button></header>
-        <div class="scroll" tabindex="0" aria-label="Incidents"><ol class="cards" id="incidentList"></ol></div>
-        <p class="section-note" id="incidentsNote" hidden></p>
-      </section>
+      <aside class="side" id="side">
+        <!-- Timeseries widget -->
+        <section class="pane widget metric" id="metricPane" aria-labelledby="metricTitle" hidden>
+          <header class="pane-head"><h2 id="metricTitle">Metric</h2>
+            <p class="reading"><span class="value" id="metricValue">–</span><span class="unit" id="metricUnit"></span></p></header>
+          <div class="chart" id="chart">
+            <div class="y-axis" id="yAxis" aria-hidden="true"></div>
+            <svg class="spark" id="spark" viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true"><g id="grid"></g><path class="spark-area" id="sparkArea"/><path class="spark-line" id="sparkLine"/></svg>
+            <div class="x-axis" id="xAxis" aria-hidden="true"></div>
+          </div>
+          <p class="section-note" id="metricNote" hidden></p>
+        </section>
 
-      <section class="pane slos" id="slosPane" aria-labelledby="slosTitle">
-        <header class="pane-head"><h2 id="slosTitle">SLOs</h2><span class="count" id="slosCount"></span>
-          <button class="pane-link" type="button" id="slosLink">All SLOs</button></header>
-        <div class="scroll" tabindex="0" aria-label="SLOs"><ol class="slo-list" id="sloList"></ol></div>
-        <p class="section-note" id="slosNote" hidden></p>
-      </section>
-    </aside>
-  </div>
+        <!-- SLO List widget -->
+        <section class="pane widget slos" id="slosPane" aria-labelledby="slosTitle">
+          <header class="pane-head"><h2 id="slosTitle">SLOs</h2><span class="count" id="slosCount"></span>
+            <button class="pane-link" type="button" id="slosLink">All SLOs</button></header>
+          <div class="table-head slo-cols" aria-hidden="true"><span>Name</span><span>Status</span><span>Budget</span></div>
+          <div class="scroll" tabindex="0" aria-label="SLOs"><ol class="slo-list" id="sloList"></ol></div>
+          <p class="section-note" id="slosNote" hidden></p>
+        </section>
 
-  <div class="whole state-panel" id="loading" role="status">
-    <span class="spinner" aria-hidden="true"></span>
-    <p class="state-title">Connecting to Datadog</p>
-  </div>
-  <div class="whole state-panel" id="unconnected" hidden>
-    <svg class="state-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20.5 7.4v9.2L12 21.5l-8.5-4.9V7.4z"/></svg>
-    <p class="state-title">Connect Datadog</p>
-    <p class="state-text">Add your site’s API address and an access token to see your monitors, incidents and SLOs.</p>
-    <button class="dd-button primary" type="button" data-settings>Connect Datadog</button>
-  </div>
-  <div class="whole state-panel" id="unavailable" role="alert" hidden>
-    <span class="state-icon" aria-hidden="true">!</span>
-    <p class="state-title" id="unavailableTitle">Datadog is unavailable</p>
-    <p class="state-text" id="unavailableText"></p>
-    <div class="actions"><button class="dd-button primary" type="button" data-retry>Retry</button><button class="dd-button" type="button" data-fix hidden>Check connection</button></div>
-  </div>
-  <div class="whole state-panel" id="stopped" role="alert" hidden>
-    <span class="state-icon" aria-hidden="true">!</span>
-    <p class="state-title">The connector stopped</p>
-    <p class="state-text" id="stoppedText"></p>
-    <button class="dd-button primary" type="button" data-retry>Retry</button>
+        <!-- Incidents widget -->
+        <section class="pane widget incidents" id="incidentsPane" aria-labelledby="incidentsTitle">
+          <header class="pane-head"><h2 id="incidentsTitle">Incidents</h2><span class="count" id="incidentsCount"></span>
+            <button class="pane-link" type="button" id="incidentsLink">All incidents</button></header>
+          <div class="scroll" tabindex="0" aria-label="Incidents"><ol class="cards" id="incidentList"></ol></div>
+          <p class="section-note" id="incidentsNote" hidden></p>
+        </section>
+      </aside>
+    </div>
+
+    <div class="whole state-panel" id="loading" role="status">
+      <span class="spinner" aria-hidden="true"></span>
+      <p class="state-title">Connecting to Datadog</p>
+    </div>
+    <div class="whole state-panel" id="unconnected" hidden>
+      <svg class="state-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20.5 7.4v9.2L12 21.5l-8.5-4.9V7.4z"/></svg>
+      <p class="state-title">Connect Datadog</p>
+      <p class="state-text">Add your site’s API address and an access token to see your monitors, incidents and SLOs.</p>
+      <button class="dd-button primary" type="button" data-settings>Connect Datadog</button>
+    </div>
+    <div class="whole state-panel" id="unavailable" role="alert" hidden>
+      <span class="state-icon" aria-hidden="true">!</span>
+      <p class="state-title" id="unavailableTitle">Datadog is unavailable</p>
+      <p class="state-text" id="unavailableText"></p>
+      <div class="actions"><button class="dd-button primary" type="button" data-retry>Retry</button><button class="dd-button" type="button" data-fix hidden>Check connection</button></div>
+    </div>
+    <div class="whole state-panel" id="stopped" role="alert" hidden>
+      <span class="state-icon" aria-hidden="true">!</span>
+      <p class="state-title">The connector stopped</p>
+      <p class="state-text" id="stoppedText"></p>
+      <button class="dd-button primary" type="button" data-retry>Retry</button>
+    </div>
   </div>
 </main>
 </body>
