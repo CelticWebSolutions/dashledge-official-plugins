@@ -905,6 +905,9 @@
     // Only when playing starts or stops: not with every report of the position.
     if (audioState?.key && prepared.get(audioState.key) && local?.status !== was?.status) prepared.get(audioState.key).stale = true;
     if (local) { staged = M.stoppedRow(local); extra.set(staged.id, staged); }
+    // A gap in the player's reports (between a pause and a resume, or a reload) keeps this
+    // book on the stage rather than swapping in another for a moment.
+    if (!local && was && staged) resumeId = staged.id;
     if (!local && sheetItem?.kind === 'local') sheetItem = staged ? {kind: 'extra', id: staged.id} : null;
     if (!local) chaptersOpen = false;
     draw();
