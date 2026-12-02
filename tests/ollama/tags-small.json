@@ -1,0 +1,21 @@
+{
+  "models": [
+    {
+      "name": "llama3.2:3b",
+      "model": "llama3.2:3b",
+      "modified_at": "2026-08-21T11:47:55.618301-07:00",
+      "size": 2019393189,
+      "digest": "925b2caf983238a56eb239f3a68a67647b4fd908f282c92d3fe4d211878d24ac",
+      "details": {
+        "parent_model": "",
+        "format": "gguf",
+        "family": "llama",
+        "families": [
+          "llama"
+        ],
+        "parameter_size": "3.2B",
+        "quantization_level": "Q4_K_M"
+      }
+    }
+  ]
+}
