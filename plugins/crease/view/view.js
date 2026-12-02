@@ -160,9 +160,9 @@
   // A resting league as a card: its season's last word and when it's back.
   function restCard(line) {
     const back = line.back ? `Back ${dayLine(line.back)}` : 'Off-season';
-    const top = line.top ? `<div class="row">${logo(line.top)}<span class="ab">No. 1 ${esc(line.top.name)}</span><span class="sc small">${esc(line.top.record)}</span></div>` : '';
-    const last = line.last ? `<div class="row dim"><span class="ab">${esc(line.last.away.abbr)} ${esc(line.last.away.score)}–${esc(line.last.home.score)} ${esc(line.last.home.abbr)}</span><span class="lo">${esc(dayLine(line.last.start))}</span></div>` : '';
-    return `<article class="card rest"><div class="st"><span class="status">${esc(line.short)} · ${esc(back)}</span></div>${top || last || `<div class="row dim"><span class="ab">${esc(line.label)}</span></div>`}${top ? last : ''}</article>`;
+    const top = line.top ? `<div class="row">${logo(line.top)}<span class="ab">${esc(line.top.name)}</span><span class="sc small">${esc(line.top.record)}</span></div>` : '';
+    const last = line.last ? `<div class="row dim"><span class="ab">${esc(line.last.away.abbr)} ${esc(line.last.away.score)}–${esc(line.last.home.score)} ${esc(line.last.home.abbr)}</span><span class="when">${esc(dayLine(line.last.start))}</span></div>` : '';
+    return `<article class="card rest"><div class="st"><span class="status">${esc(line.short)} · ${esc(back)}</span>${line.top ? '<span class="right">No. 1</span>' : ''}</div>${top || last || `<div class="row dim"><span class="ab">${esc(line.label)}</span></div>`}${top ? last : ''}</article>`;
   }
 
   function table(p) {
@@ -240,7 +240,10 @@
     const clips = pieces.clips ? Object.values(v.clips).find(c => v.games.some(g => g.id === c.game)) : null;
     const reelHtml = clips ? reel(clips, v.games) : '';
     const room = Math.max(0, pieces.cards - (reelHtml ? 2 : 0) - (resting.length ? 1 : 0));
-    const cards = rest.slice(0, room).map(g => card(g, v.clips[g.league])).join('') + (pieces.cards ? resting.slice(0, 1).map(restCard).join('') : '') + reelHtml;
+    const shownCards = [...rest.slice(0, room).map(g => card(g, v.clips[g.league])), ...(pieces.cards ? resting.slice(0, 1).map(restCard) : [])];
+    // An odd card out spans its row rather than leave a hole beside it.
+    if (shownCards.length % 2 === 1 && (shownCards.length > 1 || reelHtml)) shownCards[shownCards.length - 1] = shownCards.at(-1).replace('<article class="card ', '<article class="card span ');
+    const cards = shownCards.join('') + reelHtml;
     // Rows fill the column: a reel takes a whole row, games two to a row.
     const count = Math.min(room, rest.length) + (pieces.cards && resting.length ? 1 : 0);
     const want = Math.ceil(count / 2) + (reelHtml ? 1 : 0);

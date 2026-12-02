@@ -1,0 +1,104 @@
+/* Crease, Sideline Paper look: a spring college Saturday in print. Warm paper, black ink,
+   the field's markings as hairlines, each team's colour as a slanted slab under its
+   abbreviation, signal red for live. Futura and Avenir Next Condensed ship with macOS.
+   Everything here is scoped to body[data-look="paper"]; the structure is style.css's. */
+body[data-look="paper"] {
+  --cr-bg: #f3f0e8;
+  --cr-panel: #f3f0e8;
+  --cr-panel-2: #fffdf8;
+  --cr-ink: #121212;
+  --cr-dim: rgba(18, 18, 18, .6);
+  --cr-faint: rgba(18, 18, 18, .36);
+  --cr-line: rgba(18, 18, 18, .13);
+  --cr-chalk: rgba(18, 18, 18, .12);
+  --cr-live: #e3262f;
+  --cr-live-soft: rgba(227, 38, 47, .16);
+  --cr-gold: #b07a00;
+  --cr-chip-ink: #ffffff;
+  --cr-heavy: "Futura", "Avenir Next Condensed", -apple-system, sans-serif;
+  --cr-italic: normal;
+  --cr-rule: calc(2 * var(--u)) solid var(--cr-ink);
+  background: var(--cr-bg);
+  color: var(--cr-ink);
+}
+body[data-look="paper"] .chip { background: var(--cr-ink); }
+
+/* Columns are ruled, not floated: no gaps, no rounded cards. */
+body[data-look="paper"] #app { gap: 0; padding: 0; }
+body[data-look="paper"] #app > .col { border-left: var(--cr-rule); }
+body[data-look="paper"] #app.t-tall > .col { border-left: 0; border-top: var(--cr-rule); }
+body[data-look="paper"] #app.t-tall { grid-template-rows: minmax(0, 1fr) calc(160 * var(--u)); }
+
+/* The featured game: the crease as a chalk hairline, the halfway line through it. */
+body[data-look="paper"] .feat { background: transparent; border-radius: 0; }
+body[data-look="paper"] .feat .net { display: none; }
+body[data-look="paper"] .feat .ring { border-width: calc(2 * var(--u)); top: 50%; }
+body[data-look="paper"] .feat::after { content: ""; position: absolute; z-index: -1; left: 0; right: 0; top: 50%; height: calc(2 * var(--u)); background: var(--cr-chalk); }
+body[data-look="paper"] .feat .top .tag { border-radius: 0; background: var(--cr-ink); color: var(--cr-bg); }
+body[data-look="paper"] .feat .top .status.live::before { box-shadow: none; }
+body[data-look="paper"] .feat .side { gap: calc(var(--nm) * .5); }
+body[data-look="paper"] .feat .nm { justify-items: center; }
+body[data-look="paper"] .feat .nm .loc { display: none; }
+/* The abbreviation on its team's slab, rank in superscript. */
+body[data-look="paper"] .feat .nm .abbr { display: block; position: relative; isolation: isolate; order: -1; padding: .28em .75em .22em; margin-bottom: .4em;
+  font: 700 calc(var(--nm) * 1.12) / 1 var(--cr-heavy); letter-spacing: .04em; color: #fff; white-space: nowrap; }
+body[data-look="paper"] .feat .nm .abbr::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--c); transform: skewX(-14deg); }
+body[data-look="paper"] .feat .nm .abbr sup { color: #fff; opacity: .85; }
+body[data-look="paper"] .feat .nm .short { font: 500 calc(var(--nm) * .74) / 1.1 var(--cr-cond); color: var(--cr-dim); }
+body[data-look="paper"] .feat .nm .short sup { display: none; }
+body[data-look="paper"] .feat .score { font-weight: 700; letter-spacing: -.04em; }
+body[data-look="paper"] .feat .score .n.trail { color: var(--cr-faint); }
+body[data-look="paper"] .feat .score .dash { background: var(--cr-ink); transform: none; border-radius: 0; height: .03em; }
+body[data-look="paper"] .feat.is-live .score .dash { background: var(--cr-ink); }
+body[data-look="paper"] .feat .clock { font-weight: 700; }
+body[data-look="paper"] :is(.t-tall, .t-strip, .t-tiny) .feat .nm .abbr { font-size: var(--nm); padding: .26em .5em .2em; letter-spacing: 0; }
+body[data-look="paper"] :is(.t-tall, .t-tiny) .feat .mid { gap: calc(10 * var(--u)); }
+
+/* Score by quarter: ruled rows. */
+body[data-look="paper"] .lines > * { border-bottom: calc(1 * var(--u)) solid var(--cr-line); }
+body[data-look="paper"] .lines .t i { width: .62em; height: .62em; transform: skewX(-14deg); border-radius: 0; background: var(--c); }
+body[data-look="paper"] .lines .tot { font-weight: 800; }
+
+/* Columns: a ruled header, games in a ruled grid, ranks beside each team. */
+body[data-look="paper"] .col { gap: 0; }
+body[data-look="paper"] .hd { padding: calc(22 * var(--u)) calc(26 * var(--u)) calc(14 * var(--u)); border-bottom: var(--cr-rule); color: var(--cr-ink); }
+body[data-look="paper"] .hd em { color: var(--cr-dim); }
+body[data-look="paper"] .cards { gap: 0; }
+body[data-look="paper"] .card { background: transparent; border: 0; border-radius: 0; border-bottom: calc(1 * var(--u)) solid var(--cr-line); padding: calc(14 * var(--u)) calc(24 * var(--u)); }
+body[data-look="paper"] .card:nth-child(2n + 1):not(:last-child) { border-right: calc(1 * var(--u)) solid var(--cr-line); }
+body[data-look="paper"] .card.clips, body[data-look="paper"] .card.span { border-right: 0; }
+body[data-look="paper"] .card .shaft { display: none; }
+body[data-look="paper"] .card .row { --logo: calc(42 * var(--u)); gap: calc(12 * var(--u)); }
+body[data-look="paper"] .card .row .rk { display: block; width: calc(28 * var(--u)); text-align: right; font: 700 calc(17 * var(--u)) / 1 var(--cr-cond); color: var(--cr-dim); flex: none; }
+body[data-look="paper"] .card .row .ab { font: 700 calc(26 * var(--u)) / 1 var(--cr-cond); letter-spacing: .04em; }
+body[data-look="paper"] .card .row .lo { display: none; }
+body[data-look="paper"] .card .row .sc { font: 700 calc(40 * var(--u)) / 1 var(--cr-heavy); }
+body[data-look="paper"] .card .row.lost .ab, body[data-look="paper"] .card .row.lost .sc { color: var(--cr-faint); }
+body[data-look="paper"] .t-tall .card .row .sc, body[data-look="paper"] .t-wide .card .row .sc { font-size: calc(32 * var(--u)); }
+body[data-look="paper"] .t-tall .card .row .ab, body[data-look="paper"] .t-wide .card .row .ab { font-size: calc(22 * var(--u)); }
+body[data-look="paper"] .card.rest .row .ab { font: 700 calc(22 * var(--u)) / 1 var(--cr-heavy); }
+body[data-look="paper"] .clip { border-radius: 0; }
+
+/* Standings and the poll: ruled, the poll's twenty in two columns, the top four tinted. */
+body[data-look="paper"] .table { background: transparent; border: 0; border-radius: 0; padding: 0 calc(26 * var(--u)); }
+body[data-look="paper"] .tr .rk { font: 700 calc(24 * var(--u)) / 1 var(--cr-heavy); color: var(--cr-ink); }
+body[data-look="paper"] .tr.is-fav .nm { color: var(--cr-live); }
+body[data-look="paper"] .table.poll { grid-template-columns: 1fr 1fr; column-gap: calc(26 * var(--u)); }
+body[data-look="paper"] .table.poll .pc + .pc { display: grid; }
+body[data-look="paper"] .table.poll .tr { grid-template-columns: calc(38 * var(--u)) calc(32 * var(--u)) minmax(0, 1fr) calc(56 * var(--u)) calc(36 * var(--u)); --logo: calc(28 * var(--u)); font-size: calc(19 * var(--u)); }
+body[data-look="paper"] .tr.hot { background: rgba(227, 38, 47, .06); }
+body[data-look="paper"] .tr .trend.up { color: #188038; } body[data-look="paper"] .tr .trend.down { color: var(--cr-live); }
+body[data-look="paper"] #app.t-edge:has(> .panel.poll) { grid-template-columns: calc(1000 * var(--u)) minmax(0, 1fr) calc(760 * var(--u)); }
+
+/* States and the detail on paper. */
+body[data-look="paper"] .msg { background: transparent; border-radius: 0; }
+body[data-look="paper"] .msg .ring { border-width: calc(2 * var(--u)); }
+body[data-look="paper"] .msg h2 { font-weight: 700; }
+body[data-look="paper"] .act, body[data-look="paper"] .warn button { border-radius: 0; background: var(--cr-ink); color: var(--cr-bg); }
+body[data-look="paper"] .warn { border-radius: 0; background: var(--cr-panel-2); border: var(--cr-rule); }
+body[data-look="paper"] .d-top .tag { border-radius: 0; }
+body[data-look="paper"] .d-close { background: var(--cr-ink); color: var(--cr-bg); }
+body[data-look="paper"] .d-score { font-weight: 700; }
+body[data-look="paper"] .d-score .dash { background: var(--cr-ink); transform: none; }
+body[data-look="paper"] .d-clip { border-radius: 0; }
+body[data-look="paper"] .logo .plate { font-style: normal; }
