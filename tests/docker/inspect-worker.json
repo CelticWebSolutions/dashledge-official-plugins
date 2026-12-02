@@ -1,0 +1,17 @@
+{
+ "Id": "6d777bf69cf79f97cdbad7bca43b167f0dc39042e48c974229dbdca7fc5e9b8f",
+ "Name": "/shop-worker-1",
+ "RestartCount": 4,
+ "Image": "sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc",
+ "State": {
+  "Status": "running",
+  "Running": true,
+  "Paused": false,
+  "Restarting": false,
+  "OOMKilled": false,
+  "Dead": false,
+  "ExitCode": 0,
+  "StartedAt": "2026-12-02T12:37:37.252946458Z",
+  "FinishedAt": "2026-12-02T12:37:36.434544375Z"
+ }
+}

@@ -1,0 +1,332 @@
+[
+ {
+  "Id": "cf6dd0b6bcff0572500cdd087008918592ada20f16f5d17c527c153bb4f63e78",
+  "Names": [
+   "/plex"
+  ],
+  "Image": "lscr.io/linuxserver/plex:latest",
+  "ImageID": "sha256:5e0064ae7c43472bea9178382cc918a8c53adf9406e5f587d650a01993ed52f2",
+  "Command": "sleep infinity",
+  "Created": 1795000000,
+  "Ports": [
+   {
+    "IP": "0.0.0.0",
+    "PrivatePort": 32400,
+    "PublicPort": 32400,
+    "Type": "tcp"
+   }
+  ],
+  "Labels": {
+   "net.unraid.docker.managed": "dockerman"
+  },
+  "State": "running",
+  "Status": "Up 9 days",
+  "Health": {
+   "Status": "none",
+   "FailingStreak": 0
+  }
+ },
+ {
+  "Id": "d377d500e1e178f39b6ca8c57b3e702bef1c167d98f86ecddb0d418e78b0efb4",
+  "Names": [
+   "/sonarr"
+  ],
+  "Image": "lscr.io/linuxserver/sonarr:latest",
+  "ImageID": "sha256:ca54e4406e5c170e50c32c94ce11c461261b7975108494bedc8dd17164cb928f",
+  "Command": "sleep infinity",
+  "Created": 1795000000,
+  "Ports": [
+   {
+    "IP": "0.0.0.0",
+    "PrivatePort": 8989,
+    "PublicPort": 8989,
+    "Type": "tcp"
+   }
+  ],
+  "Labels": {
+   "net.unraid.docker.managed": "dockerman"
+  },
+  "State": "running",
+  "Status": "Up 9 days",
+  "Health": {
+   "Status": "none",
+   "FailingStreak": 0
+  }
+ },
+ {
+  "Id": "7da0324ce46c55f7dcfee581bb13cd5bc66cc4d514dcd1cd03bb9008b8b2f517",
+  "Names": [
+   "/radarr"
+  ],
+  "Image": "lscr.io/linuxserver/radarr:latest",
+  "ImageID": "sha256:399b2b73ddc96c5ca49e41b37a3b0d3cf9743f22b9ea4466087ed608d2940480",
+  "Command": "sleep infinity",
+  "Created": 1795000000,
+  "Ports": [
+   {
+    "IP": "0.0.0.0",
+    "PrivatePort": 7878,
+    "PublicPort": 7878,
+    "Type": "tcp"
+   }
+  ],
+  "Labels": {
+   "net.unraid.docker.managed": "dockerman"
+  },
+  "State": "running",
+  "Status": "Up 9 days",
+  "Health": {
+   "Status": "none",
+   "FailingStreak": 0
+  }
+ },
+ {
+  "Id": "575e2265619125a7586b8cbbad1f83026c224af5276a84e76533b29a3a743d33",
+  "Names": [
+   "/sabnzbd"
+  ],
+  "Image": "lscr.io/linuxserver/sabnzbd:latest",
+  "ImageID": "sha256:19c3801345a0f57ac0fcccf864dbf15f1e57f1ff1c000f0f426619aee5e30c30",
+  "Command": "sleep infinity",
+  "Created": 1795000000,
+  "Ports": [
+   {
+    "IP": "0.0.0.0",
+    "PrivatePort": 8080,
+    "PublicPort": 8080,
+    "Type": "tcp"
+   }
+  ],
+  "Labels": {
+   "net.unraid.docker.managed": "dockerman"
+  },
+  "State": "running",
+  "Status": "Up 9 days",
+  "Health": {
+   "Status": "none",
+   "FailingStreak": 0
+  }
+ },
+ {
+  "Id": "a3572671b392b9827da5770e7086b6c4f951ee1955d070dd052891353bcfa8ee",
+  "Names": [
+   "/tautulli"
+  ],
+  "Image": "lscr.io/linuxserver/tautulli:latest",
+  "ImageID": "sha256:4c20299e2f63ad7e194478d40b49e899ace91a082e95f2f6767f8d54244528e7",
+  "Command": "sleep infinity",
+  "Created": 1795000000,
+  "Ports": [],
+  "Labels": {
+   "net.unraid.docker.managed": "dockerman"
+  },
+  "State": "exited",
+  "Status": "Exited (0) 3 days ago",
+  "Health": {
+   "Status": "none",
+   "FailingStreak": 0
+  }
+ },
+ {
+  "Id": "568a110ab28123537de3253241dcc8618ae844da762576b4e40119c39cf618a9",
+  "Names": [
+   "/immich_server"
+  ],
+  "Image": "ghcr.io/immich-app/immich-server:release",
+  "ImageID": "sha256:121821db0f4560942fa969586176590a21e900054aa307d030c2231e7cfbaaec",
+  "Command": "sleep infinity",
+  "Created": 1795000000,
+  "Ports": [
+   {
+    "IP": "0.0.0.0",
+    "PrivatePort": 2283,
+    "PublicPort": 2283,
+    "Type": "tcp"
+   }
+  ],
+  "Labels": {
+   "com.docker.compose.project": "immich",
+   "com.docker.compose.service": "immich-server",
+   "com.docker.compose.container-number": "1",
+   "com.docker.compose.oneoff": "False"
+  },
+  "State": "running",
+  "Status": "Up 2 days (healthy)",
+  "Health": {
+   "Status": "healthy",
+   "FailingStreak": 0
+  }
+ },
+ {
+  "Id": "a447f977cef835f03b5798cb8c42342e3e6a1498c659b12e21a1f5bcfa97e15b",
+  "Names": [
+   "/immich_machine_learning"
+  ],
+  "Image": "ghcr.io/immich-app/immich-machine-learning:release",
+  "ImageID": "sha256:33da926f01613cfe1b267358b2b5aa626813a949f4a9ca5a56e8df8baffa20d5",
+  "Command": "sleep infinity",
+  "Created": 1795000000,
+  "Ports": [],
+  "Labels": {
+   "com.docker.compose.project": "immich",
+   "com.docker.compose.service": "immich-machine-learning",
+   "com.docker.compose.container-number": "1",
+   "com.docker.compose.oneoff": "False"
+  },
+  "State": "running",
+  "Status": "Up 2 days (healthy)",
+  "Health": {
+   "Status": "healthy",
+   "FailingStreak": 0
+  }
+ },
+ {
+  "Id": "0a949f0045b4bfbd0855615fb3e6e075661775ebb0a60938cf5e0a6f10967a16",
+  "Names": [
+   "/immich_postgres"
+  ],
+  "Image": "ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0",
+  "ImageID": "sha256:3781e4ffd20ce28b6f768bcfb3a9b98d2d87245e7c085901cab6c626aa2fd735",
+  "Command": "sleep infinity",
+  "Created": 1795000000,
+  "Ports": [],
+  "Labels": {
+   "com.docker.compose.project": "immich",
+   "com.docker.compose.service": "database",
+   "com.docker.compose.container-number": "1",
+   "com.docker.compose.oneoff": "False"
+  },
+  "State": "running",
+  "Status": "Up 2 days (healthy)",
+  "Health": {
+   "Status": "healthy",
+   "FailingStreak": 0
+  }
+ },
+ {
+  "Id": "0eef15899167b1cbb7a2eb63a676adc644e7e9b4e51fbf42a2c68c7a9bfb2503",
+  "Names": [
+   "/immich_redis"
+  ],
+  "Image": "docker.io/valkey/valkey:8-bookworm",
+  "ImageID": "sha256:2c6e357ab2b0df6426f25997bb39c39bf763ff7b5dcc8742730507aafe4e8d10",
+  "Command": "sleep infinity",
+  "Created": 1795000000,
+  "Ports": [],
+  "Labels": {
+   "com.docker.compose.project": "immich",
+   "com.docker.compose.service": "redis",
+   "com.docker.compose.container-number": "1",
+   "com.docker.compose.oneoff": "False"
+  },
+  "State": "running",
+  "Status": "Up 2 days (healthy)",
+  "Health": {
+   "Status": "healthy",
+   "FailingStreak": 0
+  }
+ },
+ {
+  "Id": "8b1694331fb8d25762407e5d8df16c567911da5e0d8c8768e3e1b7c000709da2",
+  "Names": [
+   "/nextcloud-app-1"
+  ],
+  "Image": "nextcloud:31-apache",
+  "ImageID": "sha256:320f7112a00cb4eeef923fec010d83f36f65f06d82a721dce19ad6dac414c31c",
+  "Command": "sleep infinity",
+  "Created": 1795000000,
+  "Ports": [
+   {
+    "IP": "0.0.0.0",
+    "PrivatePort": 80,
+    "PublicPort": 8081,
+    "Type": "tcp"
+   }
+  ],
+  "Labels": {
+   "com.docker.compose.project": "nextcloud",
+   "com.docker.compose.service": "app",
+   "com.docker.compose.container-number": "1",
+   "com.docker.compose.oneoff": "False"
+  },
+  "State": "running",
+  "Status": "Up 9 days",
+  "Health": {
+   "Status": "none",
+   "FailingStreak": 0
+  }
+ },
+ {
+  "Id": "8655da6ec9d1ce5327169a679b7f99275947889ca91a4d5cb0c0aecfaac1abdc",
+  "Names": [
+   "/nextcloud-db-1"
+  ],
+  "Image": "mariadb:11",
+  "ImageID": "sha256:4abbec7900896403a384c44e46a7a9cd59c192c9e929eff4d0719917de13ccf5",
+  "Command": "sleep infinity",
+  "Created": 1795000000,
+  "Ports": [],
+  "Labels": {
+   "com.docker.compose.project": "nextcloud",
+   "com.docker.compose.service": "db",
+   "com.docker.compose.container-number": "1",
+   "com.docker.compose.oneoff": "False"
+  },
+  "State": "restarting",
+  "Status": "Restarting (1) 12 seconds ago",
+  "Health": {
+   "Status": "none",
+   "FailingStreak": 0
+  }
+ },
+ {
+  "Id": "7786e3642751fc90daa611da9f2cb0afcd2da06a6506ba1c679254e7cc167507",
+  "Names": [
+   "/nextcloud-redis-1"
+  ],
+  "Image": "redis:alpine",
+  "ImageID": "sha256:f7197af30f4a63528a7824913183b04325bc0abf8283d11963433440484e099b",
+  "Command": "sleep infinity",
+  "Created": 1795000000,
+  "Ports": [],
+  "Labels": {
+   "com.docker.compose.project": "nextcloud",
+   "com.docker.compose.service": "redis",
+   "com.docker.compose.container-number": "1",
+   "com.docker.compose.oneoff": "False"
+  },
+  "State": "running",
+  "Status": "Up 9 days",
+  "Health": {
+   "Status": "none",
+   "FailingStreak": 0
+  }
+ },
+ {
+  "Id": "2599bdf00797af353bc29b395cfa7b1e759f0fdc8687925ef8db4e67c7a3a0bb",
+  "Names": [
+   "/socket-proxy"
+  ],
+  "Image": "wollomatic/socket-proxy:1",
+  "ImageID": "sha256:6b8c927b702e95d567d48f58a82117a332f0dd70f1d33da38fe603a1f848987b",
+  "Command": "sleep infinity",
+  "Created": 1795000000,
+  "Ports": [
+   {
+    "IP": "0.0.0.0",
+    "PrivatePort": 2375,
+    "PublicPort": 2375,
+    "Type": "tcp"
+   }
+  ],
+  "Labels": {
+   "net.unraid.docker.managed": "dockerman"
+  },
+  "State": "running",
+  "Status": "Up 9 days",
+  "Health": {
+   "Status": "none",
+   "FailingStreak": 0
+  }
+ }
+]

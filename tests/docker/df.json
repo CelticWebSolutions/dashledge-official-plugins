@@ -1,0 +1,21 @@
+{
+ "LayersSize": 3975931506,
+ "ImageUsage": {
+  "ActiveCount": 5,
+  "Reclaimable": 3613898924,
+  "TotalCount": 8,
+  "TotalSize": 3975931506
+ },
+ "ContainerUsage": {
+  "ActiveCount": 7,
+  "Reclaimable": 8192,
+  "TotalCount": 9,
+  "TotalSize": 143360
+ },
+ "VolumeUsage": {},
+ "BuildCacheUsage": {
+  "Reclaimable": 872495558,
+  "TotalCount": 8,
+  "TotalSize": 872495558
+ }
+}

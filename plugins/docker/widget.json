@@ -1,0 +1,189 @@
+{
+  "apiVersion": 2,
+  "id": "plugin.dashledge.docker",
+  "title": "Docker",
+  "description": "Your Docker hosts’ containers by Compose project: state, health, uptime, restarts, CPU and memory, with Start, Stop and Restart.",
+  "version": "1.0.0",
+  "category": "Servers & storage",
+  "icon": "icon.svg",
+  "license": "MIT",
+  "homepage": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/docker",
+  "minAppVersion": "0.30.0",
+  "view": {
+    "entry": "view/index.html",
+    "viewport": "native",
+    "theme": true
+  },
+  "sources": {
+    "min": 1,
+    "max": 4,
+    "auth": "none",
+    "address": "path",
+    "test": [
+      "version"
+    ],
+    "types": [
+      {
+        "id": "socket-proxy",
+        "label": "Socket proxy",
+        "auth": "none",
+        "test": [
+          "version"
+        ],
+        "setup": {
+          "steps": [
+            "Docker answers only on its own socket, so run wollomatic/socket-proxy beside it. It passes on just this widget’s requests and refuses everything else.",
+            "Copy the block for your host below and run it there. The server blocks already hold this Mac’s address, so the proxy answers only this Mac.",
+            "To only watch, leave out the -allowPOST part, and turn off Container controls in the widget’s settings.",
+            "Enter the proxy’s address: http://127.0.0.1:2375/ on this Mac, or the host’s with port 2375, such as http://192.168.1.10:2375/. Never expose Docker’s own TCP port: whoever reaches it controls the host."
+          ],
+          "address": {
+            "label": "Socket proxy address",
+            "placeholder": "http://127.0.0.1:2375/",
+            "hint": "The proxy’s address and port, not Docker’s own socket."
+          },
+          "commands": [
+            {
+              "label": "Docker Desktop on this Mac",
+              "text": "docker run -d --name dashledge-socket-proxy --restart unless-stopped \\\n  --cap-drop ALL --security-opt no-new-privileges --read-only --user 0:0 \\\n  -p 127.0.0.1:2375:2375 -v /var/run/docker.sock:/var/run/docker.sock:ro \\\n  wollomatic/socket-proxy:1 -listenip=0.0.0.0 -allowfrom=0.0.0.0/0 \\\n  '-allowGET=^/(v1\\.[0-9]+/)?(_ping|version|info|containers/json|containers/[a-zA-Z0-9_.-]+/(json|stats)|images/json|system/df)$' \\\n  '-allowPOST=^/(v1\\.[0-9]+/)?containers/[a-zA-Z0-9_.-]+/(start|stop|restart)$'",
+              "note": "Paste in Terminal and press Return. Then use the address http://127.0.0.1:2375/ below."
+            },
+            {
+              "label": "Unraid: Post Arguments",
+              "text": "-listenip=0.0.0.0 -allowfrom={thisMac} '-allowGET=^/(v1\\.[0-9]+/)?(_ping|version|info|containers/json|containers/[a-zA-Z0-9_.-]+/(json|stats)|images/json|system/df)$' '-allowPOST=^/(v1\\.[0-9]+/)?containers/[a-zA-Z0-9_.-]+/(start|stop|restart)$'",
+              "note": "Docker → Add Container, Advanced View. Repository wollomatic/socket-proxy:1; Extra Parameters --cap-drop ALL --security-opt no-new-privileges --read-only --user 0:0; the socket path read-only; port 2375."
+            },
+            {
+              "label": "Compose (TrueNAS, Synology, Portainer)",
+              "text": "services:\n  dashledge-socket-proxy:\n    image: wollomatic/socket-proxy:1\n    container_name: dashledge-socket-proxy\n    restart: unless-stopped\n    user: \"0:0\"\n    read_only: true\n    cap_drop: [ALL]\n    security_opt: [no-new-privileges]\n    ports: [\"2375:2375\"]\n    volumes: [\"/var/run/docker.sock:/var/run/docker.sock:ro\"]\n    command:\n      - -listenip=0.0.0.0\n      - -allowfrom={thisMac}\n      - -allowGET=^/(v1\\.[0-9]+/)?(_ping|version|info|containers/json|containers/[a-zA-Z0-9_.-]+/(json|stats)|images/json|system/df)$$\n      - -allowPOST=^/(v1\\.[0-9]+/)?containers/[a-zA-Z0-9_.-]+/(start|stop|restart)$$\n",
+              "note": "TrueNAS: Apps → Discover Apps → ⋮ → Install via YAML. Synology: Container Manager → Project → Create. Portainer: Stacks → Add stack."
+            },
+            {
+              "label": "Terminal on a server",
+              "text": "docker run -d --name dashledge-socket-proxy --restart unless-stopped \\\n  --cap-drop ALL --security-opt no-new-privileges --read-only --user 0:0 \\\n  -p 2375:2375 -v /var/run/docker.sock:/var/run/docker.sock:ro \\\n  wollomatic/socket-proxy:1 -listenip=0.0.0.0 -allowfrom={thisMac} \\\n  '-allowGET=^/(v1\\.[0-9]+/)?(_ping|version|info|containers/json|containers/[a-zA-Z0-9_.-]+/(json|stats)|images/json|system/df)$' \\\n  '-allowPOST=^/(v1\\.[0-9]+/)?containers/[a-zA-Z0-9_.-]+/(start|stop|restart)$'",
+              "note": "For Unraid’s terminal (>_ at the top right), TrueNAS’s System → Shell, or any Linux host over SSH."
+            }
+          ]
+        }
+      },
+      {
+        "id": "reverse-proxy",
+        "label": "Socket proxy behind a sign-in",
+        "auth": "basic",
+        "test": [
+          "version"
+        ],
+        "setup": {
+          "steps": [
+            "Run the socket proxy behind a reverse proxy that asks for a username and password. The blocks below are a complete example with Caddy; with Nginx Proxy Manager, use an Access List and set -allowfrom to its container’s name.",
+            "Enter the address the reverse proxy serves it at, starting with https://, and that username and password.",
+            "With Caddy’s tls internal, paste its certificate (caddy/pki/authorities/local/root.crt in the caddy-data volume) under CA certificate below."
+          ],
+          "address": {
+            "label": "Proxy address",
+            "placeholder": "https://docker.example.lan/",
+            "hint": "Use https, so the password isn’t sent in the clear."
+          },
+          "username": {
+            "label": "Username"
+          },
+          "credential": {
+            "label": "Password"
+          },
+          "commands": [
+            {
+              "label": "Compose: proxy behind Caddy",
+              "text": "services:\n  socket-proxy:\n    image: wollomatic/socket-proxy:1\n    restart: unless-stopped\n    user: \"0:0\"\n    read_only: true\n    cap_drop: [ALL]\n    security_opt: [no-new-privileges]\n    volumes: [\"/var/run/docker.sock:/var/run/docker.sock:ro\"]\n    command:\n      - -listenip=0.0.0.0\n      - -allowfrom=caddy\n      - -allowGET=^/(v1\\.[0-9]+/)?(_ping|version|info|containers/json|containers/[a-zA-Z0-9_.-]+/(json|stats)|images/json|system/df)$$\n      - -allowPOST=^/(v1\\.[0-9]+/)?containers/[a-zA-Z0-9_.-]+/(start|stop|restart)$$\n  caddy:\n    image: caddy:2\n    restart: unless-stopped\n    ports: [\"443:443\"]\n    volumes: [\"./Caddyfile:/etc/caddy/Caddyfile:ro\", \"caddy-data:/data\"]\nvolumes:\n  caddy-data:\n",
+              "note": "The socket proxy publishes no port and answers only Caddy."
+            },
+            {
+              "label": "Caddyfile",
+              "text": "docker.example.lan {\n\ttls internal\n\tbasic_auth {\n\t\tdashledge PASTE-THE-HASH-HERE\n\t}\n\treverse_proxy socket-proxy:2375\n}\n",
+              "note": "Save beside the compose file. Make the hash with: docker run --rm caddy:2 caddy hash-password --plaintext 'your password'"
+            }
+          ]
+        }
+      }
+    ],
+    "setup": {
+      "intro": "Shows the containers on each Docker host by Compose project: state, health, uptime, restarts, CPU and memory, with the host’s counts and disk use. Start, stop and restart from the widget. Add hosts, such as this Mac and Unraid, to see them side by side.",
+      "link": {
+        "label": "Dashledge: Docker socket proxy setup",
+        "url": "https://dashledge.com/docker-socket-proxy"
+      }
+    }
+  },
+  "permissions": [
+    "settings",
+    "ui"
+  ],
+  "settings": [
+    {
+      "id": "look",
+      "label": "Look",
+      "type": "choice",
+      "options": [
+        {
+          "value": "table",
+          "label": "Containers"
+        },
+        {
+          "value": "tiles",
+          "label": "Tiles"
+        }
+      ],
+      "default": "table",
+      "help": "Docker Desktop’s container table, or a tile per container to see a whole host at a glance."
+    },
+    {
+      "id": "appearance",
+      "label": "Appearance",
+      "type": "choice",
+      "options": [
+        {
+          "value": "auto",
+          "label": "Automatic"
+        },
+        {
+          "value": "light",
+          "label": "Light"
+        },
+        {
+          "value": "dark",
+          "label": "Dark"
+        }
+      ],
+      "default": "auto",
+      "help": "The light or dark design. Automatic follows Dashledge's appearance."
+    },
+    {
+      "id": "stopped",
+      "label": "Show stopped containers",
+      "type": "toggle",
+      "default": true,
+      "help": "Off shows only running ones, as Docker Desktop’s “Only show running containers” does. Problems always show."
+    },
+    {
+      "id": "controls",
+      "label": "Container controls",
+      "type": "toggle",
+      "default": true,
+      "help": "Start, Stop and Restart buttons. Stop and Restart ask once more before they act."
+    }
+  ],
+  "connector": {
+    "entry": "connector.js",
+    "commands": [
+      "refresh",
+      "start",
+      "stop",
+      "restart"
+    ],
+    "touchCommands": [
+      "start",
+      "stop",
+      "restart"
+    ],
+    "storage": 262144
+  }
+}

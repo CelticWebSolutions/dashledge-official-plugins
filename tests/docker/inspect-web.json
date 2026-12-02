@@ -1,0 +1,21 @@
+{
+ "Id": "b0705058024b92351cb793bc4bc4616e99d8386f1230f7c5bb8a312f705db117",
+ "Name": "/shop-web-1",
+ "RestartCount": 0,
+ "Image": "sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae",
+ "State": {
+  "Status": "running",
+  "Running": true,
+  "Paused": false,
+  "Restarting": false,
+  "OOMKilled": false,
+  "Dead": false,
+  "ExitCode": 0,
+  "StartedAt": "2026-12-02T12:37:03.616600929Z",
+  "FinishedAt": "0001-01-01T00:00:00Z",
+  "Health": {
+   "Status": "healthy",
+   "FailingStreak": 0
+  }
+ }
+}

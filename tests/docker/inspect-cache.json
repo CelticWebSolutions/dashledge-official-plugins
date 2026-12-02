@@ -1,0 +1,17 @@
+{
+ "Id": "11948d0dccd8a8f970c3fa6a46dc4be92cb672ab208b8666ea2457c94af76d6e",
+ "Name": "/shop-cache-1",
+ "RestartCount": 0,
+ "Image": "sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483",
+ "State": {
+  "Status": "running",
+  "Running": true,
+  "Paused": false,
+  "Restarting": false,
+  "OOMKilled": false,
+  "Dead": false,
+  "ExitCode": 0,
+  "StartedAt": "2026-12-02T12:37:03.729411138Z",
+  "FinishedAt": "0001-01-01T00:00:00Z"
+ }
+}

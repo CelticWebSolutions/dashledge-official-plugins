@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Docker</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="model.js"></script>
+<script defer src="view.js"></script>
+</head>
+<body class="dl-surface">
+<main class="dk" id="main" data-look="table" data-state="loading" data-layout="columns">
+  <header class="bar" id="bar">
+    <h1 class="page-title">Containers</h1>
+    <div class="tabs" id="tabs" role="tablist" aria-label="Docker hosts" hidden></div>
+    <p class="attention" id="attention" role="status" hidden><span class="attention-text" id="attentionText"></span></p>
+    <div class="status" id="status" data-kind="loading" role="status">
+      <span class="dot" aria-hidden="true"></span><span class="status-text" id="statusText">Connecting</span>
+      <button class="btn retry" id="statusRetry" type="button" data-retry hidden>Retry</button>
+    </div>
+  </header>
+  <p class="note" id="note" role="status" hidden></p>
+  <div class="hosts" id="hosts"></div>
+  <section class="message" id="message" hidden>
+    <p class="message-title" id="messageTitle"></p>
+    <p class="message-text" id="messageText"></p>
+    <div class="message-actions">
+      <button class="btn primary" id="messageRetry" type="button" data-retry hidden>Retry</button>
+      <button class="btn" id="messageSettings" type="button" data-settings hidden>Choose a Docker host</button>
+    </div>
+  </section>
+  <div class="loading" id="loading" role="status"><span class="spinner" aria-hidden="true"></span>Reading Docker…</div>
+</main>
+
+<template id="hostTemplate">
+  <section class="host" data-size="l">
+    <header class="host-head">
+      <h2 class="host-title"></h2>
+      <span class="host-engine"></span>
+      <span class="host-state" role="status"></span>
+      <button class="btn retry host-retry" type="button" data-retry hidden>Retry</button>
+    </header>
+    <div class="usage">
+      <div class="usage-card cpu">
+        <span class="usage-label">Container CPU usage</span>
+        <span class="usage-line"><b class="usage-value"></b><span class="usage-of"></span><span class="usage-note"></span></span>
+        <span class="meter" aria-hidden="true"><span class="meter-fill"></span></span>
+      </div>
+      <div class="usage-card memory">
+        <span class="usage-label">Container memory usage</span>
+        <span class="usage-line"><b class="usage-value"></b><span class="usage-of"></span></span>
+        <span class="meter" aria-hidden="true"><span class="meter-fill"></span></span>
+      </div>
+      <div class="usage-card counts">
+        <span class="count running"><b></b><span>Running</span></span>
+        <span class="count stopped"><b></b><span>Stopped</span></span>
+        <span class="count problems"><b></b><span>Need attention</span></span>
+      </div>
+      <div class="usage-card disk"></div>
+    </div>
+    <div class="table" role="table">
+      <div class="thead" role="row">
+        <span class="c-dot" role="columnheader" aria-label="State"></span>
+        <span class="c-name" role="columnheader">Name</span>
+        <span class="c-image" role="columnheader">Image</span>
+        <span class="c-ports" role="columnheader">Port(s)</span>
+        <span class="c-cpu" role="columnheader">CPU (%)</span>
+        <span class="c-mem" role="columnheader">Memory</span>
+        <span class="c-state" role="columnheader">Status</span>
+        <span class="c-restarts" role="columnheader">Restarts</span>
+        <span class="c-actions" role="columnheader">Actions</span>
+      </div>
+      <div class="tbody" role="rowgroup"></div>
+    </div>
+    <div class="tiles"></div>
+    <p class="host-empty" hidden></p>
+  </section>
+</template>
+</body>
+</html>
