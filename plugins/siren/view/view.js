@@ -125,13 +125,13 @@
     const data = state.raw;
     let html, staleNow = false;
     if (!data && !state.error) html = stateView('loading', 'Finding the footy…');
-    else if (!data || (!data.matches?.length && data.error)) html = stateView('error', data?.error || 'Siren can’t reach ESPN', 'Scores come from ESPN’s free scoreboard.', {act: 'retry', label: 'Retry'});
+    else if (!data || (!data.matches?.length && data.error)) html = stateView('error', data?.error || 'Siren can’t reach the scores service', 'Scores come from a free public sports feed.', {act: 'retry', label: 'Retry'});
     else {
       const ctx = context();
       if (!ctx.off && !ctx.feat && !ctx.matches.length) {
         html = state.settings.followOnly && ctx.follow.length && ctx.all.length
           ? stateView('empty', `None of your clubs play in ${ctx.round || 'this round'}.`, 'Turn off “Only clubs I follow” to see every match.', {act: 'settings', label: 'Settings'})
-          : stateView('empty', 'No AFL matches on ESPN’s scoreboard right now.', '', {act: 'retry', label: 'Check again'});
+          : stateView('empty', 'No AFL matches on the scoreboard right now.', '', {act: 'retry', label: 'Check again'});
       } else {
         html = LOOKS[look].render(ctx);
         if (data.error || M.stale(data, state.now())) staleNow = true;

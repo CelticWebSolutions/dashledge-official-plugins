@@ -243,7 +243,7 @@ function watched(now = Date.now()) {
 
 async function getJson(url) {
   const r = await fetch(url, {headers: {Accept: 'application/json'}});
-  if (!r.ok) throw Object.assign(new Error(`ESPN answered ${r.status}`), {status: r.status, retry: r.headers.get('retry-after')});
+  if (!r.ok) throw Object.assign(new Error(`The scores service answered ${r.status}`), {status: r.status, retry: r.headers.get('retry-after')});
   return r.json();
 }
 const clubsById = () => Object.fromEntries((S.clubs?.list || []).map(c => [c.id, c]));
@@ -374,7 +374,7 @@ async function poll() {
     const n = S.fails = S.fails + 1;
     let wait = BACKOFF[Math.min(n, BACKOFF.length) - 1];
     if (error.status === 429 || error.status === 503) wait = retryAfter(error.retry) ?? 15 * MIN;
-    S.error = error.status ? `ESPN answered ${error.status}` : 'ESPN didn’t answer';
+    S.error = error.status ? `The scores service answered ${error.status}` : 'The scores service didn’t answer';
     console.warn(`scoreboard: ${error.message}; next try in ${Math.round(wait / 1000)} s`);
     publish();
     schedule(wait);

@@ -71,7 +71,7 @@
       const d = await D.command('detail', {id});
       if (open?.id === id) { open.detail = d; open.error = ''; }
     } catch {
-      if (open?.id === id && !open.detail) open.error = 'ESPN didn’t send the stats.';
+      if (open?.id === id && !open.detail) open.error = 'The scores service didn’t send the stats.';
     }
     render();
   }

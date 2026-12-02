@@ -1,6 +1,6 @@
 # Siren
 
-Australian rules football on the XENEON EDGE: every AFL match from ESPN, scored the way footy scores it. There's nothing to connect and no key to enter.
+Australian rules football on the XENEON EDGE: every AFL match from a free public sports feed, scored the way footy scores it. There's nothing to connect and no key to enter.
 
 - **The board.** The match that matters most right now: a club you follow while it plays, else the closest live match, else your club's next or last match. Goals, behinds and points in big figures, as 12.10 (82), with the quarter, the clock, the margin and a quarter-by-quarter line.
 - **The worm.** The margin through the match, a step for every goal and behind.
@@ -11,7 +11,7 @@ Australian rules football on the XENEON EDGE: every AFL match from ESPN, scored 
 
 It fits every Dashledge layout. On smaller placements, Siren leaves out whole pieces rather than shrinking the score: first the ladder, then the round, then the worm and quarters.
 
-ESPN doesn't carry the AFLW, so Siren shows the AFL only.
+The feed doesn't carry the AFLW, so Siren shows the AFL only.
 
 ## Looks
 
@@ -36,9 +36,9 @@ Needs Dashledge 0.13.0 or later.
 
 ## Being a good guest
 
-ESPN's scoreboard API is free, keyless and undocumented. Siren keeps its requests small:
+The scores service is free, keyless and undocumented. Siren keeps its requests small:
 
-- It asks ESPN only while a Siren placement is on a page. With none, it makes no requests at all. Every placement shares the same requests.
+- It asks the scores service only while a Siren placement is on a page. With none, it makes no requests at all. Every placement shares the same requests.
 - **How often:**
   - every 30 seconds while a match is live;
   - every 2 minutes in the 15 minutes before a bounce;
@@ -49,29 +49,29 @@ ESPN's scoreboard API is free, keyless and undocumented. Siren keeps its request
   Each wait gets up to 20 % random jitter.
 - **Goals and behinds** are in each match's summary, not the scoreboard. Siren reads a live match's summary with each live poll, and a finished match's once, then keeps it.
 - **The ladder** is read every 6 hours, and again a few minutes after a match finishes. The club list is read once a week.
-- **When ESPN fails:** it waits 1, 2, 5, 10, then 15 minutes, and follows `Retry-After` on 429 and 503.
+- **When the scores service fails:** it waits 1, 2, 5, 10, then 15 minutes, and follows `Retry-After` on 429 and 503.
 
-ESPN can change or close its API without notice. If it does, the scores stop until Siren is updated.
+The scores service can change or close without notice. If it does, the scores stop until Siren is updated.
 
 ## What it may do
 
 | Grant | Why |
 |---|---|
-| Connector host `https://site.api.espn.com` | ESPN's AFL scoreboard, match summaries, ladder and club list, on the timings above. |
+| Connector host `https://site.api.espn.com` | The scores service's AFL scoreboard, match summaries, ladder and club list, on the timings above. |
 | Connector host `https://a.espncdn.com` | Where the club crests come from. Siren sends nothing there but those requests. |
-| Command `watch` | Each placement tells the connector it's on screen and whether it shows the ladder, so Siren asks ESPN only then. |
-| Command `refresh` | **Retry** after ESPN fails: reads the scores again now. |
-| Command `detail` | Opening a match: reads that match's summary from ESPN. |
-| `images` | Club crests from `a.espncdn.com`, including ESPN's versions for dark backgrounds. |
+| Command `watch` | Each placement tells the connector it's on screen and whether it shows the ladder, so Siren asks the scores service only then. |
+| Command `refresh` | **Retry** after the scores service fails: reads the scores again now. |
+| Command `detail` | Opening a match: reads that match's summary from the scores service. |
+| `images` | Club crests from `a.espncdn.com`, including the versions for dark backgrounds. |
 | `settings` | Each placement keeps its own look, clubs, filter and ladder choice. |
-| `settings.choices` | Fills **Clubs to follow** from ESPN's club list. |
+| `settings.choices` | Fills **Clubs to follow** from the scores service's club list. |
 | `ui` | Dashledge's tokens, behind Siren's own looks. |
 
 The connector stores the club list, the ladder, the round and finished matches' scoring, up to 1 MiB. A restart then shows scores at once.
 
 ## Not affiliated
 
-Siren isn't made or endorsed by the AFL, its clubs or ESPN. Club names and crests belong to their owners and are shown as ESPN serves them. The ball, posts and boards are Siren's own drawings. Futura, Avenir Next and Bodoni 72 ship with macOS, so Siren bundles no fonts.
+Siren isn't made or endorsed by the AFL, its clubs or the data source. Club names and crests belong to their owners and are shown as the data source serves them. The ball, posts and boards are Siren's own drawings. Futura, Avenir Next and Bodoni 72 ship with macOS, so Siren bundles no fonts.
 
 ## Changes
 

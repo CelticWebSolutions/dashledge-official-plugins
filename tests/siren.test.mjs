@@ -14,6 +14,8 @@ test('the manifest asks for the hosts, crests and settings Siren uses', () => {
   const look = m.settings.find(s => s.id === 'look');
   assert.deepEqual(look.options.map(o => o.value), ['ground', 'oval', 'record']);
   assert.equal(look.default, 'ground');
+  // The data source goes unnamed in what users read; only the hosts in the grants name it.
+  assert.doesNotMatch(JSON.stringify([m.description, m.settings]), /espn/i);
   const follow = m.settings.find(s => s.id === 'follow');
   assert.ok(follow.dynamic && follow.type === 'multi');
 });
@@ -301,7 +303,7 @@ test('ESPN failing: the error shows, the last scores stay, and it backs off 1, 2
   fail = true;
   await watching(c, 3_600_000);
   const data = c.last();
-  assert.equal(data.error, 'ESPN answered 500');
+  assert.equal(data.error, 'The scores service answered 500');
   assert.equal(data.matches.length, 9, 'the last good round stays');
   const n = count(c, '/scoreboard');
   await watching(c, 60_000); assert.equal(count(c, '/scoreboard'), n + 1);
@@ -336,4 +338,16 @@ test('a restart shows the last round at once and doesn’t read finished summari
   await watching(second, 2 * 3_600_000);
   assert.equal(count(second, '/summary'), 0);
   assert.ok(Buffer.byteLength(JSON.stringify(storage)) < 1048576);
+});
+
+test('users read no data-source brand: README prose and view strings', async () => {
+  const {readFileSync} = await import('node:fs');
+  const dir = new URL('../plugins/siren/', import.meta.url);
+  const prose = readFileSync(new URL('README.md', dir), 'utf8').split('\n').filter(l => !l.startsWith('|')).join('\n');
+  assert.doesNotMatch(prose, /ESPN/);
+  // Quoted strings in the view and connector, comments aside.
+  for (const f of ['view/view.js', 'view/detail.js', 'connector.js']) {
+    const code = readFileSync(new URL(f, dir), 'utf8').split('\n').filter(l => !l.trim().startsWith('//')).join('\n');
+    for (const str of code.match(/(['`])(?:(?!\1)[^\\\n]|\\.)*\1/g) || []) assert.doesNotMatch(str, /ESPN/, `${f}: ${str}`);
+  }
 });
