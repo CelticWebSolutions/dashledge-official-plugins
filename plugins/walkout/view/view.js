@@ -229,10 +229,10 @@
     const mine = M.leaguesOf(state.settings);
     if (state.settled && !mine.length) return `<div class="state"><div class="t">Pick a promotion</div><p>Choose UFC, PFL or both for this placement.</p><button class="act" data-act="settings">Choose promotions</button></div>`;
     const errors = Object.entries(state.data?.errors || {}).filter(([k]) => mine.includes(k));
-    if (state.error || (errors.length && errors.length === mine.length)) return `<div class="state"><div class="t">No card right now</div><p>${esc(errors[0]?.[1] || state.error?.message || 'ESPN didn’t answer')}. Walkout will try again shortly.</p><button class="act" data-act="retry">Retry</button></div>`;
+    if (state.error || (errors.length && errors.length === mine.length)) return `<div class="state"><div class="t">No card right now</div><p>${esc(errors[0]?.[1] || state.error?.message || 'The scores service didn’t answer')}. Walkout will try again shortly.</p><button class="act" data-act="retry">Retry</button></div>`;
     const loaded = state.data && mine.every(k => (state.data.leagues || []).includes(k));
     if (!loaded) return '<div class="state" aria-busy="true"><div class="cap">Loading the card…</div></div>';
-    return `<div class="state"><div class="t">No event scheduled</div><p>ESPN lists no upcoming ${esc(mine.map(k => k.toUpperCase()).join(' or '))} card. Walkout checks twice a day.</p></div>`;
+    return `<div class="state"><div class="t">No event scheduled</div><p>The scores service lists no upcoming ${esc(mine.map(k => k.toUpperCase()).join(' or '))} card. Walkout checks twice a day.</p></div>`;
   }
 
   // ── Render ──────────────────────────────────────────────────────────────────────

@@ -250,7 +250,7 @@ test('a failure keeps the card, backs off 1, 2, 5 minutes, and Retry recovers', 
   await c.command('refresh');
   await c.advance(3000);
   let data = c.last();
-  assert.equal(data.errors.ufc, 'ESPN answered 500');
+  assert.equal(data.errors.ufc, 'The scores service answered 500');
   assert.ok(cardOf(data, 'ufc:600062700'), 'the last card stays');
   const n = boardRequests(c);
   await c.advance(MIN + 1000);
@@ -272,7 +272,7 @@ test('429 follows Retry-After', async () => {
   const c = load({respond: espn({ufc: () => ({status: 429, headers: {'retry-after': '600'}})})});
   await watch(c);
   await c.advance(1000);
-  assert.equal(c.last().errors.ufc, 'ESPN answered 429');
+  assert.equal(c.last().errors.ufc, 'The scores service answered 429');
   for (let t = 0; t < 8 * MIN; t += 2 * MIN) { await c.advance(2 * MIN); await watch(c); }
   assert.equal(boardRequests(c), 1, 'waits the ten minutes ESPN asked for');
   await c.advance(3 * MIN); await watch(c);
