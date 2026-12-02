@@ -267,6 +267,46 @@ body.look-clubhouse .tiny .ab { font-size: calc(26 * var(--u)); }
 .gainline > .table:only-child, .gainline > .table:first-child:nth-last-child(2) { grid-column: 1 / -1; }
 .round.only { grid-column: 1 / -1; }
 
+/* ── Match detail: a sheet over the view, inside its own frame ──────────────────────── */
+.detail { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; background: var(--gl-bg); color: var(--gl-ink); overflow: hidden;
+  padding: calc(20 * var(--u)) calc(40 * var(--u)) calc(16 * var(--u)); --crest: calc(56 * var(--u)); }
+.detail header { display: flex; align-items: center; gap: calc(18 * var(--u)); min-height: var(--tap); }
+.detail header .cap { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.dclose { width: var(--tap); height: var(--tap); flex: none; display: grid; place-items: center; border-radius: 50%; font-size: calc(34 * var(--u)); box-shadow: inset 0 0 0 calc(2 * var(--u)) var(--gl-faint); }
+.dclose:active { background: var(--gl-press); }
+.dscore { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto minmax(0, 1fr) auto; align-items: center; gap: calc(18 * var(--u)); margin: calc(10 * var(--u)) 0 calc(14 * var(--u)); }
+.dscore .dn { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: uppercase; font: var(--gl-italic) var(--gl-name-w) calc(40 * var(--u)) / 1.1 var(--gl-name); }
+.dscore .dn.h { text-align: right; }
+.dscore b { font: var(--gl-italic) var(--gl-score-w) calc(84 * var(--u)) / .9 var(--gl-digits); min-width: 1.2em; text-align: center; }
+.dscore i { width: calc(20 * var(--u)); height: calc(7 * var(--u)); border-radius: calc(3 * var(--u)); background: var(--gl-faint); }
+.dbody { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr); gap: calc(40 * var(--u)); }
+.dbody section { min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.dbody h3 { margin: calc(6 * var(--u)) 0 calc(8 * var(--u)); font: 700 calc(15 * var(--u)) / 1 var(--gl-cap); letter-spacing: .16em; text-transform: uppercase; color: var(--gl-dim); }
+.dbody h4 { margin: calc(12 * var(--u)) 0 calc(6 * var(--u)); font: 700 calc(13 * var(--u)) / 1 var(--gl-cap); letter-spacing: .16em; text-transform: uppercase; color: var(--gl-faint); }
+.dbody ol { list-style: none; margin: 0; padding: 0; }
+.dtime li { display: grid; grid-template-columns: calc(56 * var(--u)) calc(34 * var(--u)) minmax(0, 1fr) auto; align-items: center; gap: calc(10 * var(--u)); min-height: calc(46 * var(--u)); border-top: calc(1 * var(--u)) solid var(--gl-rule); font: 500 calc(19 * var(--u)) / 1.2 var(--gl-sans); }
+.dtime li.away { color: var(--gl-dim); }
+.dtime .min { font: 700 calc(24 * var(--u)) / 1 var(--gl-digits); text-align: right; color: var(--gl-ink); }
+.dtime .ico { display: grid; place-items: center; }
+.dtime svg { width: calc(16 * var(--u)); height: calc(26 * var(--u)); stroke: var(--gl-ink); stroke-width: 4; fill: none; stroke-linecap: round; }
+.dtime .kick { width: calc(12 * var(--u)); height: calc(12 * var(--u)); border-radius: 50%; border: calc(2 * var(--u)) solid var(--gl-ink); }
+.dtime .kick.con { background: var(--gl-ink); }
+.dtime .kick.drop { border-radius: calc(2 * var(--u)); rotate: 45deg; }
+.dtime .card { width: calc(14 * var(--u)); height: calc(20 * var(--u)); border-radius: calc(2 * var(--u)); transform: rotate(-8deg); }
+.dtime .card.yellow { background: var(--gl-yellow); } .dtime .card.red { background: var(--gl-red); }
+.dtime .what { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dtime .what b { font-weight: 700; }
+.dtime .team { font: 700 calc(14 * var(--u)) / 1 var(--gl-cap); letter-spacing: .14em; color: var(--gl-faint); }
+.dline li { display: flex; align-items: baseline; gap: calc(12 * var(--u)); min-height: calc(34 * var(--u)); border-top: calc(1 * var(--u)) solid var(--gl-rule); font: 500 calc(18 * var(--u)) / 1.6 var(--gl-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dline .no { width: calc(32 * var(--u)); flex: none; text-align: right; font: 700 calc(20 * var(--u)) / 1 var(--gl-digits); color: var(--gl-dim); }
+.dline .bench li { color: var(--gl-dim); }
+.detail .quiet { font: 500 calc(19 * var(--u)) / 1.4 var(--gl-sans); color: var(--gl-dim); margin: calc(8 * var(--u)) 0; }
+/* Smaller placements: the scoring only, and a smaller header. */
+.t-tile ~ .detail .dbody, .t-strip ~ .detail .dbody, .t-tiny ~ .detail .dbody, .t-band ~ .detail .dbody { grid-template-columns: minmax(0, 1fr); }
+.t-tile ~ .detail .dline, .t-strip ~ .detail .dline, .t-tiny ~ .detail .dline, .t-band ~ .detail .dline { display: none; }
+.t-tile ~ .detail .dn, .t-strip ~ .detail .dn, .t-tiny ~ .detail .dn, .t-band ~ .detail .dn { display: none; }
+.t-strip ~ .detail .dscore, .t-tiny ~ .detail .dscore, .t-band ~ .detail .dscore { display: none; }
+
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 
 /* Rows that would run past the bottom are left out whole, never cut. */
