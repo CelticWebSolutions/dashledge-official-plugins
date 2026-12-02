@@ -7,6 +7,7 @@ The Dashledge repository's `AGENTS.md` (section *First-party and third-party plu
 ## Commands
 
 - `DASHLEDGE_PACKAGE=<path to dashledge-package> bash scripts/check.sh`: the spec checks, packing and every test. CI runs it on every pull request and push. The README shows how to build `dashledge-package`.
+- `bash scripts/check-scope.sh`: fails a branch that changes more than one plugin, or a plugin and shared files together. CI runs it on every pull request.
 - `node --test tests/*.test.mjs`: the tests alone.
 - To try a plugin in Dashledge, use Widget Studio's **Load unpacked package** on `plugins/<name>/`.
 
@@ -95,6 +96,14 @@ The Dashledge repository's `AGENTS.md` (section *First-party and third-party plu
 
 - Load the folder unpacked in Dashledge and exercise it at the full Edge and in a compact placement. Try a long real name, an empty or missing choice, a failure, and a live refresh. A brand-led plugin is checked in both light and dark, and with each Appearance choice.
 - The release workflow writes the notes: the Changes line, plus the grants this version adds over the previous release, which existing users approve before it installs. Read them on the release before you list it.
+
+## One plugin per branch
+
+- **(CI)** A pull request changes one plugin and nothing else. A plugin's files are `plugins/<folder>/`, `tests/<folder>.test.mjs` (and `tests/<folder>-*.test.mjs`), `tests/<folder>/`, `scripts/<folder>/` and `scripts/record-<folder>.sh`.
+- Everything else is shared: the harness, `scripts/check.sh`, the workflows, this file. Change shared files in their own pull request, merge it, then rebase the plugin branch on `main`.
+- Cut every plugin branch, and its worktree, from the latest `origin/main`: `git fetch origin && git worktree add -b feat/<folder> ../dashledge-official-plugins-<folder> origin/main`. Never branch from another plugin's branch.
+- Keep a plugin's helper scripts in `scripts/<folder>/`, not in `plugins/<folder>/`, which ships whole.
+- After a plugin's pull request merges, remove its worktree and delete its branch.
 
 ## Adding a plugin
 
