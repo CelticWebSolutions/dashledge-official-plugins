@@ -129,3 +129,189 @@ test('strange replies never throw', () => {
     {number: '', team: '', make: '', sponsor: '', start: null, pos: null});
   assert.deepEqual({...normalizeStats('nope')}, {});
 });
+
+// ── Polling, on the same replies, through the harness.
+import {loadConnector} from './harness.mjs';
+
+const seriesOf = url => SERIES.find(key => url.includes(`/racing/${key}/`) || url.includes(`/leagues/${key}/`));
+// Routes requests to recorded replies; `board(key, n)` may replace a scoreboard reply.
+function espn({board} = {}) {
+  let n = 0;
+  return url => {
+    const key = seriesOf(url);
+    if (!key) return {status: 404};
+    if (url.includes('/scoreboard')) {
+      const reply = board ? board(key, n++, url) : undefined;
+      if (reply) return reply.status ? reply : {json: reply};
+      return {json: file(`${key}-scoreboard`)};
+    }
+    if (url.includes('/standings')) return {json: file(`${key}-standings`)};
+    const venue = url.match(/\/venues\/(\d+)$/);
+    if (venue) return {json: file(`${key}-venue-${venue[1]}`)};
+    const stats = url.match(/\/events\/(\d+)\/competitions\/\d+\/statistics$/);
+    if (stats) return {json: file(`${key}-stats-${stats[1]}`)};
+    const event = url.match(/\/events\/(\d+)$/);
+    if (event) return {json: file(`${key}-event-${event[1]}`)};
+    return {status: 404};
+  };
+}
+const load = (options = {}) => loadConnector('victory-lane', {start: DEC, random: () => 0, ...options});
+const watch = (c, series = ['nascar-premier'], id = 'view-1') => c.command('watch', {id, series});
+const count = (c, part) => c.requests.filter(r => r.url.includes(part)).length;
+// Time passing with the view on screen: it renews its lease every two minutes.
+async function hold(c, ms, series) {
+  for (let left = ms; left > 0; left -= 120_000) { await c.advance(Math.min(120_000, left)); await watch(c, series); }
+}
+
+// The recorded Miami finale moved in time and state: `state` pre/in/post, `lap` when racing.
+function miami({start, state = 'pre', lap = 0}) {
+  const json = file('nascar-premier-scoreboard');
+  const e = json.events[0];
+  e.date = e.competitions[0].date = new Date(start).toISOString();
+  const type = {pre: {name: 'STATUS_SCHEDULED', state: 'pre', completed: false}, in: {name: 'STATUS_IN_PROGRESS', state: 'in', completed: false},
+    post: {name: 'STATUS_FINAL', state: 'post', completed: true}}[state];
+  e.status = e.competitions[0].status = {period: lap, type: {...type, shortDetail: state === 'in' ? `Lap ${lap}` : ''}};
+  return json;
+}
+
+test('watching a series joins the race, its cars, the track and the points', async () => {
+  const c = load({respond: espn()});
+  await watch(c, ['nascar-premier', 'irl']);
+  await c.advance(10_000);
+  const {series, errors} = c.last();
+  assert.deepEqual(errors, {});
+  const cup = series['nascar-premier'];
+  assert.equal(cup.label, 'NASCAR Cup Series');
+  assert.equal(cup.race.state, 'final');
+  assert.deepEqual({number: cup.race.order[0].number, team: cup.race.order[0].team, make: cup.race.order[0].make, start: cup.race.order[0].start},
+    {number: '12', team: 'Team Penske', make: 'Ford', start: 9});
+  assert.equal(cup.race.venue.name, 'Homestead-Miami Speedway');
+  assert.equal(cup.race.stats.cautions, 3);
+  assert.equal(cup.standings.rows[0].name, 'Kyle Larson');
+  assert.equal(cup.standings.rows[0].number, '5');
+  assert.equal(cup.seasonDone, true, 'December: the calendar is done');
+  assert.equal(cup.next, null);
+  assert.equal(series.irl.race.venue, null, 'a road course without a track record');
+  assert.equal(series.irl.race.order[0].number, '3');
+  assert.equal(count(c, '/racing/nascar-secondary/'), 0, 'only watched series');
+});
+
+test('out of season a series is read twice a day, its cars once', async () => {
+  const c = load({respond: espn()});
+  await watch(c);
+  await c.advance(10_000);
+  assert.equal(count(c, '/scoreboard'), 1);
+  await hold(c, 11 * HOUR_MS);
+  assert.equal(count(c, '/scoreboard'), 1, 'nothing for eleven hours');
+  await hold(c, HOUR_MS);
+  assert.equal(count(c, '/scoreboard'), 2);
+  assert.equal(count(c, '/events/202611080042'), 2, 'the core event and its statistics, once');
+  assert.equal(count(c, '/venues/'), 1);
+  assert.equal(count(c, '/standings'), 2, 'points with the board, never more than every six hours');
+});
+const HOUR_MS = 3_600_000;
+
+test('race day: slower far out, every 2 minutes near the green, 30 s live, points after the flag', async () => {
+  const green = DEC + 3 * HOUR_MS;
+  let phase = 'pre', lap = 0;
+  const c = load({respond: espn({board: key => key === 'nascar-premier' ? miami({start: green, state: phase, lap}) : undefined})});
+  await watch(c);
+  await c.advance(10_000);
+  assert.equal(c.last().series['nascar-premier'].race.state, 'pre');
+  assert.equal(c.last().series['nascar-premier'].race.order.length, 40, 'the grid from the core entry list');
+  const boards = () => count(c, '/scoreboard');
+  await c.advance(14 * 60_000); await watch(c);
+  assert.equal(boards(), 1, 'three hours out: every 15 minutes');
+  await c.advance(2 * 60_000);
+  assert.equal(boards(), 2);
+  // Into the last quarter hour: every two minutes.
+  await c.advance(2 * HOUR_MS + 30 * 60_000); await watch(c);
+  const before = boards();
+  await c.advance(4 * 60_000); await watch(c);
+  assert.ok(boards() - before >= 2, 'every two minutes near the green');
+  // Green flag.
+  phase = 'in'; lap = 12;
+  await c.advance(2 * 60_000 + 1000); await watch(c);
+  const core = count(c, '/events/202611080042');
+  assert.equal(c.last().series['nascar-premier'].race.state, 'live');
+  assert.equal(c.last().series['nascar-premier'].race.lap, 12);
+  const live = boards();
+  await c.advance(60_000); await watch(c);
+  assert.equal(boards() - live, 2, 'every 30 seconds live');
+  await c.advance(60_000); await watch(c);
+  assert.equal(count(c, '/events/202611080042'), core, 'cars are not re-read every lap');
+  // Checkered flag: cars once more, points a few minutes later.
+  const points = count(c, '/standings');
+  phase = 'post'; lap = 267;
+  await c.advance(31_000); await watch(c);
+  assert.equal(c.last().series['nascar-premier'].race.state, 'final');
+  assert.ok(count(c, '/events/202611080042') > core);
+  await c.advance(6 * 60_000); await watch(c);
+  assert.equal(count(c, '/standings'), points + 1);
+});
+
+test('ESPN failing: an error, the backoff ladder, then the board again', async () => {
+  let fail = true;
+  const c = load({respond: espn({board: () => (fail ? {status: 500} : undefined)})});
+  await watch(c);
+  await c.advance(10_000);
+  assert.equal(c.last().errors['nascar-premier'], 'ESPN answered 500');
+  assert.equal(c.last().series['nascar-premier'], undefined);
+  await c.advance(60_000);
+  assert.equal(count(c, '/scoreboard'), 2, 'one minute');
+  await c.advance(60_000);
+  assert.equal(count(c, '/scoreboard'), 2);
+  await c.advance(60_000);
+  assert.equal(count(c, '/scoreboard'), 3, 'then two');
+  fail = false;
+  await watch(c);
+  await c.advance(5 * 60_000);
+  assert.deepEqual(c.last().errors, {});
+  assert.equal(c.last().series['nascar-premier'].race.state, 'final');
+});
+
+test('Retry-After on 429 is followed', async () => {
+  const c = load({respond: espn({board: (_, n) => (n === 0 ? {status: 429, headers: {'Retry-After': '600'}} : undefined)})});
+  await watch(c);
+  await c.advance(10_000);
+  await c.advance(9 * 60_000); await watch(c);
+  assert.equal(count(c, '/scoreboard'), 1);
+  await c.advance(60_000);
+  assert.equal(count(c, '/scoreboard'), 2);
+});
+
+test('Retry is limited to once every 30 seconds', async () => {
+  const c = load({respond: espn()});
+  await watch(c);
+  await c.advance(10_000);
+  assert.deepEqual(await c.command('refresh'), {ok: true});
+  assert.deepEqual(await c.command('refresh'), {ok: false});
+  await c.advance(5000);
+  assert.equal(count(c, '/scoreboard'), 2);
+});
+
+test('nobody watching: polling stops when the lease runs out', async () => {
+  const c = load({respond: espn({board: key => miami({start: DEC + HOUR_MS, state: 'in', lap: 50})})});
+  await watch(c);
+  await c.advance(10_000);
+  await c.advance(6 * 60_000);
+  const n = count(c, '/scoreboard');
+  await c.advance(10 * 60_000);
+  assert.equal(count(c, '/scoreboard'), n);
+  assert.deepEqual([...c.last().watched], []);
+});
+
+test('a restart shows the last board at once, then keeps to its schedule', async () => {
+  const storage = {};
+  const first = load({respond: espn(), storage});
+  await watch(first);
+  await first.advance(10_000);
+  const second = load({respond: espn(), storage, start: DEC + HOUR_MS});
+  await watch(second);
+  await second.settle();
+  const cup = second.last().series['nascar-premier'];
+  assert.equal(cup.race.order[0].number, '12');
+  assert.equal(cup.standings.rows[0].name, 'Kyle Larson');
+  await second.advance(60_000);
+  assert.equal(count(second, '/scoreboard'), 0, 'the off-season board is still fresh');
+});
