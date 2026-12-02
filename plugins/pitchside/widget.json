@@ -1,0 +1,174 @@
+{
+  "apiVersion": 2,
+  "id": "plugin.dashledge.pitchside",
+  "title": "Pitchside",
+  "description": "Live football from ESPN: Premier League, LaLiga, Bundesliga, Serie A, Ligue 1, MLS and Europe, with tables and highlights.",
+  "version": "1.0.0",
+  "category": "Sports",
+  "icon": "icon.svg",
+  "license": "MIT",
+  "homepage": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/pitchside",
+  "minAppVersion": "0.13.0",
+  "view": {
+    "entry": "view/index.html",
+    "viewport": "native",
+    "theme": true
+  },
+  "permissions": [
+    "images",
+    "media",
+    "settings",
+    "settings.choices",
+    "ui"
+  ],
+  "settings": [
+    {
+      "id": "leagues",
+      "label": "Leagues",
+      "type": "multi",
+      "options": [
+        {
+          "value": "eng.1",
+          "label": "Premier League"
+        },
+        {
+          "value": "esp.1",
+          "label": "LaLiga"
+        },
+        {
+          "value": "ger.1",
+          "label": "Bundesliga"
+        },
+        {
+          "value": "ita.1",
+          "label": "Serie A"
+        },
+        {
+          "value": "fra.1",
+          "label": "Ligue 1"
+        },
+        {
+          "value": "usa.1",
+          "label": "MLS"
+        },
+        {
+          "value": "uefa.champions",
+          "label": "Champions League"
+        },
+        {
+          "value": "uefa.europa",
+          "label": "Europa League"
+        }
+      ],
+      "default": [
+        "eng.1",
+        "uefa.champions"
+      ],
+      "help": "Pitchside asks ESPN only for leagues your placements show."
+    },
+    {
+      "id": "terms",
+      "label": "Wording",
+      "type": "choice",
+      "options": [
+        {
+          "value": "football",
+          "label": "Football (UK): match, table, kick-off"
+        },
+        {
+          "value": "soccer",
+          "label": "Soccer (US): game, standings, start time"
+        }
+      ],
+      "default": "football"
+    },
+    {
+      "id": "finals",
+      "label": "Show results",
+      "type": "toggle",
+      "default": true,
+      "help": "Finished matches stay in the ticker for the rest of the day."
+    },
+    {
+      "id": "favEng",
+      "label": "Premier League clubs to follow",
+      "type": "multi",
+      "dynamic": true,
+      "default": [],
+      "help": "Turn on Premier League above; its clubs show up here once Pitchside has loaded them. A club you follow is marked in European matches too."
+    },
+    {
+      "id": "favEsp",
+      "label": "LaLiga clubs to follow",
+      "type": "multi",
+      "dynamic": true,
+      "default": [],
+      "help": "Turn on LaLiga above; its clubs show up here once Pitchside has loaded them. A club you follow is marked in European matches too."
+    },
+    {
+      "id": "favGer",
+      "label": "Bundesliga clubs to follow",
+      "type": "multi",
+      "dynamic": true,
+      "default": [],
+      "help": "Turn on Bundesliga above; its clubs show up here once Pitchside has loaded them. A club you follow is marked in European matches too."
+    },
+    {
+      "id": "favIta",
+      "label": "Serie A clubs to follow",
+      "type": "multi",
+      "dynamic": true,
+      "default": [],
+      "help": "Turn on Serie A above; its clubs show up here once Pitchside has loaded them. A club you follow is marked in European matches too."
+    },
+    {
+      "id": "favFra",
+      "label": "Ligue 1 clubs to follow",
+      "type": "multi",
+      "dynamic": true,
+      "default": [],
+      "help": "Turn on Ligue 1 above; its clubs show up here once Pitchside has loaded them. A club you follow is marked in European matches too."
+    },
+    {
+      "id": "favUsa",
+      "label": "MLS clubs to follow",
+      "type": "multi",
+      "dynamic": true,
+      "default": [],
+      "help": "Turn on MLS above; its clubs show up here once Pitchside has loaded them. A club you follow is marked in European matches too."
+    },
+    {
+      "id": "favoritesOnly",
+      "label": "Only clubs I follow",
+      "type": "toggle",
+      "default": false,
+      "help": "Show just the matches your clubs play. With no clubs picked, every match shows."
+    }
+  ],
+  "connector": {
+    "entry": "connector.js",
+    "hosts": [
+      "https://site.api.espn.com",
+      "https://a.espncdn.com",
+      "https://espnmedia-cdn.akamaized.net"
+    ],
+    "commands": [
+      "watch",
+      "refresh",
+      "detail"
+    ],
+    "storage": 1048576
+  },
+  "images": [
+    "https://a.espncdn.com/i/teamlogos/soccer/500/*.png",
+    "https://a.espncdn.com/i/teamlogos/soccer/500-dark/*.png",
+    "https://a.espncdn.com/i/leaguelogos/soccer/500/*.png",
+    "https://a.espncdn.com/i/leaguelogos/soccer/500-dark/*.png",
+    "https://espnmedia-cdn.akamaized.net/espn/media/*/wsc/*/*/*/*.jpg",
+    "https://espnmedia-cdn.akamaized.net/espn/media/*/*/*/*/*.jpg"
+  ],
+  "media": [
+    "https://espnmedia-cdn.akamaized.net/espn/media/*/wsc/*/*/*/*.mp4",
+    "https://espnmedia-cdn.akamaized.net/espn/media/*/*/*/*/*.mp4"
+  ]
+}
