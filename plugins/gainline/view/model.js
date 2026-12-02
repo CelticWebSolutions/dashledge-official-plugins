@@ -107,21 +107,22 @@
   // Points a side scored, by kind, for the tally line. League's drop goals are field goals.
   const tallyLabels = code => (code === 'league' ? {T: 'T', C: 'G', P: 'PG', D: 'FG'} : {T: 'T', C: 'C', P: 'P', D: 'DG'});
 
-  // "Exeter Chiefs" stays; "Bath Rugby" → "Bath"; very long names fall back to ESPN's short one.
+  // "Exeter Chiefs" stays; "Bath Rugby" → "Bath"; in a narrow place, very long names fall back to
+  // ESPN's abbreviation.
   function nameOf(t, room = 'wide') {
     const name = String(t?.short || t?.name || t?.abbr || '').replace(/\s+Rugby$/, '');
-    if (room === 'narrow') return name.length > 14 ? (t?.abbr || name.slice(0, 12)) : name;
+    if (room === 'narrow') return name.length > 20 ? (t?.abbr || name.slice(0, 18)) : name;
     return name;
   }
 
-  // Kick-off in the viewer's own zone: "15:00" today, "Fri 19:45" this week, "Sat 4 Dec" further.
+  // Kick-off in the viewer's own zone: "15:00" today, "Fri 19:45" this week, "4 Dec" further.
   function kickoff(start, now, locale) {
     if (!start) return 'TBC';
     const d = new Date(start), n = new Date(now);
-    const time = d.toLocaleTimeString(locale, {hour: '2-digit', minute: '2-digit'});
+    const time = d.toLocaleTimeString(locale, {hour: 'numeric', minute: '2-digit'});
     if (d.toDateString() === n.toDateString()) return time;
     if (start - now < 6 * 24 * 3_600_000 && start > now) return d.toLocaleDateString(locale, {weekday: 'short'}) + ' ' + time;
-    return d.toLocaleDateString(locale, {weekday: 'short', day: 'numeric', month: 'short'});
+    return d.toLocaleDateString(locale, {day: 'numeric', month: 'short'});
   }
 
   // The status word for a match row.
