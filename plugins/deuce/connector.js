@@ -1,1 +1,231 @@
-// Deuce connector: ESPN's ATP and WTA scoreboards. The following commits fill it in.
+// Deuce connector: ESPN's ATP and WTA scoreboards. Everything that knows ESPN's reply shape
+// lives in the adapter below; the view only ever sees Deuce's own event and match shapes.
+
+// ── ESPN adapter ────────────────────────────────────────────────────────────────────
+const TOURS = ['atp', 'wta'];
+// The draws Deuce shows, by ESPN's grouping slug. Juniors, wheelchair and legends stay out.
+const DRAWS = {
+  'mens-singles': {tour: 'ATP', kind: 'singles'},
+  'womens-singles': {tour: 'WTA', kind: 'singles'},
+  'mens-doubles': {tour: 'ATP', kind: 'doubles'},
+  'womens-doubles': {tour: 'WTA', kind: 'doubles'},
+  'mixed-doubles': {tour: 'Mixed', kind: 'doubles'},
+};
+
+const text = (value, max = 80) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
+const num = value => (value === '' || value == null || !Number.isFinite(Number(value)) ? null : Number(value));
+const id = value => (/^-?[\w-]{1,24}$/.test(String(value ?? '')) ? String(value) : '');
+const time = value => { const ms = Date.parse(value || ''); return Number.isFinite(ms) ? ms : null; };
+// ESPN's flag images end in the country's three-letter code: …/countries/500/sui.png.
+const country = flag => (String(flag?.href || '').match(/\/countries\/\d+\/([a-z]{3})\.png$/)?.[1] || '').toUpperCase();
+const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR;
+
+// ESPN's status → the few phases the view treats differently. A retirement and a walkover
+// are finished but not "won in full"; a rain delay is live but paused.
+function phaseOf(type = {}) {
+  const name = text(type.name, 40);
+  if (/WALKOVER/.test(name)) return 'wo';
+  if (/RETIRED/.test(name)) return 'ret';
+  if (/POSTPONED|CANCELED|CANCELLED/.test(name)) return 'off';
+  if (/DELAY|SUSPENDED/.test(name)) return 'paused';
+  if (type.state === 'in') return 'live';
+  if (type.state === 'post') return type.completed === true ? 'final' : 'off';
+  return 'pre';
+}
+
+// The point score in the current game, as ESPN may send it while a match is live. No
+// recorded reply has held one yet, so only plain tennis values are accepted.
+const POINT = /^(0|15|30|40|A|AD|\d{1,2})$/;
+const pointOf = c => {
+  const v = c?.currentPoint ?? c?.points ?? c?.gameScore;
+  return v != null && POINT.test(String(v)) ? String(v) : null;
+};
+
+// A side: one player, or a doubles pair from ESPN's roster. ESPN marks an undecided side TBD.
+function side(c) {
+  const a = c?.athlete;
+  const r = c?.roster;
+  const base = {id: id(c?.id), seed: num(c?.curatedRank?.current), winner: c?.winner === true, tbd: false, players: []};
+  if (r && Array.isArray(r.athletes)) {
+    const players = r.athletes.slice(0, 2).map(p => ({name: text(p.shortName, 40), full: text(p.displayName || p.fullName, 60), country: country(p.flag)}));
+    return {...base, name: players.map(p => p.name).join(' / '), full: text(r.displayName, 120), country: players.map(p => p.country).filter(Boolean).join('/'), players};
+  }
+  const full = text(a?.displayName || a?.fullName, 60);
+  if (!full || full === 'TBD' || base.id.startsWith('-')) return {...base, id: '', name: '', full: '', country: '', tbd: true};
+  return {...base, name: text(a.shortName, 40) || full, full, country: country(a.flag)};
+}
+
+// Games per set for both sides. ESPN gives the tiebreak to both sides; tennis writes only the
+// set loser's points (7-6⁴), so the winner's is dropped.
+function setsOf(a, b) {
+  const la = Array.isArray(a?.linescores) ? a.linescores : [], lb = Array.isArray(b?.linescores) ? b.linescores : [];
+  const n = Math.min(5, Math.max(la.length, lb.length));
+  const out = [[], []];
+  for (let i = 0; i < n; i++) {
+    const x = la[i] || {}, y = lb[i] || {};
+    const gx = num(x.value), gy = num(y.value);
+    const tb = (mine, theirs, won) => (num(mine) != null && num(theirs) != null && !won ? num(mine) : null);
+    out[0].push({g: gx ?? 0, tb: tb(x.tiebreak, y.tiebreak, x.winner === true || (gx ?? 0) > (gy ?? 0)), won: x.winner === true});
+    out[1].push({g: gy ?? 0, tb: tb(y.tiebreak, x.tiebreak, y.winner === true || (gy ?? 0) > (gx ?? 0)), won: y.winner === true});
+  }
+  return out;
+}
+
+function match(c, event, draw) {
+  const competitors = Array.isArray(c?.competitors) ? [...c.competitors].sort((x, y) => (num(x.order) ?? 9) - (num(y.order) ?? 9)) : [];
+  if (competitors.length !== 2 || !id(c.id)) return null;
+  const type = c.status?.type || {};
+  const phase = phaseOf(type);
+  const sides = competitors.map(side);
+  const live = phase === 'live' || phase === 'paused';
+  const points = live ? competitors.map(pointOf) : [null, null];
+  const serving = live ? competitors.findIndex(x => x?.possession === true || x?.serving === true) : -1;
+  return {
+    id: id(c.id),
+    event: event.id,
+    tour: draw.tour,
+    kind: draw.kind,
+    round: text(c.round?.displayName, 40),
+    court: text(c.venue?.court, 40),
+    start: time(c.startDate || c.date),
+    timeValid: c.timeValid !== false,
+    state: text(type.state, 8) || 'pre',
+    phase,
+    detail: text(type.shortDetail || type.detail, 40),
+    sides,
+    sets: setsOf(competitors[0], competitors[1]),
+    point: points[0] != null && points[1] != null ? points : null,
+    server: serving >= 0 ? serving : null,
+    winner: sides.findIndex(s => s.winner),
+  };
+}
+
+function eventOf(e) {
+  const champions = (Array.isArray(e.previousWinners) ? e.previousWinners : [])
+    .filter(w => DRAWS[w?.type?.slug]?.kind === 'singles')
+    .map(w => ({tour: DRAWS[w.type.slug].tour, name: text(w.displayName, 60)}));
+  const days = Array.isArray(e.calendar?.calendar) ? e.calendar.calendar.map(time).filter(Boolean) : [];
+  return {
+    id: id(e.id),
+    tournament: num(e.groupings?.[0]?.competitions?.[0]?.tournamentId) ?? num(String(e.id).split('-')[0]),
+    name: text(e.name, 90),
+    short: text(e.shortName, 60),
+    start: time(e.date),
+    end: time(e.endDate),
+    major: e.major === true,
+    place: text(e.venue?.displayName, 60),
+    state: text(e.status?.type?.state, 8) || (Array.isArray(e.groupings) && e.groupings.length ? 'in' : 'pre'),
+    champions,
+    days,
+  };
+}
+
+// A whole scoreboard, cut down to what a view can show: every live match, and the matches of
+// the window around `now` (yesterday's results, today's and tomorrow's order of play). A Grand
+// Slam reply holds its whole tournament, 600+ matches; the window keeps it small.
+function normalizeScoreboard(json, tour, now = Date.now()) {
+  const events = [], matches = [];
+  const from = now - DAY, to = now + 2 * DAY;
+  for (const e of Array.isArray(json?.events) ? json.events : []) {
+    try {
+      if (!e || !id(e.id)) continue;
+      const event = eventOf(e);
+      events.push(event);
+      for (const g of Array.isArray(e.groupings) ? e.groupings : []) {
+        const draw = DRAWS[g?.grouping?.slug];
+        if (!draw) continue;
+        for (const c of Array.isArray(g.competitions) ? g.competitions : []) {
+          const m = safe(() => match(c, event, draw), null);
+          if (!m) continue;
+          const keep = m.state === 'in' || (m.start != null && m.start >= from && m.start < to);
+          if (keep) matches.push(m);
+        }
+      }
+    } catch (error) { console.warn(`skipped an event: ${error.message}`); }
+  }
+  return {tour, events, matches};
+}
+function safe(fn, fallback) { try { return fn() ?? fallback; } catch { return fallback; } }
+
+// Singles players a placement can follow: everyone in this week's draws, seeds first.
+function playersOf(matches) {
+  const out = new Map();
+  for (const m of matches) {
+    if (m.kind !== 'singles') continue;
+    for (const s of m.sides) if (s.id && !s.tbd && !out.has(s.id)) out.set(s.id, {id: s.id, name: s.full, tour: m.tour, seed: s.seed});
+  }
+  return [...out.values()].sort((a, b) => (a.seed ?? 999) - (b.seed ?? 999) || a.name.localeCompare(b.name));
+}
+
+// ── Polling ─────────────────────────────────────────────────────────────────────────
+const LEASE = 5 * MIN; // views renew every 2 minutes
+const SITE = 'https://site.api.espn.com/apis/site/v2/sports/tennis';
+const S = {leases: new Map(), boards: {}, timers: {}, errors: {}};
+
+function watched(now = Date.now()) {
+  const out = new Set();
+  for (const [lease, value] of S.leases) {
+    if (value.until <= now) S.leases.delete(lease);
+    else value.tours.forEach(key => out.add(key));
+  }
+  return out;
+}
+
+async function getJson(url) {
+  const r = await fetch(url, {headers: {Accept: 'application/json'}});
+  if (!r.ok) throw Object.assign(new Error(`ESPN answered ${r.status}`), {status: r.status, retry: r.headers.get('retry-after')});
+  return r.json();
+}
+
+async function poll(tour) {
+  S.timers[tour] = 0;
+  if (!watched().has(tour)) { publish(); return; }
+  try {
+    const board = normalizeScoreboard(await getJson(`${SITE}/${tour}/scoreboard`), tour, Date.now());
+    board.at = Date.now();
+    S.boards[tour] = board;
+    delete S.errors[tour];
+  } catch (error) {
+    S.errors[tour] = error.status ? `ESPN answered ${error.status}` : 'ESPN didn’t answer';
+  }
+  publish();
+  S.timers[tour] = setTimeout(() => poll(tour), 30_000);
+}
+
+function start() {
+  for (const tour of watched()) if (!S.timers[tour]) S.timers[tour] = setTimeout(() => poll(tour), 0);
+}
+
+// One list for every placement: a Grand Slam comes back from both tours with the same ids.
+function publish() {
+  const tours = [...watched()];
+  const events = new Map(), matches = new Map(), errors = {};
+  let updated = 0;
+  for (const tour of tours) {
+    const board = S.boards[tour];
+    if (S.errors[tour]) errors[tour] = S.errors[tour];
+    if (!board) continue;
+    updated = Math.max(updated, board.at || 0);
+    for (const e of board.events) events.set(e.id, {...events.get(e.id), ...e, tours: [...new Set([...(events.get(e.id)?.tours || []), tour])]});
+    for (const m of board.matches) matches.set(m.id, m);
+  }
+  const list = [...matches.values()];
+  dashledge.emit({tours, events: [...events.values()], matches: list, players: playersOf(list), errors, updated});
+}
+
+dashledge.onCommand('watch', (args = {}) => {
+  const lease = text(String(args.id ?? ''), 40);
+  if (!lease) throw new Error('watch needs an id');
+  const tours = (Array.isArray(args.tours) ? args.tours : []).filter(key => TOURS.includes(key));
+  if (tours.length) S.leases.set(lease, {tours, until: Date.now() + LEASE});
+  else S.leases.delete(lease);
+  start();
+  return {tours: [...watched()]};
+});
+
+dashledge.onCommand('refresh', () => {
+  for (const tour of watched()) { clearTimeout(S.timers[tour]); S.timers[tour] = setTimeout(() => poll(tour), 0); }
+  return {ok: true};
+});
+
+publish();
