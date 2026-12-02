@@ -8,7 +8,7 @@
   "icon": "icon.svg",
   "license": "MIT",
   "homepage": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/status-wall",
-  "minAppVersion": "0.29.0",
+  "minAppVersion": "0.30.0",
   "view": {
     "entry": "view/index.html",
     "viewport": "native",
