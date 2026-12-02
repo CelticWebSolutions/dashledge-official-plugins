@@ -147,6 +147,17 @@ test('pro teams come from ESPN’s list; college teams from the poll and the gam
   for (let i = 1; i < list.length; i++) assert.ok(list[i - 1].name.localeCompare(list[i].name) <= 0);
 });
 
+test('nothing a user reads names the data provider', () => {
+  const m = manifest('crease');
+  const text = [m.description, ...m.settings.flatMap(s => [s.label, s.help, ...(s.options || []).map(o => o.label)])].filter(Boolean).join('\n');
+  assert.doesNotMatch(text, /ESPN/);
+  for (const name of ['view/view.js', 'view/detail.js', 'connector.js']) {
+    const code = readFileSync(join(pluginDir('crease'), name), 'utf8').split('\n').filter(l => !/^\s*\/\//.test(l) && !/\/\/ /.test(l)).join('\n');
+    const strings = code.match(/(['`"])(?:(?!\1).)*\1/g) || [];
+    assert.ok(!strings.some(s => /ESPN/.test(s)), `${name} shows the provider's name`);
+  }
+});
+
 test('a summary keeps its clips and marks the 2-point goals by their titles', () => {
   const s = A.normalizeSummary(file('pll-summary-401867242'), 'pll');
   assert.ok(s.videos.length >= 8);
@@ -284,7 +295,7 @@ test('failures back off 1, 2, 5, 10, then 15 minutes, and a success resets the l
     gaps.push(m);
     await watch(c);
   }
-  assert.equal(c.last().errors.nll, 'ESPN answered 500');
+  assert.equal(c.last().errors.nll, 'The scores service answered 500');
   fail = false;
   await keep(c, 15 * MIN);
   assert.equal(c.last().errors.nll, undefined);

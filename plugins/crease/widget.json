@@ -2,7 +2,7 @@
   "apiVersion": 2,
   "id": "plugin.dashledge.crease",
   "title": "Crease",
-  "description": "Live lacrosse from ESPN: PLL, NLL and NCAA men's and women's, with quarters, polls, standings and highlights.",
+  "description": "Live lacrosse: the PLL, the NLL and NCAA men's and women's, with quarters, polls, standings and highlights.",
   "version": "1.0.0",
   "category": "Sports",
   "icon": "icon.svg",
@@ -48,7 +48,7 @@
         "pll",
         "nll"
       ],
-      "help": "Crease asks ESPN only for leagues your placements show."
+      "help": "Crease asks only for the leagues your placements show."
     },
     {
       "id": "look",
@@ -124,7 +124,7 @@
       "type": "multi",
       "dynamic": true,
       "default": [],
-      "help": "Turn on men's college above. ESPN lists no college teams, so these come from the poll and the games Crease has seen."
+      "help": "Turn on men's college above. The scores service lists no college teams, so these come from the poll and the games Crease has seen."
     },
     {
       "id": "favWcl",
@@ -132,7 +132,7 @@
       "type": "multi",
       "dynamic": true,
       "default": [],
-      "help": "Turn on women's college above. ESPN lists no college teams, so these come from the poll and the games Crease has seen."
+      "help": "Turn on women's college above. The scores service lists no college teams, so these come from the poll and the games Crease has seen."
     },
     {
       "id": "followedOnly",

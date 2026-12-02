@@ -135,7 +135,7 @@
       const t = g[s];
       return `<div class="row ${lost(g, s) ? 'lost' : ''}" style="${teamStyle(t)}"><span class="rk">${t.rank || ''}</span>${logo(t)}<span class="ab">${esc(t.abbr)}${star(t)}</span><span class="lo">${esc(t.short)}</span><span class="sc">${g.state === 'pre' ? '' : esc(t.score ?? 0)}</span></div>`;
     };
-    const two = clips?.game === g.id && clips.twoPoint ? `<span class="chip" title="From ESPN's highlight titles">2PT ×${clips.twoPoint}</span>` : '';
+    const two = clips?.game === g.id && clips.twoPoint ? `<span class="chip" title="Counted from the highlight titles">2PT ×${clips.twoPoint}</span>` : '';
     const right = two || (g.state === 'post' ? esc(g.home.loc || '') : esc(g.tv || g.short));
     const shaft = colorOk((lost(g, 'home') ? g.away : g.home).ink);
     return `<article class="card ${g.state === 'in' ? 'is-live' : g.state}" data-game="${esc(g.id)}" role="button" tabindex="0" style="--c:${shaft}"
@@ -216,7 +216,7 @@
     } else if (!v || (!v.ready && !v.failing.length)) {
       html = `<section class="msg loading"><i class="ring" aria-hidden="true"></i><span class="dl-loading">Loading scores</span></section>`;
     } else if (!v.games.length && v.failing.length && !Object.keys(v.offseason).length) {
-      html = message('error', 'ESPN isn’t answering', v.errors[v.failing[0]] + '. Crease tries again on its own.', {act: 'retry', label: 'Retry'});
+      html = message('error', 'The scores service isn’t answering', v.errors[v.failing[0]] + '. Crease tries again on its own.', {act: 'retry', label: 'Retry'});
     } else {
       html = board(v, pieces);
     }
@@ -232,7 +232,7 @@
     const feat = M.featured(live, now);
     if (!feat) {
       // Every league between seasons, or nothing on the board.
-      if (!resting.length) return message('empty', 'No games scheduled', v.hidden ? 'Your teams have nothing on. Turn off “Only teams I follow” to see every game.' : 'Crease checks ESPN again later.', v.hidden ? {act: 'settings', label: 'Settings'} : null);
+      if (!resting.length) return message('empty', 'No games scheduled', v.hidden ? 'Your teams have nothing on. Turn off “Only teams I follow” to see every game.' : 'Crease checks again later.', v.hidden ? {act: 'settings', label: 'Settings'} : null);
       return offseason(v, resting, pieces);
     }
     const rest = M.others(live, feat);
@@ -259,7 +259,7 @@
     const top = line.top, last = line.last;
     const hero = `<section class="feat rest">
       <i class="net l" aria-hidden="true"></i><i class="net r" aria-hidden="true"></i><i class="ring" aria-hidden="true"></i>
-      <header class="top"><span class="tag">${esc(line.short)}</span><span class="status">Off-season</span><span class="meta">${esc(line.back ? 'Back ' + dayLine(line.back) : 'Back when ESPN posts the schedule')}</span></header>
+      <header class="top"><span class="tag">${esc(line.short)}</span><span class="status">Off-season</span><span class="meta">${esc(line.back ? 'Back ' + dayLine(line.back) : 'Back when the schedule is out')}</span></header>
       <div class="mid${last ? '' : ' rest'}">${last
         ? `<div class="side away ${lead(last, 'away')}" style="${teamStyle(last.away)}">${logo(last.away)}<div class="nm"><b class="loc">${esc(last.away.loc || last.away.abbr)}</b><span class="short">${esc(last.away.short)}</span><span class="abbr">${esc(last.away.abbr)}</span><span class="full">${esc(last.away.name)}</span></div><span class="sc">${esc(last.away.score)}</span></div>
           <div class="core"><div class="score"><span class="n ${lead(last, 'away')}">${esc(last.away.score)}</span><i class="dash"></i><span class="n ${lead(last, 'home')}">${esc(last.home.score)}</span></div><div class="clock">Season over<small>${esc(M.periodLabel(last))} · ${esc(dayLine(last.start))}</small></div></div>

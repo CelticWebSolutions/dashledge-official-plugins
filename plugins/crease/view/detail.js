@@ -36,7 +36,7 @@
     const d = S.data;
     const clips = d?.videos?.length
       ? `<div class="d-clips">${d.videos.map(v => `<button type="button" class="d-clip" data-video="${esc(v.id)}" aria-label="${esc('Play ' + v.title)}"><span class="thumb" data-src="${esc(v.thumb)}"><img alt=""></span>${v.twoPoint ? '<b class="chip">2PT</b>' : ''}<span class="t">${esc(v.title)}</span></button>`).join('')}</div>`
-      : `<p class="d-none">${S.error ? esc(S.error) : d ? (g.state === 'pre' ? 'Highlights arrive after the game.' : 'No highlights from ESPN yet.') : '<span class="dl-loading">Highlights</span>'}</p>`;
+      : `<p class="d-none">${S.error ? esc(S.error) : d ? (g.state === 'pre' ? 'Highlights arrive after the game.' : 'No highlights yet.') : '<span class="dl-loading">Highlights</span>'}</p>`;
     const where = [d?.venue?.name, d?.venue?.city].filter(Boolean).join(', ');
     const facts = [g.tv && `On ${g.tv}`, where, d?.attendance && `${Number(d.attendance).toLocaleString()} fans`, d?.twoPoint ? `${d.twoPoint} two-pointer${d.twoPoint > 1 ? 's' : ''} in the highlights` : ''].filter(Boolean);
     host.innerHTML = `<div class="d-wrap">
@@ -58,7 +58,7 @@
       S.data = data; S.error = '';
     } catch {
       if (S.id !== id) return;
-      S.error = 'ESPN didn’t send this game’s highlights.';
+      S.error = 'The scores service didn’t send this game’s highlights.';
     }
     render();
     clearTimeout(S.timer);
