@@ -75,10 +75,9 @@
   // ---- The cover's colour, read once per cover from a 24-pixel canvas (not in a frame
   // loop), and laid down as flat colours: no gradient under the moving progress.
   const tints = new Map();
-  function applyTint(img, key) {
-    const mode = main.dataset.mode;
-    const id = key + '|' + mode;
-    tintFor = id;
+  // A cover's colours for this theme, read once per cover and kept.
+  function tintOf(img, key) {
+    const id = key + '|' + main.dataset.mode;
     let t = tints.get(id);
     if (t === undefined && img) {
       try {
@@ -86,11 +85,17 @@
         c.width = c.height = 24;
         const g = c.getContext('2d', {willReadFrequently: true});
         g.drawImage(img, 0, 0, 24, 24);
-        t = M.tint(g.getImageData(0, 0, 24, 24).data, mode);
+        t = M.tint(g.getImageData(0, 0, 24, 24).data, main.dataset.mode);
       } catch { t = null; }
       tints.set(id, t);
       if (tints.size > 64) tints.delete(tints.keys().next().value);
     }
+    return t ?? null;
+  }
+  function applyTint(img, key) {
+    const id = key + '|' + main.dataset.mode;
+    tintFor = id;
+    const t = tintOf(img, key);
     if (tintFor !== id) return;
     for (const [k, v] of Object.entries({'--tint-bg': t?.backdrop, '--tint-surface': t?.surface, '--tint-glow': t?.glow})) {
       if (v) main.style.setProperty(k, v); else main.style.removeProperty(k);
@@ -103,6 +108,10 @@
     const s = scaleOf(), w = innerWidth / s, h = innerHeight / s;
     main.dataset.w = w >= 1500 ? 'wide' : w >= 1000 ? 'mid' : w >= 560 ? 'narrow' : 'tiny';
     main.dataset.h = h >= 420 ? 'tall' : 'short';
+    // ChapterCue takes a wide, tall placement; its dock needs room beside the screen.
+    // (Reference pixels: the whole Edge is 1920 × 540.)
+    main.dataset.cue = w >= 1200 && h >= 420 ? 'yes' : 'no';
+    main.dataset.room = w >= 1700 ? 'dock' : 'tight';
   }
 
   // ---- Header
@@ -141,6 +150,7 @@
     for (const panel of ['loading', 'unconnected', 'unavailable', 'stopped']) $(panel).hidden = panel !== id;
     $('playerStage').hidden = Boolean(id) || page !== 'player';
     $('libraryStage').hidden = Boolean(id) || page !== 'library';
+    $('cue').hidden = true;
     main.dataset.state = id || 'ready';
   }
 
@@ -150,13 +160,17 @@
   const localLine = r => r.status === 'loading' ? 'Starting on this Mac' : r.status === 'error' ? 'Couldn’t play on this Mac'
     : r.state === 'paused' ? 'Paused on this Mac' : 'Playing on this Mac';
 
+  // What the stage shows: this Mac's book; else one tapped in Continue listening (or one
+  // stopped here), ready to resume; else whoever is listening; else the last one started.
+  function feature(rows, going) {
+    const chosen = resumeId && (going.find(g => g.id === resumeId) || (staged?.id === resumeId ? staged : null));
+    return local ? {kind: 'local', row: local} : chosen ? {kind: 'resume', row: chosen} : M.featured(rows, featuredId, going);
+  }
+
   function drawPlayer(rows, now) {
     const live = M.paneState(data.live, now, M.MAX_AGE.live), prog = M.paneState(data.progress, now, M.MAX_AGE.progress);
     const going = M.progressRows(data.progress, {libraries: prefs.libraries, now});
-    // What this Mac plays takes the stage; its Audiobookshelf session isn't listed again.
-    // A book tapped in Continue listening comes onto the stage, ready to resume.
-    const chosen = resumeId && (going.find(g => g.id === resumeId) || (staged?.id === resumeId ? staged : null));
-    const f = local ? {kind: 'local', row: local} : chosen ? {kind: 'resume', row: chosen} : M.featured(rows, featuredId, going);
+    const f = feature(rows, going);
     const loading = !local && live.kind === 'loading' && prog.kind === 'loading';
     $('playerLoading').hidden = !loading;
     $('playerEmpty').hidden = loading || Boolean(f);
@@ -643,12 +657,12 @@
       if (remove) {
         if (confirmDelete !== i) { confirmDelete = i; draw(); setTimeout(() => { if (confirmDelete === i) { confirmDelete = -1; draw(); } }, 4000); return; }
         confirmDelete = -1;
-        await D.command('removeBookmark', {itemId: local.itemId, time: m.time});
+        await D.command('editBookmark', {itemId: local.itemId, time: m.time, remove: true});
       } else {
         const title = D.keyboard ? await D.keyboard.open({title: 'Rename bookmark', value: m.title, actionLabel: 'Rename'}) : null;
         const text = String((typeof title === 'object' ? title?.text : title) || '').trim();
         if (!text || text === m.title) return;
-        await D.command('renameBookmark', {itemId: local.itemId, time: m.time, title: text});
+        await D.command('editBookmark', {itemId: local.itemId, time: m.time, title: text});
       }
       marks = null;
       loadTab();
@@ -660,7 +674,7 @@
   function drawMore(r) {
     const box = $('sheetMore');
     const entry = r.itemId && r.kind !== 'podcast' ? prepare(r) : null;
-    const a = entry?.value?.about;
+    const a = (entry?.value || entry?.last)?.about;
     if (entry && !entry.value && entry.pending) entry.promise.then(() => draw(), () => {});
     const chips = [];
     if (a?.series) chips.push(['series', a.series.name + (a.series.sequence ? ' · Book ' + a.series.sequence : '')]);
@@ -756,8 +770,8 @@
   function prepare(row) {
     const key = M.playKey(row);
     const hit = prepared.get(key);
-    if (hit && (hit.pending || Date.now() - hit.at < 120000)) return hit;
-    const entry = {at: Date.now(), pending: true, value: null, error: null};
+    if (hit && !hit.stale && (hit.pending || Date.now() - hit.at < 120000)) return hit;
+    const entry = {at: Date.now(), pending: true, value: null, error: null, last: hit?.value || hit?.last || null};
     entry.promise = D.command('prepare', {itemId: row.itemId, episodeId: row.episodeId || ''})
       .then(value => { entry.value = value; return value; }, error => { entry.error = error; throw error; })
       .finally(() => { entry.pending = false; });
@@ -766,17 +780,19 @@
     if (prepared.size > 24) prepared.delete(prepared.keys().next().value);
     return entry;
   }
-  async function play(row) {
+  // What `prepare` last read for a row, without asking again: for drawing, not for playing.
+  const peek = row => { const e = prepared.get(M.playKey(row)); return e ? e.value || e.last : null; };
+  async function play(row, at) {
     if (!row || !D.audio) return;
     say('');
     const key = M.playKey(row);
     let entry = prepared.get(key);
-    if (entry?.error) { prepared.delete(key); entry = null; }
+    if (entry?.error || entry?.stale) entry = null;
     entry = entry || prepare(row);
     try {
       const p = entry.value || await entry.promise;
       const away = p.updated ? (Date.now() - p.updated) / 1000 : 0;
-      const position = prefs.rewind ? M.resumeAt(p.position, p.meta?.chapters, away) : p.position;
+      const position = typeof at === 'number' && at >= 0 ? at : prefs.rewind ? M.resumeAt(p.position, p.meta?.chapters, away) : p.position;
       const start = async () => {
         // A file this Mac can't play as it is: Audiobookshelf converts it as it plays.
         if (!p.convert && !converting.has(key)) return D.audio.play({tracks: p.tracks, position, rate: lastRate, key: p.key, meta: p.meta});
@@ -885,8 +901,13 @@
     }
     if (local) lastRate = local.rate;
     // What it last heard moves the book's position: read it again before the next play.
-    if (audioState?.key) prepared.delete(audioState.key);
+    // Kept on screen meanwhile (`last`), so nothing drawn from it blinks while it reloads.
+    // Only when playing starts or stops: not with every report of the position.
+    if (audioState?.key && prepared.get(audioState.key) && local?.status !== was?.status) prepared.get(audioState.key).stale = true;
     if (local) { staged = M.stoppedRow(local); extra.set(staged.id, staged); }
+    // A gap in the player's reports (between a pause and a resume, or a reload) keeps this
+    // book on the stage rather than swapping in another for a moment.
+    if (!local && was && staged) resumeId = staged.id;
     if (!local && sheetItem?.kind === 'local') sheetItem = staged ? {kind: 'extra', id: staged.id} : null;
     if (!local) chaptersOpen = false;
     draw();
@@ -913,6 +934,15 @@
     show('');
     offerLibraries();
     const rows = M.withoutLocal(M.liveRows(data.live, prefs), local);
+    if (main.dataset.cue === 'yes') {
+      $('playerStage').hidden = true;
+      $('libraryStage').hidden = true;
+      $('cue').hidden = false;
+      const going = M.progressRows(data.progress, {libraries: prefs.libraries, now});
+      cue.draw({data, prefs, now, local, audioState, rows, going, feature: feature(rows, going), stopped});
+      drawChapters();
+      return;
+    }
     if (page === 'player') { $('chips').replaceChildren(); $('chips').dataset.key = ''; drawPlayer(rows, now); }
     else drawLibrary(rows, now);
     if (page === 'library') drawSheet(rows, now);
@@ -934,10 +964,23 @@
     draw();
   }
 
+  // ChapterCue, for wide placements: it draws with what this file knows and plays through it.
+  const cue = window.ChapterCue({
+    D, M, el, set, paint, coverBox, fill,
+    redraw: () => draw(),
+    play, prepare, peek, say, reason, finish,
+    tint: applyTint, tintOf,
+    note: () => note || (local?.status === 'error' ? (local.error || 'Dashledge couldn’t play this file.') + ' Tap play to try again.' : ''),
+    localLine,
+    sleepChapter: () => sleepChapter,
+    browse: libraryId => { more(libraryId, false); return browsing.get(libraryId) || null; },
+    browseMore: libraryId => more(libraryId, true),
+  });
+
   D.subscribe(state => {
     const before = prefs.look;
     prefs = M.settings(state.settings);
-    if (prefs.look !== before) page = prefs.look;
+    if (prefs.look !== before) { page = prefs.look; cue.reset(); }
     theme = state.theme?.mode === 'light' ? 'light' : 'dark';
     draw();
   });

@@ -1,0 +1,36 @@
+{
+ "results": [
+  {
+   "id": "aut_austen",
+   "asin": null,
+   "name": "Jane Austen",
+   "description": "English novelist.",
+   "imagePath": "/metadata/authors/aut_austen.jpg",
+   "libraryId": "4b5b5c2e-7f3a-4c51-9d0e-2a1f6b8c9d01",
+   "addedAt": 1795806000000,
+   "updatedAt": 1795806000000,
+   "numBooks": 4,
+   "lastFirst": "Austen, Jane"
+  },
+  {
+   "id": "aut_stoker",
+   "asin": null,
+   "name": "Bram Stoker",
+   "description": null,
+   "imagePath": null,
+   "libraryId": "4b5b5c2e-7f3a-4c51-9d0e-2a1f6b8c9d01",
+   "addedAt": 1795806000000,
+   "updatedAt": 1795806000000,
+   "numBooks": 1,
+   "lastFirst": "Stoker, Bram"
+  }
+ ],
+ "total": 2,
+ "limit": 60,
+ "page": 0,
+ "sortBy": "name",
+ "sortDesc": false,
+ "filterBy": null,
+ "minified": false,
+ "include": null
+}
