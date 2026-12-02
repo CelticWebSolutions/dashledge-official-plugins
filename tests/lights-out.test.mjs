@@ -33,10 +33,25 @@ function jolpica(over = {}) {
       if (reply === undefined) return {status: 404};
       return reply?.status ? reply : {json: reply};
     }
-    if (url.startsWith('https://site.api.espn.com/')) return {json: rec('espn-scoreboard-20261201.json')};
+    if (url.startsWith(ESPN)) return {json: espnBoard(url)};
     return {status: 404};
   };
 }
+const ESPN = 'https://site.api.espn.com/apis/site/v2/sports/racing/f1/scoreboard';
+// ESPN's reply for a request: the Abu Dhabi weekend when asked for its dates, else Qatar.
+let espnBoard = url => (url.includes('dates=20261204-20261206') ? rec('espn-scoreboard-abu-dhabi.json') : rec('espn-scoreboard-20261201.json'));
+
+// Abu Dhabi with qualifying under way: its running order is Qatar qualifying's (recorded),
+// since no live session was recorded yet. `extra` adds rows, such as an unknown driver.
+function liveQualifying(extra = []) {
+  const json = rec('espn-scoreboard-abu-dhabi.json');
+  const qatarQual = rec('espn-scoreboard-20261201.json').events[0].competitions.find(c => c.type.abbreviation === 'Qual');
+  const qual = json.events[0].competitions.find(c => c.type.abbreviation === 'Qual');
+  qual.status.type = {id: '2', name: 'STATUS_IN_PROGRESS', state: 'in', completed: false, description: 'In Progress', detail: 'Q2', shortDetail: 'Q2'};
+  qual.competitors = [...qatarQual.competitors, ...extra];
+  return json;
+}
+const espnRequests = c => c.requests.filter(r => r.url.startsWith(ESPN));
 
 function load(options = {}) {
   const c = loadConnector('lights-out', {start: START, random: () => 0, respond: jolpica(), ...options});
@@ -202,4 +217,81 @@ test('it stops asking once no view renews its lease', async () => {
   await c.advance(2 * DAY);
   assert.equal(c.requests.length, n);
   assert.equal(c.last().watching, false);
+});
+
+test('ESPN is asked for the coming weekend by its dates, with the sessions, where to watch and the league logo', async () => {
+  const c = load();
+  await watch(c);
+  await c.advance(10_000);
+  assert.deepEqual(espnRequests(c).map(r => r.url), [ESPN + '?dates=20261204-20261206']);
+  const w = c.last().weekend;
+  assert.equal(w.name, 'Etihad Airways Abu Dhabi Grand Prix');
+  assert.equal(w.circuit, 'Yas Marina Circuit');
+  assert.deepEqual(w.sessions.map(s => [s.kind, s.state]), [['fp1', 'pre'], ['fp2', 'pre'], ['fp3', 'pre'], ['qual', 'pre'], ['race', 'pre']]);
+  assert.deepEqual(w.sessions.map(s => s.tv), Array(5).fill(['Apple TV']));
+  assert.equal(w.sessions[3].at, Date.UTC(2026, 11, 5, 14));
+  assert.equal(w.logo, 'https://a.espncdn.com/i/teamlogos/leagues/500/f1.png', 'the plain path, not the resizer');
+  // Practice 1 is three days off: ESPN again in 6 hours, not sooner.
+  await run(c, 5 * HOUR);
+  assert.equal(espnRequests(c).length, 1);
+  await run(c, 1.5 * HOUR);
+  assert.equal(espnRequests(c).length, 2);
+});
+
+test('a live session is asked every 30 seconds, and its order is joined to Jolpica’s drivers and teams', async () => {
+  espnBoard = () => liveQualifying([{order: 23, athlete: {displayName: 'Somebody Newdriver'}}]);
+  try {
+    const c = load({start: Date.UTC(2026, 11, 5, 14, 20)});
+    await watch(c);
+    await c.advance(10_000);
+    const qual = c.last().weekend.sessions.find(s => s.kind === 'qual');
+    assert.equal(qual.state, 'in');
+    assert.equal(qual.detail, 'Q2');
+    const row = code => qual.order.find(r => r.code === code);
+    // ESPN says "Kimi Antonelli"; Jolpica, "Andrea Kimi Antonelli".
+    assert.deepEqual([row('ANT').id, row('ANT').team], ['antonelli', 'mercedes']);
+    assert.deepEqual([qual.order[0].code, qual.order[0].team], ['RUS', 'mercedes']);
+    // Accents: ESPN's and Jolpica's spellings of Hülkenberg and Pérez both match.
+    assert.equal(row('HUL').team, 'audi');
+    assert.equal(row('PER').team, 'cadillac');
+    // A driver Jolpica doesn't know yet keeps his name, a code from it and no team.
+    const unknown = qual.order.at(-1);
+    assert.deepEqual([unknown.name, unknown.code, unknown.team], ['Somebody Newdriver', 'NEW', '']);
+    const n = espnRequests(c).length;
+    await run(c, 2 * MIN);
+    assert.equal(espnRequests(c).length, n + 4, 'every 30 seconds while live');
+  } finally { espnBoard = url => (url.includes('dates=20261204-20261206') ? rec('espn-scoreboard-abu-dhabi.json') : rec('espn-scoreboard-20261201.json')); }
+});
+
+test('ESPN is asked every 2 minutes in the hour before a session and every 15 minutes during the weekend', async () => {
+  const c = load({start: Date.UTC(2026, 11, 5, 12)}); // two hours before qualifying, FP3 done
+  await watch(c);
+  await c.advance(10_000);
+  const n = espnRequests(c).length;
+  await run(c, 55 * MIN);
+  assert.equal(espnRequests(c).length - n, 3, 'every 15 minutes until the hour before');
+  const m = espnRequests(c).length;
+  await run(c, 30 * MIN);
+  assert.ok(espnRequests(c).length - m >= 12, 'every 2 minutes in the hour before');
+});
+
+test('out of season ESPN is asked once a day', async () => {
+  const c = load({start: Date.UTC(2026, 11, 9, 12)});
+  await watch(c);
+  await c.advance(10_000);
+  const n = espnRequests(c).length;
+  await run(c, 23 * HOUR);
+  assert.equal(espnRequests(c).length, n);
+  await run(c, 2 * HOUR);
+  assert.equal(espnRequests(c).length, n + 1);
+});
+
+test('ESPN failing leaves Jolpica’s data in place and says which source failed', async () => {
+  const c = load({respond: (url, init) => (url.startsWith(ESPN) ? {status: 503} : jolpica()(url, init))});
+  await watch(c);
+  await c.advance(10_000);
+  assert.equal(c.last().errors.espn, 'ESPN answered 503');
+  assert.equal(c.last().errors.jolpica, undefined);
+  assert.equal(c.last().weekend, null);
+  assert.equal(c.last().drivers.rows.length, 25);
 });

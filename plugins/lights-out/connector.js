@@ -102,6 +102,108 @@ function teamStandings(json) {
   return rows.length ? {season: text(list.season, 4), round: num(list.round), rows} : null;
 }
 
+// ── ESPN adapter ────────────────────────────────────────────────────────────────────
+// ESPN's F1 scoreboard: one event per weekend, a competition per session with its state,
+// the classification order once it's run, and the channels ESPN lists (US only). Its rows
+// carry only names, so they're joined to Jolpica's drivers below.
+const ESPN = 'https://site.api.espn.com/apis/site/v2/sports/racing/f1/scoreboard';
+const KIND = {FP1: 'fp1', FP2: 'fp2', FP3: 'fp3', SS: 'sq', SQ: 'sq', SR: 'sprint', Sprint: 'sprint', Qual: 'qual', Race: 'race'};
+const LOGO = 'https://a.espncdn.com/i/teamlogos/leagues/500/f1.png';
+// ESPN gives the logo as a resizer URL; Dashledge loads the plain path it wraps.
+function leagueLogo(json) {
+  const href = String(json?.leagues?.[0]?.logos?.[0]?.href || '');
+  const path = (href.match(/[?&]img=(\/i\/teamlogos\/leagues\/500\/[a-z0-9]+\.png)/) || href.match(/^https:\/\/a\.espncdn\.com(\/i\/teamlogos\/leagues\/500\/[a-z0-9]+\.png)$/) || [])[1];
+  return path ? 'https://a.espncdn.com' + path : LOGO;
+}
+const plain = value => String(value || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
+
+// Every driver Jolpica knows this season, to give ESPN's rows a code and a team.
+function knownDrivers() {
+  const out = new Map();
+  for (const key of ['qualifying', 'results', 'sprint', 'drivers']) for (const r of S[key]?.data?.rows || []) if (r.id && !out.has(r.id)) out.set(r.id, r);
+  return [...out.values()];
+}
+function joinDriver(name, drivers) {
+  const full = plain(name);
+  const words = full.split(' ');
+  const last = words.at(-1);
+  return drivers.find(d => plain(`${d.first} ${d.last}`) === full)
+    || drivers.find(d => full.endsWith(' ' + plain(d.last)) || full === plain(d.last))
+    || (drivers.filter(d => plain(d.last).split(' ').at(-1) === last).length === 1 ? drivers.find(d => plain(d.last).split(' ').at(-1) === last) : null)
+    || null;
+}
+
+function weekend(json) {
+  const event = (Array.isArray(json?.events) ? json.events : [])[0];
+  if (!event) return null;
+  const drivers = knownDrivers();
+  const sessions = [];
+  for (const c of Array.isArray(event.competitions) ? event.competitions : []) {
+    const kind = KIND[c?.type?.abbreviation];
+    const at = Date.parse(c?.startDate || c?.date);
+    if (!kind || !Number.isFinite(at)) continue;
+    const type = c.status?.type || {};
+    const tv = [...new Set((Array.isArray(c.broadcasts) ? c.broadcasts : []).flatMap(b => (Array.isArray(b?.names) ? b.names : [])).map(n => text(n, 30)).filter(Boolean))].slice(0, 4);
+    const order = (Array.isArray(c.competitors) ? c.competitors : []).slice(0, 30)
+      .map(x => {
+        const name = text(x?.athlete?.displayName || x?.athlete?.fullName, 60);
+        const d = joinDriver(name, drivers);
+        return {order: num(x?.order), name, id: d?.id || '', code: d?.code || plain(name).split(' ').at(-1).slice(0, 3).toUpperCase(),
+          first: d?.first || '', last: d?.last || name, team: d?.team || '', teamName: d?.teamName || '', winner: x?.winner === true};
+      })
+      .filter(x => x.name).sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
+    sessions.push({kind, at, state: ['pre', 'in', 'post'].includes(type.state) ? type.state : 'pre', detail: text(type.shortDetail || type.detail, 40), tv, order});
+  }
+  sessions.sort((a, b) => a.at - b.at);
+  return {
+    id: text(event.id, 16), name: text(event.name), short: text(event.shortName, 60),
+    circuit: text(event.circuit?.fullName), city: text(event.circuit?.address?.city, 60), country: text(event.circuit?.address?.country, 60),
+    sessions, logo: leagueLogo(json),
+  };
+}
+
+// The weekend to show: the race under way or next, else the last one of the season.
+function targetRace(now) {
+  const races = S.cal?.data?.races || [];
+  return races.find(r => ends(r.sessions.at(-1)) + 12 * HOUR > now) || races.at(-1) || null;
+}
+const ymd = ms => new Date(ms).toISOString().slice(0, 10).replace(/-/g, '');
+function espnURL(now) {
+  const race = targetRace(now);
+  return race ? `${ESPN}?dates=${ymd(race.sessions[0].at)}-${ymd(race.sessions.at(-1).at)}` : ESPN;
+}
+
+// How long until ESPN next needs asking: fast only while a session runs.
+function espnInterval(w, now) {
+  const sessions = w?.sessions || [];
+  if (sessions.some(s => s.state === 'in')) return 30_000;
+  // A session past its start that ESPN hasn't marked live yet: look again soon.
+  if (sessions.some(s => s.state === 'pre' && s.at <= now && now < ends(s))) return 30_000;
+  const next = sessions.find(s => s.state === 'pre' && s.at > now);
+  if (next) {
+    const until = next.at - now;
+    if (until <= HOUR) return Math.max(30_000, Math.min(2 * MIN, until));
+    const weekendStart = sessions[0].at - DAY;
+    if (now >= weekendStart) return Math.min(15 * MIN, until - HOUR);
+    return Math.min(6 * HOUR, Math.max(15 * MIN, until - HOUR));
+  }
+  const race = targetRace(now);
+  if (race && race.sessions[0].at - now > 0) return Math.min(6 * HOUR, Math.max(15 * MIN, race.sessions[0].at - now - DAY));
+  // Weekend over, nothing ahead in the calendar: out of season.
+  return S.cal?.data && !(S.cal.data.races || []).some(r => r.sessions.at(-1).at > now) ? DAY : 6 * HOUR;
+}
+
+async function pollEspn() {
+  const now = Date.now();
+  // Wait a moment for Jolpica's calendar, which says which weekend to ask for.
+  if (!S.cal && !S.errors.jolpica && (S.espnWaits = (S.espnWaits || 0) + 1) <= 3) return 5000;
+  const url = espnURL(now);
+  const w = weekend(await getJSON(url, 'ESPN'));
+  S.espn = {at: Date.now(), url, data: w};
+  save('espn', S.espn);
+  return espnInterval(w, Date.now());
+}
+
 // ── State ──────────────────────────────────────────────────────────────────────────
 // Free, keyless sources, so a polite guest: nothing while no view is on screen, every
 // placement sharing one set of requests, jitter, a backoff ladder and Retry-After.
@@ -117,7 +219,7 @@ const CALENDAR_TTL = DAY;
 const S = {
   leases: new Map(), timers: {}, busy: {}, fails: {}, errors: {}, refreshedAt: 0,
   // Each item: {at: when fetched, data}. `want` is the round asked for last.
-  cal: null, nextCal: null, results: null, qualifying: null, sprint: null, drivers: null, teams: null,
+  espn: null, cal: null, nextCal: null, results: null, qualifying: null, sprint: null, drivers: null, teams: null,
   tried: {},                        // url → when last fetched, for pending rounds
 };
 
@@ -242,8 +344,8 @@ function pruneTried() {
   save('tried', S.tried);
 }
 
-const POLLERS = {jolpica: pollJolpica};
-const NAMES = {jolpica: 'Jolpica'};
+const POLLERS = {jolpica: pollJolpica, espn: pollEspn};
+const NAMES = {jolpica: 'Jolpica', espn: 'ESPN'};
 
 async function poll(source) {
   S.timers[source] = 0;
@@ -278,7 +380,9 @@ function publish() {
   const data = key => S[key]?.data || null;
   dashledge.emit({
     watching: watching(),
-    updated: Math.max(0, ...['cal', 'results', 'qualifying', 'drivers', 'teams'].map(k => S[k]?.at || 0)),
+    updated: Math.max(0, ...['espn', 'cal', 'results', 'qualifying', 'drivers', 'teams'].map(k => S[k]?.at || 0)),
+    weekend: S.espn?.data || null,
+    weekendAt: S.espn?.at || 0,
     errors: {...S.errors},
     calendar: data('cal'),
     nextSeason: data('nextCal'),
@@ -294,7 +398,7 @@ function save(key, value) {
   try { dashledge.storage.set(key, value ?? null); } catch (error) { console.warn(`storage: ${error.message}`); }
 }
 function restore() {
-  for (const key of Object.keys(ADAPT)) {
+  for (const key of [...Object.keys(ADAPT), 'espn']) {
     const item = dashledge.storage.get(key);
     if (item && typeof item === 'object' && Number.isFinite(item.at) && item.data && typeof item.data === 'object') S[key] = item;
   }
