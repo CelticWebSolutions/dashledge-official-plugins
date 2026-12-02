@@ -1,0 +1,75 @@
+{
+  "apiVersion": 2,
+  "id": "plugin.dashledge.siren",
+  "title": "Siren",
+  "description": "Live AFL scores from a free public feed: scores as goals.behinds (total), the quarter and margin, each round's fixtures and the ladder.",
+  "version": "1.0.0",
+  "category": "Sports",
+  "icon": "icon.svg",
+  "license": "MIT",
+  "homepage": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/siren",
+  "minAppVersion": "0.13.0",
+  "view": {
+    "entry": "view/index.html",
+    "viewport": "native",
+    "theme": true
+  },
+  "permissions": [
+    "images",
+    "settings",
+    "settings.choices",
+    "ui"
+  ],
+  "settings": [
+    {
+      "id": "look",
+      "label": "Look",
+      "type": "choice",
+      "options": [
+        {"value": "ground", "label": "Big Ground: the members' scoreboard"},
+        {"value": "oval", "label": "The Oval: a night match from the top deck"},
+        {"value": "record", "label": "Match-day Record: the printed program"}
+      ],
+      "default": "ground"
+    },
+    {
+      "id": "follow",
+      "label": "Clubs to follow",
+      "type": "multi",
+      "dynamic": true,
+      "default": [],
+      "help": "Their matches lead the board, and they're marked in the fixtures and on the ladder. The list fills once Siren has loaded the clubs."
+    },
+    {
+      "id": "followOnly",
+      "label": "Only clubs I follow",
+      "type": "toggle",
+      "default": false,
+      "help": "Show just the matches your clubs play. With no clubs picked, every match shows."
+    },
+    {
+      "id": "ladder",
+      "label": "Show the ladder",
+      "type": "toggle",
+      "default": true,
+      "help": "Where the placement has room for it."
+    }
+  ],
+  "connector": {
+    "entry": "connector.js",
+    "hosts": [
+      "https://site.api.espn.com",
+      "https://a.espncdn.com"
+    ],
+    "commands": [
+      "watch",
+      "refresh",
+      "detail"
+    ],
+    "storage": 1048576
+  },
+  "images": [
+    "https://a.espncdn.com/i/teamlogos/afl/500/*.png",
+    "https://a.espncdn.com/i/teamlogos/afl/500-dark/*.png"
+  ]
+}
