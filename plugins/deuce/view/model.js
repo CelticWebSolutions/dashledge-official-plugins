@@ -67,11 +67,16 @@
     return [...events].sort((a, b) => score(b) - score(a) || (a.start ?? 0) - (b.start ?? 0))[0] || null;
   }
 
-  // The day of the tournament: ESPN's calendar lists its days at local midnight in New York.
-  function dayOf(event, now) {
-    const days = list(event?.days).filter(Number.isFinite).sort((a, b) => a - b);
-    const n = days.filter(d => d <= now).length;
-    return n || null;
+  // The stage of the tournament today: the round most of the lead tournament's remaining
+  // matches play, as a heading ("Quarterfinals"). ESPN's calendar counts qualifying days, so a
+  // "Day 4" from it would be wrong at a Grand Slam.
+  function stageOf(matches) {
+    const pool = matches.filter(m => live(m) || m.phase === 'pre');
+    const from = pool.length ? pool : matches.filter(done);
+    const count = new Map();
+    for (const m of from) if (m.kind === 'singles' && m.round) count.set(m.round, (count.get(m.round) || 0) + 1);
+    const round = [...count.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || '';
+    return round.replace(/^Quarterfinal$/, 'Quarterfinals').replace(/^Semifinal$/, 'Semifinals');
   }
 
   // Order of play, court by court: live first, then what follows with its time, then results.
@@ -171,6 +176,7 @@
     const error = failing.length ? raw.errors[failing[0]] : null;
     if (!matches.length) {
       if (error && !raw.updated) return {...base, state: 'error', error, surface};
+      if (hidden) return {...base, state: 'empty', hidden, surface, stale, error};
       const next = nextOf(events, now, settings.tours);
       return {...base, state: next ? 'between' : 'empty', next, surface, stale, error, hidden};
     }
@@ -181,7 +187,7 @@
       ...base,
       state: matches.some(live) ? 'live' : 'today',
       stale, error, hidden, surface,
-      event: event && {id: event.id, name: event.short || event.name, place: event.place, start: event.start, end: event.end, major: event.major, day: dayOf(event, now)},
+      event: event && {id: event.id, name: event.short || event.name, place: event.place, start: event.start, end: event.end, major: event.major, stage: stageOf(own)},
       others,
       hero,
       live: [...matches.filter(live)].sort((a, b) => (b.followed - a.followed) || courtRank(a.court) - courtRank(b.court) || closeness(a) - closeness(b)),
@@ -200,5 +206,5 @@
     return sorted.slice(0, 64).map(p => ({value: p.id, label: p.name, detail: [p.tour, p.seed ? `seed ${p.seed}` : ''].filter(Boolean).join(' · ')}));
   }
 
-  root.DeuceModel = {build, settingsOf, shown, heroOf, rows, statusOf, scoreLine, courtsOf, dayOf, nextOf, followOptions, live, done, SURFACES};
+  root.DeuceModel = {build, settingsOf, shown, heroOf, rows, statusOf, scoreLine, courtsOf, stageOf, nextOf, followOptions, live, done, SURFACES};
 })(typeof window !== 'undefined' ? window : globalThis);

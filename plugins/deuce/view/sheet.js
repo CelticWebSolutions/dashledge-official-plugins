@@ -3,8 +3,6 @@
 (function (root) {
   const {M, esc, when, dates, SURFACE, tourLabel} = root.DeuceKit;
   const short = r => String(r || '').replace(/^Round (\d+)$/, 'R$1').replace(/^Quarterfinal$/, 'QF').replace(/^Semifinal$/, 'SF');
-  const ORD = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen'];
-  const dayWords = n => (n ? `Day ${ORD[n] || n}` : '');
 
   function liveBlock(m) {
     const rows = M.rows(m);
@@ -34,7 +32,7 @@
     const also = v.others.length ? `<p class="ds-also">Also this week: ${v.others.map(o => esc(o.name)).join(' · ')}</p>` : '';
     const lives = v.live.slice(0, band === 'wide' ? 3 : band === 'mid' ? 2 : 1);
     const following = v.following.slice(0, 4).map(f => `<span>${esc(f.name)} — ${f.state === 'live' ? 'on court now' : f.state === 'next' ? esc(when({start: f.start}, now)) : f.state === 'won' ? 'won' : f.state === 'lost' ? 'lost' : ''}</span>`).join('');
-    const mast = `<div class="ds-mast"><span class="ds-mk">${esc(SURFACE[v.surface])} court${v.event?.place ? ' · ' + esc(v.event.place) : ''}${v.event?.start ? ' · ' + esc(dates(v.event.start, v.event.end)) : ''}</span><h1>${esc(v.event?.name || '')}</h1><span class="ds-day">${esc(dayWords(v.event?.day))}</span>${following ? `<div class="ds-fol"><b>Following</b>${following}</div>` : ''}</div>`;
+    const mast = `<div class="ds-mast"><span class="ds-mk">${esc(SURFACE[v.surface])} court${v.event?.place ? ' · ' + esc(v.event.place) : ''}${v.event?.start ? ' · ' + esc(dates(v.event.start, v.event.end)) : ''}</span><h1>${esc(v.event?.name || '')}</h1><span class="ds-day">${esc(v.event?.stage || '')}</span>${following ? `<div class="ds-fol"><b>Following</b>${following}</div>` : ''}</div>`;
     const onCourt = lives.length
       ? `<div class="ds-sec"><h2><span>On court</span><span>${v.live.length} live</span></h2>${lives.map(liveBlock).join('')}</div>`
       : `<div class="ds-sec"><h2><span>Order of play</span></h2>${ups.slice(0, {col: 8, strip: 4, tiny: 6}[band] || 9).map(m => upcoming(m, now)).join('') || '<p class="ds-none">Play is over for today.</p>'}${compact ? '' : also}</div>`;

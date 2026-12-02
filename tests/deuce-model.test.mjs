@@ -31,14 +31,14 @@ function usoLive() {
 }
 const AT = Date.UTC(2026, 8, 2, 20);
 
-test('a US Open day: the tournament, its hard court, the day and the order of play', async () => {
+test('a US Open day: the tournament, its hard court, the round and the order of play', async () => {
   const data = await raw({atp: 'atp-20260903'}, AT, ['atp']);
   const v = M.build(data, {tours: ['atp']}, AT);
   assert.equal(v.state, 'today');
   assert.equal(v.event.name, 'US Open');
   assert.equal(v.event.major, true);
   assert.equal(v.surface, 'hard');
-  assert.ok(v.event.day >= 9 && v.event.day <= 11, `day ${v.event.day}`);
+  assert.match(v.event.stage, /^Round [23]$/, 'the round most matches play, not ESPN’s calendar day');
   assert.equal(v.courts[0].name, 'Arthur Ashe Stadium');
   assert.ok(v.results.length > 5);
   assert.ok(v.upcoming.every(m => m.phase === 'pre'));
@@ -108,6 +108,9 @@ test('followed only, doubles, results and the court colour are each placement’
   const mine = M.build(data, {follow: [one], followOnly: true}, START);
   assert.ok(mine.results.length >= 1 && mine.results.every(m => m.sides.some(s => s.id === one)));
   assert.equal(mine.hidden, true);
+  const nobody = M.build(data, {follow: ['0000'], followOnly: true}, START);
+  assert.equal(nobody.state, 'empty', 'says nobody you follow plays, rather than the next tournament');
+  assert.equal(nobody.hidden, true);
   assert.ok(M.build(data, {doubles: true}, START).courts.some(c => [...c.next, ...c.done].some(m => m.kind === 'doubles')));
   assert.equal(M.build(data, {results: false}, START).results.length, 0);
   assert.equal(all.surface, all.event.name === 'Quito Open' ? 'clay' : 'indoor', 'the lead tournament’s court');

@@ -45,7 +45,7 @@
   }
 
   function look(v, {band, now}) {
-    const top = `<header class="sb-top"><span class="sb-swatch" aria-hidden="true"></span><span class="sb-ev">${esc(v.state === 'between' ? v.next.name : v.event?.name || '')}</span><span class="sb-tag">${esc(SURFACE[v.surface])}${v.event?.place ? ' · ' + esc(v.event.place) : ''}${v.state === 'live' ? ` · ${v.live.length} live` : ''}${v.event?.day ? ` · Day ${v.event.day}` : ''}</span></header>`;
+    const top = `<header class="sb-top"><span class="sb-swatch" aria-hidden="true"></span><span class="sb-ev">${esc(v.state === 'between' ? v.next.name : v.event?.name || '')}</span><span class="sb-tag">${esc(SURFACE[v.surface])}${v.event?.place ? ' · ' + esc(v.event.place) : ''}${v.state === 'live' ? ` · ${v.live.length} live` : ''}${v.event?.stage ? ` · ${esc(v.event.stage)}` : ''}</span></header>`;
     if (v.state === 'between') {
       const n = v.next;
       return `<div class="sb">${band === 'tiny' ? '' : top}<div class="sb-boards"><article class="sb-board pre wide"><div class="sb-court">Next tournament</div>

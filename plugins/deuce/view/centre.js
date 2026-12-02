@@ -55,7 +55,7 @@
   function look(v, {band, now}) {
     if (v.state === 'between') return `<div class="cc">${between(v, band)}</div>`;
     const m = v.hero;
-    const head = `<div class="cc-meta">${v.state === 'live' ? '<span class="dc-live">LIVE</span>' : ''}<span class="cc-ev">${esc(v.event?.name || '')}</span>${band === 'wide' || band === 'mid' ? `<span class="cc-sub">${esc(SURFACE[v.surface])}${v.event?.day ? ' · Day ' + v.event.day : ''}</span>` : ''}</div>`;
+    const head = `<div class="cc-meta">${v.state === 'live' ? '<span class="dc-live">LIVE</span>' : ''}<span class="cc-ev">${esc(v.event?.name || '')}</span>${band === 'wide' || band === 'mid' ? `<span class="cc-sub">${esc(SURFACE[v.surface])}${v.event?.stage ? ' · ' + esc(v.event.stage) : ''}</span>` : ''}</div>`;
     const sub = m ? `<div class="cc-subline"><span>${esc(m.court || '')}</span><span>${esc(tourLabel(m))} · ${esc(m.round)}</span></div>` : '';
     const main = m ? board(m, {head: band !== 'tiny'}) : nextUp(v, now);
     const nextOnCourt = m && v.courts.find(c => c.name === m.court)?.next[0];
