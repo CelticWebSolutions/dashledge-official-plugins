@@ -761,8 +761,8 @@ dashledge.onCommand('nextInSeries', async args => {
 dashledge.onCommand('bookmarks', async args => {
   const itemId = id(args?.itemId);
   if (!itemId) throw new Error('No item.');
-  const me = obj(await get('api/me'));
-  return list(me.bookmarks).filter(b => id(b.libraryItemId) === itemId)
+  const reply = obj(await get('api/me/bookmarks/' + itemId));
+  return list(reply.bookmarks).filter(b => id(b.libraryItemId) === itemId)
     .map(b => ({time: pos(b.time), title: str(b.title, 160) || 'Bookmark', created: pos(b.createdAt)}))
     .sort((x, y) => x.time - y.time).slice(0, 500);
 });

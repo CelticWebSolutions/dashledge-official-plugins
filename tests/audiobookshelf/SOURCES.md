@@ -40,3 +40,5 @@ Browsing (1.2.0):
 |---|---|---|
 | `items-recent.json` (reused) | `GET /api/libraries/:id/items?minified=1&sort=media.metadata.title&limit=48&page=N` | The same `LibraryController.getLibraryItems` answer, sorted by title. |
 | `library-search.json` | `GET /api/libraries/:id/search?limit=24&q=…` | `LibraryController.search` and `libraryItemsBookFilters.search`: `{book: [{libraryItem, matchKey, matchText}], podcast, tags, genres, authors, series, narrators}`. |
+
+Checked against the v2.38.0 source (2026-12-02): `server/routers/ApiRouter.js` has every route the plugin calls. `MeController.getBookmarksForLibraryItem` answers `{bookmarks}`, `getItemListeningSessions` answers `{total, numPages, page, itemsPerPage, sessions}`, and `DELETE /me/item/:id/bookmark/:time` removes one. `PlaybackSessionManager.startSession` honours `forceTranscode`. `Stream.clientPlaylistUri` is `/hls/<session>/output.m3u8`, and `hlsPlaylistGenerator` lists relative `output-N.ts` segments. `libraryFilters.decode` reads a filter value as URI-decoded base64.

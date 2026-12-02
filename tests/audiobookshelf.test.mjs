@@ -41,7 +41,7 @@ const abs = (over = {}) => (url, init) => {
   if (/^api\/session\/[^/]+\/(sync|close)$/.test(route) && method === 'POST') return pick(route.endsWith('close') ? 'close' : 'sync', {json: {}});
   if (/^api\/me\/item\/[^/]+\/bookmark$/.test(route) && method === 'POST') return pick('bookmark', {json: {}});
   if (route.startsWith('api/me/progress/') && method === 'PATCH') return pick('finish', {json: {}});
-  if (route === 'api/me') return pick('me', {json: {id: 'u1', bookmarks: [
+  if (route === `api/me/bookmarks/${BOOK}`) return pick('me', {json: {bookmarks: [
     {libraryItemId: BOOK, time: 900, title: 'The ball', createdAt: 1}, {libraryItemId: BOOK, time: 120, title: 'Opening', createdAt: 2},
     {libraryItemId: SHOW, time: 5, title: 'Elsewhere', createdAt: 3}]}});
   if (/^api\/me\/item\/[^/]+\/bookmark(\/\d+)?$/.test(route) && (method === 'PATCH' || method === 'DELETE')) return pick('editMark', {json: {}});
