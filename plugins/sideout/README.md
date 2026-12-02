@@ -28,7 +28,7 @@ Each placement has its own:
 - **Leagues**: NCAA Women, NCAA Men or both. The men's season runs January to May; out of season Sideout says when it's back.
 - **Look**.
 - **Show results**.
-- **Teams to follow**, one list per league, filled from ESPN's team list.
+- **Teams to follow**, one list per league: ranked teams first, then teams Sideout has seen play. A team you picked stays picked.
 - **Only teams I follow**.
 
 Needs Dashledge 0.13.0 or later, for highlight clips.
@@ -46,7 +46,7 @@ ESPN's scoreboard API is free, keyless and undocumented. Sideout keeps its reque
 - It asks ESPN only for the leagues your Sideout placements show. With no Sideout on any page, it makes no requests at all. Two placements showing the same league share one request.
 - **How often:** every 30 seconds while a match is live, every 2 minutes in the 15 minutes before first serve, every 15 minutes when matches are later today, hourly otherwise, and twice a day out of season. Each wait gets up to 20 % random jitter.
 - **When ESPN fails:** it waits 1, 2, 5, 10, then 15 minutes, and follows `Retry-After` on 429 and 503.
-- The Top 25 is read twice a day, team lists once a week, each followed team's schedule hourly, and each bracket day once after it's played.
+- The Top 25 is read twice a day and each followed team's schedule every three hours. A followed team's match that the scoreboard leaves out is read once a minute while it's on. The bracket's days are read only while a placement shows the bracket: each day once after it's played, days to come twice a day.
 
 ESPN can change or close its API without notice. If it does, the scores stop until Sideout is updated.
 
@@ -54,7 +54,7 @@ ESPN can change or close its API without notice. If it does, the scores stop unt
 
 | Grant | Why |
 |---|---|
-| Connector host `https://site.api.espn.com` | ESPN's volleyball scoreboards, rankings, team lists, team schedules and match summaries, only for the leagues your placements show, on the timings above. |
+| Connector host `https://site.api.espn.com` | ESPN's volleyball scoreboards, rankings, followed teams' schedules and match summaries, only for the leagues your placements show, on the timings above. |
 | Connector hosts `https://a.espncdn.com` and `https://espnmedia-cdn.akamaized.net` | Where the team logos, highlight posters and clips below come from. Sideout sends nothing to them but those requests. |
 | Command `watch` | Each placement tells the connector which leagues, panels and teams it shows, so it asks ESPN for those and no others. |
 | Command `refresh` | **Retry** after ESPN fails: reads the watched leagues again now. |
@@ -62,10 +62,10 @@ ESPN can change or close its API without notice. If it does, the scores stop unt
 | `images` | Team logos from `a.espncdn.com` and highlight posters from `espnmedia-cdn.akamaized.net`. |
 | `media` | Highlight clips (`.mp4`) from `espnmedia-cdn.akamaized.net`, played in the match detail. |
 | `settings` | Each placement keeps its own leagues, look, results and teams. |
-| `settings.choices` | Fills each league's Teams to follow list from ESPN's team list. |
+| `settings.choices` | Fills each league's Teams to follow list with the poll's teams and teams seen on ESPN's scoreboards. |
 | `ui` | Dashledge's sizing tokens, behind Sideout's court looks. |
 
-The connector stores team lists, rankings, bracket days and the last scoreboards, up to 1 MiB, so a restart shows scores at once.
+The connector stores the teams it has seen, rankings, followed teams' schedules, bracket days and the last scoreboards, up to 1 MiB, so a restart shows scores at once.
 
 ## Not affiliated
 
