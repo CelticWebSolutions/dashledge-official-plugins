@@ -77,3 +77,48 @@ body .ch.between.L-edge { grid-template-columns: calc(500 * var(--u)) minmax(0, 
 .ch.msg > div { display: flex; flex-direction: column; align-items: center; gap: calc(14 * var(--u)); max-width: 90%; }
 .stale { position: absolute; right: calc(14 * var(--u)); bottom: calc(8 * var(--u)); font-size: calc(17 * var(--u)); opacity: .8; padding: calc(4 * var(--u)) calc(10 * var(--u)); border-radius: calc(4 * var(--u)); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* The scorecard: a sheet over the board, or inline on Yardage Book's full Edge. Colours
+   come from the look: --sc-bg, --sc-ink, --sc-line, --sc-muted, --red. */
+body[data-look="board"] { --sc-bg: var(--board); --sc-ink: var(--ink); --sc-line: var(--line); --sc-muted: var(--muted); --sc-accent: var(--frame); --sc-font: "DIN Condensed"; }
+body[data-look="dusk"] { --sc-bg: var(--panel); --sc-ink: var(--ink); --sc-line: var(--line); --sc-muted: var(--muted); --sc-accent: var(--brass); --sc-font: "Avenir Next Condensed"; }
+body[data-look="yardage"] { --sc-bg: var(--paper); --sc-ink: var(--ink); --sc-line: var(--line); --sc-muted: var(--muted); --sc-accent: var(--green); --sc-font: "Futura"; }
+.sc-sheet { position: fixed; inset: 0; z-index: 10; background: rgba(0, 0, 0, .55); display: grid; place-items: center; padding: calc(24 * var(--u)); }
+.sc-panel { position: relative; width: min(100%, calc(1900 * var(--u))); max-height: 100%; overflow: auto; background: var(--sc-bg); color: var(--sc-ink);
+  border: 1px solid var(--sc-accent); border-radius: calc(8 * var(--u)); padding: calc(26 * var(--u)) calc(30 * var(--u)); }
+.sc-content { display: flex; flex-direction: column; gap: calc(16 * var(--u)); }
+.sc-close { position: absolute; top: calc(8 * var(--u)); right: calc(8 * var(--u)); width: var(--dl-tap, 44px); height: var(--dl-tap, 44px); display: grid; place-items: center;
+  font-size: calc(40 * var(--u)); line-height: 1; color: var(--sc-muted); border-radius: 50%; }
+.sc-close:active { background: var(--sc-line); }
+.sc-who { display: flex; align-items: baseline; gap: calc(20 * var(--u)); padding-right: calc(60 * var(--u)); flex-wrap: wrap; }
+.sc-who b { font-size: calc(40 * var(--u)); font-weight: 500; }
+.sc-who span { font-size: calc(24 * var(--u)); color: var(--sc-muted); }
+.sc-halves { display: grid; grid-template-columns: 1fr 1fr; gap: calc(16 * var(--u)); }
+body[data-layout="tile"] .sc-halves, body[data-layout="strip"] .sc-halves { grid-template-columns: 1fr; }
+body[data-layout="tile"] .sc-table th, body[data-layout="tile"] .sc-table td, body[data-layout="strip"] .sc-table th, body[data-layout="strip"] .sc-table td { height: calc(40 * var(--u)); }
+.sc-table { border-collapse: collapse; width: 100%; table-layout: fixed; font: 500 calc(25 * var(--u)) var(--sc-font), sans-serif; font-variant-numeric: tabular-nums; }
+.sc-table th, .sc-table td { border: 1px solid var(--sc-line); text-align: center; height: calc(50 * var(--u)); }
+.sc-table th { font: 600 calc(15 * var(--u)) var(--sc-font), sans-serif; letter-spacing: .12em; color: var(--sc-accent); text-transform: uppercase; }
+.sc-table .lab { width: calc(66 * var(--u)); font: 600 calc(15 * var(--u)) var(--sc-font), sans-serif; letter-spacing: .1em; color: var(--sc-muted); text-transform: uppercase; }
+.sc-table tr.par td { color: var(--sc-muted); }
+.sc-table .tot { width: calc(64 * var(--u)); font-weight: 700; }
+.mark { display: inline-grid; place-items: center; width: calc(38 * var(--u)); height: calc(38 * var(--u)); line-height: 1; }
+.mark.birdie { border: calc(2 * var(--u)) solid var(--red); border-radius: 50%; color: var(--red); }
+.mark.eagle { border: calc(2 * var(--u)) solid var(--red); border-radius: 50%; color: var(--red); outline: calc(2 * var(--u)) solid var(--red); outline-offset: calc(3 * var(--u)); }
+.mark.bogey { border: calc(2 * var(--u)) solid var(--sc-ink); }
+.mark.double { border: calc(2 * var(--u)) solid var(--sc-ink); outline: calc(2 * var(--u)) solid var(--sc-ink); outline-offset: calc(3 * var(--u)); }
+.sc-legend { display: flex; flex-wrap: wrap; gap: calc(8 * var(--u)) calc(26 * var(--u)); align-items: center; font-size: calc(19 * var(--u)); color: var(--sc-muted); }
+.sc-legend .mark { width: calc(28 * var(--u)); height: calc(28 * var(--u)); font-size: calc(15 * var(--u)); }
+.sc-note { font-size: calc(24 * var(--u)); color: var(--sc-muted); display: flex; flex-direction: column; gap: calc(12 * var(--u)); align-items: flex-start; }
+.scorecard-slot { gap: calc(14 * var(--u)); color: var(--sc-ink); }
+.scorecard-slot > * { flex: none; }
+.scorecard-slot .sc-table { font-size: calc(22 * var(--u)); }
+.scorecard-slot .mark { width: calc(32 * var(--u)); height: calc(32 * var(--u)); }
+.scorecard-slot .sc-table .lab { width: calc(52 * var(--u)); }
+.scorecard-slot .sc-table .tot { width: calc(52 * var(--u)); }
+.scorecard-slot .sc-table th, .scorecard-slot .sc-table td { height: calc(44 * var(--u)); }
+.scorecard-slot .sc-who b { font-size: calc(34 * var(--u)); }
+.sc-chips { display: flex; gap: calc(10 * var(--u)); flex-wrap: nowrap; overflow: hidden; }
+.sc-chip { min-height: var(--dl-tap, 44px); padding: 0 calc(16 * var(--u)); border: 1px solid var(--sc-line); border-radius: calc(22 * var(--u)); white-space: nowrap; font-size: calc(20 * var(--u)); display: inline-flex; align-items: center; gap: calc(8 * var(--u)); }
+.sc-chip.on { background: var(--sc-ink); color: var(--sc-bg); border-color: var(--sc-ink); }
+.sc-chip.on .under { color: #ff8a7a; }

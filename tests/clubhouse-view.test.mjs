@@ -147,3 +147,15 @@ test('calendar countdowns count whole days', () => {
   assert.deepEqual(plain(M.daysUntil(Date.UTC(2026, 11, 2, 5), now)), {n: 1, unit: 'tomorrow'});
   assert.deepEqual(plain(M.daysUntil(Date.UTC(2026, 11, 1, 5), now)), {n: 0, unit: 'now'});
 });
+
+test('scorecard marks match ESPN’s per-hole scores', () => {
+  const thor = final.players.find(p => p.name === 'Michael Thorbjornsen');
+  const card = plain(ctx.normalizeCard(sample('clubhouse', 'espn/pga-final-scoreboard.json'), thor.id));
+  const r4 = card.rounds.find(r => r.n === 4);
+  const marks = r4.holes.map(x => M.holeMark(x.rel));
+  assert.equal(marks.filter(m => m === 'birdie').length, 3);
+  assert.equal(marks.filter(m => m === 'bogey' || m === 'double' || m === 'eagle').length, 0, 'a clean 67');
+  const r1 = card.rounds.find(r => r.n === 1);
+  const score = r1.holes.reduce((s, x) => s + ({eagle: -2, birdie: -1, bogey: 1, double: 2}[M.holeMark(x.rel)] || 0), 0);
+  assert.equal(score, r1.toPar, 'round 1’s marks add up to its score to par');
+});

@@ -252,6 +252,7 @@
     const layout = layoutNow();
     const tours = toursOf(state.settings);
     document.body.dataset.look = look;
+    document.body.dataset.layout = layout;
     const vs = M.viewState(state.raw, tours, state.now());
     let main, fill = null;
     if (vs === 'empty') main = message('empty', 'Choose a tour', 'Pick the tours this placement shows.', button('dl-button', 'Choose tours', () => D.settings.open().catch(() => {}), 'Choose tours'));
