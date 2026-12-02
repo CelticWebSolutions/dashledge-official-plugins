@@ -61,7 +61,8 @@
       boards = list.slice(0, fit).map(m => board(m, v, now, {follow: !compact, tiles: band === 'tiny' ? 1 : 3}));
     } else {
       const firsts = v.courts.map(c => c.next[0]).filter(Boolean);
-      boards = (firsts.length ? firsts : v.results).slice(0, fit).map(m => (m.phase === 'pre' ? upcomingBoard(m, now) : board(m, v, now, {follow: false, tiles: band === 'tiny' ? 1 : 3})));
+      if (v.hero) { const i = firsts.indexOf(v.hero); if (i >= 0) firsts.splice(i, 1); firsts.unshift(v.hero); }
+      boards = (firsts.length ? firsts : v.hero ? [v.hero, ...v.results.filter(m => m !== v.hero)] : v.results).slice(0, fit).map(m => (m.phase === 'pre' ? upcomingBoard(m, now) : board(m, v, now, {follow: false, tiles: band === 'tiny' ? 1 : 3})));
     }
     const spare = band === 'wide' && boards.length < 4 ? side(v, now, 10) : band === 'mid' && boards.length < 2 ? side(v, now, 7) : '';
     return `<div class="sb">${compact ? '' : top}<div class="sb-boards">${boards.join('')}${spare}</div>${compact ? '' : '<div class="sb-base"></div>'}</div>`;

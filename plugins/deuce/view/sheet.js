@@ -11,13 +11,13 @@
     const row = r => `<div class="ds-n">${r.serving ? '<i class="ds-sv" role="img" aria-label="Serving"></i>' : '<i class="ds-sv off"></i>'}<span>${esc(r.side.tbd ? 'TBD' : r.side.full)}</span><small>${r.side.seed ? r.side.seed + ' · ' : ''}${esc(r.side.country)}</small></div>
       ${Array.from({length: n}, (_, k) => { const x = r.sets[k]; return `<div class="ds-g${x?.current ? ' on' : ''}">${x ? x.g : ''}${x?.tb != null ? `<sup>${x.tb}</sup>` : ''}</div>`; }).join('')}
       ${hasPoint ? `<div class="ds-p">${esc(r.point ?? '')}</div>` : ''}`;
-    return `<div class="ds-live${hasPoint ? ' pts' : ''}${m.followed ? ' followed' : ''}" style="--n:${n}" data-match="${esc(m.id)}" tabindex="0"><div class="ds-k">${esc(m.court)} · ${esc(tourLabel(m))} ${esc(m.round)}${m.phase === 'paused' ? ' · ' + esc(M.statusOf(m)) : ''}</div>${rows.map(row).join('')}</div>`;
+    return `<div class="ds-live${hasPoint ? ' pts' : ''}${m.followed ? ' followed' : ''}" style="--n:${n}"><div class="ds-k">${esc(m.court)} · ${esc(tourLabel(m))} ${esc(m.round)}${m.phase === 'paused' ? ' · ' + esc(M.statusOf(m)) : ''}</div>${rows.map(row).join('')}</div>`;
   }
   const result = m => {
     const w = m.sides[m.winner] || m.sides[0], l = m.sides[1 - m.winner] || m.sides[1];
-    return `<div class="ds-r" data-match="${esc(m.id)}" tabindex="0"><span class="t">${esc(m.kind === 'doubles' ? 'Dbl' : m.tour)} ${esc(short(m.round))}</span><span class="w${m.followed ? ' fav' : ''}">${esc(w.name)} <em>d.</em> ${esc(l.name)}</span><span class="s">${esc(M.scoreLine(m))}${m.phase === 'ret' ? ' ret.' : m.phase === 'wo' ? ' w/o' : ''}</span></div>`;
+    return `<div class="ds-r"><span class="t">${esc(m.kind === 'doubles' ? 'Dbl' : m.tour)} ${esc(short(m.round))}</span><span class="w${m.followed ? ' fav' : ''}">${esc(w.name)} <em>d.</em> ${esc(l.name)}</span><span class="s">${esc(M.scoreLine(m))}${m.phase === 'ret' ? ' ret.' : m.phase === 'wo' ? ' w/o' : ''}</span></div>`;
   };
-  const upcoming = (m, now) => `<div class="ds-r" data-match="${esc(m.id)}" tabindex="0"><span class="t">${esc(when(m, now))}</span><span class="w${m.followed ? ' fav' : ''}">${esc(m.sides[0].tbd ? 'TBD' : m.sides[0].name)} <em>v</em> ${esc(m.sides[1].tbd ? 'TBD' : m.sides[1].name)}</span><span class="s">${esc((m.court || '').replace(/ Stadium$/, ''))}</span></div>`;
+  const upcoming = (m, now) => `<div class="ds-r"><span class="t">${esc(when(m, now))}</span><span class="w${m.followed ? ' fav' : ''}">${esc(m.sides[0].tbd ? 'TBD' : m.sides[0].name)} <em>v</em> ${esc(m.sides[1].tbd ? 'TBD' : m.sides[1].name)}</span><span class="s">${esc((m.court || '').replace(/ Stadium$/, ''))}</span></div>`;
 
   function look(v, {band, now}) {
     if (v.state === 'between') {

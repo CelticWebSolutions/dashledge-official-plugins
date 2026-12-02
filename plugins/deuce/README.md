@@ -3,7 +3,7 @@
 Live ATP and WTA tennis on the Edge, from a free public sports feed, drawn like the tournament itself: the court in its surface's colour, an umpire's scoreboard and the order of play court by court. There's nothing to connect and no key to enter.
 
 - **Live matches.** Sets with tiebreak points, the current set's games, and who's winning. The game score (15, 30, 40, AD) and the serve ball show when the feed sends them for a match. Otherwise the board shows sets and games only.
-- **The big board.** One match on a large umpire's scoreboard. It shows a followed player's live match first, then the show court's (Centre Court, Arthur Ashe, Philippe-Chatrier, Rod Laver…), then the closest. Tap any match to put it on the big board, and tap it again to let Deuce choose.
+- **The big board.** One match on a large umpire's scoreboard. It shows a followed player's live match first, then the show court's (Centre Court, Arthur Ashe, Philippe-Chatrier, Rod Laver…), then the closest. In Centre Court and Scoreboard, tap any match to put it on the big board, and tap it again to let Deuce choose. The Draw sheet is for reading, not tapping.
 - **Order of play.** Each court's live match, what follows it with start times, and its results. Grand Slams include men's, women's and, if you choose, doubles and mixed.
 - **Tournament and round.** The tournament, its city and dates, its surface, and the round being played today.
 - **Results.** Winner first, as tennis writes them (`6-7(5) 7-6(2) 6-3`), with retirements (`ret.`) and walkovers (`w/o`).
@@ -28,7 +28,7 @@ Each placement has its own:
 - **Look**: Centre Court, Scoreboard or Draw sheet.
 - **Tours**: ATP (men), WTA (women), or both. A Grand Slam comes from either.
 - **Include doubles**: off by default.
-- **Players to follow**: singles players in this week's draws, seeds first. A player you follow stays picked between tournaments.
+- **Players to follow**: up to 64 singles players from this week's draws, seeds first, plus anyone you already follow. A player you follow stays picked between tournaments.
 - **Only players I follow**: shows only your players' matches. With nobody picked, every match shows.
 - **Show results**: finished matches stay on for a day.
 - **Court colour**: follows the tournament, or always hard, clay, grass or indoor.

@@ -8,6 +8,7 @@
 .sb-ev{font-family:var(--dc-cond);font-size:calc(46px*var(--u));text-transform:uppercase;letter-spacing:.04em;padding-top:.1em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .sb-tag{font-size:calc(20px*var(--u));letter-spacing:.14em;text-transform:uppercase;color:#f2eedf99;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sb-boards{flex:1;min-height:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,calc(620px*var(--u)));gap:calc(20px*var(--u))}
+.sb-boards:not(:has(.sb-side)){justify-content:center}
 .z-mid .sb-boards,.z-col .sb-boards,.z-strip .sb-boards,.z-tiny .sb-boards{grid-auto-columns:minmax(0,1fr)}
 .sb-board{position:relative;background:#121610;border:calc(6px*var(--u)) solid #2a2a22;border-radius:calc(8px*var(--u));display:flex;flex-direction:column;gap:calc(10px*var(--u));padding:0 calc(16px*var(--u)) calc(14px*var(--u));min-width:0;overflow:hidden;--tile:calc(66px*var(--u));--pt:calc(96px*var(--u))}
 .sb-board.followed{border-color:var(--dc-acc)}

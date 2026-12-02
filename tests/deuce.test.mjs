@@ -113,6 +113,7 @@ test('a Grand Slam from both tours is listed once, and only the days around toda
   for (const m of data.matches) assert.ok(m.start >= Date.UTC(2026, 8, 1, 20) && m.start <= Date.UTC(2026, 8, 4, 20, 1), m.id);
   assert.ok(new Set(data.matches.map(m => m.tour)).size >= 2, 'men, women and mixed');
   assert.ok(Buffer.byteLength(JSON.stringify(data)) < 256 * 1024, 'small enough to emit and store');
+  assert.ok(c.storage['board:atp'] && c.storage['board:wta'], 'both tours’ boards fit in storage');
 });
 
 test('between events: the next tournament with no matches yet', async () => {

@@ -46,5 +46,3 @@
 .ds-big small{font-style:italic;font-size:.3em}
 .ds-champ{font-size:calc(34px*var(--u))}
 .ds-champ small{font-family:var(--dc-text);font-size:.45em;color:#1d1c1980;letter-spacing:.1em}
-.ds [data-match]:active{background:#1d1c190d}
-.ds [data-match]:focus-visible{outline-color:var(--dc-court)}

@@ -55,7 +55,7 @@
       "type": "multi",
       "dynamic": true,
       "default": [],
-      "help": "Lists the singles players in this week's draws. A player you follow stays picked between tournaments."
+      "help": "Lists up to 64 singles players from this week's draws, seeds first. A player you follow stays picked between tournaments."
     },
     {
       "id": "followOnly",

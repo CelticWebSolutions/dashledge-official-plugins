@@ -8,7 +8,7 @@
   // The umpire's board: a row per side, a column per set, the game score when ESPN has it.
   function board(m, {head = true} = {}) {
     const rows = M.rows(m);
-    const n = Math.max(M.live(m) ? 3 : 0, m.sets[0].length, m.sets[1].length);
+    const n = Math.max(M.live(m) ? 3 : 1, m.sets[0].length, m.sets[1].length);
     const hasPoint = rows.some(r => r.point != null);
     const cols = `--n:${n}`;
     const row = r => `<div class="cc-row${r.winner ? ' won' : ''}${m.winner >= 0 && !r.winner ? ' lost' : ''}">
@@ -34,11 +34,11 @@
     return `<div class="cc-card ${st}${m.followed ? ' followed' : ''}" data-match="${esc(m.id)}" tabindex="0"><div class="cc-k">${label}<span>${esc(m.kind === 'doubles' ? 'Doubles · ' : '')}${esc(short(m.round))}</span></div>${rows.map(r).join('')}</div>`;
   }
 
-  function nextUp(v, now) {
+  function nextUp(v, now, pinned) {
     const own = v.upcoming.filter(x => !v.event || x.event === v.event.id);
-    const m = own.find(x => x.followed) || own[0] || v.upcoming[0];
+    const m = pinned || own.find(x => x.followed) || own[0] || v.upcoming[0];
     if (!m) return '';
-    return `<div class="cc-next" data-match="${esc(m.id)}" tabindex="0"><span class="cc-k2">Next up · ${esc(m.court || 'Court TBA')} · ${esc(when(m, now))}</span>
+    return `<div class="cc-next" data-match="${esc(m.id)}" tabindex="0"><span class="cc-k2">${pinned ? '' : 'Next up · '}${esc(m.court || 'Court TBA')} · ${esc(when(m, now))}</span>
       <div class="cc-vs"><b>${esc(surname(m.sides[0]))}</b><i>v</i><b>${esc(surname(m.sides[1]))}</b></div><span class="cc-k2">${esc(tourLabel(m))} · ${esc(m.round)}</span></div>`;
   }
 
@@ -57,7 +57,8 @@
     const m = v.hero;
     const head = `<div class="cc-meta">${v.state === 'live' ? '<span class="dc-live">LIVE</span>' : ''}<span class="cc-ev">${esc(v.event?.name || '')}</span>${band === 'wide' || band === 'mid' ? `<span class="cc-sub">${esc(SURFACE[v.surface])}${v.event?.stage ? ' · ' + esc(v.event.stage) : ''}</span>` : ''}</div>`;
     const sub = m ? `<div class="cc-subline"><span>${esc(m.court || '')}</span><span>${esc(tourLabel(m))} · ${esc(m.round)}</span></div>` : '';
-    const main = m ? board(m, {head: band !== 'tiny'}) : nextUp(v, now);
+    // A pinned match that hasn't started shows as its start, not an empty board.
+    const main = m && m.phase === 'pre' ? nextUp(v, now, m) : m ? board(m, {head: band !== 'tiny'}) : nextUp(v, now);
     const nextOnCourt = m && v.courts.find(c => c.name === m.court)?.next[0];
     const foot = (band === 'col' && nextOnCourt) ? `<div class="cc-foot"><b>Next on court</b><span>${esc(when(nextOnCourt, now))} · ${esc(nextOnCourt.sides.map(s => s.tbd ? 'TBD' : s.name).join(' v '))}</span></div>`
       : (band === 'col' && v.following.length) ? `<div class="cc-foot"><b>Following</b><span>${esc(v.following[0].short)} · ${esc(v.following[0].state === 'live' ? 'on court' : v.following[0].state === 'next' ? when({start: v.following[0].start}, now) : v.following[0].state)}</span></div>` : '';
