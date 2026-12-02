@@ -57,6 +57,15 @@
     return `${k.day} ${k.time}`.trim();
   }
 
+  // A finals match's name from ESPN's code: "QF1" → "Qualifying Final 1".
+  const FINALS = {WC: 'Wildcard Final', QF: 'Qualifying Final', EF: 'Elimination Final', SF: 'Semi Final', PF: 'Preliminary Final', GF: 'Grand Final'};
+  function finalName(code) {
+    const m = /^([A-Z]{2})(\d?)$/.exec(code || '');
+    return m && FINALS[m[1]] ? `${FINALS[m[1]]}${m[2] && m[1] !== 'GF' ? ' ' + m[2] : ''}` : '';
+  }
+  // The board's title: a final's own name, else the round's.
+  const title = (m, round = '') => finalName(m?.code) || m?.round || round;
+
   // ── Choosing ──────────────────────────────────────────────────────────────────────
   const follows = (m, follow) => follow.length > 0 && (follow.includes(m.home.id) || follow.includes(m.away.id));
   function shown(matches, {follow = [], followOnly = false} = {}) {
@@ -142,5 +151,5 @@
   // two hours otherwise.
   const stale = (data, now = Date.now()) => !!(data?.updated && now - data.updated > ((data.matches || []).some(m => m.state === 'in') ? 3 * 60_000 : 2 * HOUR));
 
-  root.SirenModel = {gb, scoreText, margin, cumulative, ordinal, kickoff, status, phaseWords, shown, featured, ladder, worm, tier, pieces, daysTo, stale};
+  root.SirenModel = {finalName, title, gb, scoreText, margin, cumulative, ordinal, kickoff, status, phaseWords, shown, featured, ladder, worm, tier, pieces, daysTo, stale};
 })(globalThis);

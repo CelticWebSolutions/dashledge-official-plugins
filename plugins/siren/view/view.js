@@ -210,7 +210,7 @@
 
   // ════════ Big Ground ═════════════════════════════════════════════════════════════
   function groundHead(m, ctx, compact) {
-    const title = m.code || m.round || ctx.round;
+    const title = M.title(m, ctx.round);
     let right;
     if (m.state === 'in' && m.phase === 'live') right = `<span class="siren" aria-hidden="true"></span><span class="qtr">${compact ? 'Q' + m.quarter : esc(M.ordinal(m.quarter)) + ' qtr'}</span><span class="clk" data-clock="${esc(m.clock)}">${esc(m.clock)}</span>`;
     else right = `<span class="qtr${m.state === 'pre' ? ' dim' : ''}">${esc(M.phaseWords(m, ctx.now))}</span>`;
@@ -269,16 +269,16 @@
   }
   const m0 = ctx => (ctx.off && ctx.round ? `${ctx.round} · ${ctx.data.round?.season || ''}` : ctx.round || 'This round');
   function groundLadder(ctx) {
-    const rows = ctx.ladder.map(r => `<div class="g-lad ${r.cut}${r.me ? ' me' : ''}" style="--tc:${esc(ctx.data.matches.concat(ctx.premiers ? [ctx.premiers] : []).flatMap(m => [m.home, m.away]).find(t => t.id === r.id)?.color || '#666')}"><span class="rk">${r.rank}</span><span class="nm"><i></i>${esc(shortOf(r, ctx))}</span><span>${r.played ?? ''}</span><span>${r.won ?? ''}</span><span>${esc(r.pctText)}</span><span class="pt">${r.points ?? ''}</span></div>`).join('');
+    const rows = ctx.ladder.map(r => `<div class="g-lad ${r.cut}${r.me ? ' me' : ''}" style="--tc:${esc(clubOf(r.id, ctx)?.color || '#666')}"><span class="rk">${r.rank}</span><span class="nm"><i></i>${esc(shortOf(r, ctx))}</span><span>${r.played ?? ''}</span><span>${r.won ?? ''}</span><span>${esc(r.pctText)}</span><span class="pt">${r.points ?? ''}</span></div>`).join('');
     return `<section class="g-panel"><h2>Ladder<span>${ctx.off ? 'Final · ' + esc(ctx.season || '') : esc(ctx.season || '')}</span></h2>
       <div class="g-lad hd" aria-hidden="true"><span></span><span>Club</span><span>P</span><span>W</span><span>%</span><span>Pts</span></div><div class="g-list ladder" data-fit>${rows}</div>
       <div class="g-key"><span><i></i>Finals</span><span><i class="w"></i>Wildcard</span></div></section>`;
   }
-  // The ladder's short club name: the round's own, where the club plays in it.
-  function shortOf(r, ctx) {
-    const t = ctx.all.concat(ctx.premiers ? [ctx.premiers] : []).flatMap(m => [m.home, m.away]).find(x => x.id === r.id);
-    return t?.short || r.name;
+  // The ladder's club: ESPN's club list, else the round's own copy.
+  function clubOf(id, ctx) {
+    return (ctx.data.clubs || []).find(c => c.id === id) || ctx.all.concat(ctx.premiers ? [ctx.premiers] : []).flatMap(m => [m.home, m.away]).find(t => t.id === id);
   }
+  const shortOf = (r, ctx) => clubOf(r.id, ctx)?.short || r.name;
   function groundStrip(ctx, tiny) {
     if (ctx.off) return `<div class="gs${tiny ? ' tiny' : ''}">${groundOffBoard(ctx, true).replace('class="g-panel g-board"', 'class="g-board" style="display:contents"')}</div>`;
     const m = ctx.feat, mg = M.margin(m);
@@ -344,8 +344,7 @@
     return `<section class="o-panel"><h2>${esc(m0(ctx))}<span>${esc(ctx.off ? 'Fixtures' : ctx.dates)}</span></h2><div class="o-list" data-fit>${rows}</div></section>`;
   }
   function ovalLadder(ctx) {
-    const team = id => ctx.all.concat(ctx.premiers ? [ctx.premiers] : []).flatMap(m => [m.home, m.away]).find(t => t.id === id);
-    const rows = ctx.ladder.map(r => { const t = team(r.id); return `<div class="o-lad ${r.cut}${r.me ? ' me' : ''}"><span class="rk">${r.rank}</span><span class="nm">${t ? crest(t) : ''}${esc(t?.short || r.name)}</span><span>${r.played ?? ''}</span><span>${esc(r.pctText)}</span><span class="pt">${r.points ?? ''}</span></div>`; }).join('');
+    const rows = ctx.ladder.map(r => { const t = clubOf(r.id, ctx); return `<div class="o-lad ${r.cut}${r.me ? ' me' : ''}"><span class="rk">${r.rank}</span><span class="nm">${t ? crest(t) : ''}${esc(t?.short || r.name)}</span><span>${r.played ?? ''}</span><span>${esc(r.pctText)}</span><span class="pt">${r.points ?? ''}</span></div>`; }).join('');
     return `<section class="o-panel" data-panel><h2>Ladder<span>${ctx.off ? 'Final · ' : ''}${esc(ctx.season || '')}</span></h2><div class="o-lad hd" aria-hidden="true"><span></span><span>Club</span><span>P</span><span>%</span><span>Pts</span></div><div class="o-list ladder" data-fit>${rows}</div></section>`;
   }
   LOOKS.oval = {
@@ -358,6 +357,67 @@
       if (t !== 'edge' && p.fixtures) parts.push(ovalFixtures(ctx));
       if (p.ladder && ctx.ladder.length) parts.push(ovalLadder(ctx));
       return `<div class="o ${t} parts-${parts.length}">${parts.join('')}</div>`;
+    },
+  };
+
+  // ════════ Match-day Record ═══════════════════════════════════════════════════════
+  // The printed program: cream stock, black type, red leather ink, the score set as a
+  // results page sets it, 14.6 (90). Light by design, whatever Dashledge's theme.
+  const light = t => crest(t, {dark: false});
+  function recordScore(t) {
+    if (t.pts == null) return '<span class="sc none">–</span>';
+    return `<span class="sc">${M.gb(t) ? `${esc(M.gb(t))} <small>(${t.pts})</small>` : t.pts}</span>`;
+  }
+  function recordMain(ctx) {
+    const small = ctx.tier === 'strip' || ctx.tier === 'tiny', tiny = ctx.tier === 'tiny';
+    if (ctx.off) {
+      const p = ctx.premiers, w = p && (p.home.winner ? p.home : p.away), l = p && (w === p.home ? p.away : p.home);
+      const first = ctx.first ? new Date(ctx.first.start).toLocaleDateString([], {weekday: 'long', day: 'numeric', month: 'long'}) : '';
+      return `<section class="r-main"><div class="r-mast"><span class="k">Off-season</span>${small ? '' : `<span class="v">the ${esc(ctx.data.round?.season || '')} season opens ${esc(first)}</span>`}</div>
+        ${ctx.days != null ? `<div class="r-count"><span class="n">${ctx.days}</span><span class="l">${ctx.days === 1 ? 'day' : 'days'} to the first bounce${!small && ctx.first ? `<small>${esc(ctx.first.home.name)} v ${esc(ctx.first.away.name)}, ${esc(ctx.first.venue)}</small>` : ''}</span></div>` : ''}
+        ${p ? `<div class="r-prem"><span class="t">${esc(p.season)} premiers</span><span class="w">${tiny ? esc(w.abbr) : esc(w.name)} ${esc(M.gb(w))} (${w.pts})</span><span class="d">${tiny ? 'd' : 'defeated'} ${tiny ? esc(l.abbr) : esc(l.name)} ${esc(M.gb(l))} (${l.pts})</span></div>` : ''}</section>`;
+    }
+    const m = ctx.feat, mg = M.margin(m), live = m.state === 'in' && m.phase === 'live';
+    const q = live ? `<i></i>${small ? 'Q' + m.quarter : esc(M.ordinal(m.quarter)) + ' quarter'} <b data-clock="${esc(m.clock)}">${esc(m.clock)}</b>` : esc(M.phaseWords(m, ctx.now));
+    const lines = ['home', 'away'].map(k => {
+      const t = m[k];
+      return `<div class="r-line ${mg.leader && mg.leader !== k ? 'trail' : ''}${ctx.follow.includes(t.id) ? ' mine' : ''}">${ctx.pieces.crests ? light(t) : ''}<div class="nm"><div class="club">${esc(tiny ? t.abbr : small ? t.short : t.name)}</div>${ctx.pieces.nicknames && t.nick ? `<div class="nick">${esc(t.nick)}</div>` : ''}</div>${recordScore(t)}</div>`;
+    }).join('');
+    let foot = '';
+    if (small) foot = `<div class="r-sf">${ball(tiny ? 34 : 40)}${m.state === 'pre' ? esc(m.venue) : mg.leader ? `${esc(m[mg.leader].abbr)} ${m.state === 'post' ? 'won by' : 'by'} <b>${mg.by}</b>` : 'Scores level'}</div>`;
+    else if (m.state === 'pre') foot = `<div class="r-foot solo"><div class="r-stamp">${ball(96)}<div><div class="t">First bounce</div><div class="m">${esc(M.kickoff(m.start, ctx.now).day)} ${esc(M.kickoff(m.start, ctx.now).time)}</div></div></div></div>`;
+    else {
+      const h = M.cumulative(m.home), a = M.cumulative(m.away);
+      const cell = (c, i) => (c[i] ? `<td class="${m.state === 'in' && i === m.quarter - 1 ? 'now' : ''}">${c[i].g}.${c[i].b} (${c[i].pts})</td>` : '<td class="none">—</td>');
+      const table = ctx.pieces.quarters && m.home.q?.length ? `<table class="r-q"><tr><th></th>${[1, 2, 3, 4].map(i => `<th>${esc(M.ordinal(i))}</th>`).join('')}</tr>
+        <tr><td>${esc(m.home.short)}</td>${[0, 1, 2, 3].map(i => cell(h, i)).join('')}</tr><tr><td>${esc(m.away.short)}</td>${[0, 1, 2, 3].map(i => cell(a, i)).join('')}</tr></table>` : '';
+      const stamp = `<div class="r-stamp">${ball(96)}<div><div class="t">${mg.leader ? esc(m[mg.leader].short) + (m.state === 'post' ? ' won by' : ' lead by') : 'Scores'}</div><div class="m">${mg.leader ? `${mg.by} ${mg.by === 1 ? 'point' : 'points'}` : 'level'}</div></div></div>`;
+      foot = `<div class="r-foot${table ? '' : ' solo'}">${table}${stamp}</div>`;
+    }
+    const mast = `<div class="r-mast"><span class="k">${esc(M.title(m, ctx.round))}</span>${small ? '' : `<span class="v">at the ${esc(m.venue)}</span>`}<span class="sp"></span><span class="q">${q}</span></div>`;
+    return `<button type="button" class="r-main" data-match="${esc(m.id)}" aria-label="${esc(m.home.name)} ${esc(M.scoreText(m.home))}, ${esc(m.away.name)} ${esc(M.scoreText(m.away))}. Open match detail">${mast}${lines}${foot}</button>`;
+  }
+  function recordFixtures(ctx) {
+    const rows = ctx.matches.map(m => {
+      const st = M.status(m, ctx.now), done = m.state !== 'pre' && m.home.pts != null, hw = done && m.home.pts >= m.away.pts;
+      return `<button type="button" class="r-fx${ctx.mine(m) ? ' me' : ''}" data-match="${esc(m.id)}" aria-label="${esc(m.home.name)} v ${esc(m.away.name)}"><span class="st ${st.cls}">${esc(st.line1)}<br>${st.line2 ? `<span${m.state === 'in' && m.phase === 'live' && m.clock ? ` data-clock="${esc(m.clock)}"` : ''}>${esc(st.line2)}</span>` : ''}</span>
+        <span class="tt"><span class="${done ? (hw ? 'w' : 'l') : ''}">${esc(m.home.short)}</span> <i>v</i> <span class="${done ? (hw ? 'l' : 'w') : ''}">${esc(m.away.short)}</span></span>
+        <span class="ss">${done ? `<b>${m.home.pts}</b>–<b>${m.away.pts}</b>` : esc(m.venue)}</span></button>`;
+    }).join('');
+    return `<section class="r-col"><h2>${esc(m0(ctx))}<span>${esc(ctx.off ? 'Fixtures' : ctx.dates)}</span></h2><div class="r-list" data-fit>${rows}</div></section>`;
+  }
+  function recordLadder(ctx) {
+    const rows = ctx.ladder.map(r => `<div class="r-lad ${r.cut}${r.me ? ' me' : ''}"><span class="rk">${r.rank}</span><span class="nm">${esc(shortOf(r, ctx))}</span><span>${r.played ?? ''}</span><span>${esc(r.pctText)}</span><span class="pt">${r.points ?? ''}</span></div>`).join('');
+    return `<section class="r-col" data-panel><h2>Ladder<span>${ctx.off ? 'Final · ' : ''}${esc(ctx.season || '')}</span></h2><div class="r-lad hd" aria-hidden="true"><span></span><span>Club</span><span>P</span><span>%</span><span>Pts</span></div><div class="r-list ladder" data-fit>${rows}</div></section>`;
+  }
+  LOOKS.record = {
+    render(ctx) {
+      const t = ctx.tier, p = ctx.pieces;
+      if (t === 'strip' || t === 'tiny') return `<div class="rec small ${t}">${recordMain(ctx)}</div>`;
+      const parts = [recordMain(ctx)];
+      if (p.fixtures) parts.push(recordFixtures(ctx));
+      if (p.ladder && ctx.ladder.length) parts.push(recordLadder(ctx));
+      return `<div class="rec ${t} parts-${parts.length}">${parts.join('')}</div>`;
     },
   };
 

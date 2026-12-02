@@ -97,3 +97,12 @@ test('the off-season counts whole days, and old data is stale', () => {
   assert.equal(M.stale({updated: now - 5 * 60_000, matches: [match()]}, now), true);
   assert.equal(M.stale({updated: now - 5 * 60_000, matches: []}, now), false);
 });
+
+test('finals carry their own names', () => {
+  assert.equal(M.finalName('QF1'), 'Qualifying Final 1');
+  assert.equal(M.finalName('WC2'), 'Wildcard Final 2');
+  assert.equal(M.finalName('GF'), 'Grand Final');
+  assert.equal(M.finalName(''), '');
+  assert.equal(M.title({code: 'EF2', round: 'Qualifying & Elimination Finals'}), 'Elimination Final 2');
+  assert.equal(M.title({code: '', round: 'Round 19'}), 'Round 19');
+});

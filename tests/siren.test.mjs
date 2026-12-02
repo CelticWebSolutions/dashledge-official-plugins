@@ -67,7 +67,8 @@ test('a round’s scores read as goals.behinds (total), and every total matches 
   assert.equal(derby.venue, 'MCG');
   assert.equal(derby.home.nick, 'Magpies');
   assert.equal(derby.home.logo, 'https://a.espncdn.com/i/teamlogos/afl/500/coll.png');
-  assert.equal(derby.home.dark, 'https://a.espncdn.com/i/teamlogos/afl/500-dark/coll.png');
+  assert.equal(derby.home.dark, '', 'ESPN has no dark Collingwood crest');
+  assert.equal(derby.away.dark, 'https://a.espncdn.com/i/teamlogos/afl/500-dark/carl.png', 'but has Carlton’s');
   assert.ok(data.matches.every((m, i, a) => !i || a[i - 1].start <= m.start), 'in bounce order');
 });
 
@@ -112,8 +113,11 @@ test('the ladder and club list read cleanly', async () => {
   const {ladder, clubs} = c.last();
   assert.equal(ladder.rows.length, 18);
   assert.deepEqual(ladder.rows.slice(0, 2).map(r => [r.rank, r.abbr, r.points, r.pct]), [[1, 'FRE', 76, 137.2], [2, 'SYD', 72, 136.1]]);
-  assert.equal(clubs.length, 18, 'the stray inactive GCFC entry is dropped');
+  assert.equal(clubs.length, 18, 'the stray second Sydney Swans (GCFC) is dropped');
   assert.ok(clubs.some(x => x.name === 'GWS Giants'), 'capitals tidied');
+  const swans = clubs.find(x => x.abbr === 'SYD');
+  assert.deepEqual([swans.short, swans.color, swans.logo], ['Sydney', '#b61300', 'https://a.espncdn.com/i/teamlogos/afl/500/syd.png']);
+  assert.equal(clubs.find(x => x.abbr === 'WB').short, 'Western Bulldogs', 'a direction alone keeps the whole name');
   assert.ok(!clubs.some(x => x.abbr === 'GCFC'));
 });
 

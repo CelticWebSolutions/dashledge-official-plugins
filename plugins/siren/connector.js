@@ -59,12 +59,13 @@ function club(c, clubs = {}) {
   const clubId = id(t.id), known = clubs[clubId] || {};
   const name = tidy(t.displayName || t.name), nick = known.nick || tidy(t.nickname);
   const logo = crest(t.logo || t.logos?.[0]?.href);
+  // ESPN's club list says which clubs have a crest for dark backgrounds.
   return {
     id: clubId,
     abbr: text(t.abbreviation, 6),
     name, nick, short: shortName(name, nick),
     color: color(t.color), alt: color(t.alternateColor),
-    logo, dark: darkCrest(logo),
+    logo, dark: known.dark && logo && darkCrest(logo) === known.dark ? known.dark : '',
     pts: num(c?.score),
     g: null, b: null, q: [],
     winner: c?.winner === true,
@@ -189,8 +190,8 @@ function normalizeLadder(json) {
   return {season: num(group?.standings?.season ?? json?.season?.year), rows: rows.slice(0, 24)};
 }
 
-// The clubs, for Clubs to follow and nicknames. ESPN's list carries a stray inactive copy of
-// a club (GCFC "Sydney Swans"): inactive clubs and repeated names are dropped.
+// The clubs, for Clubs to follow, nicknames and dark crests. ESPN's list carries a stray
+// second "Sydney Swans" (GCFC): inactive clubs and repeated names are dropped.
 function clubList(json) {
   const list = [], names = new Set();
   for (const entry of json?.sports?.[0]?.leagues?.[0]?.teams || []) {
@@ -198,7 +199,10 @@ function clubList(json) {
     const clubId = id(t.id), name = tidy(t.displayName);
     if (!clubId || !name || t.isActive === false || names.has(name)) continue;
     names.add(name);
-    list.push({id: clubId, abbr: text(t.abbreviation, 6), name, nick: tidy(t.nickname)});
+    const dark = crest((t.logos || []).find(l => Array.isArray(l?.rel) && l.rel.includes('dark'))?.href?.replace('/500-dark/', '/500/'));
+    const nick = tidy(t.nickname);
+    const logo = crest((t.logos || []).find(l => Array.isArray(l?.rel) && l.rel.includes('default'))?.href);
+    list.push({id: clubId, abbr: text(t.abbreviation, 6), name, nick, short: shortName(name, nick), color: color(t.color), alt: color(t.alternateColor), logo, dark: darkCrest(dark)});
   }
   return list.sort((a, b) => a.name.localeCompare(b.name)).slice(0, 24);
 }
