@@ -205,7 +205,7 @@ button:active { opacity: .7; }
 .wide .side .top { flex-wrap: wrap; gap: calc(14 * var(--u)); }
 .wide .side .when { margin-left: 0; align-items: flex-start; text-align: left; }
 .wide .side .when .d { font-size: calc(26 * var(--u)); }
-.live[style] .rnd { --rd: 96; top: 18%; padding: calc(10 * var(--u)) calc(18 * var(--u)); }
+.live[style] .rnd { --rd: 96; top: 23%; padding: calc(10 * var(--u)) calc(18 * var(--u)); }
 .live[style] .rnd .clk { font-size: calc(15 * var(--u)); }
 .live[style] .stage .cut { height: 58%; }
 .live[style] .fn b { --fs: 54; }
