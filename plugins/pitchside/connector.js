@@ -212,7 +212,7 @@ function normalizeStandings(json) {
           logo: crest(t.logos?.[0]?.href),
           played: stat.gamesPlayed, won: stat.wins, drawn: stat.ties, lost: stat.losses,
           gf: stat.pointsFor, ga: stat.pointsAgainst, gd: stat.pointDifferential, points: stat.points,
-          zone: entry.note ? {label: text(entry.note.description, 48), color: /^#[0-9a-f]{6}$/i.test(entry.note.color || '') ? entry.note.color.toLowerCase() : ''} : null,
+          zone: entry.note ? {label: text(entry.note.description, 80), color: /^#[0-9a-f]{6}$/i.test(entry.note.color || '') ? entry.note.color.toLowerCase() : ''} : null,
         });
       } catch {
         // Skip this row only.
