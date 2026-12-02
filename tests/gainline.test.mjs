@@ -378,3 +378,82 @@ test('jitter adds at most 20 % to a wait', async () => {
   await c.advance(1_100);
   assert.equal(boardsAsked(c), 2, 'by 36 s');
 });
+
+// ── The view's model ─────────────────────────────────────────────────────────────────
+import {loadViewScript} from './harness.mjs';
+const M = () => loadViewScript('gainline', 'view/model.js').GainlineModel;
+async function liveData(extra = {}) {
+  const c = load({respond: espn({premiership: liveBoard()})});
+  await watch(c, ['premiership', 'urc', 'nrl']);
+  await c.advance(10_000);
+  return {...c.last(), ...extra};
+}
+
+test('model: a placement sees its competitions, live first, then to come, then results', async () => {
+  const model = M();
+  const raw = await liveData();
+  const view = plain(model.shown(raw, {competitions: ['premiership']}));
+  assert.ok(view.ready);
+  assert.ok(view.matches.every(m => m.comp === 'premiership'));
+  assert.deepEqual(view.matches.map(m => m.state), ['in', 'in', 'in', 'pre']);
+  const urc = plain(model.shown(raw, {competitions: ['premiership', 'urc', 'nrl']}));
+  const states = urc.matches.map(m => m.state);
+  assert.deepEqual(states, [...states].sort((a, b) => ['in', 'pre', 'post'].indexOf(a) - ['in', 'pre', 'post'].indexOf(b)));
+  assert.equal(plain(model.shown(raw, {competitions: ['six-nations']})).ready, false, 'not yet polled: loading, not empty');
+  assert.deepEqual(plain(model.competitionsOf({competitions: ['*']})), plain(model.ALL));
+  assert.deepEqual(plain(model.competitionsOf({competitions: ['nrl', 'bogus', 'urc']})), ['urc', 'nrl']);
+  assert.equal(model.lookOf({look: 'clubhouse'}), 'clubhouse');
+  assert.equal(model.lookOf({look: '<script>'}), 'chalk');
+});
+
+test('model: followed teams lead, and Only teams I follow hides the rest', async () => {
+  const model = M();
+  const raw = await liveData();
+  const quins = raw.matches.find(m => m.id === 'premiership:604635').away.id;
+  const settings = {competitions: ['premiership'], favPrem: [quins]};
+  const view = plain(model.shown(raw, settings));
+  assert.equal(view.matches[0].id, 'premiership:604635', 'the followed live match leads');
+  assert.equal(view.matches[0].away.fav, true);
+  assert.equal(model.featured(view.matches, OCT31).id, 'premiership:604635');
+  const only = plain(model.shown(raw, {...settings, followOnly: true}));
+  assert.equal(only.matches.length, 1);
+  assert.equal(only.hidden, true);
+  assert.equal(plain(model.shown(raw, {competitions: ['premiership'], followOnly: true})).matches.length, 4, 'nobody followed: everything shows');
+  assert.deepEqual([...model.followed({favPrem: ['../1', quins], favNrl: [42]})], [quins, '42']);
+});
+
+test('model: the featured match, the sin-bin countdown and the groups', () => {
+  const model = M();
+  const now = OCT31;
+  const m = (id, state, start, extra = {}) => ({id, comp: 'urc', state, phase: state === 'post' ? 'final' : state === 'in' ? 'live' : 'pre', start, home: {}, away: {}, ...extra});
+  assert.equal(model.featured([m('a', 'post', now - 1e6), m('b', 'pre', now + 3_600_000)], now).id, 'b');
+  assert.equal(model.featured([m('a', 'post', now - 1e6), m('b', 'pre', now + 3 * 86_400_000)], now).id, 'a', 'the next match is days off: the latest result');
+  assert.equal(model.featured([], now), null);
+  assert.deepEqual(plain(model.sinBin({from: 23, back: 33}, 30)), {gone: 7, left: 3, back: 33});
+  assert.deepEqual(plain(model.sinBin({from: 23, back: 33}, 40)), {gone: 10, left: 0, back: 33});
+  const g = plain(model.groups([m('a', 'in', 1), m('b', 'in', 2, {comp: 'nrl'}), m('c', 'pre', 3)], 'a'));
+  assert.deepEqual(g.map(([k, list]) => [k, list.map(x => x.id)]), [['nrl', ['b']], ['urc', ['c']]]);
+});
+
+test('model: layout tiers for every Dashledge size, and words for each code', () => {
+  const model = M();
+  assert.equal(model.tier(2560, 720), 'edge');
+  assert.equal(model.tier(1266, 540), 'wide');
+  assert.equal(model.tier(631, 540), 'tile');
+  assert.equal(model.tier(631, 263), 'strip');
+  assert.equal(model.tier(373, 263), 'tiny');
+  assert.equal(model.tier(2560, 263), 'band');
+  assert.deepEqual(plain(model.tallyLabels('league')), {T: 'T', C: 'G', P: 'PG', D: 'FG'});
+  assert.equal(model.nameOf({short: 'Bath Rugby'}), 'Bath');
+  assert.equal(model.nameOf({short: 'Montpellier Herault Rugby Club', abbr: 'MON'}, 'narrow'), 'MON');
+  assert.deepEqual(plain(model.statusOf({state: 'in', phase: 'half'})), {cls: 'live', text: 'HT'});
+  assert.deepEqual(plain(model.statusOf({state: 'in', phase: 'live', minute: 63})), {cls: 'live', text: "63'"});
+  assert.deepEqual(plain(model.statusOf({state: 'post', phase: 'off', detail: 'Postponed'})), {cls: 'off', text: 'Postponed'});
+  assert.equal(model.kickoff(null, OCT31), 'TBC');
+});
+
+test('model: Teams to follow options keep only clean IDs', () => {
+  const model = M();
+  const options = plain(model.teamOptions({favPrem: [{id: '25898', name: 'Bath Rugby', abbr: 'BAT'}, {id: 'x/y', name: 'Bad'}], bogus: [{id: '1', name: 'No'}]}));
+  assert.deepEqual(options, {favPrem: [{value: '25898', label: 'Bath Rugby', detail: 'BAT'}]});
+});
