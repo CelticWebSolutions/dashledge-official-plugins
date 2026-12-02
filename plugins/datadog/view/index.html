@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en" data-mode="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Datadog</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="model.js"></script>
+<script defer src="view.js"></script>
+</head>
+<body class="dl-surface">
+<main class="dd" id="main" data-page="overview" data-look="console" data-layout="wide" data-overall="unknown">
+  <!-- Datadog's navigation rail, in the brand's purple with the mark on top. Each item shows
+       one view of this placement; Overview is the dashboard. -->
+  <nav class="rail" aria-label="Views">
+    <svg class="mark" aria-hidden="true" viewBox="0 0 24 24"><g class="paw"><path d="M12 11.3c-2.3 0-4.7 2.5-5.1 4.7-.3 1.9 1 2.9 2.6 2.5.9-.2 1.6-.6 2.5-.6s1.6.4 2.5.6c1.6.4 2.9-.6 2.6-2.5-.4-2.2-2.8-4.7-5.1-4.7z"/><ellipse cx="6.6" cy="10.1" rx="1.7" ry="2.25" transform="rotate(-22 6.6 10.1)"/><ellipse cx="9.95" cy="6.95" rx="1.7" ry="2.3" transform="rotate(-8 9.95 6.95)"/><ellipse cx="14.05" cy="6.95" rx="1.7" ry="2.3" transform="rotate(8 14.05 6.95)"/><ellipse cx="17.4" cy="10.1" rx="1.7" ry="2.25" transform="rotate(22 17.4 10.1)"/></g></svg>
+    <button class="rail-item" type="button" data-page="overview" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg><span>Overview</span></button>
+    <button class="rail-item" type="button" data-page="monitors" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21h4"/></svg><span>Monitors</span></button>
+    <button class="rail-item" type="button" data-page="metrics" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 18.5h17M5 15l4.5-5 3.5 3 6-7"/></svg><span>Metrics</span></button>
+    <button class="rail-item" type="button" data-page="slos" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8"/></svg><span>SLOs</span></button>
+    <button class="rail-item" type="button" data-page="incidents" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 20h19zM12 10v4.5M12 17.2v.3"/></svg><span>Incidents</span></button>
+  </nav>
+
+  <div class="app">
+    <!-- A dashboard's header: its title, the template variable, the time frame and freshness. -->
+    <header class="top">
+      <div class="ident">
+        <h1 class="title" id="title">Monitors</h1>
+        <span class="tv" id="filter" hidden><span class="tv-name">monitors</span><span class="tv-value" id="filterValue"></span></span>
+        <span class="server" id="server"></span>
+      </div>
+      <div class="status" id="status" data-kind="loading" role="status">
+        <span class="timeframe"><svg class="clock" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>Past 1 Hour</span></span>
+        <span class="live"><span class="dot" aria-hidden="true"></span><span class="status-text" id="statusText">Connecting</span></span>
+        <button class="dd-button retry" id="statusRetry" type="button" data-retry hidden>Retry</button>
+      </div>
+    </header>
+
+    <div class="stage" id="stage" hidden>
+      <!-- Query Value widgets: one per status, with Datadog's conditional formatting. -->
+      <section class="summary" id="summary" aria-label="Monitors by status">
+        <button class="tile widget" type="button" data-status="alert"><span class="qv-head"><span class="w-title tile-label">Alert</span><span class="qv-delta"></span></span><span class="qv"><span class="tile-count" id="countAlert">–</span></span><svg class="qv-spark" viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true"><path class="qv-area"/><path class="qv-line"/></svg></button>
+        <button class="tile widget" type="button" data-status="warn"><span class="qv-head"><span class="w-title tile-label">Warn</span><span class="qv-delta"></span></span><span class="qv"><span class="tile-count" id="countWarn">–</span></span><svg class="qv-spark" viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true"><path class="qv-area"/><path class="qv-line"/></svg></button>
+        <button class="tile widget" type="button" data-status="nodata"><span class="qv-head"><span class="w-title tile-label">No Data</span><span class="qv-delta"></span></span><span class="qv"><span class="tile-count" id="countNodata">–</span></span><svg class="qv-spark" viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true"><path class="qv-area"/><path class="qv-line"/></svg></button>
+        <button class="tile widget" type="button" data-status="ok"><span class="qv-head"><span class="w-title tile-label">OK</span><span class="qv-delta"></span></span><span class="qv"><span class="tile-count" id="countOk">–</span></span><svg class="qv-spark" viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true"><path class="qv-area"/><path class="qv-line"/></svg></button>
+        <p class="muted-note" id="mutedNote"></p>
+        <p class="worst" id="worst" hidden></p>
+      </section>
+
+      <!-- Monitor Summary widget, or a Hostmap-style map of every monitor. -->
+      <section class="pane widget monitors" id="monitorsPane" aria-labelledby="monitorsTitle">
+        <header class="pane-head">
+          <h2 id="monitorsTitle">Triggered monitors</h2><span class="count" id="monitorsCount"></span>
+          <button class="pane-link" type="button" id="monitorsLink">Manage monitors</button>
+        </header>
+        <div class="table-head" aria-hidden="true"><span>Status</span><span>Type</span><span>Monitor</span><span>Priority</span><span>Duration</span></div>
+        <div class="scroll" id="monitorsScroll" tabindex="0" aria-label="Triggered monitors">
+          <ol class="rows" id="monitorList"></ol>
+          <div class="hexmap" id="hexmap" role="list" aria-label="Every monitor by status"></div>
+          <div class="calm" id="monitorsCalm" hidden>
+            <svg class="calm-mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.3 3 3 6-6.3"/></svg>
+            <p class="calm-title" id="calmTitle">All monitors OK</p>
+            <p class="calm-text" id="calmText"></p>
+          </div>
+        </div>
+        <p class="loading" id="monitorsLoading" role="status"><span class="spinner" aria-hidden="true"></span>Loading monitors…</p>
+        <div class="failed" id="monitorsFailed" role="alert" hidden>
+          <p id="monitorsFailedText"></p>
+          <div class="actions"><button class="dd-button" type="button" data-retry>Retry</button><button class="dd-button" type="button" data-fix hidden>Check connection</button></div>
+        </div>
+      </section>
+
+      <aside class="side" id="side">
+        <!-- Timeseries widgets, one per graph (view.js builds them) -->
+        <section class="metric group" id="metricArea" aria-labelledby="metricGroupTitle" hidden>
+          <header class="group-head">
+            <h2 id="metricGroupTitle">Metrics</h2><span class="group-range" id="metricRange"></span>
+            <div class="pager" id="pager">
+              <button class="page-button" type="button" data-step="-1" aria-label="Previous metrics"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg></button>
+              <span class="dots" id="pageDots"></span>
+              <button class="page-button" type="button" data-step="1" aria-label="Next metrics"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg></button>
+            </div>
+          </header>
+          <div class="metric-grid" id="metricPane" role="group" aria-label="Metrics"></div>
+        </section>
+
+        <!-- SLO List widget -->
+        <section class="pane widget slos" id="slosPane" aria-labelledby="slosTitle">
+          <header class="pane-head"><h2 id="slosTitle">SLOs</h2><span class="count" id="slosCount"></span>
+            <button class="pane-link" type="button" id="slosLink">All SLOs</button></header>
+          <div class="table-head slo-cols" aria-hidden="true"><span>Name</span><span>Status</span><span>Budget</span></div>
+          <div class="scroll" tabindex="0" aria-label="SLOs"><ol class="slo-list" id="sloList"></ol></div>
+          <p class="section-note" id="slosNote" hidden></p>
+        </section>
+
+        <!-- Incidents widget -->
+        <section class="pane widget incidents" id="incidentsPane" aria-labelledby="incidentsTitle">
+          <header class="pane-head"><h2 id="incidentsTitle">Incidents</h2><span class="count" id="incidentsCount"></span>
+            <button class="pane-link" type="button" id="incidentsLink">All incidents</button></header>
+          <div class="scroll" tabindex="0" aria-label="Incidents"><ol class="cards" id="incidentList"></ol></div>
+          <p class="section-note" id="incidentsNote" hidden></p>
+        </section>
+      </aside>
+    </div>
+
+    <div class="whole state-panel" id="loading" role="status">
+      <span class="spinner" aria-hidden="true"></span>
+      <p class="state-title">Connecting to Datadog</p>
+    </div>
+    <div class="whole state-panel" id="unconnected" hidden>
+      <svg class="state-mark" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5"/><g class="paw" fill="#fff"><path d="M12 11.3c-2.3 0-4.7 2.5-5.1 4.7-.3 1.9 1 2.9 2.6 2.5.9-.2 1.6-.6 2.5-.6s1.6.4 2.5.6c1.6.4 2.9-.6 2.6-2.5-.4-2.2-2.8-4.7-5.1-4.7z"/><ellipse cx="6.6" cy="10.1" rx="1.7" ry="2.25" transform="rotate(-22 6.6 10.1)"/><ellipse cx="9.95" cy="6.95" rx="1.7" ry="2.3" transform="rotate(-8 9.95 6.95)"/><ellipse cx="14.05" cy="6.95" rx="1.7" ry="2.3" transform="rotate(8 14.05 6.95)"/><ellipse cx="17.4" cy="10.1" rx="1.7" ry="2.25" transform="rotate(22 17.4 10.1)"/></g></svg>
+      <p class="state-title">Connect Datadog</p>
+      <p class="state-text">Add your site’s API address and an access token to see your monitors, incidents and SLOs.</p>
+      <button class="dd-button primary" type="button" data-settings>Connect Datadog</button>
+    </div>
+    <div class="whole state-panel" id="unavailable" role="alert" hidden>
+      <span class="state-icon" aria-hidden="true">!</span>
+      <p class="state-title" id="unavailableTitle">Datadog is unavailable</p>
+      <p class="state-text" id="unavailableText"></p>
+      <div class="actions"><button class="dd-button primary" type="button" data-retry>Retry</button><button class="dd-button" type="button" data-fix hidden>Check connection</button></div>
+    </div>
+    <div class="whole state-panel" id="stopped" role="alert" hidden>
+      <span class="state-icon" aria-hidden="true">!</span>
+      <p class="state-title">The connector stopped</p>
+      <p class="state-text" id="stoppedText"></p>
+      <button class="dd-button primary" type="button" data-retry>Retry</button>
+    </div>
+  </div>
+</main>
+</body>
+</html>

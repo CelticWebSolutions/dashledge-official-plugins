@@ -1,0 +1,56 @@
+{
+ "data": {
+  "type": "incidents_search_results",
+  "attributes": {
+   "facets": {},
+   "total": 2,
+   "incidents": [
+    {
+     "data": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "type": "incidents",
+      "attributes": {
+       "public_id": 312,
+       "title": "Checkout errors for EU customers after payments-gateway deploy",
+       "severity": "SEV-2",
+       "state": "active",
+       "created": "2026-11-27T18:22:00.000Z",
+       "declared": "2026-11-27T18:22:00.000Z",
+       "detected": "2026-11-27T18:20:00.000Z",
+       "modified": "2026-11-27T18:59:00.000Z",
+       "resolved": null,
+       "customer_impacted": true,
+       "fields": {}
+      }
+     }
+    },
+    {
+     "data": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "type": "incidents",
+      "attributes": {
+       "public_id": 311,
+       "title": "Elevated search latency",
+       "severity": "SEV-4",
+       "state": "stable",
+       "created": "2026-11-27T14:00:00.000Z",
+       "declared": "2026-11-27T14:00:00.000Z",
+       "detected": "2026-11-27T13:58:00.000Z",
+       "modified": "2026-11-27T18:59:00.000Z",
+       "resolved": null,
+       "customer_impacted": false,
+       "fields": {}
+      }
+     }
+    }
+   ]
+  }
+ },
+ "meta": {
+  "pagination": {
+   "offset": 0,
+   "next_offset": 2,
+   "size": 2
+  }
+ }
+}

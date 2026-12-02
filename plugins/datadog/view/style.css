@@ -1,0 +1,405 @@
+/* Datadog, as one of its dashboards: the purple navigation rail, a dashboard header with its
+   template variable and time frame, and widgets on a grey canvas: Query Value widgets for the
+   status counts (with conditional formatting), a Monitor Summary table, a Timeseries graph,
+   an SLO List and the incidents.
+
+   Tokens taken, each from Datadog's own stylesheet as the public sign-in page loads it
+   (static.datadoghq.com/static/v/35.157258321/js/dd-login-rspack.min.css, December 2026),
+   which defines every --ui-* token as var(--LIGHT, …) var(--DARK, …) at default contrast:
+   - Surfaces: --ui-background #fff / #1d1c1f (widgets), --ui-background-tertiary and
+     --ui-border #e2e5ed / #3b393d, --ui-placeholder #e2e5ed80 / #2c2b2bbf.
+   - Text: --ui-text #1c2b34fa / #ffffffc2, --ui-text-secondary #1c2b34ad / #ffffff82,
+     --ui-text-tertiary #1c2b3480 / #ffffff61, --ui-text-knockout #fff, --ui-icon #1c2b34a8 / #ffffff7a.
+   - Status: --ui-status-danger #eb364b / #d33043, --ui-status-warning #f99d02 / #cc9022,
+     --ui-status-success #41c464 / #349c50; their -soft fills #fdebed / #2f0a0f, #fff6e3 / #332408,
+     #ecf9ef / #0d2714; --status-pill-soft-text-danger (dark) #ed4f61, -warning (light) #de5f0c.
+   - No Data has no status token of its own: Datadog draws it grey, here --ui-text-tertiary
+     made opaque on the widget.
+   - Brand: --ui-brand #632ca6 / #561d8c (the rail), --ui-brand-contrast #451481 / #67309e;
+     #632CA6 is also "Datadog Purple" on datadoghq.com/about/resources.
+     --ui-interaction-primary #5458f2 / #7c7ff5 (links and the graph's line).
+   - The canvas: in light, --ui-background-tertiary mixed 35% into white (Datadog's dashboards
+     sit on a pale grey the sign-in stylesheet doesn't name).
+   - Dark is purple through and through: the canvas, widgets, borders and no-data grey are
+     --ui-brand #561d8c and the dashboards placeholder #320e51 darkened toward black, the rail is
+     #632ca6, and the graph's line and links are --code-text-purple (dark) #a26dd8 and a lighter
+     step of it. Status colours stay Datadog's.
+   - Type: Datadog sets NotoSans (UI) and Roboto Mono (code), both bundled here under the SIL OFL
+     1.1 (fonts/OFL-noto-sans.txt, fonts/OFL-roboto-mono.txt), Latin subset.
+
+   Sizes are reference pixels times --dl-scale, so a placement keeps its physical size at the
+   native viewport (2560 × 720 on the Edge). Everything is flat: counts and ages change every
+   refresh, so nothing behind them is a gradient. */
+@font-face{font-family:"DD Noto Sans";src:url("fonts/noto-sans-var-latin.woff2") format("woff2");font-weight:100 900;font-display:block}
+@font-face{font-family:"DD Roboto Mono";src:url("fonts/roboto-mono-var-latin.woff2") format("woff2");font-weight:100 700;font-display:block}
+
+/* Doubled so it wins over Dashledge's kit whichever stylesheet loads last. */
+:root:root{
+  --s:var(--dl-scale,1);
+  /* Dark: Datadog's purple carried through the surfaces, from --ui-brand #561d8c and
+     --global_…dashboards-placeholder-background #320e51 darkened toward black. */
+  --dd-canvas:#0e0915;
+  --dd-widget:#18111f;
+  --dd-head:#140d1c;
+  --dd-bg-3:#33264a;
+  --dd-border:#2c2140;
+  --dd-rule:#231a33;
+  --dd-placeholder:#2a1f3d;
+  --dd-text:#ffffffd9;
+  --dd-text-2:#ffffff8c;
+  --dd-text-3:#ffffff61;
+  --dd-icon:#ffffff7a;
+  --dd-knockout:#fff;
+  --dd-alert:#d33043;
+  --dd-warn:#cc9022;
+  --dd-ok:#349c50;
+  --dd-nodata:#5d5370;
+  --dd-alert-soft:#2f0a0f;
+  --dd-warn-soft:#332408;
+  --dd-ok-soft:#0d2714;
+  --dd-alert-text:#ed4f61;
+  --dd-warn-text:#e5a226;
+  --dd-ok-text:#4cc06a;
+  --dd-brand:#632ca6;
+  --dd-brand-2:#a26dd8;
+  --dd-line:#a26dd8;
+  --dd-link:#b893ec;
+  --dd-press:#ffffff12;
+  --dd-radius:calc(10px * var(--s));
+  --sans:"DD Noto Sans",NotoSans,"Lucida Grande",Arial,sans-serif;
+  --mono:"DD Roboto Mono","Roboto Mono",Menlo,monospace;
+  color-scheme:dark;
+}
+:root:root[data-mode="light"]{
+  --dd-canvas:color-mix(in srgb,#e2e5ed 35%,#fff);
+  --dd-widget:#fff;
+  --dd-head:#fff;
+  --dd-bg-3:#e2e5ed;
+  --dd-border:#e2e5ed;
+  --dd-rule:#eef0f4;
+  --dd-placeholder:#e2e5ed80;
+  --dd-text:#1c2b34fa;
+  --dd-text-2:#1c2b34ad;
+  --dd-text-3:#1c2b3480;
+  --dd-icon:#1c2b34a8;
+  --dd-alert:#eb364b;
+  --dd-warn:#f99d02;
+  --dd-ok:#41c464;
+  --dd-nodata:#8d959a;
+  --dd-alert-soft:#fdebed;
+  --dd-warn-soft:#fff6e3;
+  --dd-ok-soft:#ecf9ef;
+  --dd-alert-text:#c8253a;
+  --dd-warn-text:#de5f0c;
+  --dd-ok-text:#2a7e41;
+  --dd-brand:#632ca6;
+  --dd-brand-2:#451481;
+  --dd-link:#632ca6;
+  --dd-line:#632ca6;
+  --dd-press:#1c2b340d;
+  color-scheme:light;
+}
+
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden}
+body.dl-surface{background:var(--dd-canvas);color:var(--dd-text);font-family:var(--sans);font-size:calc(16px * var(--s));line-height:1.35;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;text-align:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:disabled{cursor:default}
+button:focus-visible{outline:calc(2px * var(--s)) solid var(--dd-link);outline-offset:calc(2px * var(--s))}
+[hidden]{display:none!important}
+h1,h2,p,ol{margin:0;padding:0}
+ol{list-style:none}
+.tile-count,.since,.slo-sli,.slo-budget,.value,.inc-age,.count,.y-axis,.x-axis{font-variant-numeric:tabular-nums}
+
+.dd{position:relative;height:100vh;display:flex;overflow:hidden}
+.app{position:relative;flex:1;min-width:0;display:flex;flex-direction:column}
+
+/* ---- The navigation rail: Datadog's purple, the mark on top. Each item picks a view. */
+.rail{flex:none;width:calc(84px * var(--s));display:flex;flex-direction:column;align-items:center;gap:calc(8px * var(--s));padding-top:calc(12px * var(--s));background:var(--dd-brand)}
+.mark{width:calc(38px * var(--s));height:calc(38px * var(--s));margin-bottom:calc(10px * var(--s))}
+.mark .paw{fill:var(--dd-knockout)}
+.rail-item{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(3px * var(--s));width:calc(72px * var(--s));height:calc(64px * var(--s));border-radius:calc(10px * var(--s));color:#ffffffbf;font-size:calc(12px * var(--s));font-weight:600}
+.rail-item svg{width:calc(26px * var(--s));height:calc(26px * var(--s));fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.rail-item[aria-pressed="true"]{background:#ffffff33;color:#fff}
+.rail-item:active{background:#ffffff26}
+.rail-item:disabled{opacity:.35}
+.rail-item:focus-visible{outline-color:#fff}
+.dd:not([data-layout="wide"]) .rail{display:none}
+
+/* One list at a time, beside the counts. */
+.dd[data-layout="wide"]:not([data-page="overview"]) .stage{grid-template-columns:calc(330px * var(--s)) minmax(0,1fr)}
+.dd[data-layout="wide"][data-page="monitors"] .side{display:none}
+.dd[data-layout="wide"][data-page="slos"] .monitors,.dd[data-layout="wide"][data-page="incidents"] .monitors{display:none}
+.dd[data-layout="wide"][data-page="slos"] .side,.dd[data-layout="wide"][data-page="incidents"] .side{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);row-gap:0}
+.dd[data-layout="wide"][data-page="slos"] .side{grid-template-areas:"slos"}
+.dd[data-layout="wide"][data-page="incidents"] .side{grid-template-areas:"incidents"}
+.dd[data-layout="wide"][data-page="slos"] .metric,.dd[data-layout="wide"][data-page="slos"] .incidents,.dd[data-layout="wide"][data-page="incidents"] .metric,.dd[data-layout="wide"][data-page="incidents"] .slos{display:none}
+
+/* The light theme's widgets have Datadog's flat cards; corners match the dark theme's. */
+:root:root[data-mode="light"]{--dd-radius:calc(10px * var(--s))}
+
+/* ---- Dashboard header: title, the template variable, the time frame. */
+.top{flex:none;display:flex;align-items:center;gap:calc(16px * var(--s));height:calc(60px * var(--s));padding:0 calc(20px * var(--s));background:var(--dd-head);border-bottom:1px solid var(--dd-border)}
+/* Away from the full Edge there's no rail: the brand's purple runs along the header's top. */
+.dd:not([data-layout="wide"]) .top{box-shadow:inset 0 calc(4px * var(--s)) 0 var(--dd-brand)}
+.ident{min-width:0;flex:1;display:flex;align-items:center;gap:calc(14px * var(--s))}
+.title{flex:none;font-size:calc(21px * var(--s));font-weight:600;color:var(--dd-text);white-space:nowrap}
+.tv{min-width:0;display:inline-flex;align-items:stretch;height:calc(32px * var(--s));border:1px solid var(--dd-border);border-radius:calc(6px * var(--s));overflow:hidden;font-size:calc(14px * var(--s))}
+.tv-name{flex:none;display:flex;align-items:center;padding:0 calc(9px * var(--s));background:var(--dd-placeholder);color:var(--dd-text-2);border-right:1px solid var(--dd-border)}
+.tv-value{min-width:0;display:flex;align-items:center;padding:0 calc(10px * var(--s));font-family:var(--mono);color:var(--dd-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(380px * var(--s))}
+.server{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dd-text-2);font-size:calc(15px * var(--s))}
+.status{flex:none;display:flex;align-items:center;gap:calc(10px * var(--s));font-size:calc(14px * var(--s));white-space:nowrap;min-height:calc(44px * var(--s))}
+.timeframe{display:inline-flex;align-items:center;gap:calc(6px * var(--s));height:calc(32px * var(--s));padding:0 calc(10px * var(--s));border:1px solid var(--dd-border);border-radius:calc(6px * var(--s));color:var(--dd-text)}
+.clock{width:calc(16px * var(--s));height:calc(16px * var(--s));fill:none;stroke:var(--dd-icon);stroke-width:1.8;stroke-linecap:round}
+.live{display:inline-flex;align-items:center;gap:calc(7px * var(--s));color:var(--dd-text-2)}
+.live .dot{width:calc(8px * var(--s));height:calc(8px * var(--s));border-radius:50%;background:var(--dd-text-3)}
+.status[data-kind="live"] .dot{background:var(--dd-ok)}
+.status[data-kind="stale"]{cursor:pointer}
+.status[data-kind="stale"] .live{color:var(--dd-warn-text)}
+.status[data-kind="stale"] .dot{background:var(--dd-warn)}
+.dd:not([data-show-metric="true"]) .timeframe{display:none}
+
+.dd-button{display:inline-flex;align-items:center;justify-content:center;min-height:calc(44px * var(--s));min-width:calc(44px * var(--s));padding:0 calc(16px * var(--s));border-radius:calc(4px * var(--s));border:1px solid var(--dd-border);background:var(--dd-widget);color:var(--dd-text);font-weight:600;font-size:calc(15px * var(--s))}
+.dd-button.primary{background:var(--dd-link);border-color:var(--dd-link);color:var(--dd-knockout)}
+.dd-button:active{filter:brightness(.92)}
+.retry{min-height:calc(36px * var(--s))}
+
+/* ---- The canvas: widgets in a grid, arranged per layout. */
+.stage{flex:1;min-height:0;display:grid;gap:calc(12px * var(--s));padding:calc(12px * var(--s))}
+.dd[data-layout="wide"] .stage{grid-template-columns:calc(330px * var(--s)) minmax(0,1fr) calc(820px * var(--s));grid-template-rows:minmax(0,1fr)}
+.dd[data-layout="wide"] .stage:has(.side[hidden]){grid-template-columns:calc(330px * var(--s)) minmax(0,1fr)}
+.dd[data-layout="medium"] .stage{grid-template-columns:minmax(0,1fr) calc(460px * var(--s));grid-template-rows:auto minmax(0,1fr)}
+.dd[data-layout="medium"] .summary{grid-column:1 / -1}
+.dd[data-layout="medium"] .stage:has(.side[hidden]){grid-template-columns:minmax(0,1fr)}
+.dd[data-layout="column"] .stage{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+.dd[data-layout="column"] .side{display:none}
+.dd[data-layout="strip"] .stage,.dd[data-layout="tiny"] .stage{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);padding:calc(10px * var(--s))}
+.dd[data-layout="strip"] .monitors,.dd[data-layout="strip"] .side,.dd[data-layout="tiny"] .monitors,.dd[data-layout="tiny"] .side{display:none}
+.dd[data-layout="strip"] .top,.dd[data-layout="tiny"] .top{height:calc(52px * var(--s));padding:0 calc(14px * var(--s))}
+.dd[data-layout="strip"] .server,.dd[data-layout="tiny"] .server,.dd[data-layout="tiny"] .tv,.dd[data-layout="column"] .server,.dd[data-layout="column"] .timeframe,.dd[data-layout="strip"] .timeframe,.dd[data-layout="tiny"] .timeframe{display:none}
+.dd[data-layout="tiny"] .status-text{display:none}
+
+/* ---- Widgets: a card with a plain title, as on a Datadog dashboard. */
+.widget{min-width:0;min-height:0;background:var(--dd-widget);border:1px solid var(--dd-border);border-radius:var(--dd-radius,calc(8px * var(--s)));overflow:hidden}
+.pane{display:flex;flex-direction:column}
+.pane-head{order:-2;flex:none;display:flex;align-items:center;gap:calc(8px * var(--s));min-height:calc(44px * var(--s));padding:0 calc(6px * var(--s)) 0 calc(14px * var(--s))}
+.pane-head h2{min-width:0;font-size:calc(15px * var(--s));font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.count{flex:none;font-size:calc(13px * var(--s));font-weight:600;color:var(--dd-text-2);background:var(--dd-placeholder);border-radius:calc(9px * var(--s));padding:0 calc(7px * var(--s));line-height:calc(20px * var(--s))}
+.count:empty{display:none}
+.pane-link{margin-left:auto;flex:none;min-height:calc(44px * var(--s));padding:0 calc(10px * var(--s));color:var(--dd-link);font-size:calc(14px * var(--s));font-weight:500;white-space:nowrap}
+.pane-link:disabled{display:none}
+.table-head{order:-1;flex:none;display:grid;align-items:center;gap:calc(14px * var(--s));height:calc(28px * var(--s));padding:0 calc(14px * var(--s));border-top:1px solid var(--dd-rule);border-bottom:1px solid var(--dd-border);font-size:calc(12px * var(--s));font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--dd-text-3);white-space:nowrap;overflow:hidden}
+.monitors .table-head,.row{grid-template-columns:calc(92px * var(--s)) calc(26px * var(--s)) minmax(0,1fr) calc(44px * var(--s)) calc(92px * var(--s))}
+.monitors .table-head span:nth-child(2),.monitors .table-head span:nth-child(4){visibility:hidden}
+.monitors .table-head span:last-child{text-align:right}
+.dd[data-look="hexmap"] .monitors .table-head,.monitors:has(.calm:not([hidden])) .table-head,.monitors:has(.rows[hidden]) .table-head{display:none}
+.scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.loading,.failed{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(12px * var(--s));padding:calc(16px * var(--s));text-align:center;color:var(--dd-text-2)}
+.failed p{max-width:calc(560px * var(--s))}
+.actions{display:flex;gap:calc(10px * var(--s));flex-wrap:wrap;justify-content:center}
+.section-note{order:-1;flex:none;padding:calc(10px * var(--s)) calc(14px * var(--s));color:var(--dd-text-2);font-size:calc(14px * var(--s))}
+.section-note[data-kind="stale"],.section-note[data-kind="failed"]{color:var(--dd-warn-text)}
+.spinner{display:inline-block;width:calc(18px * var(--s));height:calc(18px * var(--s));border-radius:50%;border:calc(2px * var(--s)) solid var(--dd-border);border-top-color:var(--dd-brand-2);animation:spin 1s linear infinite;vertical-align:middle;margin-right:calc(8px * var(--s))}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spinner{animation:none}}
+
+/* ---- Query Value widgets, one per status, as Datadog's with conditional formatting and a
+   trend: a count in use takes its status colour (number, top edge and a tint of the card), with
+   the change over the last hour and the past two hours as a line under it. */
+.summary{min-height:0;display:grid;gap:calc(12px * var(--s))}
+.dd[data-layout="wide"] .summary{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr)) auto}
+.dd[data-layout="medium"] .summary,.dd[data-layout="column"] .summary{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:calc(104px * var(--s))}
+.dd[data-layout="strip"] .summary{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:minmax(0,1fr) auto}
+.dd[data-layout="tiny"] .summary{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
+.tile{--c:var(--dd-text-3);--t:var(--dd-text-3);position:relative;display:flex;flex-direction:column;min-height:calc(44px * var(--s));text-align:left}
+.tile[data-status="alert"]{--c:var(--dd-alert);--t:var(--dd-alert-text)}
+.tile[data-status="warn"]{--c:var(--dd-warn);--t:var(--dd-warn-text)}
+.tile[data-status="nodata"]{--c:var(--dd-nodata);--t:var(--dd-text)}
+.tile[data-status="ok"]{--c:var(--dd-ok);--t:var(--dd-ok-text)}
+.tile[data-zero="false"]:not([data-status="ok"]){background:color-mix(in srgb,var(--c) 14%,var(--dd-widget));border-color:color-mix(in srgb,var(--c) 55%,var(--dd-border));box-shadow:inset 0 calc(4px * var(--s)) 0 var(--c)}
+.qv-head{flex:none;display:flex;align-items:center;gap:calc(8px * var(--s));padding:calc(12px * var(--s)) calc(14px * var(--s)) 0}
+.qv-head .w-title{flex:1 1 auto;min-width:calc(40px * var(--s))}
+.w-title{min-width:0;font-size:calc(14px * var(--s));font-weight:600;color:var(--dd-text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.w-title::before{content:"";display:inline-block;width:calc(8px * var(--s));height:calc(8px * var(--s));border-radius:50%;background:var(--c);margin-right:calc(7px * var(--s));vertical-align:calc(1px * var(--s))}
+.tile[data-zero="true"] .w-title::before{background:var(--dd-text-3)}
+.qv-delta{margin-left:auto;flex:none;font-size:calc(12px * var(--s));font-weight:700;white-space:nowrap;padding:0 calc(6px * var(--s));border-radius:calc(9px * var(--s));line-height:calc(20px * var(--s))}
+.qv-delta:empty{display:none}
+.qv-delta[data-tone="bad"]{color:var(--dd-alert-text);background:color-mix(in srgb,var(--dd-alert) 16%,transparent)}
+.qv-delta[data-tone="good"]{color:var(--dd-ok-text);background:color-mix(in srgb,var(--dd-ok) 16%,transparent)}
+.qv-delta[data-tone="flat"]{color:var(--dd-text-3);font-weight:600}
+.qv{position:relative;z-index:1;flex:1;min-height:0;display:flex;align-items:center;padding:0 calc(14px * var(--s))}
+.tile-count{font-size:calc(76px * var(--s));font-weight:300;letter-spacing:-.03em;line-height:1;color:var(--t)}
+.tile[data-zero="true"] .tile-count{color:var(--dd-text-3)}
+.qv-spark{flex:none;display:block;width:100%;height:32%;margin-top:auto}
+.qv-line{fill:none;stroke:var(--c);stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.qv-area{fill:var(--c);opacity:.16}
+.tile[data-zero="true"] .qv-line{stroke:var(--dd-text-3);opacity:.5}
+.tile[data-zero="true"] .qv-area{display:none}
+.tile:active{filter:brightness(.95)}
+/* Shorter tiles keep the number and the trend side by side. */
+.dd[data-layout="medium"] .tile,.dd[data-layout="column"] .tile,.dd[data-layout="strip"] .tile{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+.dd[data-layout="medium"] .qv-head,.dd[data-layout="column"] .qv-head,.dd[data-layout="strip"] .qv-head{grid-column:1 / -1}
+.dd[data-layout="medium"] .qv-spark,.dd[data-layout="column"] .qv-spark,.dd[data-layout="strip"] .qv-spark{height:auto;align-self:stretch;margin:calc(8px * var(--s)) calc(10px * var(--s)) calc(10px * var(--s)) 0;width:auto}
+.dd[data-layout="medium"] .tile-count{font-size:calc(46px * var(--s))}
+.dd[data-layout="column"] .tile-count{font-size:calc(36px * var(--s))}
+.dd[data-layout="column"] .qv-spark,.dd[data-layout="column"] .qv-delta{display:none}
+.dd[data-layout="strip"] .tile-count{font-size:calc(52px * var(--s))}
+.dd[data-layout="strip"] .qv-delta{display:none}
+.dd[data-layout="tiny"] .tile-count{font-size:calc(36px * var(--s))}
+.dd[data-layout="tiny"] .qv-spark,.dd[data-layout="tiny"] .qv-delta{display:none}
+.dd[data-layout="tiny"] .qv-head{padding:calc(8px * var(--s)) calc(10px * var(--s)) 0}
+.dd[data-layout="tiny"] .w-title{font-size:calc(13px * var(--s))}
+.muted-note{grid-column:1 / -1;color:var(--dd-text-3);font-size:calc(14px * var(--s));min-height:1em}
+.dd:not([data-layout="wide"]) .muted-note{display:none}
+.worst{display:none}
+.dd[data-layout="strip"] .worst:not([hidden]){display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;grid-column:1 / -1;font-size:calc(15px * var(--s));color:var(--dd-text-2);line-height:calc(24px * var(--s))}
+
+/* ---- Monitor Summary: status, name with its tags, priority, and how long. */
+.rows{display:flex;flex-direction:column}
+.row{width:100%;display:grid;align-items:center;gap:calc(14px * var(--s));min-height:calc(56px * var(--s));padding:calc(5px * var(--s)) calc(14px * var(--s));border-bottom:1px solid var(--dd-rule)}
+.row:active{background:var(--dd-press)}
+.pill{display:flex;justify-content:center;align-items:center;height:calc(24px * var(--s));border-radius:calc(5px * var(--s));background:var(--c);color:var(--dd-knockout);font-size:calc(12px * var(--s));font-weight:700;letter-spacing:.03em;white-space:nowrap}
+.item[data-status="alert"]{--c:var(--dd-alert)}
+.item[data-status="warn"]{--c:var(--dd-warn)}
+.item[data-status="nodata"]{--c:var(--dd-nodata)}
+.item[data-status="ok"]{--c:var(--dd-ok)}
+.item[data-status="unknown"],.item[data-status="ignored"],.item[data-status="skipped"]{--c:var(--dd-text-3)}
+.what{min-width:0;display:flex;flex-direction:column;gap:calc(3px * var(--s))}
+.name{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tags{display:flex;flex-wrap:wrap;gap:0 calc(5px * var(--s));height:calc(19px * var(--s));overflow:hidden;white-space:nowrap}
+.tag{flex:none;max-width:min(100%,calc(240px * var(--s)));overflow:hidden;text-overflow:ellipsis;font-size:calc(12px * var(--s));color:var(--dd-text-2);border:1px solid var(--dd-border);border-radius:calc(3px * var(--s));padding:0 calc(5px * var(--s));line-height:calc(17px * var(--s))}
+.tags:empty{display:none}
+.prio{font-size:calc(12px * var(--s));font-weight:700;color:var(--dd-text-2);background:var(--dd-placeholder);border-radius:calc(3px * var(--s));padding:0 calc(5px * var(--s));line-height:calc(20px * var(--s))}
+.prio:empty{display:none}
+.prio-cell{display:flex;justify-content:center}
+.kind{min-width:0;display:flex;align-items:center;gap:calc(7px * var(--s));color:var(--dd-text-2);font-size:calc(13px * var(--s));white-space:nowrap}
+.kind svg{flex:none;width:calc(18px * var(--s));height:calc(18px * var(--s));fill:none;stroke:var(--dd-link);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.kind-text{display:none}
+.since{text-align:right;color:var(--dd-text-2);font-size:calc(15px * var(--s));white-space:nowrap}
+.dd[data-layout="column"] .row,.dd[data-layout="column"] .monitors .table-head{grid-template-columns:calc(84px * var(--s)) minmax(0,1fr) calc(80px * var(--s))}
+.dd[data-layout="column"] .kind,.dd[data-layout="column"] .prio-cell,.dd[data-layout="column"] .monitors .table-head span:nth-child(2),.dd[data-layout="column"] .monitors .table-head span:nth-child(4){display:none}
+/* A medium placement keeps the type's drawing and drops its name. */
+.dd[data-layout="medium"] .row,.dd[data-layout="medium"] .monitors .table-head{grid-template-columns:calc(84px * var(--s)) calc(24px * var(--s)) minmax(0,1fr) calc(40px * var(--s)) calc(80px * var(--s))}
+.dd[data-layout="medium"] .kind-text{display:none}
+.dd[data-layout="medium"] .monitors .table-head span:nth-child(2),.dd[data-layout="medium"] .monitors .table-head span:nth-child(4){visibility:hidden}
+
+.calm{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(8px * var(--s));padding:calc(16px * var(--s));text-align:center}
+.calm-mark{width:calc(52px * var(--s));height:calc(52px * var(--s));fill:var(--dd-ok-soft);stroke:var(--dd-ok);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.calm[data-none="true"] .calm-mark{fill:var(--dd-placeholder);stroke:var(--dd-text-3)}
+.calm-title{font-size:calc(20px * var(--s));font-weight:600}
+.calm-text{color:var(--dd-text-2);max-width:calc(520px * var(--s))}
+
+/* ---- Status map: every monitor as a hexagon in its status colour, as Datadog's maps draw. */
+.dd[data-look="hexmap"] .scroll{overflow:hidden}
+.hexmap{position:relative;height:100%;margin:calc(12px * var(--s))}
+.hex{--c:var(--dd-ok);position:absolute;left:0;top:0;width:var(--hex);height:calc(var(--hex) * 1.1547);background:var(--c);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);display:flex;align-items:center;justify-content:center;padding:0 calc(var(--hex) * .14);text-align:center}
+.hex[data-status="alert"]{--c:var(--dd-alert)}
+.hex[data-status="warn"]{--c:var(--dd-warn)}
+.hex[data-status="nodata"]{--c:var(--dd-nodata)}
+.hex[data-status="ok"]{--c:var(--dd-ok)}
+.hex[data-status="unknown"],.hex[data-status="ignored"],.hex[data-status="skipped"]{--c:var(--dd-bg-3)}
+.hex:active{filter:brightness(.9)}
+.hex-name{color:var(--dd-knockout);font-size:calc(13px * var(--s));font-weight:600;line-height:1.2;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+
+/* ---- Side: the Timeseries widget over the SLO List and the incidents. */
+.side{min-width:0;min-height:0;display:flex;flex-direction:column;gap:calc(12px * var(--s))}
+.side .metric{flex:none}
+.metric-grid{flex:1;min-height:0;display:grid;gap:calc(12px * var(--s));grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+/* The graphs sit in a Group widget, as on a Datadog dashboard: a title bar with which graphs
+   show, and a pager to the rest. Its buttons and dots are fingertip-sized. */
+.group{min-width:0;min-height:0;display:flex;flex-direction:column;gap:calc(8px * var(--s))}
+.group-head{flex:none;display:flex;align-items:center;gap:calc(10px * var(--s));min-height:calc(44px * var(--s));padding:0 calc(4px * var(--s)) 0 calc(4px * var(--s))}
+.group-head h2{font-size:calc(15px * var(--s));font-weight:600;color:var(--dd-text-2);text-transform:uppercase;letter-spacing:.05em}
+.group-range{font-size:calc(14px * var(--s));color:var(--dd-text-3);font-variant-numeric:tabular-nums}
+.pager{margin-left:auto;display:flex;align-items:center;gap:calc(4px * var(--s))}
+.page-button{display:flex;align-items:center;justify-content:center;width:calc(52px * var(--s));height:calc(44px * var(--s));border:1px solid var(--dd-border);border-radius:calc(22px * var(--s));background:var(--dd-widget);color:var(--dd-text)}
+.page-button svg{width:calc(22px * var(--s));height:calc(22px * var(--s));fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.page-button:active{background:var(--dd-press)}
+.dots{display:flex;align-items:center}
+.dot-button{display:flex;align-items:center;justify-content:center;width:calc(30px * var(--s));height:calc(44px * var(--s))}
+.dot-button i{display:block;width:calc(9px * var(--s));height:calc(9px * var(--s));border-radius:calc(5px * var(--s));background:var(--dd-bg-3);transition:width .2s}
+.dot-button[aria-current="true"] i{width:calc(22px * var(--s));background:var(--dd-link)}
+@media (prefers-reduced-motion:reduce){.dot-button i{transition:none}}
+.graph{display:flex;flex-direction:column;min-height:0}
+.graph .section-note{order:0}
+.side .incidents{flex:0 1 auto}
+.side .slos{flex:1 1 0}
+.dd[data-layout="wide"] .side{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"metric metric" "slos incidents"}
+.dd[data-layout="wide"] .metric{grid-area:metric}
+.dd[data-layout="wide"] .slos{grid-area:slos}
+.dd[data-layout="wide"] .incidents{grid-area:incidents}
+.dd[data-layout="wide"] .side:has(.metric[hidden]){grid-template-rows:0 minmax(0,1fr);row-gap:0}
+/* The Metrics view: up to four graphs, two by two, filling the space beside the counts. */
+.dd[data-layout="wide"][data-page="metrics"] .monitors{display:none}
+.dd[data-layout="wide"][data-page="metrics"] .side{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);grid-template-areas:"metric";row-gap:0}
+.dd[data-layout="wide"][data-page="metrics"] .slos,.dd[data-layout="wide"][data-page="metrics"] .incidents{display:none}
+.dd[data-layout="wide"][data-page="metrics"] .group{height:100%}
+.dd[data-layout="wide"][data-page="metrics"] .metric-grid{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);min-height:0}
+.dd[data-layout="wide"][data-page="metrics"] .metric-grid[data-count="1"]{grid-template-columns:minmax(0,1fr)}
+.dd[data-layout="wide"][data-page="metrics"] .chart{flex:1;height:auto;min-height:0}
+.dd[data-layout="wide"] .side:has(.incidents[hidden]){grid-template-areas:"metric metric" "slos slos"}
+.dd[data-layout="wide"] .side:has(.slos[hidden]){grid-template-areas:"metric metric" "incidents incidents"}
+
+.reading{margin-left:auto;padding-right:calc(10px * var(--s));display:flex;align-items:baseline;gap:calc(4px * var(--s));white-space:nowrap}
+.value{font-size:calc(20px * var(--s));font-weight:600}
+.unit{font-size:calc(14px * var(--s));color:var(--dd-text-2)}
+.chart{position:relative;flex:none;height:calc(170px * var(--s));margin:0 calc(14px * var(--s)) calc(8px * var(--s)) calc(56px * var(--s))}
+.dd[data-layout="medium"] .chart{height:calc(120px * var(--s))}
+.spark{position:absolute;left:0;right:0;top:calc(6px * var(--s));width:100%;height:calc(100% - 28px * var(--s))}
+.grid path{stroke:var(--dd-rule);stroke-width:1;vector-effect:non-scaling-stroke}
+.spark-line{fill:none;stroke:var(--dd-line);stroke-width:2.5;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.spark-area{fill:var(--dd-line);opacity:.14}
+.y-axis{position:absolute;left:calc(-50px * var(--s));top:calc(6px * var(--s));height:calc(100% - 28px * var(--s));width:calc(42px * var(--s))}
+.y-axis span{position:absolute;right:0;transform:translateY(-50%);font-size:calc(12px * var(--s));color:var(--dd-text-3)}
+.x-axis{position:absolute;left:0;right:0;bottom:0;height:calc(18px * var(--s))}
+.x-axis span{position:absolute;bottom:0;transform:translateX(-50%);font-size:calc(12px * var(--s));color:var(--dd-text-3);white-space:nowrap}
+.x-axis span:first-child{transform:none}
+.x-axis span:last-child{transform:translateX(-100%)}
+
+/* SLO List */
+.slo-cols{grid-template-columns:minmax(0,1fr) calc(90px * var(--s)) calc(130px * var(--s))}
+.slo-cols span:nth-child(n+2){text-align:right}
+.slo-list{display:flex;flex-direction:column}
+.slo{width:100%;display:grid;grid-template-columns:minmax(0,1fr) calc(90px * var(--s)) calc(130px * var(--s));align-items:center;gap:calc(14px * var(--s));min-height:calc(58px * var(--s));padding:calc(6px * var(--s)) calc(14px * var(--s));border-bottom:1px solid var(--dd-rule)}
+.slo:active{background:var(--dd-press)}
+.item[data-state="ok"]{--c:var(--dd-ok);--t:var(--dd-ok-text)}
+.item[data-state="warning"]{--c:var(--dd-warn);--t:var(--dd-warn-text)}
+.item[data-state="breached"]{--c:var(--dd-alert);--t:var(--dd-alert-text)}
+.item[data-state="no_data"]{--c:var(--dd-nodata);--t:var(--dd-text-3)}
+.slo-what{min-width:0;display:flex;flex-direction:column;gap:calc(2px * var(--s))}
+.slo-name{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slo-target{font-size:calc(13px * var(--s));color:var(--dd-text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slo-sli{text-align:right;font-size:calc(18px * var(--s));font-weight:600;color:var(--t)}
+.slo-budget-cell{display:flex;flex-direction:column;align-items:flex-end;gap:calc(4px * var(--s))}
+.slo-budget{font-size:calc(14px * var(--s));color:var(--dd-text-2);white-space:nowrap}
+.item[data-overspent="true"] .slo-budget{color:var(--dd-alert-text);font-weight:600}
+.budget{width:100%;height:calc(6px * var(--s));border-radius:calc(3px * var(--s));background:var(--dd-placeholder);overflow:hidden}
+.budget-fill{display:block;height:100%;background:var(--c)}
+.dd[data-layout="medium"] .slo,.dd[data-layout="medium"] .slo-cols{grid-template-columns:minmax(0,1fr) calc(80px * var(--s)) calc(100px * var(--s))}
+.slos:has(.slo-list:empty) .slo-cols{display:none}
+
+/* Incidents */
+.cards{display:flex;flex-direction:column}
+.incident{width:100%;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:calc(12px * var(--s));align-items:center;min-height:calc(60px * var(--s));padding:calc(6px * var(--s)) calc(14px * var(--s));border-top:1px solid var(--dd-rule)}
+.incident:active{background:var(--dd-press)}
+.sev{font-size:calc(12px * var(--s));font-weight:700;color:var(--dd-knockout);background:var(--sc,var(--dd-nodata));border-radius:calc(3px * var(--s));padding:0 calc(6px * var(--s));line-height:calc(24px * var(--s));white-space:nowrap}
+.item[data-sev="SEV-0"],.item[data-sev="SEV-1"]{--sc:var(--dd-alert)}
+.item[data-sev="SEV-2"]{--sc:var(--dd-alert-text)}
+.item[data-sev="SEV-3"]{--sc:var(--dd-warn)}
+.item[data-sev="SEV-4"],.item[data-sev="SEV-5"]{--sc:var(--dd-link)}
+.inc-what{min-width:0;display:flex;flex-direction:column;gap:calc(2px * var(--s))}
+.inc-title{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.inc-meta{display:flex;gap:calc(10px * var(--s));font-size:calc(13px * var(--s));color:var(--dd-text-2);white-space:nowrap;overflow:hidden}
+.inc-state{font-weight:600}
+.item[data-active="true"] .inc-state{color:var(--dd-alert-text)}
+.inc-impact{color:var(--dd-warn-text)}
+.inc-age{color:var(--dd-text-2);font-size:calc(14px * var(--s));white-space:nowrap}
+
+/* ---- Whole-widget states */
+.whole{position:absolute;inset:calc(60px * var(--s)) 0 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(12px * var(--s));padding:calc(24px * var(--s));text-align:center}
+.state-title{font-size:calc(22px * var(--s));font-weight:600}
+.state-text{max-width:calc(620px * var(--s));color:var(--dd-text-2)}
+.state-mark{width:calc(52px * var(--s));height:calc(52px * var(--s));fill:var(--dd-brand)}
+.state-icon{display:flex;align-items:center;justify-content:center;width:calc(46px * var(--s));height:calc(46px * var(--s));border-radius:50%;background:var(--dd-alert-soft);color:var(--dd-alert-text);font-weight:700;font-size:calc(24px * var(--s))}
+.dd[data-layout="strip"] .whole,.dd[data-layout="tiny"] .whole{inset:calc(52px * var(--s)) 0 0;gap:calc(8px * var(--s));padding:calc(10px * var(--s))}
+.dd[data-layout="strip"] .state-text,.dd[data-layout="tiny"] .state-text,.dd[data-layout="tiny"] .state-icon,.dd[data-layout="tiny"] .state-mark{display:none}
