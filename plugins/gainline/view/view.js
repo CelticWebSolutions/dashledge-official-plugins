@@ -157,6 +157,9 @@
       html += '</div>';
     }
     if (limit !== Infinity && n) return html;
+    for (const key of state.data?.between || []) {
+      html += `<div class="group"><button type="button" class="cap comp" data-act="table" data-comp="${esc(key)}" aria-label="${esc(label(key))} table">${esc(label(key))}</button><div class="season">Between seasons</div></div>`;
+    }
     for (const key of Object.keys(breaks)) {
       if (groups.some(([k]) => k === key)) continue;
       html += `<div class="group"><button type="button" class="cap comp" data-act="table" data-comp="${esc(key)}" aria-label="${esc(label(key))} table">${esc(label(key))}</button>${back(key)}</div>`;
@@ -217,7 +220,7 @@
     }
     const top = M.featured(d.matches, state.now());
     if (!top) {
-      const breaks = Object.keys(d.breaks || {}).length;
+      const breaks = Object.keys(d.breaks || {}).length + (d.between || []).length;
       app.innerHTML = breaks ? `<section class="round only">${round([], null)}</section>`
         : stateBox(d.hidden ? 'No matches for your teams' : 'No matches', d.hidden ? 'Your teams aren’t playing. Turn off Only teams I follow to see the rest.' : 'Nothing on in your competitions right now.', 'settings', 'Settings');
       return;
@@ -230,9 +233,13 @@
     else if (tier === 'wide') html = hero(top, tier) + (rest ? `<section class="round">${rest}</section>` : '');
     else if (tier === 'band') html = hero(top, 'strip') + (rest ? `<section class="round">${rest}</section>` : '');
     else if (tier === 'tile') html = hero(top, tier) + `<section class="round more">${round(d.matches, top.id, 2)}</section>`;
+    else if (tier === 'column') html = hero(top, 'tile') + (rest ? `<section class="round">${rest}</section>` : '');
     else if (tier === 'strip') html = hero(top, tier);
     else html = tiny(top);
     app.innerHTML = html + notice();
+    // With a match on screen, the notice sits in its header line, clear of the rows and table.
+    const header = app.querySelector('.hero .top'), note = app.querySelector(':scope > .notice');
+    if (header && note) { note.classList.add('inline'); header.insertBefore(note, header.lastElementChild); }
     fit();
     hydrate();
   }
@@ -240,10 +247,12 @@
   // Leave out whole rows (and then empty groups) that would run past a list's bottom.
   function fit() {
     for (const list of app.querySelectorAll('.round')) {
-      const bottom = list.getBoundingClientRect().bottom - parseFloat(getComputedStyle(list).paddingBottom || 0);
+      const box = list.getBoundingClientRect(), css = getComputedStyle(list);
+      const bottom = box.bottom - parseFloat(css.paddingBottom || 0), right = box.right - parseFloat(css.paddingRight || 0);
       let out = false;
       for (const el of list.querySelectorAll('.row, .season, .comp')) {
-        if (!out && el.getBoundingClientRect().bottom > bottom + 1) out = true;
+        const r = el.getBoundingClientRect();
+        if (!out && (r.bottom > bottom + 1 || r.right > right + 1)) out = true;
         if (out) el.classList.add('cut');
       }
       for (const g of list.querySelectorAll('.group')) if (!g.querySelector('.row:not(.cut), .season:not(.cut)')) g.classList.add('cut');

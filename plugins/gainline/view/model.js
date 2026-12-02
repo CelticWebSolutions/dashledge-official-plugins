@@ -102,6 +102,7 @@
   //   edge   the whole Edge: the match, the round and the table side by side;
   //   wide   a big split: the match and the round;
   //   tile   the match, its field and the next two matches;
+  //   column a tall narrow placement: the match over as many rows as fit;
   //   band   a wide strip: the score line and the round beside it;
   //   strip  the score line alone;
   //   tiny   abbreviations and the score.
@@ -110,6 +111,7 @@
     if (w >= 1100 && h >= 420) return 'wide';
     if (w >= 1100) return 'band';
     if (h >= 400 && w >= 480) return 'tile';
+    if (h >= 500) return 'column';
     if (w >= 520 && h >= 180) return 'strip';
     return 'tiny';
   }

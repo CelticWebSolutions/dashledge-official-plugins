@@ -443,6 +443,8 @@ test('model: layout tiers for every Dashledge size, and words for each code', ()
   assert.equal(model.tier(631, 263), 'strip');
   assert.equal(model.tier(373, 263), 'tiny');
   assert.equal(model.tier(2560, 263), 'band');
+  assert.equal(model.tier(400, 720), 'column');
+  assert.equal(model.tier(400, 300), 'tiny');
   assert.deepEqual(plain(model.tallyLabels('league')), {T: 'T', C: 'G', P: 'PG', D: 'FG'});
   assert.equal(model.nameOf({short: 'Bath Rugby'}), 'Bath');
   assert.equal(model.nameOf({short: 'Montpellier Herault Rugby Club', abbr: 'MON'}, 'narrow'), 'MON');
@@ -487,4 +489,8 @@ test('a finished season with no fixtures yet is read twice a day', async () => {
   await c.advance(5_000);
   for (let i = 0; i < 6 * 11; i++) { await watch(c, ['rugby-championship']); await c.advance(10 * 60_000); }
   assert.equal(boardsAsked(c, 'rugby/244293'), 1);
+});
+
+test('every view script compiles', () => {
+  for (const f of ['model.js', 'view.js', 'detail.js']) assert.doesNotThrow(() => new vm.Script(readFileSync(pluginDir('gainline') + '/view/' + f, 'utf8'), {filename: f}), f);
 });
