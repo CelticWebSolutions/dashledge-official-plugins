@@ -313,5 +313,6 @@
   setInterval(() => { if (state.data) render(); }, 60_000); // start times and "updated" ages
 
   window.__sideoutKit = {D, M, state, esc, logo, setGrid, mark, LEAGUE, hydrate, render, darkCards};
+  window.__sideoutKit.plainMark = t => M.mark(t);
   render();
 })();
