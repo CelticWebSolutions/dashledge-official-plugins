@@ -31,9 +31,33 @@ It looks like Docker Desktop's **Containers** page, laid out for a touch display
 
 ## Connecting
 
-Dashledge 0.30.0 or later. Add up to four connections to a placement, one per Docker host.
+Dashledge 0.30.0 or later. Add up to four connections to a placement, one per Docker host. Setting up a host takes two steps: run a small **socket proxy** container on it, then add its address in Dashledge.
 
-**Socket proxy** (most hosts). On the Docker host, run the proxy. On this Mac, in Terminal:
+### Why a socket proxy
+
+Docker answers only on a socket file on its own machine (`/var/run/docker.sock`), and whoever can talk to that socket controls the machine. So the widget never touches it. Instead you run [wollomatic/socket-proxy](https://github.com/wollomatic/socket-proxy), a tiny container that sits next to Docker, reads the socket, and passes on **only** the requests this widget makes:
+
+- reading: the engine version, host info, the container list, each container's details and CPU and memory, the image list and disk use;
+- changing: start, stop and restart a container, and nothing else.
+
+Everything else, such as creating or removing containers, opening a shell in one or reading its logs, is refused. It mounts the socket read-only, runs with no extra privileges, and can be limited to answering only your Mac.
+
+### Connection types
+
+| Type | Use it when | Address | Sign-in |
+|---|---|---|---|
+| **Socket proxy** | Docker Desktop on this Mac, or a server on your home network (Unraid, TrueNAS, Synology, a Linux box) | `http://127.0.0.1:2375/` on this Mac; `http://<server address>:2375/` on a server | None. The proxy answers only the addresses you allow. |
+| **Socket proxy behind a sign-in** | The proxy sits behind a reverse proxy with a username and password, for example to reach it over https or from outside one network | `https://docker.example.lan/` | The reverse proxy's username and password. Dashledge keeps them in the Keychain. |
+
+### This Mac's address
+
+A proxy on another machine should answer only your Mac. In the commands below, replace `192.168.1.20/32` with your Mac's address followed by `/32`. Dashledge's connection form fills this in for you when you copy a command from it. To look it up yourself: **System Settings → Network**, choose the connection you're using (Wi-Fi or Ethernet), then **Details**, and use **IP address**. If your Mac is on both Wi-Fi and Ethernet, list both, separated by a comma: `-allowfrom=192.168.1.20/32,192.168.1.21/32`.
+
+Give your Mac a fixed address in your router (often called a DHCP reservation), so the proxy keeps recognising it.
+
+### Docker Desktop on this Mac
+
+Open **Terminal**, paste this, and press Return:
 
 ```sh
 docker run -d --name dashledge-socket-proxy --restart unless-stopped \
@@ -44,16 +68,134 @@ docker run -d --name dashledge-socket-proxy --restart unless-stopped \
   '-allowPOST=^/(v1\.[0-9]+/)?containers/[a-zA-Z0-9_.-]+/(start|stop|restart)$'
 ```
 
-- On Unraid, open the terminal from the **>_** button at the top right; on TrueNAS, from **System → Shell**. Run the same command with `-p 2375:2375` instead of `-p 127.0.0.1:2375:2375`, and `-allowfrom` set to this Mac's address, such as `-allowfrom=192.168.1.20/32`, so the proxy answers only this Mac.
-- To only watch, leave out the `-allowPOST` line and turn off **Container controls**.
-- The address is the proxy's: `http://127.0.0.1:2375/` on this Mac, or the host's address with port 2375, such as `http://192.168.1.10:2375/`.
-- Never expose Docker's own TCP port (`dockerd -H tcp://…`) instead: whoever reaches it controls the host. The proxy refuses everything the widget doesn't use, including logs, exec, create, remove and kill.
+`-p 127.0.0.1:2375:2375` makes it reachable from this Mac only, so it can allow any caller (`-allowfrom=0.0.0.0/0`). In Dashledge, use the address `http://127.0.0.1:2375/`. On Windows, Docker Desktop takes the same command in PowerShell, written on one line.
 
-Older proxies such as Tecnativa's `docker-socket-proxy` can't allow only start, stop and restart: their `ALLOW_START` and `ALLOW_STOP` need `POST=1`, which with `CONTAINERS=1` also allows creating, removing and exec. Use them for reading only (`CONTAINERS=1 INFO=1 IMAGES=1 SYSTEM=1`, `POST=0`).
+### Unraid
 
-**Socket proxy behind a sign-in.** If you put the proxy behind a reverse proxy (Nginx Proxy Manager, Traefik, Caddy) with a username and password, choose this type and enter its `https://` address with that username and password. Paste a self-signed certificate under **CA certificate**.
+No terminal needed. In the Unraid web interface:
 
-**Test** reads `version`.
+1. Open the **Docker** tab and choose **Add Container** at the bottom.
+2. Switch the form to **Advanced View** with the toggle at the top right.
+3. Fill in:
+   - **Name:** `dashledge-socket-proxy`
+   - **Repository:** `wollomatic/socket-proxy:1`
+   - **Network Type:** `Bridge`
+   - **Extra Parameters:** `--cap-drop ALL --security-opt no-new-privileges --read-only --user 0:0`
+   - **Post Arguments** (all on one line, with this Mac's address in `-allowfrom`):
+
+     ```text
+     -listenip=0.0.0.0 -allowfrom=192.168.1.20/32 '-allowGET=^/(v1\.[0-9]+/)?(_ping|version|info|containers/json|containers/[a-zA-Z0-9_.-]+/(json|stats)|images/json|system/df)$' '-allowPOST=^/(v1\.[0-9]+/)?containers/[a-zA-Z0-9_.-]+/(start|stop|restart)$'
+     ```
+4. Choose **Add another Path, Port, Variable, Label or Device** twice:
+   - **Config Type** `Path`: Name `Docker socket`, **Container Path** `/var/run/docker.sock`, **Host Path** `/var/run/docker.sock`, **Access Mode** `Read Only`.
+   - **Config Type** `Port`: Name `Proxy`, **Container Port** `2375`, **Host Port** `2375`, **Connection Type** `TCP`.
+5. Choose **Apply**. Unraid pulls the image and starts it.
+
+If you'd rather use Unraid's terminal (the **>_** button at the top right), run the Docker Desktop command above with `-p 2375:2375` instead of `-p 127.0.0.1:2375:2375`, and your Mac's address in `-allowfrom`. In Dashledge, use `http://<Unraid address>:2375/`, such as `http://192.168.1.8:2375/`.
+
+### TrueNAS SCALE (24.10 and later)
+
+1. Open **Apps**, choose **Discover Apps**, then the **⋮** menu at the top right, and **Install via YAML**.
+2. Name it `dashledge-socket-proxy`, paste the compose file below with your Mac's address in `-allowfrom`, and choose **Save**.
+3. In Dashledge, use `http://<TrueNAS address>:2375/`.
+
+### Synology (DSM 7.2, Container Manager)
+
+1. Open **Container Manager**, choose **Project**, then **Create**.
+2. Name it `dashledge-socket-proxy`, pick a folder for it, and for **Source** choose **Create docker-compose.yml**.
+3. Paste the compose file below with your Mac's address in `-allowfrom`, then **Next** and **Done**.
+4. In Dashledge, use `http://<Synology address>:2375/`.
+
+### Portainer, Dockge or any Linux host
+
+Create a stack (Portainer: **Stacks → Add stack → Web editor**; Dockge: **+ Compose**) from the compose file below, or save it as `compose.yaml` in an empty folder and run `docker compose up -d` there. In Dashledge, use `http://<host address>:2375/`.
+
+### The compose file
+
+```yaml
+services:
+  dashledge-socket-proxy:
+    image: wollomatic/socket-proxy:1
+    container_name: dashledge-socket-proxy
+    restart: unless-stopped
+    user: "0:0"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges]
+    ports: ["2375:2375"]
+    volumes: ["/var/run/docker.sock:/var/run/docker.sock:ro"]
+    command:
+      - -listenip=0.0.0.0
+      - -allowfrom=192.168.1.20/32 # this Mac's address
+      - -allowGET=^/(v1\.[0-9]+/)?(_ping|version|info|containers/json|containers/[a-zA-Z0-9_.-]+/(json|stats)|images/json|system/df)$$
+      - -allowPOST=^/(v1\.[0-9]+/)?containers/[a-zA-Z0-9_.-]+/(start|stop|restart)$$
+```
+
+Compose files write `$` as `$$`, so the lines end in `$$` here and in `$` in the `docker run` command. Both mean the same thing.
+
+### Behind a sign-in (example: Caddy)
+
+Put the proxy and a reverse proxy in one compose project. The socket proxy publishes no port and answers only the reverse proxy (`-allowfrom=caddy`, by its service name). The reverse proxy asks for a username and password:
+
+```yaml
+services:
+  socket-proxy:
+    image: wollomatic/socket-proxy:1
+    restart: unless-stopped
+    user: "0:0"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges]
+    volumes: ["/var/run/docker.sock:/var/run/docker.sock:ro"]
+    command:
+      - -listenip=0.0.0.0
+      - -allowfrom=caddy
+      - -allowGET=^/(v1\.[0-9]+/)?(_ping|version|info|containers/json|containers/[a-zA-Z0-9_.-]+/(json|stats)|images/json|system/df)$$
+      - -allowPOST=^/(v1\.[0-9]+/)?containers/[a-zA-Z0-9_.-]+/(start|stop|restart)$$
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["443:443"]
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "caddy-data:/data"]
+volumes:
+  caddy-data:
+```
+
+`Caddyfile`, beside it:
+
+```text
+docker.example.lan {
+	tls internal
+	basic_auth {
+		dashledge $2a$14$...paste the hash here...
+	}
+	reverse_proxy socket-proxy:2375
+}
+```
+
+Make the hash with `docker run --rm caddy:2 caddy hash-password --plaintext 'your password'`. `tls internal` has Caddy sign its own certificate. Copy it from the `caddy-data` volume (`caddy/pki/authorities/local/root.crt`) and paste it under **CA certificate** in Dashledge. With Nginx Proxy Manager, add a Proxy Host forwarding to `socket-proxy` port `2375` with an **Access List** that has a username and password, and set `-allowfrom` to its container's name.
+
+In Dashledge, choose **Socket proxy behind a sign-in**, enter `https://docker.example.lan/` and the username and password.
+
+### Add it in Dashledge
+
+In Dashledge, add a Docker widget (or open its settings), choose **Add connection**, pick the connection type, enter the address, and choose **Test**. Test reads `version`. Add each further host the same way.
+
+### Only watching
+
+To see containers without being able to start or stop them, leave out the `-allowPOST` line (or its list entry), and turn off **Container controls** in the widget's settings.
+
+### If it doesn't connect
+
+| What you see | Why | Fix |
+|---|---|---|
+| Test fails, or "Docker didn't answer" | The proxy isn't running, or the port is blocked | Check the container is running on the host, and that the address and port 2375 are right. |
+| "Not Docker" | The address is something else, such as Docker's own TLS port 2376 or the host's web interface | Use the proxy's port, 2375. |
+| Test returns 403, or "Proxy refuses" | The proxy doesn't recognise your Mac's address in `-allowfrom`, or the `-allowGET` line is missing | Check this Mac's address, including a second network connection. The proxy's log (`docker logs dashledge-socket-proxy`) names the address it refused. |
+| "The socket proxy doesn't allow stopping containers" | `-allowPOST` is missing | Add the `-allowPOST` line, or turn off Container controls. |
+| "Sign-in refused" | The reverse proxy's username or password is wrong | Check them in the connection. |
+
+Never expose Docker's own TCP port (`dockerd -H tcp://…`) instead of a proxy: whoever reaches it controls the host. Tecnativa's `docker-socket-proxy` can't allow only start, stop and restart: its `ALLOW_START` and `ALLOW_STOP` need `POST=1`, which with `CONTAINERS=1` also allows creating, removing and exec. Use it only for watching (`CONTAINERS=1 INFO=1 IMAGES=1 SYSTEM=1`, `POST=0`).
 
 ## What it may do
 
