@@ -2,13 +2,13 @@
   "apiVersion": 2,
   "id": "plugin.dashledge.audiobookshelf",
   "title": "Audiobookshelf",
-  "description": "Who's listening on your Audiobookshelf server, with chapter and time left, beside Continue Listening, new books and episodes.",
-  "version": "1.0.0",
+  "description": "Play Audiobookshelf books and podcasts on this Mac, with chapters, speed and sleep, beside who's listening and Continue Listening.",
+  "version": "1.1.0",
   "category": "Music & media",
   "icon": "icon.svg",
   "license": "MIT",
   "homepage": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/audiobookshelf",
-  "minAppVersion": "0.28.1",
+  "minAppVersion": "0.30.0",
   "view": {
     "entry": "view/index.html",
     "viewport": "native",
@@ -22,7 +22,7 @@
       "api/libraries"
     ],
     "setup": {
-      "intro": "Shows who's listening on your Audiobookshelf server, with the chapter and time left, beside your Continue Listening, the newest books and podcast episodes, and your libraries' totals.",
+      "intro": "Plays your Audiobookshelf books and podcasts on this Mac, streamed as they play, and shows who's listening, with the chapter and time left, beside your Continue Listening, the newest books and podcast episodes, and your libraries' totals.",
       "steps": [
         "Copy the address you open Audiobookshelf at, with its port, such as http://tower.local:13378/. If it sits behind a path, such as /audiobookshelf, include the path.",
         "Sign in to Audiobookshelf as an admin and open Settings → API Keys, then choose Add API Key.",
@@ -44,6 +44,7 @@
     }
   },
   "permissions": [
+    "audio",
     "images",
     "settings",
     "settings.choices",
@@ -116,8 +117,14 @@
   "connector": {
     "entry": "connector.js",
     "commands": [
-      "refresh"
+      "refresh",
+      "prepare",
+      "bookmark",
+      "finish"
     ],
     "storage": 262144
-  }
+  },
+  "media": [
+    "api/items/*/file/*"
+  ]
 }

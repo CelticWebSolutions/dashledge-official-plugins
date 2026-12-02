@@ -23,3 +23,13 @@ Assumptions to confirm against a real server:
 - A client syncs a playing session about every 15 seconds, so 45 seconds without a sync means paused.
 - `api/libraries/:id/items` honours `minified=1` and `limit` with `sort=addedAt&desc=1`.
 - `GET /api/items/:id/cover?width=480` answers WebP or JPEG, and 404 for an item without a cover.
+
+Playing on this Mac (1.1.0):
+
+| File | Route | Written from |
+|---|---|---|
+| `item-book.json`, `item-podcast.json` | `GET /api/items/:id?expanded=1` | `LibraryItemController.findOne` with `LibraryItem.toOldJSONExpanded()`: a book's `media.tracks` (`AudioTrack`, with `contentUrl` `/api/items/:id/file/:ino` and no base path) and `chapters`; a podcast's `media.episodes[].audioTrack`. |
+| `progress-book.json` | `GET /api/me/progress/:id` | `MeController.getMediaProgress` and `MediaProgress.getOldMediaProgress()`; 404 for an item never started. |
+| `play-session.json` | `POST /api/items/:id/play[/:episodeId]` | `LibraryItemController.startPlaybackSession` → `PlaybackSessionManager.startSession`, answering `PlaybackSession.toJSONForClient()`. With `forceDirectPlay` and the file's MIME type in `supportedMimeTypes`, `playMethod` is 0 (direct play). |
+
+`POST /api/session/:id/sync` and `/close` take `{currentTime, timeListening, duration}` and answer 200 (`PlaybackSessionManager.syncSessionRequest`, `closeSessionRequest`), 404 for a session the server no longer has. `POST /api/me/item/:id/bookmark` takes `{time, title}`, and `PATCH /api/me/progress/:id[/:episodeId]` takes `{isFinished}`.
