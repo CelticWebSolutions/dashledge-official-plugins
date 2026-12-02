@@ -246,7 +246,7 @@ async function loadTeams(key, force = false) {
   S.teamsLoading[key] = true;
   try {
     const r = await fetch(endpoint(key, 'teams', 'limit=1000'), {headers: {Accept: 'application/json'}});
-    if (!r.ok) throw new Error(`ESPN answered ${r.status}`);
+    if (!r.ok) throw new Error(`The scores service answered ${r.status}`);
     const json = await r.json();
     S.slugs[key] = {at: Date.now(), map: normalizeTeams(json), list: PRO.has(key) ? teamList(json) : []};
     save('slugs:' + key, S.slugs[key]);
@@ -264,7 +264,7 @@ async function poll(key) {
   try {
     const L = LEAGUES[key];
     const r = await fetch(endpoint(key, 'scoreboard', L.query), {headers: {Accept: 'application/json'}});
-    if (!r.ok) throw Object.assign(new Error(`ESPN answered ${r.status}`), {status: r.status, retry: r.headers.get('retry-after')});
+    if (!r.ok) throw Object.assign(new Error(`The scores service answered ${r.status}`), {status: r.status, retry: r.headers.get('retry-after')});
     const board = normalizeScoreboard(await r.json(), key);
     const now = Date.now();
     const soonest = Math.min(...board.games.map(g => g.start || Infinity));
@@ -287,7 +287,7 @@ async function poll(key) {
     const n = S.fails[key] = (S.fails[key] || 0) + 1;
     let wait = BACKOFF[Math.min(n, BACKOFF.length) - 1];
     if (error.status === 429 || error.status === 503) wait = retryAfter(error.retry) ?? 15 * MIN;
-    S.errors[key] = error.status ? `ESPN answered ${error.status}` : 'ESPN didn’t answer';
+    S.errors[key] = error.status ? `The scores service answered ${error.status}` : 'The scores service didn’t answer';
     console.warn(`${key}: ${error.message}; next try in ${Math.round(wait / 1000)} s`);
     publish();
     schedule(key, wait);
@@ -370,7 +370,7 @@ dashledge.onCommand('detail', async (args = {}) => {
   const live = S.boards[key]?.games.find(g => g.id === id)?.state === 'in';
   if (cached && Date.now() - cached.at < (live ? 25_000 : 10 * MIN)) return cached.data;
   const r = await fetch(endpoint(key, 'summary', 'event=' + event), {headers: {Accept: 'application/json'}});
-  if (!r.ok) throw new Error(`ESPN answered ${r.status}`);
+  if (!r.ok) throw new Error(`The scores service answered ${r.status}`);
   const data = normalizeSummary(await r.json(), key);
   S.details.delete(id);
   S.details.set(id, {at: Date.now(), data});
