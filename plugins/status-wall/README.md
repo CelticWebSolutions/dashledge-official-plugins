@@ -89,7 +89,7 @@ Left out after checking, on 2 December 2026: **Datadog** (its status page reads 
 | `ui` | Dashledge's kit: sizes, buttons and states. |
 | Storage (up to 512 KiB) | The last reading of each watched service, so a restart shows them at once; the format each of your pages answered in. |
 
-It needs Dashledge 0.30.0 or later: that release allows 48 connector hosts, lets a placement use its saved connections without choosing one, and gives ordered, searchable lists in settings.
+It needs Dashledge 0.31.0 or later: that release allows 48 connector hosts, lets a placement use its saved connections without choosing one, and gives ordered, searchable lists in settings.
 
 Not made by or affiliated with any of the services it shows. Their names and brand colours identify their status only.
 
