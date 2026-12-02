@@ -211,7 +211,7 @@ export function loadConnector(name, {respond = () => ({status: 404}), connection
       connection: connections[0] || null,
       connections,
       onCommand: (command, handler) => commands.set(command, handler),
-      // What the package's audio is doing (Dashledge 0.30.0+, the `audio` permission). The
+      // What the package's audio is doing (Dashledge 0.31.0+, the `audio` permission). The
       // test plays the player's part with `audio(state)`.
       onAudio: handler => { audioHandler = handler; },
       emit: data => emitted.push(JSON.parse(JSON.stringify(data))),

@@ -2,7 +2,7 @@
 
 Play your [Audiobookshelf](https://www.audiobookshelf.org/) books and podcasts on this Mac, and see who's listening right now, with the chapter and the time left, beside your Continue Listening, the newest books and podcast episodes, and your libraries' totals. It connects to one Audiobookshelf server with an API key, which stays in Dashledge.
 
-Books play through Dashledge's own player, which streams them from Audiobookshelf as they play, a megabyte at a time, and never downloads a whole file. Playback keeps going when you change pages, and Audiobookshelf hears about it like any other app: your phone and the web player pick up where you stopped. Needs Dashledge 0.30.0 or later.
+Books play through Dashledge's own player, which streams them from Audiobookshelf as they play, a megabyte at a time, and never downloads a whole file. Playback keeps going when you change pages, and Audiobookshelf hears about it like any other app: your phone and the web player pick up where you stopped. Needs Dashledge 0.31.0 or later.
 
 ## What it shows
 
@@ -93,7 +93,7 @@ This plugin isn't made by or affiliated with Audiobookshelf or its developers, a
 
 ## Changes
 
-- **1.1.0:** Plays books and podcast episodes on this Mac through Dashledge's player (Dashledge 0.30.0 or later), streamed as they play. Resume and Play, chapter and 15- and 30-second skips, speed, a sleep timer, bookmarks and Mark finished. Audiobookshelf gets a playback session synced about every 15 seconds, so your other apps keep your place. In Now Playing, tapping a book in Continue listening puts it on the stage.
+- **1.1.0:** Plays books and podcast episodes on this Mac through Dashledge's player (Dashledge 0.31.0 or later), streamed as they play. Resume and Play, chapter and 15- and 30-second skips, speed, a sleep timer, bookmarks and Mark finished. Audiobookshelf gets a playback session synced about every 15 seconds, so your other apps keep your place. In Now Playing, tapping a book in Continue listening puts it on the stage.
 - **1.0.0:** First release. A modern audiobook player in Audiobookshelf's colours, with its light, dark and black themes. Two looks per placement:
   - Now Playing: the book being heard, large, on its cover's colour, with the chapter, the time left, every listener a tap away, Continue listening and your week.
   - Library: Continue, New books and New episodes as large covers, a detail sheet for any of them, and a mini player.

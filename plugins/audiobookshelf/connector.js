@@ -15,7 +15,7 @@
 //                                        every 30 seconds
 //   api/me/listening-stats               the key's own listening by day, every 10 minutes
 //
-// Played on this Mac (the `audio` permission, Dashledge 0.30.0+): `prepare` reads a book's
+// Played on this Mac (the `audio` permission, Dashledge 0.31.0+): `prepare` reads a book's
 // or episode's tracks and chapters with GET api/items/:id?expanded=1, which starts nothing,
 // so a tap can start Dashledge's player at once. When it plays, `dashledge.onAudio` opens an
 // Audiobookshelf playback session as any app does (POST api/items/:id/play), syncs it about
