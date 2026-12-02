@@ -187,7 +187,8 @@ const FOLLOW_MAX = 12;            // followed teams per league
 const STAGGER = 2000;
 const SITE = 'https://site.api.espn.com/apis/site/v2/sports/volleyball';
 
-const S = {leases: new Map(), boards: {}, rankings: {}, days: {}, schedules: {}, live: {}, known: {}, timers: {}, fails: {}, errors: {},
+const FORGET = DAY;               // a followed team no placement has asked about for a day
+const S = {leases: new Map(), boards: {}, rankings: {}, days: {}, seasons: {}, schedules: {}, asked: {}, live: {}, known: {}, timers: {}, fails: {}, errors: {},
   loading: new Set(), details: new Map(), refreshedAt: 0};
 
 // The leagues leased now, and which ask for the bracket and which teams they follow.
@@ -332,7 +333,7 @@ async function loadBracket(key, now = Date.now()) {
       const board = normalizeScoreboard(await getJson(`${SITE}/${key}/scoreboard?dates=${day}`), key);
       const matches = board.matches.filter(m => m.round).map(compact);
       days[day] = {at: Date.now(), done: matches.length > 0 && matches.every(m => m.final || m.phase === 'off') || (!matches.length && day < dayOf(Date.now())), matches};
-      save(`day:${key}:${day}`, days[day]);
+      saveDays(key);
     });
   }
   publish();
@@ -352,7 +353,7 @@ async function loadFollows(key, now = Date.now()) {
       remember(key, {id: teamId, abbr: text(json?.team?.abbreviation, 6), name: text(json?.team?.location || json?.team?.displayName, 30)});
       const matches = normalizeSchedule(json, key).filter(m => m.start && Math.abs(m.start - Date.now()) < 10 * DAY).map(compact);
       (S.schedules[key] ||= {})[teamId] = {at: Date.now(), matches};
-      save(`schedule:${key}:${teamId}`, S.schedules[key][teamId]);
+      saveSchedules(key);
     });
   }
   for (const m of followDue(key, now)) {
@@ -381,6 +382,9 @@ async function poll(key) {
     const board = normalizeScoreboard(await getJson(`${SITE}/${key}/scoreboard`), key);
     const now = Date.now();
     board.at = now;
+    // A new season starts a new bracket.
+    if (board.season && S.seasons[key] && S.seasons[key] !== board.season) { S.days[key] = {}; saveDays(key); }
+    if (board.season) S.seasons[key] = board.season;
     S.boards[key] = board;
     S.fails[key] = 0;
     delete S.errors[key];
@@ -458,6 +462,24 @@ function publish() {
   dashledge.emit({leagues, matches, offseason: off, errors, updated, rankings, bracket, teams});
 }
 
+// The bracket's days and the followed teams' schedules, one key per league each.
+function saveDays(key) { save('bracket:' + key, {season: S.seasons[key] || null, days: S.days[key] || {}}); }
+function saveSchedules(key) { save('schedules:' + key, {schedules: S.schedules[key] || {}, asked: S.asked[key] || {}}); }
+// Teams no placement has followed for a day are forgotten, schedule and all.
+function forget(now = Date.now()) {
+  for (const key of Object.keys(LEAGUES)) {
+    const asked = S.asked[key] || {};
+    let changed = false;
+    for (const teamId of Object.keys({...asked, ...(S.schedules[key] || {})})) {
+      if ((asked[teamId] || 0) > now - FORGET) continue;
+      delete asked[teamId];
+      if (S.schedules[key]) delete S.schedules[key][teamId];
+      changed = true;
+    }
+    if (changed) saveSchedules(key);
+  }
+}
+
 function save(key, value) {
   try { dashledge.storage.set(key, value); } catch (error) { console.warn(`storage: ${error.message}`); }
 }
@@ -469,24 +491,12 @@ function restore() {
     if (board && Array.isArray(board.matches) && now - board.at < 12 * HOUR) S.boards[key] = {days: [], ...board};
     if (rankings && Array.isArray(rankings.rows)) S.rankings[key] = rankings;
     if (known && typeof known === 'object') S.known[key] = known;
+    const bracket = dashledge.storage.get('bracket:' + key), follows = dashledge.storage.get('schedules:' + key);
+    if (bracket && bracket.days && typeof bracket.days === 'object') { S.days[key] = bracket.days; if (bracket.season) S.seasons[key] = bracket.season; }
+    if (follows && typeof follows.schedules === 'object') { S.schedules[key] = follows.schedules; S.asked[key] = follows.asked || {}; }
   }
+  forget(now);
 }
-// Bracket days and schedules are read back lazily, by the keys a view asks for.
-function restoreDays(key) {
-  const board = S.boards[key];
-  if (!board) return;
-  for (const day of board.days) {
-    if (S.days[key]?.[day]) continue;
-    const value = dashledge.storage.get(`day:${key}:${day}`);
-    if (value && Array.isArray(value.matches)) (S.days[key] ||= {})[day] = value;
-  }
-}
-function restoreSchedule(key, teamId) {
-  if (S.schedules[key]?.[teamId]) return;
-  const value = dashledge.storage.get(`schedule:${key}:${teamId}`);
-  if (value && Array.isArray(value.matches)) (S.schedules[key] ||= {})[teamId] = value;
-}
-
 // ── Commands ────────────────────────────────────────────────────────────────────────
 // watch: a view's leagues, whether it shows the bracket, and the teams it follows, renewed
 // every two minutes. Settings reach only views, so this is how the connector learns them.
@@ -504,7 +514,9 @@ dashledge.onCommand('watch', (args = {}) => {
   const before = sig();
   if (leagues.length) S.leases.set(lease, {leagues, bracket, follow, until: Date.now() + LEASE});
   else S.leases.delete(lease);
-  for (const key of leagues) { if (bracket.includes(key)) restoreDays(key); (follow[key] || []).forEach(t => restoreSchedule(key, t)); }
+  const now = Date.now();
+  for (const key of leagues) for (const t of follow[key] || []) (S.asked[key] ||= {})[t] = now;
+  forget(now);
   start();
   if (sig() !== before) {
     // A newly asked-for bracket or team is read now, not at the league's next poll.

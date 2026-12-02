@@ -210,10 +210,10 @@
   const dateOf = ms => new Date(ms).toLocaleDateString([], {weekday: 'short', month: 'short', day: 'numeric'});
   function emptyCourt() {
     const d = state.data;
-    const off = Object.entries(d.offseason).filter(([, o]) => o?.back);
+    const off = Object.entries(d.offseason).filter(([, o]) => o);
     if (off.length) {
       return `<section class="court quietcourt"><div class="state"><h1>Between seasons</h1>
-        <p>${off.map(([k, o]) => `${esc(LEAGUE[k].label)} is back ${esc(dateOf(o.back))}.`).join(' ')}</p></div></section>`;
+        <p>${off.map(([k, o]) => (o.back ? `${esc(LEAGUE[k].label)} is back ${esc(dateOf(o.back))}.` : `The ${esc(LEAGUE[k].label)} season is over.`)).join(' ')}</p></div></section>`;
     }
     if (d.failing.length) {
       return `<section class="court quietcourt"><div class="state"><h1>ESPN isn’t answering</h1><p>${esc(d.errors[d.failing[0]] || '')}. Sideout tries again on its own.</p>

@@ -330,3 +330,19 @@ test('detail: the tapped match’s summary with its highlights', async () => {
   assert.equal(c.requests.filter(r => r.url.includes('/summary')).length, 1, 'cached while it’s open');
   await assert.rejects(c.command('detail', {id: `${W}:../1`}), /Not a match/);
 });
+
+test('a team nobody follows any more is forgotten after a day, schedule and all', async () => {
+  const storage = {};
+  const start = Date.UTC(2026, 10, 29, 18);
+  const c = load({storage, start, respond: espn({scoreboard: only('w-scoreboard-20261203')})});
+  await watch(c, [W], {follow: {[W]: ['183']}});
+  await c.advance(5_000);
+  assert.ok(JSON.parse(storage[`schedules:${W}`]).schedules['183'], 'kept while followed');
+  await keep(c, 25 * HOUR, [W], {follow: {}}); // unfollowed
+  assert.equal(JSON.parse(storage[`schedules:${W}`]).schedules['183'], undefined);
+  const again = load({storage, start: start + 26 * HOUR, respond: espn({scoreboard: only('w-scoreboard-20261203')})});
+  await watch(again);
+  assert.ok(!again.last().matches.some(m => m.followed));
+  // Storage holds one key per kind and league, never one per day or team.
+  assert.deepEqual(Object.keys(storage).sort(), [`board:${W}`, `known:${W}`, `rankings:${W}`, `schedules:${W}`]);
+});
