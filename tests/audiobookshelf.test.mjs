@@ -264,11 +264,13 @@ test('without a connection it reads nothing and says so', async () => {
 
 // ---- View model ------------------------------------------------------------------------
 
-test('settings default to the Bookshelf look, Automatic, every library and listener names', () => {
+test('settings default to the Now Playing look, Automatic, every library and listener names', () => {
   const M = model();
-  assert.deepEqual(M.settings({}), {look: 'shelf', appearance: 'auto', libraries: null, users: true});
-  assert.deepEqual(M.settings({look: 'player', appearance: 'black', libraries: [PODS], users: false}), {look: 'player', appearance: 'black', libraries: [PODS], users: false});
-  assert.deepEqual(M.settings({look: 'nope', appearance: 'sepia', libraries: ['*']}), {look: 'shelf', appearance: 'auto', libraries: null, users: true});
+  assert.deepEqual(M.settings({}), {look: 'player', appearance: 'auto', libraries: null, users: true});
+  assert.deepEqual(M.settings({look: 'library', appearance: 'black', libraries: [PODS], users: false}), {look: 'library', appearance: 'black', libraries: [PODS], users: false});
+  assert.deepEqual(M.settings({look: 'nope', appearance: 'sepia', libraries: ['*']}), {look: 'player', appearance: 'auto', libraries: null, users: true});
+  const looks = manifest('audiobookshelf').settings.find(x => x.id === 'look');
+  assert.deepEqual(looks.options.map(o => o.value), ['player', 'library'], 'the manifest offers the looks the view draws');
   assert.equal(M.mode('auto', 'light'), 'light');
   assert.equal(M.mode('auto', 'dark'), 'dark');
   assert.equal(M.mode('black', 'light'), 'black');
@@ -306,14 +308,14 @@ test('listener rows hide names when asked, and give the chapter’s place and ti
   assert.equal(M.firstPane([]), 'home');
 });
 
-test('shelves follow Audiobookshelf’s Home: Continue Listening, Recently Added, Newest Episodes', async () => {
+test('the Library rails: Continue, New books and New episodes', async () => {
   const c = start({respond: abs()});
   await c.settle();
   await c.advance(2000);
   const M = model();
   const d = c.last();
-  assert.deepEqual(M.shelves(d, {now: START}).map(s => [s.label, s.items.length]), [['Continue Listening', 6], ['Recently Added', 10], ['Newest Episodes', 5]]);
-  assert.deepEqual(M.shelves(d, {libraries: [PODS], now: START}).map(s => s.label), ['Continue Listening', 'Newest Episodes']);
+  assert.deepEqual(M.shelves(d, {now: START}).map(s => [s.label, s.items.length]), [['Continue', 6], ['New books', 10], ['New episodes', 5]]);
+  assert.deepEqual(M.shelves(d, {libraries: [PODS], now: START}).map(s => s.label), ['Continue', 'New episodes']);
   assert.deepEqual(M.totals(d, {}).map(t => t.value + ' ' + t.label), ['612 books', '214 authors', '23 podcasts', '2,448 hours', '1.1 TB']);
   assert.deepEqual(M.totals(d, {libraries: [PODS]}).map(t => t.key), ['podcasts', 'hours', 'size']);
   assert.deepEqual(M.libraryOptions(d), [{value: BOOKS, label: 'Audiobooks'}, {value: PODS, label: 'Podcasts'}]);
@@ -361,4 +363,32 @@ test('the cover cache asks once per path and again after a failure', async () =>
   assert.equal(await cache.get('a'), 'blob:x');
   assert.equal(await cache.get('a'), 'blob:x');
   assert.equal(calls, 2);
+});
+
+test('the Now Playing tint takes the cover’s most common vivid colour, flat, per theme', () => {
+  const M = model();
+  // 24 × 24 pixels: mostly navy, a little gold, and grey that doesn't count.
+  const px = [];
+  for (let i = 0; i < 576; i++) px.push(...(i < 400 ? [24, 46, 92, 255] : i < 450 ? [222, 186, 110, 255] : [128, 128, 128, 255]));
+  const dark = M.tint(px, 'dark'), light = M.tint(px, 'light');
+  assert.match(dark.backdrop, /^#[0-9a-f]{6}$/);
+  const lum = hex => parseInt(hex.slice(1, 3), 16) + parseInt(hex.slice(3, 5), 16) + parseInt(hex.slice(5, 7), 16);
+  assert.ok(lum(dark.backdrop) < 120, 'dark: a deep backdrop under light text');
+  assert.ok(lum(light.backdrop) > 600, 'light: a pale backdrop under dark text');
+  assert.ok(parseInt(dark.backdrop.slice(5, 7), 16) > parseInt(dark.backdrop.slice(1, 3), 16), 'keeps the navy’s blue');
+  assert.equal(M.tint(Array(576 * 4).fill(128), 'dark'), null, 'a grey cover gives no tint');
+  assert.equal(M.initials('margaret'), 'M');
+  assert.equal(M.initials('theo.lin'), 'TL');
+  assert.equal(M.initials(''), '?');
+});
+
+test('the view has no gradients, no network and no markup sinks', async () => {
+  const {readFileSync} = await import('node:fs');
+  const dir = new URL('../plugins/audiobookshelf/view/', import.meta.url);
+  const css = readFileSync(new URL('style.css', dir), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.ok(!/gradient\(/.test(css), 'no CSS gradient anywhere: progress moves over these surfaces');
+  const js = readFileSync(new URL('view.js', dir), 'utf8') + readFileSync(new URL('model.js', dir), 'utf8');
+  assert.ok(!/\bfetch\(|XMLHttpRequest|WebSocket/.test(js), 'no network from the view');
+  assert.ok(!/innerHTML|insertAdjacentHTML|outerHTML/.test(js), 'text goes in as text');
+  assert.ok(!/createLinearGradient|createRadialGradient|shadowBlur/.test(js));
 });

@@ -5,7 +5,7 @@
   // Older than this, a section's data is stale even without an error, as after a restart.
   const MAX_AGE = {live: 2 * 60 * 1000, progress: 5 * 60 * 1000, shelves: 60 * 60 * 1000};
   const COVER = /^api\/items\/[A-Za-z0-9_-]{1,64}\/cover\?width=\d{1,4}$/;
-  const LOOKS = ['shelf', 'player'];
+  const LOOKS = ['player', 'library'];
   const MODES = ['light', 'dark', 'black'];
 
   // This placement's settings, tidied.
@@ -13,7 +13,7 @@
     const v = values || {};
     const chosen = Array.isArray(v.libraries) ? v.libraries.filter(x => typeof x === 'string') : ['*'];
     return {
-      look: LOOKS.includes(v.look) ? v.look : 'shelf',
+      look: LOOKS.includes(v.look) ? v.look : 'player',
       appearance: MODES.includes(v.appearance) ? v.appearance : 'auto',
       libraries: chosen.includes('*') || !chosen.length ? null : chosen,
       users: v.users !== false,
@@ -114,7 +114,8 @@
   function progressRows(progress, {libraries = null, now} = {}) {
     return (progress?.items || []).filter(i => inLibraries(i.libraryId, libraries)).map(i => ({
       id: i.id, kind: i.kind, cover: isCover(i.cover) ? i.cover : '',
-      title: i.title || 'Untitled', episode: i.episode || '', author: i.author || '',
+      title: i.title || 'Untitled', episode: i.episode || '', author: i.author || '', narrator: i.narrator || '', series: i.series || '',
+      length: span(i.duration || 0),
       progress: typeof i.progress === 'number' ? Math.max(0, Math.min(1, i.progress)) : 0,
       left: i.duration ? left(Math.max(0, i.duration - (i.position || 0))) : '',
       elapsed: clock(i.position || 0), total: clock(i.duration || 0),
@@ -129,16 +130,17 @@
   function shelves(data, {libraries = null, now} = {}) {
     const out = [];
     const going = progressRows(data?.progress, {libraries, now});
-    if (going.length) out.push({id: 'continue', label: 'Continue Listening', items: going.map(i => ({...i, chip: ''}))});
+    if (going.length) out.push({id: 'continue', label: 'Continue', items: going.map(i => ({...i, chip: ''}))});
     const libs = (data?.libraries?.items || []).filter(l => inLibraries(l.id, libraries));
     const count = {book: libs.filter(l => l.type === 'book').length, podcast: libs.filter(l => l.type === 'podcast').length};
     for (const l of libs) {
       const items = (l.recent || []).map(i => ({
         id: i.id, kind: i.kind, cover: isCover(i.cover) ? i.cover : '', title: i.title || 'Untitled', episode: i.episode || '',
-        author: i.author || '', progress: 0, left: '', when: addedLabel(i.added, now), chip: '', updated: i.added || 0,
+        author: i.author || '', narrator: i.narrator || '', series: i.series || '', progress: 0, left: '', length: span(i.duration || 0),
+        when: addedLabel(i.added, now), chip: '', updated: i.added || 0,
       }));
       if (!items.length) continue;
-      const base = l.type === 'podcast' ? 'Newest Episodes' : 'Recently Added';
+      const base = l.type === 'podcast' ? 'New episodes' : 'New books';
       out.push({id: 'recent-' + l.id, label: count[l.type] > 1 ? base + ' · ' + l.name : base, items});
     }
     return out;
@@ -245,6 +247,43 @@
     return null;
   }
 
+  // A cover's colour, for the Now Playing backdrop: the most common vivid hue among its
+  // pixels (RGBA bytes from a small canvas), darkened for a backdrop under light text, or
+  // lightened for one under dark text. Flat colours only: no gradient sits under the
+  // progress, which moves. Null for a cover with no colour to speak of.
+  function tint(pixels, mode) {
+    const bins = new Map();
+    for (let i = 0; i + 3 < pixels.length; i += 4) {
+      const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
+      const max = Math.max(r, g, b), min = Math.min(r, g, b);
+      const sat = max ? (max - min) / max : 0;
+      if (max < 28 || sat < 0.18) continue;
+      const key = (r >> 5) + ',' + (g >> 5) + ',' + (b >> 5);
+      const bin = bins.get(key) || {n: 0, r: 0, g: 0, b: 0, w: 0};
+      const w = 0.5 + sat;
+      bin.n += 1; bin.w += w; bin.r += r * w; bin.g += g * w; bin.b += b * w;
+      bins.set(key, bin);
+    }
+    let best = null;
+    for (const bin of bins.values()) if (!best || bin.w > best.w) best = bin;
+    if (!best || best.n < 3) return null;
+    const rgb = [best.r / best.w, best.g / best.w, best.b / best.w];
+    const mix = (c, to, f) => Math.round(c + (to - c) * f);
+    const hex = a => '#' + a.map(c => Math.max(0, Math.min(255, Math.round(c))).toString(16).padStart(2, '0')).join('');
+    const light = mode === 'light';
+    return {
+      backdrop: hex(rgb.map(c => (light ? mix(c, 255, 0.86) : mix(c, mode === 'black' ? 0 : 14, 0.78)))),
+      surface: hex(rgb.map(c => (light ? mix(c, 255, 0.74) : mix(c, 20, 0.66)))),
+      glow: hex(rgb.map(c => (light ? mix(c, 0, 0.25) : mix(c, 255, 0.25)))),
+    };
+  }
+
+  // A listener's initials for their avatar: "margaret" → "M", "Theo Lin" → "TL".
+  function initials(name) {
+    const words = String(name || '').trim().split(/[\s._-]+/).filter(Boolean);
+    return (words.length > 1 ? words[0][0] + words[1][0] : (words[0] || '?')[0]).toUpperCase();
+  }
+
   // Covers, fetched once per path and kept in a bounded cache, least recently used first
   // out. `load(path, fresh)` resolves with a blob: URL (Dashledge.image); `revoke` frees
   // one. A failed path is forgotten, so it is asked for again once `retryAfter` has passed.
@@ -282,5 +321,5 @@
   }
 
   root.AbsModel = {MAX_AGE, settings, mode, isCover, clock, span, left, hours, bytes, ageLabel, addedLabel, liveRows, progressRows,
-    shelves, totals, week, paneState, shelfState, freshness, unavailable, firstPane, libraryOptions, featured, artCache};
+    shelves, totals, week, paneState, shelfState, freshness, unavailable, firstPane, libraryOptions, featured, tint, initials, artCache};
 })(globalThis);

@@ -59,16 +59,16 @@
       "type": "choice",
       "options": [
         {
-          "value": "shelf",
-          "label": "Bookshelf"
+          "value": "player",
+          "label": "Now Playing"
         },
         {
-          "value": "player",
-          "label": "Player"
+          "value": "library",
+          "label": "Library"
         }
       ],
-      "default": "shelf",
-      "help": "Bookshelf puts who's listening beside Audiobookshelf's shelves. Player gives the book being heard the whole widget."
+      "default": "player",
+      "help": "Now Playing gives the book being heard the whole widget, in its cover's colour. Library lets you browse Continue listening and what's new, with a mini player."
     },
     {
       "id": "appearance",

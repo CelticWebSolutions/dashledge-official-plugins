@@ -4,47 +4,47 @@ Who's listening on your [Audiobookshelf](https://www.audiobookshelf.org/) server
 
 ## What it shows
 
-It looks like Audiobookshelf. The app bar is #232323 with "audiobookshelf" in lowercase. Home's covers rest on its wooden shelves, each named on a black-and-gold placard. Progress runs along the foot of a cover in Audiobookshelf's warning orange, and its green accent marks what's playing. Type is Source Sans Pro, as in Audiobookshelf. The colours come from Audiobookshelf's own stylesheets, and `view/style.css` lists each one. The dark theme is the web app's. The light and black themes are the mobile app's.
+It's a modern audiobook player in Audiobookshelf's colours: large rounded covers, one strong reading, and Audiobookshelf's green (#1ad691) for what's playing and how far in. Type is Source Sans Pro, Audiobookshelf's typeface. The dark theme is the web app's; the light and black themes are the mobile app's. `view/style.css` lists each token and where it came from.
 
 Each placement picks one of two **looks**:
 
-- **Bookshelf** (the default), laid out like Audiobookshelf's Home page:
-  - **Listening now**, on the left: a card per open session, playing first. Each card shows:
-    - the square cover, the title and author (for a podcast, the episode and its show);
-    - who is listening, with the app and device ("margaret · Abs Web · Safari on macOS");
-    - the chapter ("Chapter 9 of 117 · The Evening of the Betrothal");
-    - the book's track, with the position, the length and the time left ("48 h 39 min left").
-    - A session that hasn't synced for 45 seconds reads **Paused** and greys its track.
-    - When nobody is listening, the card shows your last seven days as minutes a day, with today in green.
-  - **Shelves**, on the right: **Continue Listening** first (last listened first, with the time left on each cover), then each library's **Recently Added** (books) or **Newest Episodes** (podcasts), with how long ago each arrived. Shelves fill the pane's height. Each row scrolls sideways, and the stack scrolls a shelf at a time.
-- **Player**, laid out like Audiobookshelf's expanded player. The book being heard gets the widget:
-  - a large cover; the title; the author and narrator; the chapter with its own track ("16:42" and "-10:13"); the book's track with the time left; the device and how it plays ("Direct play").
-  - Beside it, **Also listening** lists the other sessions. Tap one to feature it.
-  - Under that, your **Minutes listening** for the last 7 days, today's and this week's totals, items finished and days listened.
-  - When nobody is listening, it features your most recent Continue Listening item, with when you last listened.
+- **Now Playing** (the default). The book being heard gets the widget, on a backdrop in its cover's colour, read once from the cover and laid down flat:
+  - a large cover; a pill with who's listening ("Margaret · Listening now");
+  - the title, large; the author and narrator;
+  - the chapter ("Chapter 9 of 117 · The Evening of the Betrothal") with a thick progress bar, its elapsed time and the time left in the chapter ("-10:13");
+  - the book's bar with the position, the length and the time left ("48 h 39 min left");
+  - the app and device, and how it plays ("Abs Web · Safari on macOS · Direct play").
+  - With several listeners, a row of round covers, each with the listener's initial, puts any of them on the stage with a tap.
+  - Beside it, on a card: **Continue listening** (tap one for its details) and **This week**, minutes a day, with today in green.
+  - When nobody is listening, it features your most recent book: "Pick up where you left off · 6 min ago".
+- **Library**. Covers to browse, with a mini player:
+  - Chips in the bar choose **Continue**, **New books** or **New episodes**. With two libraries of one kind, each gets its own chip, named after the library.
+  - Covers as large as the height allows, in a row that scrolls sideways. A Continue cover carries its progress bar and the time left; a new one says when it arrived.
+  - Tap a cover for its details: a sheet with the cover, title, author, narrator, series, length and progress. Tap outside it or **✕** to close.
+  - The **mini player** at the foot shows whoever is listening, first playing: the cover, the title, the chapter, the time left and who, tinted in the cover's colour. Tap it for the same sheet, with the chapter and the device.
 
-- **Top bar:** the library totals, as Audiobookshelf's Library Stats page sums them: books, authors, podcasts, hours and size, over the libraries this placement shows. Then the status: a green dot and **Listening** while someone listens, **Up to date**, or **Updated 3 min ago** with **Retry** when the data is stale.
+- **Top bar:** small, out of the way. In Now Playing, the library totals as Audiobookshelf's Library Stats page sums them: books, authors, podcasts, hours and size. Then the status pill: a green dot and **Listening** while someone listens, **Up to date**, or **Updated 3 min ago** with **Retry** when the data is stale.
 - **Layout:**
-  - At 1,000 reference pixels wide or more, the full Edge included, both looks show everything side by side.
-  - Narrower placements show one pane at a time. Bookshelf has **Listening** and **Home** tabs in the bar, and opens on Listening while someone listens, else on Home. Player drops its side column and moves between listeners with **‹ ›**.
-  - Short placements show one card or one shelf, and Player drops the chapter for the book's track and time left.
+  - At 1,000 reference pixels wide or more, the full Edge included, Now Playing shows its side card.
+  - Narrower placements drop the side card and give the cover and the reading the room.
+  - Short placements keep the book's bar and time left and leave the chapter out. The Library leaves the captions off its covers rather than shrink them.
   - Until a cover loads, or when an item has none, a title card stands in: the title and author on grey.
 - **States:**
   - Connecting, and no server chosen (with **Choose a server**).
-  - Nobody listening.
-  - Nothing on the shelves (with **Choose libraries**), and no libraries the key's user can open (with **Check connection**).
-  - **An API key that isn't an admin's.** Audiobookshelf shows open sessions only to admins, so the widget follows the key's own user. Their item is "listening now" while its position moved in the last 90 seconds, and a line says so.
+  - Nobody listening, and nothing started yet.
+  - Nothing to browse (with **Choose libraries**), and no libraries the key's user can open (with **Check connection**).
+  - **An API key that isn't an admin's.** Audiobookshelf shows open sessions only to admins, so the widget follows the key's own user. Their item is "listening now" while its position moved in the last 90 seconds.
   - Audiobookshelf unavailable, with the reason and **Retry**. A refused key also offers **Check connection**. An address that answers with a web page says so.
   - Stale data after a failed refresh, or after a restart until Audiobookshelf answers. The last good data stays, and the status says how old it is.
   - The connector stopped. The last data stays, and a line above it says why, with **Retry**.
 
-Positions are where each player last synced, about every 15 seconds while it plays. The widget never guesses between syncs.
+It only shows playback: Audiobookshelf's API has no way to play, pause or seek a session on another device. Positions are where each player last synced, about every 15 seconds while it plays. The widget never guesses between syncs.
 
 ## Settings (per placement)
 
-- **Look:** Bookshelf (the default) or Player.
+- **Look:** Now Playing (the default) or Library.
 - **Appearance:** Automatic (the default, following Dashledge's theme), Light, Dark or Black. These are Audiobookshelf's own three themes.
-- **Libraries:** which libraries the shelves, totals, Continue Listening and listeners cover. All of them unless you choose. The list comes from the server.
+- **Libraries:** which libraries the covers, totals, Continue listening and listeners cover. All of them unless you choose. The list comes from the server.
 - **Show who's listening:** on by default. Turn it off to keep Audiobookshelf user names off a shared screen. The app and device still show.
 
 ## Connecting
@@ -75,7 +75,7 @@ One connector serves every placement on a connection. Placement settings reach o
 
 ## Credits
 
-- **Colours:** Audiobookshelf's own tokens, from `client/assets/tailwind.css` and `client/assets/app.css` in [advplyr/audiobookshelf](https://github.com/advplyr/audiobookshelf) and `assets/tailwind.css` in [advplyr/audiobookshelf-app](https://github.com/advplyr/audiobookshelf-app). The wooden shelf and its placard are drawn in CSS from those tokens. No Audiobookshelf texture or image is used.
+- **Colours:** Audiobookshelf's own tokens, from `client/assets/tailwind.css` in [advplyr/audiobookshelf](https://github.com/advplyr/audiobookshelf) and `assets/tailwind.css` in [advplyr/audiobookshelf-app](https://github.com/advplyr/audiobookshelf-app). No Audiobookshelf image is used.
 - **Type:** Source Sans Pro by Adobe, the typeface Audiobookshelf uses. It is bundled as a Latin subset (`view/fonts/`, about 12 KB per weight) under the SIL Open Font License 1.1 (`view/fonts/OFL-source-sans-pro.txt`).
 - **Icon:** an original mark of books on a shelf with headphones, in Audiobookshelf's green. It isn't Audiobookshelf's logo.
 
@@ -83,8 +83,8 @@ This plugin isn't made by or affiliated with Audiobookshelf or its developers, a
 
 ## Changes
 
-- **1.0.0:** First release. Looks like Audiobookshelf, with its light, dark and black themes. Two looks per placement:
-  - Bookshelf: who's listening, with the chapter and time left, beside the Home page's wooden shelves of Continue Listening, Recently Added and Newest Episodes.
-  - Player: the book being heard, large, with your week of listening.
+- **1.0.0:** First release. A modern audiobook player in Audiobookshelf's colours, with its light, dark and black themes. Two looks per placement:
+  - Now Playing: the book being heard, large, on its cover's colour, with the chapter, the time left, every listener a tap away, Continue listening and your week.
+  - Library: Continue, New books and New episodes as large covers, a detail sheet for any of them, and a mini player.
 
-  Library totals sit in the bar. A key that isn't an admin's follows its own listening.
+  A key that isn't an admin's follows its own listening.

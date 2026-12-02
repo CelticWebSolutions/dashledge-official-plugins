@@ -9,113 +9,116 @@
 <script defer src="view.js"></script>
 </head>
 <body class="dl-surface">
-<main class="abs" id="main" data-look="shelf" data-show="listen" data-mode="dark">
-  <header class="appbar">
-    <div class="brand">
-      <img class="mark" src="mark.svg" alt="">
-      <b>audiobookshelf</b>
-    </div>
+<main class="abs" id="main" data-look="player" data-mode="dark">
+  <div class="backdrop" id="backdrop" aria-hidden="true"></div>
+
+  <header class="top">
+    <div class="brand"><img class="mark" src="mark.svg" alt=""><span class="name">audiobookshelf</span></div>
     <p class="server" id="server"></p>
-    <div class="tabs" id="tabs" role="group" aria-label="Show">
-      <button class="tab" id="tabListen" type="button" aria-pressed="true" data-pane="listen">Listening <span class="count" id="tabListenCount"></span></button>
-      <button class="tab" id="tabHome" type="button" aria-pressed="false" data-pane="home">Home</button>
-    </div>
+    <div class="chips" id="chips" role="group" aria-label="Show"></div>
     <dl class="totals" id="totals" aria-label="Library totals"></dl>
     <div class="status" id="status" data-kind="loading" role="status">
       <span class="dot" aria-hidden="true"></span><span class="status-text" id="statusText">Connecting</span><span class="status-short" id="statusShort"></span>
-      <button class="abs-btn retry" id="statusRetry" type="button" data-retry hidden>Retry</button>
+      <button class="btn small retry" id="statusRetry" type="button" data-retry hidden>Retry</button>
     </div>
   </header>
 
   <div class="notice" id="notice" role="alert" hidden>
     <p id="noticeText"></p>
-    <button class="abs-btn primary" type="button" data-retry>Retry</button>
+    <button class="btn primary" type="button" data-retry>Retry</button>
   </div>
 
-  <!-- Bookshelf: who's listening beside the Home shelves. -->
-  <div class="stage shelf-stage" id="shelfStage" hidden>
-    <section class="pane listen" id="listenPane" aria-labelledby="listenTitle">
-      <h2 class="pane-title" id="listenTitle">Listening now</h2>
-      <div class="sessions" id="sessions" tabindex="0" aria-label="Listening now"></div>
-      <div class="idle" id="idle" hidden>
-        <p class="idle-head"><span class="quiet-dot" aria-hidden="true"></span><span id="idleText">Nobody’s listening right now</span></p>
-        <div class="week" id="idleWeek"></div>
-      </div>
-      <p class="scope" id="scope" hidden></p>
-      <p class="dl-loading" id="listenLoading" role="status">Loading sessions…</p>
-      <div class="dl-error" id="listenFailed" role="alert" hidden>
-        <p id="listenFailedText"></p>
-        <div class="actions"><button class="abs-btn primary" type="button" data-retry>Retry</button><button class="abs-btn" type="button" data-fix hidden>Check connection</button></div>
-      </div>
-    </section>
-
-    <section class="pane home" id="homePane" aria-labelledby="homeTitle">
-      <h2 class="visually-hidden" id="homeTitle">Home</h2>
-      <div class="shelves" id="shelves"></div>
-      <p class="dl-loading" id="homeLoading" role="status">Loading your shelves…</p>
-      <div class="dl-empty" id="homeEmpty" hidden>
-        <p id="homeEmptyText">Nothing on the shelves yet.</p>
-        <button class="abs-btn primary" type="button" id="homeEmptyAction" data-settings>Choose libraries</button>
-      </div>
-      <div class="dl-error" id="homeFailed" role="alert" hidden>
-        <p id="homeFailedText"></p>
-        <div class="actions"><button class="abs-btn primary" type="button" data-retry>Retry</button><button class="abs-btn" type="button" data-fix hidden>Check connection</button></div>
-      </div>
-    </section>
-  </div>
-
-  <!-- Player: the book being heard gets the widget, as Audiobookshelf's expanded player. -->
+  <!-- Now Playing: the book being heard, large, in its cover's colour. -->
   <div class="stage player-stage" id="playerStage" hidden>
-    <section class="hero" id="hero" aria-labelledby="heroTitle">
-      <div class="cover big" id="heroCover"><span class="ph"><span class="ph-title"></span><span class="ph-author"></span></span><img alt=""></div>
-      <div class="hero-copy">
-        <p class="kicker" id="heroKicker"></p>
-        <h2 class="hero-title" id="heroTitle"></h2>
-        <p class="hero-episode" id="heroEpisode"></p>
-        <p class="hero-author" id="heroAuthor"></p>
-        <p class="hero-chapter" id="heroChapter"></p>
-        <div class="track chapter-track" id="heroChapterTrack"><span class="track-fill"></span></div>
-        <p class="times" id="heroChapterTimes"><span class="t-elapsed"></span><span class="t-remaining"></span></p>
-        <div class="track book-track" id="heroBookTrack"><span class="track-fill"></span></div>
-        <p class="times" id="heroBookTimes"><span class="t-elapsed"></span><span class="t-remaining"></span></p>
-        <p class="hero-device" id="heroDevice"></p>
-      </div>
-      <div class="pager" id="pager" hidden>
-        <button class="abs-btn icon" type="button" id="pagerPrev" aria-label="Previous listener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
-        <span class="pager-count" id="pagerCount"></span>
-        <button class="abs-btn icon" type="button" id="pagerNext" aria-label="Next listener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    <section class="np" id="np" aria-labelledby="npTitle">
+      <div class="cover np-cover" id="npCover"><span class="ph"><span class="ph-title"></span><span class="ph-author"></span></span><img alt=""></div>
+      <div class="np-copy">
+        <p class="pill" id="npPill"><span class="live-dot" aria-hidden="true"></span><span id="npPillText"></span></p>
+        <h2 class="np-title" id="npTitle"></h2>
+        <p class="np-episode" id="npEpisode"></p>
+        <p class="np-author" id="npAuthor"></p>
+        <div class="np-chapter" id="npChapter">
+          <p class="np-chapter-line"><span class="np-chapter-n" id="npChapterN"></span><span class="np-chapter-title" id="npChapterTitle"></span></p>
+          <div class="bar thick" id="npChapterBar"><span class="fill"></span></div>
+          <p class="times"><span id="npChapterElapsed"></span><span id="npChapterLeft"></span></p>
+        </div>
+        <div class="np-book" id="npBook">
+          <div class="bar" id="npBookBar"><span class="fill"></span></div>
+          <p class="times"><span id="npBookElapsed"></span><span class="left-pill" id="npBookLeft"></span></p>
+        </div>
+        <p class="np-device" id="npDevice"></p>
+        <div class="listeners" id="listeners" role="group" aria-label="Listeners" hidden></div>
       </div>
     </section>
     <aside class="side" id="side">
-      <section class="others" id="others" aria-labelledby="othersTitle" hidden>
-        <h3 class="side-title" id="othersTitle">Also listening</h3>
-        <div class="other-list" id="otherList"></div>
+      <section class="upnext" id="upnext" aria-labelledby="upnextTitle">
+        <h3 class="label" id="upnextTitle">Continue listening</h3>
+        <div class="upnext-list" id="upnextList"></div>
       </section>
-      <section class="your-week" id="yourWeek" aria-labelledby="weekTitle" hidden>
-        <h3 class="side-title" id="weekTitle">Minutes listening <span class="side-sub">last 7 days</span></h3>
-        <div class="week" id="playerWeek"></div>
-        <dl class="week-stats" id="weekStats"></dl>
+      <section class="week-box" id="weekBox" aria-labelledby="weekTitle" hidden>
+        <h3 class="label" id="weekTitle">This week <span class="label-value" id="weekToday"></span></h3>
+        <div class="week" id="week"></div>
       </section>
     </aside>
-    <div class="dl-empty player-empty" id="playerEmpty" hidden>
-      <p>Nothing to pick up again yet. Start a book in Audiobookshelf and it shows here.</p>
-      <button class="abs-btn primary" type="button" data-settings>Choose libraries</button>
+    <div class="dl-empty center" id="playerEmpty" hidden>
+      <p>Nothing playing and nothing started yet. Start a book in Audiobookshelf and it shows here.</p>
+      <button class="btn primary" type="button" data-settings>Choose libraries</button>
     </div>
-    <p class="dl-loading player-loading" id="playerLoading" role="status">Loading…</p>
+    <p class="dl-loading center" id="playerLoading" role="status">Loading…</p>
+  </div>
+
+  <!-- Library: covers to browse, a mini player, and a sheet for the one you pick. -->
+  <div class="stage library-stage" id="libraryStage" hidden>
+    <section class="browse" id="browse" aria-label="Library">
+      <div class="carousel" id="carousel" tabindex="0"></div>
+      <p class="dl-loading center" id="browseLoading" role="status">Loading your library…</p>
+      <div class="dl-empty center" id="browseEmpty" hidden>
+        <p id="browseEmptyText">Nothing here yet.</p>
+        <button class="btn primary" type="button" id="browseEmptyAction" data-settings>Choose libraries</button>
+      </div>
+      <div class="dl-error center" id="browseFailed" role="alert" hidden>
+        <p id="browseFailedText"></p>
+        <div class="actions"><button class="btn primary" type="button" data-retry>Retry</button><button class="btn" type="button" data-fix hidden>Check connection</button></div>
+      </div>
+    </section>
+    <button class="mini" id="mini" type="button" hidden>
+      <span class="bar hairline" id="miniBar"><span class="fill"></span></span>
+      <span class="cover mini-cover" id="miniCover"><span class="ph"><span class="ph-title"></span><span class="ph-author"></span></span><img alt=""></span>
+      <span class="mini-copy"><span class="mini-title" id="miniTitle"></span><span class="mini-sub" id="miniSub"></span></span>
+      <span class="mini-left" id="miniLeft"></span>
+      <span class="mini-who" id="miniWho"></span>
+    </button>
+    <div class="sheet" id="sheet" hidden>
+      <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+        <div class="cover sheet-cover" id="sheetCover"><span class="ph"><span class="ph-title"></span><span class="ph-author"></span></span><img alt=""></div>
+        <div class="sheet-copy">
+          <p class="label" id="sheetKicker"></p>
+          <h2 class="sheet-title" id="sheetTitle"></h2>
+          <p class="sheet-episode" id="sheetEpisode"></p>
+          <p class="sheet-author" id="sheetAuthor"></p>
+          <dl class="facts" id="sheetFacts"></dl>
+          <div class="sheet-progress" id="sheetProgress">
+            <div class="bar thick" id="sheetBar"><span class="fill"></span></div>
+            <p class="times"><span id="sheetElapsed"></span><span id="sheetLeft"></span></p>
+          </div>
+        </div>
+        <button class="btn icon close" type="button" id="sheetClose" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+    </div>
   </div>
 
   <p class="dl-loading whole" id="loading" role="status">Connecting to Audiobookshelf…</p>
   <div class="dl-empty whole" id="unconnected" hidden>
     <p>Choose an Audiobookshelf server for this widget.</p>
-    <button class="abs-btn primary" type="button" data-settings>Choose a server</button>
+    <button class="btn primary" type="button" data-settings>Choose a server</button>
   </div>
   <div class="dl-error whole" id="unavailable" role="alert" hidden>
     <p id="unavailableText"></p>
-    <div class="actions"><button class="abs-btn primary" type="button" data-retry>Retry</button><button class="abs-btn" type="button" data-fix hidden>Check connection</button></div>
+    <div class="actions"><button class="btn primary" type="button" data-retry>Retry</button><button class="btn" type="button" data-fix hidden>Check connection</button></div>
   </div>
   <div class="dl-error whole" id="stopped" role="alert" hidden>
     <p id="stoppedText"></p>
-    <button class="abs-btn primary" type="button" data-retry>Retry</button>
+    <button class="btn primary" type="button" data-retry>Retry</button>
   </div>
 </main>
 </body>
