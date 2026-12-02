@@ -60,7 +60,9 @@
       const e = espn.find(x => x.kind === s.kind && Math.abs(x.at - s.at) < 2 * HOUR);
       const at = e ? e.at : s.at;
       const end = endOf({kind: s.kind, at});
-      const live = e ? e.state === 'in' : at <= now && now < end;
+      // ESPN's word when it has one, but a session past its start and not over is under way
+      // even if ESPN's last reply (late, or stale) still calls it scheduled.
+      const live = e ? e.state === 'in' || (e.state === 'pre' && at <= now && now < end) : at <= now && now < end;
       const done = e ? e.state === 'post' || (e.state !== 'in' && end <= now) : end <= now;
       return {kind: s.kind, name: SESSION[s.kind], short: SHORT[s.kind], at, end, tbc: Boolean(s.tbc) && !e,
         live, done: done && !live, tv: e?.tv || [], detail: e?.detail || '', order: e?.order || []};

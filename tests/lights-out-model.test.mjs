@@ -54,6 +54,15 @@ test('race week: every session with its state, the next one, where to watch and 
   assert.deepEqual(M.countdown(w.sessions[4].at, Q_START - 3 * DAY).units, [['3', 'Days'], ['23', 'Hrs'], ['00', 'Min']]);
 });
 
+test('a session past its start that ESPN still calls scheduled counts as under way, never a countdown at zero', async () => {
+  const fp3 = Date.UTC(2026, 11, 5, 10, 30);
+  const d = await dataAt(fp3 - 30 * MIN);
+  const w = M.weekend(d, fp3 + 25 * MIN); // ESPN's reply from before the start
+  assert.equal(w.live.kind, 'fp3');
+  assert.equal(w.next.kind, 'qual');
+  assert.equal(M.phase(d, fp3 + 25 * MIN), 'live');
+});
+
 test('a live session leads, with its running order in team colours', async () => {
   const now = Q_START + 20 * MIN;
   const d = await dataAt(now, {espn: liveQualifying});
