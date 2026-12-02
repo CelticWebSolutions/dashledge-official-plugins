@@ -1,6 +1,6 @@
 # AdGuard Home
 
-Whether [AdGuard Home](https://adguard.com/adguard-home/overview.html) is protecting your network, at a glance, with its queries and blocks over the last 24 hours, the domains it blocks most, the clients asking most, its upstreams and the latest queries. **Pause** turns protection off for 1 minute, 10 minutes or an hour, and the switch turns it off or back on. It reads AdGuard Home's own API (`/control`) with your AdGuard Home username and password, which stay in Dashledge. Add a second AdGuard Home, such as a backup, and the widget shows both together.
+Whether [AdGuard Home](https://adguard.com/adguard-home/overview.html) is protecting your network, at a glance, with its queries and blocks over the last 24 hours, the domains it blocks most, the clients asking most, its upstreams and the latest queries. **Pause** turns protection off for 1 minute, 10 minutes or an hour, and the switch pauses it for the shortest of those or turns it back on. It reads AdGuard Home's own API (`/control`) with your AdGuard Home username and password, which stay in Dashledge. Add a second AdGuard Home, such as a backup, and the widget shows both together.
 
 ## What it shows
 
@@ -8,7 +8,7 @@ It looks like AdGuard Home's own dashboard, laid out for a touch display, in a l
 
 - **Protection**, noticed first: AdGuard Home's big title and its switch, green while protecting.
   - The line beside it says **Blocking ads and trackers**, **Paused · back on in 9:41** in amber, counting down to when AdGuard Home turns protection back on by itself, or **Protection is off** in red.
-  - **Pause for 1 min / 10 min / 1 hour** while it protects (the durations are a setting), and **Resume** while it's paused or off. The switch turns protection off with no time limit, as in AdGuard Home, or back on.
+  - **Pause for 1 min / 10 min / 1 hour** while it protects (the durations are a setting), and **Resume** while it's paused or off. Tapping the switch while protecting pauses for the shortest of this placement's durations, so a stray tap can't leave the network unprotected; AdGuard Home turns protection back on by itself. While it's paused or off (turned off in AdGuard Home), the switch turns it back on.
   - In a narrow header the pause buttons fold into one **Pause** button that opens them, as AdGuard Home's own menu beside the switch does.
 - **The four cards** of AdGuard Home's dashboard: **DNS queries**, **Blocked ads**, **Blocked threats** and **Blocked adult websites**, each with its figure, its share of all queries in its colour and a sparkline over the period.
 - **DNS queries:** a chart of queries and blocked queries per hour (or per day, when AdGuard Home keeps statistics for longer than a week), with the **Average processing time** under it.
@@ -52,7 +52,7 @@ Dashledge 0.10.0 or later. In Widget Studio, add a connection with:
 | Connections (HTTP basic auth) | Reads your AdGuard Home servers. Dashledge adds the username and password to requests for each connection's own address only, so the plugin never sees them. |
 | Connector, no other hosts | It reads, one request at a time per server: `control/status` every 10 seconds, `control/querylog?limit=20` every 15 seconds, `control/stats` every 30 seconds, and `control/dns_info`, `control/clients`, `control/stats/config` and `control/querylog/config` every 5 minutes. It backs off from 15 seconds to 5 minutes when a server doesn't answer, and stops asking a server that refuses the password until **Retry**, remembering the refusal across restarts for AdGuard Home's 15-minute lockout. It reaches nothing but your AdGuard Home servers. |
 | Command `refresh` | **Retry**: reads everything again now, including a server that refused the password. |
-| Commands `pause`, `resume` and `disable` | **Pause** sends `POST control/protection` with `{"enabled": false, "duration": N}`, where N is only 60000, 600000 or 3600000 milliseconds, so AdGuard Home turns protection back on by itself. **Resume** and the switch send `{"enabled": true}`; the switch, while protecting, sends `{"enabled": false}`. The connector sends nothing else that changes AdGuard Home. |
+| Commands `pause` and `resume` | **Pause** sends `POST control/protection` with `{"enabled": false, "duration": N}`, where N is only 60000, 600000 or 3600000 milliseconds, so AdGuard Home turns protection back on by itself. **Resume** sends `{"enabled": true}`. The switch sends one of the two. The connector never turns protection off without a duration and sends nothing else that changes AdGuard Home. |
 | `settings` | Each placement keeps its own look, appearance, pause buttons, list length and first pane. |
 | `ui` | Dashledge's kit: its buttons and state styles, restyled in AdGuard Home's colours. |
 

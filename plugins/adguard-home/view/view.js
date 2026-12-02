@@ -218,9 +218,17 @@
     const on = p.kind === 'on' || p.kind === 'mixed';
     sw.setAttribute('aria-checked', String(p.kind === 'on'));
     sw.dataset.kind = p.kind;
-    sw.disabled = p.kind === 'loading' || p.kind === 'unknown' || Boolean(data?.pending);
-    sw.dataset.action = p.kind === 'on' ? 'disable' : 'resume';
-    sw.setAttribute('aria-label', p.kind === 'on' ? 'Protection is on. Turn it off' : on ? 'Protection is on for some servers. Turn it on everywhere' : 'Protection is off. Turn it on');
+    // Tapping the switch while protecting pauses for the shortest duration this placement
+    // offers, so AdGuard Home turns protection back on by itself: a stray tap can't leave the
+    // network unprotected. With no pause offered, the switch can only turn protection back on.
+    const first = prefs.pauses[0];
+    const can = p.kind === 'on' ? Boolean(first) : !['loading', 'unknown'].includes(p.kind);
+    sw.disabled = !can || Boolean(data?.pending);
+    sw.dataset.action = p.kind === 'on' ? 'pause' : 'resume';
+    if (p.kind === 'on' && first) sw.dataset.minutes = String(first); else delete sw.dataset.minutes;
+    const span = m => (m === 60 ? 'one hour' : m === 1 ? 'one minute' : m + ' minutes');
+    sw.setAttribute('aria-label', p.kind === 'on' ? (first ? 'Protection is on. Pause it for ' + span(first) : 'Protection is on')
+      : on ? 'Protection is on for some servers. Turn it on everywhere' : 'Protection is off. Turn it on');
     if (p.left && !countdown) countdown = setInterval(tick, 1000);
     if (!p.left && countdown) { clearInterval(countdown); countdown = 0; }
 

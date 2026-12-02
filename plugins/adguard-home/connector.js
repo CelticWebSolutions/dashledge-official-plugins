@@ -3,7 +3,7 @@
 //
 // Each of the placement's connections is one AdGuard Home (the primary first). Dashledge adds
 // the username and password as HTTP basic auth on that connection's own origin; this file
-// never sees them. Every request is a GET except Pause, Resume and Turn off. Per server, one
+// never sees them. Every request is a GET except Pause and Resume. Per server, one
 // request at a time, these routes under its address:
 //   control/status           protection on or off, a pause's time left, the version   every 10 s
 //   control/querylog?limit=20 the latest queries                                       every 15 s
@@ -12,9 +12,10 @@
 //   control/clients          names for client addresses                                every 5 min
 //   control/stats/config     whether statistics are on                                 every 5 min
 //   control/querylog/config  whether the query log is on                               every 5 min
-// and one route that changes the server, only from the view's Pause, Resume and Turn off:
+// and one route that changes the server, only from the view's Pause and Resume (and the switch, which does one of them):
 //   POST control/protection {"enabled": false, "duration": 60000 | 600000 | 3600000}
-//                           {"enabled": true} or {"enabled": false}
+//                           or {"enabled": true}
+// It never turns protection off without a duration, so AdGuard Home always comes back on.
 //
 // AdGuard Home locks an address out for 15 minutes after five refused passwords (its
 // auth_attempts and block_auth_min), and then refuses even the right one. So a 401 stops that
@@ -343,7 +344,7 @@ dashledge.onCommand('refresh', () => {
   return {ok: servers.length > 0};
 });
 
-// Pause, Resume and Turn off: the only writes, to every server this placement shows (or the
+// Pause and Resume: the only writes, to every server this placement shows (or the
 // one asked for) that isn't refusing the password. Each then reads its status again.
 async function setProtection(body, action, only) {
   if (!servers.length) return {ok: false, error: 'Choose an AdGuard Home for this widget first.'};
@@ -386,7 +387,6 @@ dashledge.onCommand('pause', args => {
   return setProtection({enabled: false, duration: minutes * 60 * 1000}, 'pause', target(args));
 });
 dashledge.onCommand('resume', args => setProtection({enabled: true}, 'resume', target(args)));
-dashledge.onCommand('disable', args => setProtection({enabled: false}, 'disable', target(args)));
 
 publish();
 for (const s of servers) round(s);

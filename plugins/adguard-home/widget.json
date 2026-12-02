@@ -153,8 +153,7 @@
     "commands": [
       "refresh",
       "pause",
-      "resume",
-      "disable"
+      "resume"
     ],
     "storage": 131072
   }

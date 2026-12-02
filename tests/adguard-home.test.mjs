@@ -43,7 +43,7 @@ test('the manifest uses basic auth on the address as given, and asks for nothing
   assert.deepEqual(m.sources.test, ['control/status']);
   assert.deepEqual([m.sources.min, m.sources.max], [1, 4]);
   assert.ok(m.sources.setup.intro && m.sources.setup.steps.length >= 2 && m.sources.setup.username && m.sources.setup.credential);
-  assert.deepEqual(m.connector.commands, ['refresh', 'pause', 'resume', 'disable']);
+  assert.deepEqual(m.connector.commands, ['refresh', 'pause', 'resume']);
   assert.equal(m.connector.hosts, undefined, 'no host besides the connections');
   assert.deepEqual(m.permissions, ['settings', 'ui']);
   assert.ok(m.description.length <= 140);
@@ -225,12 +225,21 @@ test('Pause sends AdGuard Home’s JSON with its content type, then reads the st
   // Only the offered durations.
   assert.equal((await c.command('pause', {minutes: 5})).ok, false);
   assert.equal(sent.length, 1);
-  // Resume and Turn off.
+  // Resume.
   await c.command('resume', {});
   assert.deepEqual(JSON.parse(sent[1].body), {enabled: true});
-  await c.command('disable', {});
-  assert.deepEqual(JSON.parse(sent[2].body), {enabled: false});
-  assert.equal(m.protection(c.last(), c.clock.now).kind, 'off');
+  assert.equal(m.protection(c.last(), c.clock.now).kind, 'on');
+  // Nothing turns protection off without a duration.
+  assert.ok(sent.every(i => { const b = JSON.parse(i.body); return b.enabled || b.duration > 0; }));
+});
+
+test('protection turned off in AdGuard Home itself shows as off, with Resume', async () => {
+  const c = start({respond: adguard({status: {json: R('status-off')}})});
+  await c.settle();
+  const m = model();
+  const p = m.protection(c.last(), c.clock.now);
+  assert.deepEqual([p.kind, p.detail], ['off', 'Protection is off']);
+  assert.deepEqual(m.controls(c.last(), m.settings({}), c.clock.now).map(x => x.action), ['resume']);
 });
 
 test('a pause that runs out is read again, as AdGuard Home turns protection back on by itself', async () => {
