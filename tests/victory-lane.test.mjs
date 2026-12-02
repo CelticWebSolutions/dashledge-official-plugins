@@ -425,3 +425,28 @@ test('no gradients or shadow blur behind the ticking countdown, and no network i
   // Every size is in Dashledge's units, so a placement keeps its physical size.
   assert.doesNotMatch(css, /:\s*[1-9]\d*px/);
 });
+
+test('past its listed start a race says Starting soon or Delayed, never a clock at zero', () => {
+  const m = M();
+  const race = {state: 'pre', start: DEC - 20 * 60_000, detail: '12/1 - 12:00 PM EST'};
+  const s = {race};
+  assert.equal(m.phase(s, DEC), 'countdown', 'still the coming race');
+  assert.equal(m.clockOrSoon(m.target(s), DEC).kind, 'soon');
+  assert.equal(m.clockOrSoon(m.target(s), DEC).text, 'Starting soon');
+  assert.equal(m.clockOrSoon(m.target({race: {...race, detail: 'Delayed'}}), DEC).text, 'Delayed');
+  assert.equal(m.clockOrSoon(m.target({race: {...race, start: DEC + 60_000}}), DEC).kind, 'clock');
+});
+
+test('a delayed race stays the current race', async () => {
+  const delayed = () => {
+    const json = miami({start: DEC - 30 * 60_000, state: 'pre'});
+    json.events[0].status.type = {name: 'STATUS_DELAYED', state: 'pre', completed: false, shortDetail: 'Delayed'};
+    return json;
+  };
+  const c = load({respond: espn({board: key => (key === 'nascar-premier' ? delayed() : undefined)})});
+  await watch(c);
+  await c.advance(10_000);
+  const r = c.last().series['nascar-premier'].race;
+  assert.equal(r.state, 'pre');
+  assert.equal(r.detail, 'Delayed');
+});

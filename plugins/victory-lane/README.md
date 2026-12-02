@@ -34,7 +34,7 @@ ESPN's API is free, keyless and undocumented. Victory Lane keeps its requests sm
 
 - It asks ESPN only for the series your Victory Lane placements show. With no Victory Lane on any page, it makes no requests at all. Two placements showing the Cup Series share one request.
 - **How often:** every 30 seconds while a race is live, every 2 minutes in the 15 minutes before the green, every 15 minutes on race day, hourly in race week, and twice a day when the next race is more than eight days away or not scheduled yet. Each wait gets up to 20 % random jitter.
-- **Car numbers, teams and the track** come from ESPN's core API once per race, again at the green flag and once after the finish. Points are read every six hours and a few minutes after a race ends.
+- **Car numbers, teams and the track** come from ESPN's core API: once when a race first shows up, every 30 minutes in the day before its green flag (the starting grid comes from qualifying), once at the green and once after the finish. Points are read every six hours and a few minutes after a race ends.
 - **When ESPN fails:** it waits 1, 2, 5, 10, then 15 minutes, and follows `Retry-After` on 429 and 503.
 
 ESPN can change or close its API without notice. If it does, the board stops updating until Victory Lane is updated.
@@ -44,7 +44,7 @@ ESPN can change or close its API without notice. If it does, the board stops upd
 | Grant | Why |
 |---|---|
 | Connector host `https://site.api.espn.com` | ESPN's scoreboards (race, start time, running order, TV) and points tables for the series your placements show, on the timings above. |
-| Connector host `https://sports.core.api.espn.com` | ESPN's race records: car numbers, teams, makes, the starting grid, the track and the race's laps, cautions and margin. Read a few times per race. |
+| Connector host `https://sports.core.api.espn.com` | ESPN's race records: car numbers, teams, makes, the starting grid, the track and the race's laps, cautions and margin. Read when a race appears, every 30 minutes in the day before its green flag, at the green and after the finish. |
 | Command `watch` | Each placement tells the connector which series it shows, so it asks ESPN for those and no others. |
 | Command `refresh` | **Retry** after ESPN fails: reads the watched series again now. |
 | `settings` | Each placement keeps its own series, look and drivers to follow. |

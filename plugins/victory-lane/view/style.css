@@ -330,3 +330,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .switch .next { display: inline-flex; align-items: center; gap: calc(8 * var(--u)); opacity: 1; }
 .switch .next i { font-style: normal; opacity: .7; }
 .t-tiny .py-title { display: none; }
+.py-laps b.soon, .v-laps b.soon { font-size: calc(120 * var(--u)); text-transform: uppercase; white-space: nowrap; }
+.t-wide .py-laps b.soon, .t-wide .v-laps b.soon { font-size: calc(80 * var(--u)); }
+.t-tile .py-laps b.soon, .t-tile .v-laps b.soon, .t-strip .py-laps b.soon, .t-strip .v-laps b.soon, .t-tiny .py-laps b.soon, .t-tiny .v-laps b.soon { font-size: calc(52 * var(--u)); }

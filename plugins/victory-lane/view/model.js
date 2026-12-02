@@ -56,6 +56,12 @@ var VictoryLane = (() => {
     if (s?.next?.start) return {name: s.next.label, track: s.next.label, start: s.next.start, broadcast: '', race: null};
     return null;
   }
+  // The countdown's hero. Past the listed start ESPN still says "scheduled" until the green
+  // (the time is the broadcast's, or a delay): say so rather than hold a clock at zero.
+  function clockOrSoon(t, now) {
+    if (!t || t.start > now) return {kind: 'clock', start: t?.start || 0};
+    return {kind: 'soon', text: /delay/i.test(t.race?.detail || '') ? 'Delayed' : 'Starting soon'};
+  }
   // The board for a phase: the placement's own Look, or the speedway's own order.
   function board(look, ph) {
     if (LOOKS.includes(look)) return look;
@@ -140,6 +146,6 @@ var VictoryLane = (() => {
   };
   const fit = t => FIT[t] || FIT.tile;
 
-  return {SERIES, ALL, LOOKS, seriesOf, followed, pickSeries, phase, target, board, countdown, two, paint, surname, grid, running, toGo,
+  return {SERIES, ALL, LOOKS, seriesOf, followed, pickSeries, phase, target, clockOrSoon, board, countdown, two, paint, surname, grid, running, toGo,
     champion, followedCar, tier, fit, PALETTE};
 })();

@@ -54,8 +54,9 @@
     if (ph === 'countdown') {
       const t = M.target(s);
       const g = M.grid(t.race);
-      out.kicker = 'Green flag in';
-      out.hero = {kind: 'clock', start: t.start};
+      // Past the listed start, ESPN still says "scheduled" until the green: no clock at zero.
+      out.hero = M.clockOrSoon(t, now);
+      out.kicker = out.hero.kind === 'soon' ? 'Green flag' : 'Green flag in';
       out.title = t.track;
       out.facts = [trackLine(t.race), t.race?.stats?.laps ? `${t.race.stats.laps} laps` : '', t.broadcast].filter(Boolean);
       out.when = when(t.start);
@@ -164,6 +165,10 @@
       out.push({k: 'Green', v: slatClock(h.start), clock: h.start});
       const pole = x.carsLabel === 'Starting grid' ? x.cars[0] : null;
       out.push(pole ? {k: 'Pole', v: '#' + (pole.number || '–')} : {k: 'Season', v: String(s.season || '')});
+    } else if (h.kind === 'soon') {
+      out.push({k: 'Green', v: h.text === 'Delayed' ? 'DELAY' : 'SOON'});
+      const pole = x.carsLabel === 'Starting grid' ? x.cars[0] : null;
+      if (pole) out.push({k: 'Pole', v: '#' + (pole.number || '–')});
     } else if (h.kind === 'laps') {
       out.push({k: 'Lap', v: h.lap != null ? String(h.lap) : '–'});
       out.push({k: 'To go', v: h.toGo != null ? String(h.toGo) : '–'});
@@ -221,6 +226,7 @@
   function pyHero(x) {
     const h = x.hero;
     if (h.kind === 'clock') return `<div class="py-k">${esc(x.kicker)}</div>${clock(h.start, 'py-cd')}<div class="py-when">${esc([x.when, x.facts.find(f => !f.includes('·') && !f.includes('laps') && !f.includes('mile')) || ''].filter(Boolean).join(' · '))}</div>`;
+    if (h.kind === 'soon') return `<div class="py-k">${esc(x.kicker)}</div><div class="py-laps"><b class="soon">${esc(h.text)}</b></div><div class="py-when">${esc(x.when || '')}</div>`;
     if (h.kind === 'laps') return `<div class="py-k"><i class="dot live"></i>Lap</div><div class="py-laps"><b>${h.lap ?? '–'}</b>${h.laps ? `<span>of ${h.laps}</span>` : ''}</div><div class="py-when">${h.toGo != null ? `${h.toGo} to go` : ''}</div>`;
     if (h.kind === 'car' && h.car) {
       const p = M.paint(h.car);
@@ -253,6 +259,7 @@
   function vHero(x) {
     const h = x.hero;
     if (h.kind === 'clock') return `<div class="v-k">${esc(x.kicker)}</div>${clock(h.start, 'v-cd')}<div class="v-sub">${esc(x.when || '')}</div>`;
+    if (h.kind === 'soon') return `<div class="v-k">${esc(x.kicker)}</div><div class="v-laps"><b class="soon">${esc(h.text)}</b></div><div class="v-sub">${esc(x.when || '')}</div>`;
     if (h.kind === 'laps') return `<div class="v-k"><i class="dot live"></i>Live · lap</div><div class="v-laps"><b>${h.lap ?? '–'}</b>${h.laps ? `<span>of ${h.laps}</span>` : ''}</div><div class="v-sub">${h.toGo != null ? `${h.toGo} to go` : ''}</div>`;
     if (h.kind === 'car' && h.car) {
       const p = M.paint(h.car);

@@ -35,7 +35,8 @@ function trackLabel(name, key) {
 // or a scheduled race long past its start (ESPN leaves those behind).
 function stateOf(type = {}, start, now) {
   const name = text(type.name, 40);
-  if (/POSTPONED|CANCELED|CANCELLED|ABANDONED|SUSPENDED|DELAYED/.test(name) && type.state !== 'in') return 'off';
+  // A delay keeps the race: ESPN's detail says "Delayed" and the board waits with it.
+  if (/POSTPONED|CANCELED|CANCELLED|ABANDONED|FORFEIT/.test(name) && type.state !== 'in') return 'off';
   if (type.state === 'in') return 'live';
   if (type.state === 'post') return type.completed === false ? 'off' : 'final';
   if (start && now - start > STALE_PRE) return 'off';
@@ -234,7 +235,8 @@ function loadCore(key, race, now = Date.now()) {
       const v = normalizeVenue(await getJson(`${CORE}/${key}/venues/${core.venue}`));
       venue = v && {id: core.venue, ...v};
     }
-    if (race.state === 'final' || !known.at) stats = normalizeStats(await getJson(`${base}/competitions/${race.id}/statistics`));
+    // The lap total can change at the green (a shortened race) and is final at the flag.
+    if (race.state === 'final' || !known.at || known.state !== race.state) stats = normalizeStats(await getJson(`${base}/competitions/${race.id}/statistics`));
     S.cores[key] = {race: race.id, state: race.state, at: Date.now(), cars: core.cars, venue, stats};
     save('core:' + key, S.cores[key]);
     publish();
