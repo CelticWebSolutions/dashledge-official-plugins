@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
-import {sample, manifest, pluginDir} from './harness.mjs';
+import {sample, manifest, pluginDir, loadConnector} from './harness.mjs';
 
 // Recorded ESPN replies (tests/crease/espn, from scripts/crease/record.mjs): PLL days in
 // August 2026, the NLL's opening night (28 November 2026) and a ranked college Saturday
@@ -158,4 +158,232 @@ test('a summary keeps its clips and marks the 2-point goals by their titles', ()
     assert.match(v.mp4, /^https:\/\/espnmedia-cdn\.akamaized\.net\/.+\.mp4$/);
   }
   assert.deepEqual(A.normalizeSummary({}, 'pll').videos, []);
+});
+
+// ── Polling ─────────────────────────────────────────────────────────────────────────
+// The test clock starts at 12:00 UTC on 1 December 2026, the day the default boards were
+// recorded: the PLL's next games a week off, the NLL's on Friday, college out of season.
+const START = Date.UTC(2026, 11, 1, 12);
+const MIN = 60_000, HOUR = 60 * MIN;
+const leagueOf = url => LEAGUES.find(key => url.includes(`/lacrosse/${key}/`));
+
+// Routes requests to recorded replies; `scoreboard` may be a function of the request count.
+function espn({scoreboard = (_, url) => file(`${leagueOf(url)}-scoreboard`), summary} = {}) {
+  let boards = 0;
+  return url => {
+    const key = leagueOf(url);
+    if (url.includes('/scoreboard?dates=')) return {json: file(`${key}-scoreboard-${url.split('dates=')[1]}`)};
+    if (url.includes('/scoreboard')) {
+      const reply = scoreboard(boards++, url);
+      return reply?.status ? reply : {json: reply};
+    }
+    if (url.includes('/teams')) return {json: file(`${key}-teams`)};
+    if (url.includes('/standings')) return {json: file(`${key}-standings`)};
+    if (url.includes('/rankings')) return {json: file(`${key}-rankings`)};
+    if (url.includes('/summary')) return summary ? summary(url) : {json: file('pll-summary-401867242')};
+    return {status: 404};
+  };
+}
+const load = (options = {}) => loadConnector('crease', {start: START, random: () => 0, ...options});
+const watch = (c, leagues = ['nll'], extra = {}, id = 'view-1') => c.command('watch', {id, leagues, ...extra});
+// Moves the clock as a view on screen would see it: renewing its lease every 2 minutes.
+async function keep(c, ms, leagues = ['nll'], extra = {}) {
+  while (ms > 0) {
+    const step = Math.min(ms, 2 * MIN);
+    await c.advance(step);
+    ms -= step;
+    if (ms > 0) await watch(c, leagues, extra);
+  }
+}
+const boards = c => c.requests.filter(r => r.url.includes('/scoreboard') && !r.url.includes('dates='));
+
+// The NLL board with its next game moved into play.
+function nllLive() {
+  const json = file('nll-scoreboard');
+  const e = json.events[0];
+  e.status.type = {...e.status.type, name: 'STATUS_IN_PROGRESS', state: 'in', completed: false, shortDetail: '7:42 - 3rd'};
+  e.status.period = 3;
+  e.status.displayClock = '7:42';
+  for (const c of e.competitions) c.status = e.status;
+  return json;
+}
+
+test('nothing is fetched until a view watches, and polling stops when its lease lapses', async () => {
+  const c = load({respond: espn()});
+  await c.advance(10 * MIN);
+  assert.equal(c.requests.length, 0);
+  await watch(c);
+  await c.advance(0);
+  assert.equal(boards(c).length, 1);
+  assert.match(boards(c)[0].url, /\/lacrosse\/nll\/scoreboard$/);
+  assert.ok(c.last().games.some(g => g.league === 'nll'));
+  await c.advance(3 * HOUR);
+  const n = boards(c).length;
+  await c.advance(6 * HOUR);
+  assert.equal(boards(c).length, n, 'no lease, no polls');
+  assert.deepEqual(c.last().leagues, []);
+});
+
+test('two placements showing the same league share one poll', async () => {
+  const c = load({respond: espn()});
+  await watch(c, ['nll'], {}, 'a');
+  await watch(c, ['nll'], {}, 'b');
+  await c.advance(0);
+  assert.equal(boards(c).length, 1);
+});
+
+test('the interval follows the games: live 30 s, Friday’s game an hour, out of season 12 h', async () => {
+  const live = load({respond: espn({scoreboard: () => nllLive()})});
+  await watch(live);
+  await live.advance(0);
+  await live.advance(30_000);
+  assert.equal(boards(live).length, 2, 'every 30 s while a game is in play');
+  assert.equal(live.last().games.find(g => g.state === 'in').phase, 'live');
+
+  const friday = load({respond: espn()});
+  await watch(friday);
+  await friday.advance(0);
+  await keep(friday, 59 * MIN);
+  assert.equal(boards(friday).length, 1);
+  await keep(friday, 2 * MIN);
+  assert.equal(boards(friday).length, 2, 'hourly while the next game is days away');
+
+  const college = load({respond: espn()});
+  await watch(college, ['mens-college-lacrosse']);
+  await college.advance(0);
+  await keep(college, 11 * HOUR, ['mens-college-lacrosse']);
+  assert.equal(boards(college).length, 1);
+  await keep(college, HOUR + MIN, ['mens-college-lacrosse']);
+  assert.equal(boards(college).length, 2, 'twice a day out of season');
+  assert.deepEqual(Object.keys(college.last().offseason), ['mens-college-lacrosse']);
+  assert.ok(!college.requests.some(r => r.url.includes('dates=')), 'no next-day reads when the calendar is done');
+});
+
+test('every interval gets up to 20 % jitter, so installs don’t arrive together', async () => {
+  const c = load({respond: espn({scoreboard: () => nllLive()}), random: () => 1});
+  await watch(c);
+  await c.advance(0);
+  await c.advance(35_000);
+  assert.equal(boards(c).length, 1, '30 s became 36 s');
+  await c.advance(2_000);
+  assert.equal(boards(c).length, 2);
+});
+
+test('failures back off 1, 2, 5, 10, then 15 minutes, and a success resets the ladder', async () => {
+  let fail = true;
+  const c = load({respond: espn({scoreboard: () => (fail ? {status: 500} : nllLive())})});
+  await watch(c);
+  await c.advance(0);
+  const gaps = [];
+  for (const m of [1, 2, 5, 10, 15, 15]) {
+    const n = boards(c).length;
+    await keep(c, m * MIN - 1000);
+    assert.equal(boards(c).length, n, `not before ${m} min`);
+    await c.advance(1000);
+    assert.equal(boards(c).length, n + 1, `after ${m} min`);
+    gaps.push(m);
+    await watch(c);
+  }
+  assert.equal(c.last().errors.nll, 'ESPN answered 500');
+  fail = false;
+  await keep(c, 15 * MIN);
+  assert.equal(c.last().errors.nll, undefined);
+  // The ladder starts again from a minute after the success.
+  fail = true;
+  await keep(c, 30_000);
+  const n = boards(c).length;
+  await keep(c, MIN);
+  assert.equal(boards(c).length, n + 1);
+});
+
+test('429 and 503 honour Retry-After, and wait 15 minutes without it', async () => {
+  const c = load({respond: espn({scoreboard: n => (n === 0 ? {status: 429, headers: {'retry-after': '600'}} : n === 1 ? {status: 503} : file('nll-scoreboard'))})});
+  await watch(c);
+  await c.advance(0);
+  await keep(c, 10 * MIN - 1000);
+  assert.equal(boards(c).length, 1);
+  await c.advance(1000);
+  assert.equal(boards(c).length, 2, 'after Retry-After');
+  await watch(c);
+  await keep(c, 15 * MIN - 1000);
+  assert.equal(boards(c).length, 2);
+  await c.advance(1000);
+  assert.equal(boards(c).length, 3, '15 minutes without Retry-After');
+});
+
+test('the side panel loads only while shown: standings for the pros, the poll for college', async () => {
+  const c = load({respond: espn()});
+  await watch(c, ['nll', 'mens-college-lacrosse']);
+  await c.advance(10_000);
+  assert.ok(!c.requests.some(r => /standings|rankings/.test(r.url)));
+  await watch(c, ['nll', 'mens-college-lacrosse'], {panels: ['nll', 'mens-college-lacrosse']});
+  await c.advance(1000);
+  const data = c.last();
+  assert.equal(data.tables.nll.groups[0].rows.length, 12);
+  assert.equal(data.polls['mens-college-lacrosse'].rows[0].name, 'Princeton');
+  assert.ok(!c.requests.some(r => r.url.includes('mens-college-lacrosse/standings')), 'ESPN has no college table to ask for');
+  // Teams to follow: ESPN's list for the NLL, the poll and the games for college.
+  assert.ok(data.teams.nll.some(t => t.name === 'Toronto Rock'));
+  assert.ok(data.teams['mens-college-lacrosse'].some(t => t.name === 'Princeton'));
+  assert.ok(!c.requests.some(r => r.url.includes('mens-college-lacrosse/teams')));
+  // Six hours later, once more, and not before.
+  const reads = () => c.requests.filter(r => /standings|rankings/.test(r.url)).length;
+  const n = reads();
+  await c.advance(5 * HOUR);
+  await watch(c, ['nll', 'mens-college-lacrosse'], {panels: ['nll', 'mens-college-lacrosse']});
+  assert.equal(reads(), n);
+});
+
+test('a highlights reel reads the newest final’s summary once, with its 2-point goals', async () => {
+  const c = load({respond: espn({scoreboard: () => file('pll-scoreboard-20260816')}), start: Date.UTC(2026, 7, 16, 23)});
+  await watch(c, ['pll'], {clips: ['pll']});
+  await c.advance(10_000);
+  const summaries = () => c.requests.filter(r => r.url.includes('/summary'));
+  assert.equal(summaries().length, 1);
+  assert.match(summaries()[0].url, /\/pll\/summary\?event=401867242$/, 'OUT @ RED started last');
+  const clips = c.last().clips.pll;
+  assert.equal(clips.game, 'pll:401867242');
+  assert.equal(clips.twoPoint, 1);
+  assert.ok(clips.videos.some(v => v.twoPoint));
+  await keep(c, 4 * HOUR, ['pll'], {clips: ['pll']});
+  assert.equal(summaries().length, 1, 'the same final is never read twice');
+});
+
+test('a restart shows this morning’s scores at once and polls when they’re due', async () => {
+  const storage = {};
+  const first = load({respond: espn(), storage});
+  await watch(first);
+  await first.advance(0);
+  const second = load({respond: espn(), storage, start: START + 20 * MIN});
+  assert.ok(second.last().games.length === 0, 'nothing shown before a view watches');
+  await watch(second);
+  assert.ok(second.last().games.some(g => g.league === 'nll'), 'the stored board shows at once');
+  await second.advance(5_000);
+  assert.equal(boards(second).length, 0, 'not due yet');
+  await keep(second, 41 * MIN);
+  assert.equal(boards(second).length, 1);
+});
+
+test('Retry resets the backoff, at most every 30 seconds', async () => {
+  const c = load({respond: espn({scoreboard: () => ({status: 500})})});
+  await watch(c);
+  await c.advance(0);
+  assert.deepEqual(await c.command('refresh'), {ok: true});
+  assert.deepEqual(await c.command('refresh'), {ok: false});
+  await c.advance(1000);
+  assert.equal(boards(c).length, 2);
+  await c.advance(30_000);
+  assert.deepEqual(await c.command('refresh'), {ok: true});
+});
+
+test('detail reads one game’s summary and keeps it while the game isn’t live', async () => {
+  const c = load({respond: espn()});
+  await watch(c, ['pll']);
+  await c.advance(0);
+  const one = await c.command('detail', {id: 'pll:401867242'});
+  assert.equal(one.twoPoint, 1);
+  await c.command('detail', {id: 'pll:401867242'});
+  assert.equal(c.requests.filter(r => r.url.includes('/summary')).length, 1);
+  await assert.rejects(c.command('detail', {id: 'pll:../x'}), /Not a game/);
+  await assert.rejects(c.command('detail', {id: 'nhl:1'}), /Not a game/);
 });

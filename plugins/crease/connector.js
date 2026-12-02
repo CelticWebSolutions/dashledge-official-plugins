@@ -187,6 +187,11 @@ function collegeTeams(known, games, poll) {
 // lacrosse, so this is the clips, and their 2-point goals: ESPN carries no two-point field,
 // only clip titles such as "Jared Conners fires in a 2 point goal".
 const TWO_POINT = /\b(2|two)[- ]point/i;
+// At most `n` clips, in ESPN's order, but every 2-point goal makes the cut.
+function pickClips(videos, n) {
+  let room = n - Math.min(videos.filter(v => v.twoPoint).length, n);
+  return videos.filter(v => v.twoPoint || room-- > 0).slice(0, n);
+}
 function normalizeSummary(json, key) {
   const info = json?.gameInfo || {};
   const videos = safe(() => (json.videos || []).map(v => ({
@@ -194,15 +199,314 @@ function normalizeSummary(json, key) {
     thumb: media(v.thumbnail), mp4: media(v.links?.source?.HD?.href || v.links?.source?.href),
     twoPoint: TWO_POINT.test(v.headline || ''),
   })).filter(v => v.title && v.thumb && v.mp4), []);
-  // Twelve clips at most, in ESPN's order, but every 2-point goal makes the cut.
-  const twos = videos.filter(v => v.twoPoint).length;
-  let room = 12 - Math.min(twos, 12);
-  const kept = videos.filter(v => v.twoPoint || room-- > 0).slice(0, 12);
   return {
     league: key,
-    videos: kept,
-    twoPoint: twos,
+    videos: pickClips(videos, 12),
+    twoPoint: videos.filter(v => v.twoPoint).length,
     venue: safe(() => info.venue && {name: text(info.venue.fullName, 60), city: [text(info.venue.address?.city, 40), text(info.venue.address?.state, 30)].filter(Boolean).join(', ')}, null),
     attendance: num(info.attendance) || null,
   };
 }
+
+// ── Polling ─────────────────────────────────────────────────────────────────────────
+// ESPN is free and unauthenticated, so this is a polite guest: only leagues a view on
+// screen asks for, each at most once per interval however many placements show it, with
+// jitter, a backoff ladder and Retry-After.
+const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR;
+const LEASE = 5 * MIN;            // views renew every 2 minutes
+const BACKOFF = [1, 2, 5, 10, 15].map(m => m * MIN);
+const BREAK = 8 * DAY;            // the next game day further off than this: a break or the off-season
+const NEXT_TTL = 6 * HOUR;        // the next game day's fixtures: start times rarely move
+const PANEL_TTL = 6 * HOUR;       // standings and polls
+const PANEL_AFTER = 5 * MIN;      // read again this long after a game in the league ends
+const TEAMS_TTL = 7 * DAY;
+const STAGGER = 2000;
+const SITE = 'https://site.api.espn.com/apis/site/v2/sports/lacrosse';
+const TABLES = 'https://site.api.espn.com/apis/v2/sports/lacrosse';
+
+const S = {leases: new Map(), boards: {}, next: {}, tables: {}, polls: {}, teams: {}, clips: {}, timers: {}, fails: {}, errors: {},
+  panelDue: {}, loading: new Set(), details: new Map(), refreshedAt: 0};
+
+// The leagues every live lease asks for under `field`: leagues, panels or clips.
+function watched(now = Date.now(), field = 'leagues') {
+  const out = new Set();
+  for (const [lease, value] of S.leases) {
+    if (value.until <= now) S.leases.delete(lease);
+    else value[field].forEach(key => out.add(key));
+  }
+  return out;
+}
+
+async function getJson(url) {
+  const r = await fetch(url, {headers: {Accept: 'application/json'}});
+  if (!r.ok) throw Object.assign(new Error(`ESPN answered ${r.status}`), {status: r.status, retry: r.headers.get('retry-after')});
+  return r.json();
+}
+
+// A game day as ESPN's calendar writes it: the US day, so 07:00 UTC starts it.
+const dayOf = ms => new Date(ms - 7 * HOUR).toISOString().slice(0, 10).replace(/-/g, '');
+const dayStart = day => Date.UTC(+day.slice(0, 4), +day.slice(4, 6) - 1, +day.slice(6, 8), 7);
+const upcoming = board => board.games.some(g => (g.state === 'pre' && g.phase !== 'off') || g.state === 'in');
+
+// Out of season: nothing left on the board and no game day within eight days.
+function resting(board, now = Date.now()) {
+  if (upcoming(board)) return false;
+  const today = dayOf(now);
+  const day = board.days.find(d => d > today);
+  return !day || dayStart(day) - now > BREAK;
+}
+
+// How long until this league's next poll, before jitter.
+function interval(board, now = Date.now()) {
+  if (resting(board, now)) return 12 * HOUR;
+  const games = board.games;
+  if (games.some(g => g.state === 'in')) return 30_000;
+  const soonest = Math.min(...games.filter(g => g.state === 'pre' && g.phase !== 'off' && g.start).map(g => g.start));
+  if (Number.isFinite(soonest)) {
+    const until = soonest - now - 15 * MIN;
+    if (until <= 0) return 2 * MIN;
+    return Math.max(2 * MIN, Math.min(until, soonest - now <= 12 * HOUR ? 15 * MIN : HOUR));
+  }
+  return HOUR;
+}
+const jitter = ms => Math.round(ms * (1 + Math.random() * 0.2));
+
+// Retry-After in seconds or as an HTTP date, kept between a minute and six hours.
+function retryAfter(value, now = Date.now()) {
+  if (!value) return null;
+  const seconds = Number(value);
+  const ms = Number.isFinite(seconds) ? seconds * 1000 : Date.parse(value) - now;
+  return Number.isFinite(ms) ? Math.min(6 * HOUR, Math.max(MIN, ms)) : null;
+}
+
+function schedule(key, ms) {
+  clearTimeout(S.timers[key]);
+  S.timers[key] = setTimeout(() => poll(key), ms);
+}
+
+// Each extra read runs once at a time per kind and league.
+async function once(name, fn) {
+  if (S.loading.has(name)) return;
+  S.loading.add(name);
+  try { await fn(); } catch (error) { console.warn(`${name}: ${error.message}`); } finally { S.loading.delete(name); }
+}
+
+// On a day with nothing left to play, the board shows the league's next game day; when that
+// is more than eight days off, the view says when the league is back instead.
+function loadNext(key, board, now = Date.now()) {
+  const today = dayOf(now);
+  const day = board.days.find(d => d > today);
+  if (!day) { delete S.next[key]; return; }
+  const known = S.next[key];
+  if (known?.day === day && now - known.at < NEXT_TTL) return;
+  if (dayStart(day) - now > BREAK) { S.next[key] = {day, at: now, games: []}; return; }
+  return once('next:' + key, async () => {
+    const next = normalizeScoreboard(await getJson(`${SITE}/${key}/scoreboard?dates=${day}`), key);
+    S.next[key] = {day, at: Date.now(), games: next.games.filter(g => g.state === 'pre')};
+    save('next:' + key, S.next[key]);
+    publish();
+  });
+}
+
+// The teams a placement can follow. Pro leagues: ESPN's list, once a week. College: ESPN
+// lists none, so the poll's teams and every team seen on a board, kept between runs.
+function loadTeams(key) {
+  if (LEAGUES[key].college) {
+    const list = collegeTeams(S.teams[key]?.list, S.boards[key]?.games, S.polls[key]);
+    if (list.length !== (S.teams[key]?.list?.length || 0)) {
+      S.teams[key] = {at: Date.now(), list};
+      save('teams:' + key, S.teams[key]);
+    }
+    return;
+  }
+  const known = S.teams[key];
+  if (known && Date.now() - known.at < TEAMS_TTL) return;
+  return once('teams:' + key, async () => {
+    const list = teamList(await getJson(`${SITE}/${key}/teams`));
+    if (!list.length) throw new Error('no teams in the reply');
+    S.teams[key] = {at: Date.now(), list};
+    save('teams:' + key, S.teams[key]);
+    publish();
+  });
+}
+
+// The side panel, only while one is on screen: standings for the pros, the poll for
+// college. At most every six hours, and once more a few minutes after a game ends.
+function loadPanel(key, now = Date.now()) {
+  if (!watched(now, 'panels').has(key)) return;
+  const college = LEAGUES[key].college;
+  const known = college ? S.polls[key] : S.tables[key];
+  const due = S.panelDue[key] && S.panelDue[key] <= now && (!known || known.at < S.panelDue[key]);
+  if (known && now - known.at < PANEL_TTL && !due) return;
+  return once('panel:' + key, async () => {
+    if (college) {
+      const poll = normalizeRankings(await getJson(`${SITE}/${key}/rankings`));
+      if (!poll) throw new Error('no poll in the reply');
+      S.polls[key] = {at: Date.now(), ...poll};
+      save('poll:' + key, S.polls[key]);
+      loadTeams(key);
+    } else {
+      const table = normalizeStandings(await getJson(`${TABLES}/${key}/standings`));
+      if (!table.groups.length) throw new Error('no standings in the reply');
+      S.tables[key] = {at: Date.now(), ...table};
+      save('table:' + key, S.tables[key]);
+    }
+    delete S.panelDue[key];
+    publish();
+  });
+}
+
+// The newest finished game's clips, for a view that shows a highlights reel: one summary per
+// finished game, read once.
+function loadClips(key, now = Date.now()) {
+  if (!watched(now, 'clips').has(key)) return;
+  const last = (S.boards[key]?.games || []).filter(g => g.final).sort((a, b) => (b.start || 0) - (a.start || 0))[0];
+  if (!last || S.clips[key]?.game === last.id) return;
+  return once('clips:' + key, async () => {
+    const summary = normalizeSummary(await getJson(`${SITE}/${key}/summary?event=${last.id.split(':')[1]}`), key);
+    S.clips[key] = {game: last.id, at: Date.now(), videos: pickClips(summary.videos, 6), twoPoint: summary.twoPoint};
+    save('clips:' + key, S.clips[key]);
+    publish();
+  });
+}
+
+async function poll(key) {
+  S.timers[key] = 0;
+  if (!watched().has(key)) { publish(); return; } // nobody is looking: stop until a view asks again
+  try {
+    const board = normalizeScoreboard(await getJson(`${SITE}/${key}/scoreboard`), key);
+    const now = Date.now();
+    // A game that has just ended moves the standings and the poll: read them again soon.
+    const before = new Map((S.boards[key]?.games || []).map(g => [g.id, g.final]));
+    if (board.games.some(g => g.final && before.get(g.id) === false)) {
+      S.panelDue[key] = now + PANEL_AFTER;
+      setTimeout(() => loadPanel(key), PANEL_AFTER + 1000);
+    }
+    board.at = now;
+    S.boards[key] = board;
+    S.fails[key] = 0;
+    delete S.errors[key];
+    save('board:' + key, board);
+    if (upcoming(board)) delete S.next[key];
+    else await loadNext(key, board, now);
+    publish();
+    loadTeams(key);
+    loadPanel(key, now);
+    loadClips(key, now);
+    schedule(key, jitter(interval(board, now)));
+  } catch (error) {
+    const n = S.fails[key] = (S.fails[key] || 0) + 1;
+    let wait = BACKOFF[Math.min(n, BACKOFF.length) - 1];
+    if (error.status === 429 || error.status === 503) wait = retryAfter(error.retry) ?? 15 * MIN;
+    S.errors[key] = error.status ? `ESPN answered ${error.status}` : 'ESPN didn’t answer';
+    console.warn(`${key}: ${error.message}; next try in ${Math.round(wait / 1000)} s`);
+    publish();
+    schedule(key, wait);
+  }
+}
+
+// Start any watched league that isn't polling: right away when its last scores are due,
+// otherwise when they would have been. New leagues are staggered.
+function start() {
+  let n = 0;
+  const now = Date.now();
+  for (const key of watched(now)) {
+    if (S.timers[key]) continue;
+    const board = S.boards[key];
+    const due = board ? board.at + interval(board, board.at) - now : 0;
+    schedule(key, Math.max(due, 0) + (due > 0 ? 0 : STAGGER * n++));
+  }
+}
+
+function publish() {
+  const now = Date.now();
+  const leagues = [...watched(now)];
+  const panels = watched(now, 'panels'), clipped = watched(now, 'clips');
+  const games = [], offseason = {}, errors = {}, teams = {}, tables = {}, polls = {}, clips = {};
+  let updated = 0;
+  for (const key of leagues) {
+    const board = S.boards[key], next = S.next[key];
+    if (S.errors[key]) errors[key] = S.errors[key];
+    if (S.teams[key]?.list?.length) teams[key] = S.teams[key].list;
+    if (panels.has(key) && S.tables[key]) tables[key] = S.tables[key];
+    if (panels.has(key) && S.polls[key]) polls[key] = S.polls[key];
+    if (clipped.has(key) && S.clips[key]) clips[key] = S.clips[key];
+    if (!board) continue;
+    updated = Math.max(updated, board.at || 0);
+    games.push(...board.games);
+    if (resting(board, now)) {
+      // Between seasons: when the league is back, if ESPN's calendar knows yet.
+      offseason[key] = {back: next?.day && dayStart(next.day) > now ? dayStart(next.day) : null, season: board.season};
+    } else if (!upcoming(board) && next?.games?.length) {
+      games.push(...next.games);
+    }
+  }
+  dashledge.emit({leagues, games, offseason, errors, updated, teams, tables, polls, clips});
+}
+
+function save(key, value) {
+  try { dashledge.storage.set(key, value); } catch (error) { console.warn(`storage: ${error.message}`); }
+}
+function restore() {
+  const now = Date.now();
+  for (const key of Object.keys(LEAGUES)) {
+    const get = name => dashledge.storage.get(name + ':' + key);
+    const board = get('board'), next = get('next'), teams = get('teams'), table = get('table'), poll = get('poll'), clips = get('clips');
+    // Scores from earlier today show at once; older ones would mislead.
+    if (board && Array.isArray(board.games) && now - board.at < 12 * HOUR) S.boards[key] = {days: [], ...board};
+    if (next && Array.isArray(next.games) && /^\d{8}$/.test(next.day || '')) S.next[key] = next;
+    if (teams && Array.isArray(teams.list)) S.teams[key] = teams;
+    if (table && Array.isArray(table.groups)) S.tables[key] = table;
+    if (poll && Array.isArray(poll.rows)) S.polls[key] = poll;
+    if (clips && Array.isArray(clips.videos)) S.clips[key] = clips;
+  }
+}
+
+// ── Commands ────────────────────────────────────────────────────────────────────────
+// watch: a view's leagues, the side panels and highlight reels it shows, renewed every two
+// minutes. The connector serves every placement, and settings reach only views, so this is
+// how it learns what to fetch.
+dashledge.onCommand('watch', (args = {}) => {
+  const lease = text(String(args.id ?? ''), 40);
+  if (!lease) throw new Error('watch needs an id');
+  const leagues = (Array.isArray(args.leagues) ? args.leagues : []).filter(key => LEAGUES[key]);
+  const panels = (Array.isArray(args.panels) ? args.panels : []).filter(key => leagues.includes(key));
+  const clips = (Array.isArray(args.clips) ? args.clips : []).filter(key => leagues.includes(key));
+  const shape = () => ['leagues', 'panels', 'clips'].map(f => [...watched(Date.now(), f)].sort().join()).join('|');
+  const before = shape();
+  if (leagues.length) S.leases.set(lease, {leagues, panels, clips, until: Date.now() + LEASE});
+  else S.leases.delete(lease);
+  start();
+  for (const key of panels) if (S.boards[key]) loadPanel(key);
+  for (const key of clips) if (S.boards[key]) loadClips(key);
+  if (shape() !== before) publish();
+  return {leagues: [...watched()]};
+});
+
+// refresh: the Retry button. Resets the backoff once; at most every 30 seconds.
+dashledge.onCommand('refresh', () => {
+  const now = Date.now();
+  if (now - S.refreshedAt < 30_000) return {ok: false};
+  S.refreshedAt = now;
+  let n = 0;
+  for (const key of watched(now)) { S.fails[key] = 0; schedule(key, STAGGER * n++); }
+  return {ok: true};
+});
+
+// detail: one game's summary when it's tapped, cached while it's open.
+dashledge.onCommand('detail', async (args = {}) => {
+  const [key, event] = String(args.id ?? '').split(':');
+  if (!LEAGUES[key] || !/^\d{1,12}$/.test(event || '')) throw new Error('Not a game');
+  const gameId = `${key}:${event}`;
+  const cached = S.details.get(gameId);
+  const live = S.boards[key]?.games.find(g => g.id === gameId)?.state === 'in';
+  if (cached && Date.now() - cached.at < (live ? 25_000 : 10 * MIN)) return cached.data;
+  const data = normalizeSummary(await getJson(`${SITE}/${key}/summary?event=${event}`), key);
+  S.details.delete(gameId);
+  S.details.set(gameId, {at: Date.now(), data});
+  while (S.details.size > 12) S.details.delete(S.details.keys().next().value);
+  return data;
+});
+
+restore();
+publish();
