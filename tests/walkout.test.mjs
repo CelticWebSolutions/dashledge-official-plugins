@@ -428,6 +428,7 @@ test('model: the tale of the tape marks the edge', async () => {
 
 test('model: tiers by size, and what each leaves out', () => {
   assert.equal(M.tier(2560, 720), 'edge');
+  assert.equal(M.tier(2560, 720, 4 / 3), 'edge', 'the Edge is 1920 × 540 Dashledge units');
   assert.equal(M.tier(1266, 540), 'wide');
   assert.equal(M.tier(631, 540), 'tile');
   assert.equal(M.tier(631, 263), 'strip');

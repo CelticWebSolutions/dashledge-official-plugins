@@ -111,7 +111,7 @@ globalThis.WalkoutModel = (() => {
   // third of a page, a strip or the smallest split.
   function tier(w, h, scale = 1) {
     const x = w / (scale || 1), y = h / (scale || 1);
-    if (x >= 1800 && y >= 560) return 'edge';
+    if (x >= 1700 && y >= 500) return 'edge';
     if (x >= 1000 && y >= 420) return 'wide';
     if (y >= 400) return 'tile';
     if (x >= 520) return 'strip';
