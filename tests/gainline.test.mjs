@@ -175,3 +175,206 @@ test('team lists for Teams to follow, and line-ups from a summary by jersey', ()
   assert.equal(s.lineups.away.bench.length, 8);
   assert.equal(s.venue.name, 'Sandy Park');
 });
+
+// ── Polling, on the harness's clock ──────────────────────────────────────────────────
+import {existsSync} from 'node:fs';
+import {loadConnector} from './harness.mjs';
+
+const PATHS = {'rugby/180659': 'six-nations', 'rugby/244293': 'rugby-championship', 'rugby/267979': 'premiership', 'rugby/270557': 'urc',
+  'rugby/270559': 'top-14', 'rugby/242041': 'super-rugby', 'rugby/271937': 'champions-cup', 'rugby/289234': 'tests', 'rugby-league/3': 'nrl'};
+// Competitions recorded on one date only answer that board by default.
+const ONLY = {'six-nations': 'six-nations-scoreboard-20260314', 'top-14': 'top-14-scoreboard-20261128', tests: 'tests-scoreboard-20261121'};
+const keyOf = url => Object.entries(PATHS).find(([p]) => url.includes(`/sports/${p}/`))?.[1];
+const recorded = name => existsSync(new URL(`gainline/espn/${name}.json`, import.meta.url));
+// Routes requests to recorded replies. `boards` overrides a competition's scoreboard: a reply,
+// or a function of how many times that board was asked for.
+function espn(boards = {}) {
+  const asked = {};
+  return url => {
+    const key = keyOf(url);
+    if (!key) return {status: 404};
+    if (url.includes('/scoreboard')) {
+      const date = /dates=(\d{8})/.exec(url)?.[1];
+      const n = asked[key] = (asked[key] || 0) + 1;
+      if (!date && boards[key]) {
+        const reply = typeof boards[key] === 'function' ? boards[key](n - 1) : boards[key];
+        return reply?.status ? reply : {json: reply};
+      }
+      if (date && recorded(`${key}-scoreboard-${date}`)) return {json: file(`${key}-scoreboard-${date}`)};
+      return {json: file(recorded(`${key}-scoreboard`) ? `${key}-scoreboard` : ONLY[key])};
+    }
+    if (url.includes('/teams')) return recorded(`${key}-teams`) ? {json: file(`${key}-teams`)} : {status: 404};
+    if (url.includes('/standings')) return {json: file(`${key}-standings`)};
+    if (url.includes('/summary')) return {json: file('premiership-summary-604635')};
+    return {status: 404};
+  };
+}
+// The Premiership's 31 October board put into play at 30': three matches live, one to come.
+function liveBoard() {
+  const json = structuredClone(file('premiership-scoreboard-20261031'));
+  json.events.forEach((e, i) => {
+    const live = i < 3;
+    e.status = live ? {displayClock: "30'", period: 1, type: {name: 'STATUS_FIRST_HALF', state: 'in', completed: false, shortDetail: "30'"}}
+      : {displayClock: "0'", period: 0, type: {name: 'STATUS_SCHEDULED', state: 'pre', completed: false, shortDetail: '17:30'}};
+    e.competitions[0].details = live ? e.competitions[0].details.filter(d => parseInt(d.clock.displayValue, 10) <= 30) : [];
+  });
+  return json;
+}
+const OCT31 = Date.UTC(2026, 9, 31, 15, 30); // during the recorded Premiership round
+const DEC1 = Date.UTC(2026, 11, 1, 12);       // the day the replies were recorded
+const load = (options = {}) => loadConnector('gainline', {start: OCT31, random: () => 0, ...options});
+const watch = (c, competitions = ['premiership'], id = 'view-1', tables = []) => c.command('watch', {id, competitions, tables});
+const boardsAsked = (c, path = 'rugby/267979') => c.requests.filter(r => r.url.includes(`/sports/${path}/scoreboard`) && !r.url.includes('dates=')).length;
+
+test('nothing is asked of ESPN until a view watches, and then only its competitions', async () => {
+  const c = load({respond: espn({premiership: liveBoard()})});
+  await c.advance(10 * 60_000);
+  assert.equal(c.requests.length, 0);
+  assert.deepEqual(c.last().matches, []);
+  await watch(c, ['premiership']);
+  await c.advance(5_000);
+  assert.equal(boardsAsked(c), 1);
+  assert.ok(c.requests.every(r => r.url.startsWith('https://site.api.espn.com/') && r.url.includes('/rugby/267979/')), 'only the watched competition');
+  const data = c.last();
+  assert.deepEqual(data.competitions, ['premiership']);
+  assert.equal(data.matches.filter(m => m.state === 'in').length, 3);
+  assert.ok(data.matches.find(m => m.id === 'premiership:604635').sinbins.length === 1, 'Bradley is in the sin-bin at 30’');
+  assert.ok(data.updated > 0);
+});
+
+test('two placements share one request, and a live round is read every 30 seconds', async () => {
+  const c = load({respond: espn({premiership: liveBoard()})});
+  await watch(c, ['premiership'], 'a');
+  await watch(c, ['premiership'], 'b');
+  await c.advance(1_000);
+  assert.equal(boardsAsked(c), 1);
+  await c.advance(30_000);
+  assert.equal(boardsAsked(c), 2);
+  await c.advance(5 * 30_000);
+  assert.equal(boardsAsked(c), 7);
+});
+
+test('between seasons a competition is read twice a day, and says when it is back', async () => {
+  const c = load({start: DEC1, respond: espn()});
+  await watch(c, ['super-rugby']);
+  await c.advance(5_000);
+  assert.equal(boardsAsked(c, 'rugby/242041'), 1);
+  // Views keep their lease, as they do every two minutes.
+  for (let i = 0; i < 6 * 11; i++) { await watch(c, ['super-rugby']); await c.advance(10 * 60_000); }
+  assert.equal(boardsAsked(c, 'rugby/242041'), 1, 'not again within 11 hours');
+  for (let i = 0; i < 6 * 2; i++) { await watch(c, ['super-rugby']); await c.advance(10 * 60_000); }
+  assert.equal(boardsAsked(c, 'rugby/242041'), 2, 'again after 12 hours');
+  assert.ok(c.last().matches.every(m => m.state === 'pre' && m.start > Date.UTC(2027, 1, 1)));
+});
+
+test('a finished round with a break ahead: the competition says when it is back', async () => {
+  const c = load({start: Date.UTC(2026, 9, 31, 21), respond: espn({premiership: file('premiership-scoreboard-20261031')})});
+  await watch(c, ['premiership']);
+  await c.advance(5_000);
+  assert.ok(c.requests.some(r => r.url.includes('/rugby/267979/scoreboard?dates=20261204')), 'the next match day is read');
+  assert.equal(c.last().breaks.premiership.back, Date.parse('2026-12-04T19:45Z'));
+  assert.ok(c.last().matches.every(m => m.final), 'the results stay; the next fixtures wait for the break to end');
+});
+
+test('a failure backs off 1, 2, 5 minutes, then a good reply clears the error', async () => {
+  const c = load({respond: espn({premiership: n => (n < 3 ? {status: 500} : liveBoard())})});
+  await watch(c, ['premiership']);
+  await c.advance(1_000);
+  assert.equal(c.last().errors.premiership, 'ESPN answered 500');
+  assert.deepEqual(c.last().matches, []);
+  await c.advance(59_000);
+  assert.equal(boardsAsked(c), 2, 'one minute later');
+  await watch(c, ['premiership']);
+  await c.advance(2 * 60_000);
+  assert.equal(boardsAsked(c), 3, 'two minutes after that');
+  await watch(c, ['premiership']);
+  await c.advance(4 * 60_000);
+  assert.equal(boardsAsked(c), 3, 'then five');
+  await watch(c, ['premiership']);
+  await c.advance(60_000);
+  assert.equal(boardsAsked(c), 4);
+  assert.equal(c.last().errors.premiership, undefined);
+  assert.equal(c.last().matches.length, 4);
+});
+
+test('429 with Retry-After waits as long as ESPN asks', async () => {
+  const c = load({respond: espn({premiership: n => (n === 0 ? {status: 429, headers: {'Retry-After': '600'}} : liveBoard())})});
+  await watch(c, ['premiership']);
+  await c.advance(1_000);
+  for (let i = 0; i < 4; i++) { await watch(c, ['premiership']); await c.advance(2 * 60_000); }
+  assert.equal(boardsAsked(c), 1, 'still waiting after 8 minutes');
+  await c.advance(2 * 60_000 + 1_000);
+  assert.equal(boardsAsked(c), 2);
+});
+
+test('when the last view goes, polling stops', async () => {
+  const c = load({respond: espn({premiership: liveBoard()})});
+  await watch(c, ['premiership']);
+  await c.advance(6 * 60_000); // the lease runs out after five minutes
+  const asked = boardsAsked(c);
+  await c.advance(30 * 60_000);
+  assert.equal(boardsAsked(c), asked);
+  assert.deepEqual(c.last().competitions, []);
+});
+
+test('Retry reads again at once, but no more than every 30 seconds', async () => {
+  const c = load({start: DEC1, respond: espn()});
+  await watch(c, ['super-rugby']);
+  await c.advance(5_000);
+  assert.deepEqual(await c.command('refresh'), {ok: true});
+  await c.advance(5_000);
+  assert.equal(boardsAsked(c, 'rugby/242041'), 2);
+  assert.deepEqual(await c.command('refresh'), {ok: false});
+});
+
+test('a restart shows today’s scores from storage before ESPN answers', async () => {
+  const first = load({respond: espn({premiership: liveBoard()})});
+  await watch(first, ['premiership']);
+  await first.advance(5_000);
+  const again = load({start: OCT31 + 60_000, storage: first.storage, respond: () => ({status: 500})});
+  await again.settle();
+  assert.equal(again.requests.length, 0);
+  await watch(again, ['premiership']);
+  assert.equal(again.last().matches.length, 4, 'the stored round shows at once');
+  const stale = load({start: OCT31 + 13 * 3_600_000, storage: first.storage, respond: () => ({status: 500})});
+  await watch(stale, ['premiership']);
+  assert.deepEqual(stale.last().matches, [], 'scores older than 12 hours would mislead');
+});
+
+test('teams to follow, nations merged, and a table only while one is shown', async () => {
+  const c = load({start: DEC1, respond: espn()});
+  await watch(c, ['six-nations', 'premiership', 'urc']);
+  await c.advance(10_000);
+  const data = c.last();
+  assert.deepEqual(data.teams.favNations.map(t => t.name), ['England', 'France', 'Ireland', 'Italy', 'Scotland', 'Wales']);
+  assert.equal(data.teams.favPrem.length, 10);
+  assert.equal(data.teams.favUrc.length, 16);
+  assert.equal(c.requests.filter(r => r.url.includes('/standings')).length, 0, 'no table on screen');
+  await watch(c, ['six-nations', 'premiership', 'urc'], 'view-1', ['urc']);
+  await c.advance(1_000);
+  assert.equal(c.requests.filter(r => r.url.includes('/standings')).length, 1);
+  assert.equal(c.last().tables.urc.groups[0].rows.length, 16);
+  assert.equal(c.last().tables.premiership, undefined);
+});
+
+test('detail reads a match’s line-ups, and refuses anything that isn’t a match', async () => {
+  const c = load({respond: espn({premiership: liveBoard()})});
+  await watch(c, ['premiership']);
+  const d = await c.command('detail', {id: 'premiership:604635'});
+  assert.equal(d.lineups.home.starting.length, 15);
+  assert.ok(c.requests.some(r => r.url === 'https://site.api.espn.com/apis/site/v2/sports/rugby/267979/summary?event=604635'));
+  await c.command('detail', {id: 'premiership:604635'});
+  assert.equal(c.requests.filter(r => r.url.includes('/summary')).length, 1, 'cached');
+  for (const id of ['premiership:../x', 'nope:1', '__proto__:1', '']) await assert.rejects(c.command('detail', {id}), /Not a match/);
+  await assert.rejects(c.command('watch', {}), /needs an id/);
+});
+
+test('jitter adds at most 20 % to a wait', async () => {
+  const c = load({random: () => 0.999, respond: espn({premiership: liveBoard()})});
+  await watch(c, ['premiership']);
+  await c.advance(1_000);
+  await c.advance(34_000);
+  assert.equal(boardsAsked(c), 1, 'not at 35 s: 30 s plus almost 20 %');
+  await c.advance(1_100);
+  assert.equal(boardsAsked(c), 2, 'by 36 s');
+});
