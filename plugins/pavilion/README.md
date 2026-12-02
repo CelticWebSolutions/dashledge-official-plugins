@@ -58,7 +58,8 @@ ESPN's cricket API is free, keyless and undocumented. Pavilion keeps its request
   - every 30 minutes otherwise.
 
   When nothing you show plays in the next week, it checks twice a day. Each wait gets up to 20 % random jitter.
-- **Match detail:** the batters, bowler and over-by-over runs are read only for the match on the board, at most two at once. It's every 30 seconds while that match is live, once when it isn't, and not at all when it's off screen.
+- **Match detail:** the batters, bowler and over-by-over runs are read only for the matches on a board or scorecard that's on screen, two per placement and four in all. It's every 30 seconds while a match is in play, once when it isn't, and not at all when it's off screen.
+- **Overnight in a Test:** between days of play ESPN still calls a multi-day match live. Pavilion knows stumps from the match itself and treats the night like a wait for a start: nothing every 30 seconds, then every 2 minutes in the quarter hour before the next day's play.
 - **Looking ahead:** on a day with nothing to show, it looks at the coming days one at a time, at most once every 12 hours, to say when your cricket is back.
 - **When ESPN fails:** it waits 1, 2, 5, 10, then 15 minutes, and follows `Retry-After` on 429 and 503.
 

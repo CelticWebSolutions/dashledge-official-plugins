@@ -326,3 +326,37 @@ test('a match in play: striker first, the non-striker, the current and previous 
   assert.deepEqual([inn.runs, inn.wkts, inn.overs, inn.rr, inn.perOver.length], [27, 1, '7', 3.85, 7]);
   assert.equal(s.chase, null, 'the first innings sets the target; nothing to chase yet');
 });
+
+// Today's Quaid-e-Azam match at stumps, relabelled a Test so a setting shows it. ESPN calls it
+// live all night; day 2 starts at 05:00 UTC, 70 minutes after NOW.
+function stumpsPanel() {
+  const json = file('scorepanel');
+  const group = json.scores.find(s => s.leagues[0].id === '1561011');
+  group.events = group.events.filter(e => e.id === '1561034');
+  group.events[0].competitions[0].class.internationalClassId = '1';
+  return json;
+}
+
+test('a Test at stumps rests overnight: no 30-second polling, then play resumes at the next day’s hour', async () => {
+  const c = load({respond: espn({panel: stumpsPanel, summaries: {1561034: 'summary-1561034-fc-stumps'}})});
+  const renew = () => watch(c, ['tests'], ['1561011:1561034']);
+  await renew();
+  await c.advance(1000);
+  const m = c.last().matches.find(x => x.id === '1561011:1561034');
+  assert.equal(m.state, 'in');
+  assert.equal(m.resting, true, 'the view is told it is resting, not live');
+  assert.equal(summaries(c), 1);
+  await onScreen(c, 50 * MIN, renew);
+  assert.ok(panels(c) <= 5, `${panels(c)} panels in 50 minutes`);
+  assert.equal(summaries(c), 1, 'no summary while it rests');
+  // 05:00 UTC: day 2 is on, and ESPN's stumps summary is stale; the panel goes back to 30 s.
+  await onScreen(c, 40 * MIN, renew);
+  const before = panels(c);
+  await onScreen(c, 2 * MIN, renew);
+  assert.ok(panels(c) - before >= 3, 'every 30 seconds in play');
+});
+
+test('a DLS chase counts the revised limit', () => {
+  const chase = summary('summary-1528708-t20i-dls').teams[1].innings[0];
+  assert.deepEqual([chase.ballLimit, chase.overLimit, chase.balls], [96, 16, 53]);
+});

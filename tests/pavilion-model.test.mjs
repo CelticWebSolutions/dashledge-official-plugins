@@ -89,3 +89,13 @@ test('loading, empty, unavailable and stale are told apart', async () => {
   assert.equal(M.stateOf(view, NOW + 2 * 3600_000), 'stale');
   assert.equal(M.stateOf({...view, error: 'ESPN answered 500'}, NOW), 'stale', 'old scores with a failing ESPN');
 });
+
+test('a Test resting overnight is neither stale nor ahead of play elsewhere', () => {
+  const base = {format: {kind: 'test'}, teams: [{id: '1'}, {id: '2'}], competition: 'tests'};
+  const rest = {...base, id: 'r', state: 'in', resting: true};
+  const t20 = {...base, id: 'p', state: 'in', format: {kind: 't20'}};
+  const view = {matches: [rest], ready: true, error: '', updated: NOW};
+  assert.equal(M.stateOf(view, NOW + 40 * 60_000), 'ok', 'a quiet night is not stale');
+  assert.equal(M.featured([rest, t20]).id, 'p');
+  assert.equal(M.featured([rest]).id, 'r');
+});

@@ -216,7 +216,8 @@ function normalizeSummary(json, now = Date.now()) {
   const multi = format.kind === 'test' ? daysOf(json, comp, state, now) : null;
   let chase = null;
   if (current && current.target > 0 && format.kind !== 'test' && state === 'in') {
-    const limit = current.ballLimit || ballsOf(current.overLimit, current.bpo);
+    // DLS revises both limits; trust the smaller.
+    const limit = Math.min(...[current.ballLimit, ballsOf(current.overLimit, current.bpo)].filter(n => n > 0));
     const runs = Math.max(0, current.target - current.runs), balls = Math.max(0, limit - current.balls);
     chase = {target: current.target, runs, balls, bpo: current.bpo, rrr: balls ? Math.round(runs / balls * current.bpo * 100) / 100 : null};
   }
@@ -266,12 +267,28 @@ async function getJson(url) {
 }
 
 const shownOf = (matches, competitions) => (matches || []).filter(m => competitions.has(m.competition));
+
+// A multi-day match between days of play: ESPN still calls it live, all night. Each day's play
+// starts at the first day's hour and is over within 8½ hours; the board's summary knows for
+// sure (stumps). Resting matches are polled like a match that starts at the next day's hour.
+const PLAY_DAY = 8.5 * HOUR;
+function nextDay(m, now = Date.now()) {
+  if (m.state !== 'in' || m.format?.kind !== 'test' || !m.start) return null;
+  const k = Math.floor((now - m.start) / DAY);
+  const dayStart = m.start + Math.max(0, k) * DAY;
+  // The summary's word counts only if it was read during this day of play.
+  const detail = S.details.get(m.id);
+  const stumps = (detail && detail.at >= dayStart && detail.data?.multi?.stumps === true) || now >= dayStart + PLAY_DAY;
+  return stumps ? (now < dayStart ? dayStart : dayStart + DAY) : null;
+}
+const resting = (m, now) => nextDay(m, now) != null;
 // How long until the next look at the score panel, before jitter.
 function interval(now = Date.now()) {
   const {competitions} = leased(now);
   const shown = shownOf(S.panel?.matches, competitions);
-  if (shown.some(m => m.state === 'in')) return 30_000;
-  const soonest = Math.min(...shown.filter(m => m.state === 'pre' && m.start > now - HOUR).map(m => m.start));
+  if (shown.some(m => m.state === 'in' && !resting(m, now))) return 30_000;
+  const soonest = Math.min(...shown.filter(m => m.state === 'pre' && m.start > now - HOUR).map(m => m.start),
+    ...shown.map(m => nextDay(m, now)).filter(Boolean));
   if (Number.isFinite(soonest)) {
     if (soonest - now <= 15 * MIN) return 2 * MIN;
     if (soonest - now <= 12 * HOUR) return Math.max(2 * MIN, Math.min(15 * MIN, soonest - now - 15 * MIN));
@@ -334,7 +351,8 @@ function loadDetail(matchId, now = Date.now()) {
   const [series, event] = matchId.split(':');
   if (!id(series) || !id(event)) return;
   const cached = S.details.get(matchId);
-  const live = (S.panel?.matches || []).find(m => m.id === matchId)?.state === 'in' || cached?.data?.state === 'in';
+  const match = (S.panel?.matches || []).find(m => m.id === matchId);
+  const live = match ? match.state === 'in' && !resting(match, now) : cached?.data?.state === 'in' && !cached.data.multi?.stumps;
   const finishedSince = cached && cached.data.state !== 'post' && (S.panel?.matches || []).find(m => m.id === matchId)?.state === 'post';
   if (cached && !finishedSince && (live ? now - cached.at < 25_000 : true)) return;
   return once('detail:' + matchId, async () => {
@@ -399,7 +417,7 @@ function publish() {
     ...[...S.teams.values()].filter(t => !TEST_NATIONS.some(([n]) => n === t.id)).sort((a, b) => a.name.localeCompare(b.name))];
   dashledge.emit({
     competitions: [...competitions],
-    matches: shownOf(S.panel?.matches, competitions),
+    matches: shownOf(S.panel?.matches, competitions).map(m => (m.state === 'in' && resting(m, now) ? {...m, resting: true} : m)),
     ahead: S.ahead && S.ahead.start ? {day: S.ahead.day, start: S.ahead.start, matches: shownOf(S.ahead.matches, competitions)} : null,
     details, teams, error: S.error, updated: S.panel?.at || 0,
   });

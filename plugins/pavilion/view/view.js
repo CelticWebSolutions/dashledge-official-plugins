@@ -48,7 +48,7 @@
   const seriesLine = m => [M.seriesText(m.series), m.format.label + (m.format.women && !/women/i.test(m.series.name) ? ' (W)' : '')].filter(Boolean).join(' · ');
   function tagOf(m) {
     const d = m.detail;
-    if (m.state === 'in') return d?.multi ? {text: M.dayText(d.multi), live: !d.multi.stumps} : {text: '● Live', live: true};
+    if (m.state === 'in') return d?.multi ? {text: M.dayText(d.multi), live: !d.multi.stumps} : m.resting ? {text: 'Stumps', live: false} : {text: '● Live', live: true};
     if (m.state === 'post') return {text: d?.multi ? `Result · Day ${d.multi.day}` : 'Result', live: false};
     return {text: M.startText(m.start, state.now()), live: false};
   }

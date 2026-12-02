@@ -21,6 +21,7 @@
 
   // ── The board's match ─────────────────────────────────────────────────────────────
   const live = m => m.state === 'in';
+  const playing = m => m.state === 'in' && !m.resting; // a multi-day match between days rests
   const fav = m => m.teams.some(t => t.fav);
   // A followed team in play first; then the closest chase (fewest balls left); then a live
   // Test; then anything live; then the latest result; then the next to start.
@@ -29,10 +30,10 @@
     const byId = matches.find(m => m.id === pinned);
     if (byId) return byId;
     const pick = list => list[0] || null;
-    const lives = matches.filter(live);
+    const lives = [...matches.filter(playing), ...matches.filter(m => live(m) && m.resting)];
     return pick(lives.filter(fav))
       || pick(lives.filter(m => m.chase).sort((a, b) => a.chase.balls - b.chase.balls))
-      || pick(lives.filter(m => m.format.kind === 'test'))
+      || pick(lives.filter(m => m.format.kind === 'test' && !m.resting))
       || pick(lives)
       || pick(matches.filter(m => m.state === 'post').sort((a, b) => fav(b) - fav(a) || (b.start || 0) - (a.start || 0)))
       || pick(matches.filter(m => m.state === 'pre').sort((a, b) => fav(b) - fav(a) || (a.start || 0) - (b.start || 0)));
@@ -114,7 +115,7 @@
     if (view.error && !view.matches.length) return 'unavailable';
     if (!view.ready && !view.matches.length) return 'loading';
     if (!view.matches.length) return view.hidByFollow ? 'none-followed' : 'empty';
-    const anyLive = view.matches.some(live);
+    const anyLive = view.matches.some(playing);
     if (view.error || (view.updated && now - view.updated > (anyLive ? 3 * MIN : 45 * MIN))) return 'stale';
     return 'ok';
   }
