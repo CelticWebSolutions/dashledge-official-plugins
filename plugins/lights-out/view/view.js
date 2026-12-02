@@ -221,9 +221,10 @@
       ${staleNote()}</aside>`;
   }
 
-  function staleNote() {
+  function staleNote(short = false) {
     const s = M.stale(state.data, state.now());
     if (!s) return '';
+    if (short) return `<button class="btn stale-chip" type="button" data-act="retry" aria-label="Data is stale. Retry">Retry</button>`;
     const age = s.minutes < 1 ? 'just now' : s.minutes < 60 ? `${s.minutes} min ago` : `${Math.round(s.minutes / 60)} h ago`;
     const who = s.sources.map(k => (k === 'espn' ? 'ESPN' : 'Jolpica')).join(' and ');
     return `<div class="stale">Updated ${esc(age)} · ${esc(who)} not answering <button class="btn" type="button" data-act="retry">Retry</button></div>`;
@@ -253,17 +254,100 @@
     return rail(w, phase, tab) + `<div class="main" ${tab === 'standings' ? 'style="padding-block:calc(26*var(--u))"' : ''}>${panes}</div>`;
   }
 
+  // The size in design units (the full Edge is 2560 × 720 of them), whatever the placement.
+  function size() {
+    const unit = 0.75 * (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--px-scale')) || 1);
+    return {w: innerWidth / unit, h: innerHeight / unit};
+  }
+  function pickLayout() {
+    const {w, h} = size();
+    if (w >= 2300 && h >= 640) return 'wide';
+    if (w >= 1400 && h >= 600) return 'medium';
+    if (h >= 560 && w >= 700) return 'compact';
+    if (w >= 700) return 'strip';
+    return 'tiny';
+  }
+
+  // A smaller placement shows one view; whole rows that don't fit are left out.
+  function onePane(phase, w, tab) {
+    if (tab === 'results') return resultsPane(1, {cards: false});
+    if (tab === 'standings') return standingsPane({both: false});
+    if (phase === 'live') {
+      const s = w.live, rows = M.liveRows(s);
+      return `<div class="pane" style="flex:1"><div class="pane-head"><span class="live-badge">Live</span><h2>${esc(s.name)}</h2><span class="cap">${esc(s.detail)}${tvText(s) ? ' · ' + esc(tvText(s)) : ''}</span></div>
+        ${rows.length ? (covered() ? cover('Running order') : `${tower(rows, 1, orderCell)}`) : `<p class="note">Started ${esc(time(s.at))}. The order shows once ESPN has it.</p>`}</div>`;
+    }
+    if (phase === 'far' || phase === 'offseason') {
+      const next = phase === 'offseason' ? M.nextSeason(state.data) : {race: M.targetRace(state.data.calendar, state.now()), season: state.data.calendar.season};
+      if (!next?.race) return `<div class="pane next-race" style="flex:1"><div class="label">${esc(state.data.calendar.season)} season complete</div><div class="gp">See you next season</div><div class="circ">The next calendar isn’t out yet.</div></div>`;
+      const raceAt = next.race.sessions.at(-1).at, days = M.daysUntil(raceAt, state.now());
+      return `<div class="pane next-race" style="flex:1"><div class="label">Next race · round ${next.race.round}</div><div class="gp">${esc(next.race.name)}</div>
+        <div class="circ">${esc(next.race.circuit)}</div><div class="days"><b>${days}</b><span>${days === 1 ? 'day' : 'days'}</span><em>${esc(longDate(raceAt))}</em></div></div>`;
+    }
+    return `<div class="pane" style="flex:1">${w.next ? countBlock(w) : '<div class="label">Weekend complete</div>'}${schedule(w, {onlyAhead: true})}</div>`;
+  }
+
+  function header(w, phase, {tabs = true, sub = ''} = {}) {
+    const race = phase === 'offseason' ? null : w;
+    const title = race ? race.name : 'Formula 1';
+    const line = sub || (race ? `Round ${race.round} of ${race.rounds}` : `${state.data.calendar?.season || ''} season complete`);
+    const tab = pickTab(phase);
+    return `<header class="top">${logo('small')}<div class="t"><b>${esc(title)}</b><span>${esc(line)}</span></div>${staleNote(true)}<div class="chequer" aria-hidden="true"></div></header>
+      ${tabs ? `<div class="seg tabs" role="group" aria-label="Views">${[['weekend', phase === 'live' ? 'Live' : 'Weekend'], ['results', 'Results'], ['standings', 'Standings']]
+        .map(([key, label]) => `<button type="button" data-act="tab" data-key="${key}" aria-pressed="${tab === key}">${label}</button>`).join('')}</div>` : ''}`;
+  }
+
+  function medium(phase, w) {
+    const tab = pickTab(phase);
+    const side = tab === 'weekend' && (phase === 'weekend' || phase === 'results')
+      ? `<div class="pane" style="flex:.75"><div class="pane-head"><h2>Championship</h2></div>${miniStandings(10)}</div>` : '';
+    return rail(w, phase, tab) + `<div class="main">${onePane(phase, w, tab)}${side}</div>`;
+  }
+  function compact(phase, w) {
+    return header(w, phase) + `<div class="cbody">${onePane(phase, w, pickTab(phase))}</div>`;
+  }
+  // The strip and the smallest tile: the next session's countdown, or what's live.
+  function strip(phase, w) {
+    const n = w.live || w.next;
+    if (!n || phase === 'far' || phase === 'offseason' || phase === 'results') {
+      const next = phase === 'offseason' ? M.nextSeason(state.data)?.race : (phase === 'results' ? M.targetRace(state.data.calendar, state.now()) : M.targetRace(state.data.calendar, state.now()));
+      const at = next?.sessions?.at(-1)?.at;
+      const sub = next && at > state.now() ? `Next race in ${M.daysUntil(at, state.now())} days · ${longDate(at)}` : 'Season complete';
+      return header(next ? {...w, name: next.name, round: next.round} : w, next ? 'far' : 'offseason', {tabs: false, sub}) +
+        `<div class="cbody centre">${next && at > state.now() ? `<div class="next-race"><div class="days"><b>${M.daysUntil(at, state.now())}</b><span>days</span></div></div>` : '<p class="note">The next calendar isn’t out yet.</p>'}</div>`;
+    }
+    if (w.live) {
+      const top = M.liveRows(w.live).slice(0, 3);
+      return header(w, phase, {tabs: false, sub: `${w.live.name} · Live${tvText(w.live) ? ' · ' + tvText(w.live) : ''}`}) +
+        `<div class="cbody centre"><span class="live-badge" style="font-size:calc(30*var(--u))">${esc(w.live.short)} live</span>${top.length && !covered() ? `<div class="podium">${top.map(r => `<span style="--tc:${r.color}"><i></i>${esc(r.pos)} ${esc(r.code)}</span>`).join('')}</div>` : ''}</div>`;
+    }
+    return header(w, phase, {tabs: false, sub: `${n.name} · ${n.tbc ? 'time to come' : `${day(n.at)} ${time(n.at)}`}${tvText(n) ? ' · ' + tvText(n) : ''}`}) +
+      `<div class="cbody centre">${countBlock(w, {label: false, when: false})}</div>`;
+  }
+
+  // Leave out whole rows that would be cut by their box.
+  function fit() {
+    for (const box of app.querySelectorAll('.pane')) {
+      const bottom = box.getBoundingClientRect().bottom + 0.5;
+      for (const row of box.querySelectorAll('.trow, .srow, .strow')) row.hidden = row.getBoundingClientRect().bottom > bottom;
+    }
+  }
+
   function render() {
     const d = state.data;
     const mode = M.mode(state.settings, state.theme);
     app.dataset.mode = mode;
+    const layout = pickLayout();
+    app.dataset.layout = layout;
     const now = state.now();
     const phase = d ? M.phase(d, now) : (state.error ? 'unavailable' : 'connecting');
+    app.dataset.phase = phase;
     if (phase === 'connecting' || phase === 'unavailable') { app.innerHTML = stateScreen(phase); return; }
     const w = M.weekend(d, now);
-    app.dataset.phase = phase;
-    app.innerHTML = wide(phase, w);
+    app.innerHTML = layout === 'wide' ? wide(phase, w) : layout === 'medium' ? medium(phase, w)
+      : layout === 'compact' ? compact(phase, w) : strip(phase, w);
     for (const t of app.querySelectorAll('.tower[data-gap="tight"]')) t.style.rowGap = 'calc(3*var(--u))';
+    fit();
     loadLogo();
   }
 
