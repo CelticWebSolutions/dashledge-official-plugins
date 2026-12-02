@@ -1,0 +1,361 @@
+/* Audiobookshelf, laid out as Audiobookshelf lays itself out: its dark app bar, its Home
+   page's wooden shelves with their black-and-gold placards, and its player. Sizes are
+   reference pixels times --s, so a placement keeps its physical size at the native
+   viewport (2560 × 720 on the Edge).
+
+   Tokens, each from Audiobookshelf's own source (read 2026-12-01, server v2.38.0):
+   client/assets/tailwind.css (@theme), the web app:
+     --abs-accent  #1ad691  --color-accent
+     --abs-error   #ff5252  --color-error
+     --abs-info    #2196f3  --color-info
+     --abs-success #4caf50  --color-success (finished)
+     --abs-warning #fb8c00  --color-warning (the progress strip under a cover)
+     page #373838 --color-bg, app bar #232323 --color-primary, #111111 --color-black-600
+   client/assets/app.css:
+     --bookshelf-divider-bg  linear-gradient(180deg, #95775a 0%, #674625 17%, #674625 88%, #473019 100%)
+     .shinyBlack (shelf placard)  #19191a → #0f0f0f (315deg), border rgba(255,244,182,.6), text #fce3a6
+     .categoryPlacard letter-spacing 1px; .box-shadow-book 4px 1px 8px #11111166
+   audiobookshelf-app assets/tailwind.css (the app's dark, light and black themes):
+     dark   bg 56 56 56, primary 35 35 35, secondary 47 48 48, fg 230 237 243, fg-muted 142 147 153,
+            border 75 85 89, track 107 114 128, track-cursor 229 231 235, bg-hover 102 104 107
+     light  bg 255 255 255, primary 222 222 222, secondary 246 248 250, fg 37 37 37, fg-muted 101 109 118,
+            border 189 191 191, track 189 191 191, track-cursor 101 109 118, bg-hover 208 210 212
+     black  bg 0 0 0, primary 0 0 0, secondary 0 0 0, fg 230 237 243, fg-muted 120 126 132,
+            border 55 62 65, track 107 114 128, track-cursor 229 231 235
+   Radii: Tailwind's rounded-sm 2px (covers), rounded-md 6px (cards), rounded-full (chips).
+   Type: Source Sans Pro (--font-sans), bundled in fonts/ under the SIL OFL 1.1.
+
+   No CSS gradient sits behind anything that moves: the only gradients are the shelf's
+   wooden ledge and its placard, static, under static text. Cards and tracks are flat. */
+@font-face{font-family:"Source Sans Pro";font-weight:400;font-style:normal;src:url(fonts/source-sans-pro-regular-latin.woff2) format("woff2")}
+@font-face{font-family:"Source Sans Pro";font-weight:600;font-style:normal;src:url(fonts/source-sans-pro-semibold-latin.woff2) format("woff2")}
+
+:root{
+  --s:var(--dl-scale);
+  --abs-accent:#1ad691;
+  --abs-error:#ff5252;
+  --abs-info:#2196f3;
+  --abs-success:#4caf50;
+  --abs-warning:#fb8c00;
+  --abs-wood:linear-gradient(180deg,#95775a 0%,#674625 17%,#674625 88%,#473019 100%);
+  --abs-placard:linear-gradient(315deg,#19191a 0%,#0f0f0f 74%);
+  --abs-gold:#fce3a6;
+  --abs-gold-line:rgba(255,244,182,.6);
+  --font:"Source Sans Pro",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  --r-sm:calc(2px*var(--s));
+  --r-md:calc(6px*var(--s));
+  --gap:calc(20px*var(--s));
+  --bar-h:calc(64px*var(--s));
+}
+/* Dark, the web app's own: the page #373838 under a #232323 app bar. */
+.abs{
+  --abs-page:#2e2e2e;
+  --abs-bg:#373838;
+  --abs-bar:#232323;
+  --abs-card:#2f3030;
+  --abs-raised:#383838;
+  --abs-hover:#66686b;
+  --abs-fg:#e6edf3;
+  --abs-muted:#8e9399;
+  --abs-line:#4b5559;
+  --abs-track:#6b7280;
+  --abs-cursor:#e5e7eb;
+  --abs-ph:#232323;
+  --abs-shadow:#11111166;
+  color-scheme:dark;
+}
+.abs[data-mode="light"]{
+  --abs-page:#f6f8fa;
+  --abs-bg:#ffffff;
+  --abs-bar:#dedede;
+  --abs-card:#ffffff;
+  --abs-raised:#f6f8fa;
+  --abs-hover:#d0d2d4;
+  --abs-fg:#252525;
+  --abs-muted:#656d76;
+  --abs-line:#bdbfbf;
+  --abs-track:#bdbfbf;
+  --abs-cursor:#656d76;
+  --abs-ph:#dedede;
+  --abs-shadow:#11111133;
+  color-scheme:light;
+}
+.abs[data-mode="black"]{
+  --abs-page:#000;
+  --abs-bg:#000;
+  --abs-bar:#000;
+  --abs-card:#111111;
+  --abs-raised:#111111;
+  --abs-hover:#232323;
+  --abs-fg:#e6edf3;
+  --abs-muted:#787e84;
+  --abs-line:#373e41;
+  --abs-track:#6b7280;
+  --abs-cursor:#e5e7eb;
+  --abs-ph:#111111;
+  --abs-shadow:#00000099;
+  color-scheme:dark;
+}
+/* The ui kit, in Audiobookshelf's colours, whatever Dashledge's theme. */
+.abs{--dl-bg:var(--abs-page);--dl-panel:var(--abs-card);--dl-border:var(--abs-line);--dl-text:var(--abs-fg);--dl-sub:var(--abs-muted);--dl-accent:var(--abs-accent);--dl-font:var(--font)}
+
+html,body{height:100%;margin:0}
+body{overflow:hidden;background:var(--abs-page,#2e2e2e);font-family:var(--font)}
+.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+button{font:inherit;color:inherit;touch-action:manipulation}
+p,h2,h3,dl,dd{margin:0}
+.abs{box-sizing:border-box;height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr);background:var(--abs-page);color:var(--abs-fg);font-family:var(--font);font-variant-numeric:tabular-nums}
+.abs *,.abs *::before,.abs *::after{box-sizing:border-box}
+.abs>.notice,.abs>.stage,.abs>.whole{grid-row:3}
+.abs>.notice{grid-row:2;margin:calc(12px*var(--s)) var(--gap) 0}
+.abs>.whole{align-self:center;justify-self:center;margin:var(--gap);text-align:center}
+.abs [hidden]{display:none!important}
+
+/* ---- Buttons: Audiobookshelf's ui-btn, flat on the bar colour; the first action in green. */
+.abs-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:.4em;min-height:var(--dl-tap);min-width:var(--dl-tap);padding:0 calc(18px*var(--s));border:1px solid var(--abs-line);border-radius:var(--r-md);background:var(--abs-raised);color:var(--abs-fg);font-size:calc(18px*var(--s));font-weight:600;cursor:pointer}
+.abs-btn.primary{background:var(--abs-success);border-color:var(--abs-success);color:#fff}
+.abs-btn:active{filter:brightness(1.15)}
+.abs-btn:focus-visible,.tab:focus-visible,.other:focus-visible,.books:focus-visible,.sessions:focus-visible{outline:2px solid var(--abs-accent);outline-offset:2px}
+.abs-btn.icon{padding:0}
+.abs-btn.icon svg{width:calc(24px*var(--s));height:calc(24px*var(--s));fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.actions{display:flex;gap:calc(12px*var(--s));justify-content:center;flex-wrap:wrap}
+.dl-loading,.dl-empty,.dl-error{font-size:calc(20px*var(--s));color:var(--abs-muted)}
+.dl-empty,.dl-error{display:grid;justify-items:center;gap:calc(14px*var(--s));text-align:center;max-width:calc(560px*var(--s))}
+.dl-error p{color:var(--abs-fg)}
+
+/* ---- App bar: #232323, the mark, "audiobookshelf" in lowercase, as Audiobookshelf's own. */
+.appbar{grid-row:1;display:flex;align-items:center;gap:calc(18px*var(--s));height:var(--bar-h);padding:0 var(--gap);background:var(--abs-bar);box-shadow:0 calc(4px*var(--s)) calc(6px*var(--s)) #11111144;min-width:0;position:relative;z-index:2}
+.brand{display:flex;align-items:center;gap:calc(10px*var(--s));flex:none}
+.brand .mark{width:calc(34px*var(--s));height:calc(34px*var(--s));border-radius:calc(7px*var(--s))}
+.brand b{font-size:calc(24px*var(--s));font-weight:400;letter-spacing:.01em;color:var(--abs-fg);white-space:nowrap}
+.server{flex:0 1 auto;min-width:0;font-size:calc(18px*var(--s));color:var(--abs-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tabs{display:none;gap:calc(4px*var(--s));padding:calc(3px*var(--s));border-radius:var(--r-md);background:var(--abs-page);flex:none}
+.tab{min-height:calc(38px*var(--s));min-width:var(--dl-tap);padding:0 calc(14px*var(--s));border:0;border-radius:calc(4px*var(--s));background:transparent;color:var(--abs-muted);font-size:calc(17px*var(--s));font-weight:600;cursor:pointer;white-space:nowrap}
+.tab[aria-pressed="true"]{background:var(--abs-raised);color:var(--abs-fg)}
+.tab .count{color:var(--abs-accent)}
+.totals{display:flex;gap:calc(22px*var(--s));margin-left:auto;min-width:0;overflow:hidden}
+.total{display:flex;flex-direction:column-reverse;align-items:flex-start;line-height:1.05;flex:none}
+.total dd{font-size:calc(22px*var(--s));font-weight:600;color:var(--abs-fg)}
+.total dt{font-size:calc(13px*var(--s));color:var(--abs-muted);text-transform:uppercase;letter-spacing:.06em}
+.status{display:flex;align-items:center;gap:calc(8px*var(--s));flex:none;margin-left:calc(8px*var(--s));min-height:var(--dl-tap);font-size:calc(16px*var(--s));color:var(--abs-muted);white-space:nowrap}
+.totals:empty+.status{margin-left:auto}
+.status .dot{width:calc(10px*var(--s));height:calc(10px*var(--s));border-radius:50%;background:var(--abs-track)}
+.status[data-kind="live"] .dot{background:var(--abs-accent)}
+.status[data-kind="idle"] .dot{background:var(--abs-success)}
+.status[data-kind="stale"] .dot{background:var(--abs-warning)}
+.status[data-kind="stopped"] .dot{background:var(--abs-error)}
+.status[data-kind="stale"],.status[data-kind="stopped"]{cursor:pointer}
+.status .status-short{display:none}
+.status .retry{min-height:calc(38px*var(--s));font-size:calc(15px*var(--s));padding:0 calc(12px*var(--s))}
+
+.notice{display:flex;align-items:center;gap:var(--gap);padding:calc(10px*var(--s)) calc(16px*var(--s));border-radius:var(--r-md);background:var(--abs-card);border-left:calc(4px*var(--s)) solid var(--abs-error);font-size:calc(17px*var(--s))}
+.notice p{flex:1;min-width:0}
+
+/* ---- Covers: square, as Audiobookshelf draws them by default, with a title card until the
+   image is in, and the warning-orange strip of progress along the bottom. */
+.cover{position:relative;flex:none;aspect-ratio:1;border-radius:var(--r-sm);overflow:hidden;background:var(--abs-ph);box-shadow:4px 1px 8px var(--abs-shadow),-4px 1px 8px var(--abs-shadow),1px -4px 8px var(--abs-shadow)}
+.cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}
+.cover.loaded img{opacity:1}
+.cover.loaded .ph{visibility:hidden}
+.ph{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:.4em;padding:10%;text-align:center;color:var(--abs-fg);overflow:hidden}
+.ph-title{font-size:max(calc(12px*var(--s)),.11em);font-weight:600;line-height:1.15;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.ph-author{font-size:max(calc(10px*var(--s)),.08em);color:var(--abs-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cover{font-size:calc(140px*var(--s))}
+.cover.small{font-size:calc(120px*var(--s))}
+.cover.thumb{font-size:calc(64px*var(--s))}
+.cover.thumb .ph-author{display:none}
+.cover .chip{position:absolute;left:calc(6px*var(--s));bottom:calc(10px*var(--s));max-width:calc(100% - 12px*var(--s));padding:calc(2px*var(--s)) calc(8px*var(--s));border-radius:999px;background:#000000b3;color:#fff;font-size:calc(13px*var(--s));font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cover .cover-progress{position:absolute;left:0;right:0;bottom:0;height:calc(5px*var(--s));border-radius:0;background:transparent}
+.cover .cover-progress .track-fill{background:var(--abs-warning)}
+
+/* ---- Tracks: the player's flat bar, played in the track cursor's grey. */
+.track{position:relative;height:calc(6px*var(--s));border-radius:999px;background:var(--abs-track);overflow:hidden}
+.track-fill{position:absolute;inset:0;transform-origin:left center;transform:scaleX(0);background:var(--abs-cursor);border-radius:inherit}
+.times{display:flex;justify-content:space-between;gap:1em;font-size:calc(16px*var(--s));color:var(--abs-muted);white-space:nowrap}
+.times span{overflow:hidden;text-overflow:ellipsis}
+
+/* =========================================================================================
+   Bookshelf look
+   ========================================================================================= */
+.shelf-stage{display:grid;grid-template-columns:calc(620px*var(--s)) minmax(0,1fr);min-height:0}
+.pane{min-height:0;min-width:0;position:relative}
+.pane>.dl-loading,.pane>.dl-empty,.pane>.dl-error{position:absolute;inset:0;margin:auto;height:fit-content;padding:var(--gap)}
+.listen{display:flex;flex-direction:column;gap:calc(12px*var(--s));padding:var(--gap);background:var(--abs-bg);border-right:1px solid var(--abs-line)}
+.pane-title{font-size:calc(15px*var(--s));font-weight:600;color:var(--abs-muted);text-transform:uppercase;letter-spacing:.08em}
+.sessions{display:flex;flex-direction:column;gap:calc(12px*var(--s));min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.session{display:grid;grid-template-columns:auto minmax(0,1fr);gap:calc(16px*var(--s));align-items:center;padding:calc(12px*var(--s));border-radius:var(--r-md);background:var(--abs-card);border:1px solid var(--abs-line);flex:none}
+.session .cover{width:calc(120px*var(--s))}
+.session-copy{display:flex;flex-direction:column;gap:calc(5px*var(--s));min-width:0}
+.who{display:flex;align-items:center;gap:calc(8px*var(--s));font-size:calc(15px*var(--s));color:var(--abs-muted);min-width:0}
+.who-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.state-dot,.quiet-dot{flex:none;width:calc(9px*var(--s));height:calc(9px*var(--s));border-radius:50%;background:var(--abs-track)}
+.session[data-state="playing"] .state-dot{background:var(--abs-accent)}
+.session-title{font-size:calc(22px*var(--s));font-weight:600;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.session-sub,.session-chapter{font-size:calc(17px*var(--s));color:var(--abs-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.session-chapter{color:var(--abs-fg)}
+.session .track{margin-top:calc(4px*var(--s))}
+.session[data-state="paused"] .track-fill{background:var(--abs-muted)}
+.idle{display:flex;flex-direction:column;gap:calc(16px*var(--s));padding:calc(16px*var(--s));border-radius:var(--r-md);background:var(--abs-card);border:1px solid var(--abs-line)}
+.idle-head{display:flex;align-items:center;gap:calc(10px*var(--s));font-size:calc(19px*var(--s));color:var(--abs-muted)}
+.scope{font-size:calc(14px*var(--s));color:var(--abs-muted);margin-top:auto}
+
+/* Week of listening: Your Stats' bars, minutes per day, today in green. */
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:calc(8px*var(--s));height:calc(150px*var(--s))}
+.day{display:grid;grid-template-rows:auto minmax(0,1fr) auto;justify-items:center;gap:calc(4px*var(--s));min-width:0}
+.day-value{font-size:calc(14px*var(--s));color:var(--abs-muted);min-height:1.2em}
+.day-stem{position:relative;width:min(100%,calc(34px*var(--s)));height:100%;border-radius:var(--r-sm) var(--r-sm) 0 0;background:var(--abs-raised);overflow:hidden}
+.day-bar{position:absolute;inset:0;transform-origin:bottom center;background:var(--abs-track)}
+.day.today .day-bar{background:var(--abs-accent)}
+.day.today .day-value,.day.today .day-name{color:var(--abs-fg);font-weight:600}
+.day-name{font-size:calc(14px*var(--s));color:var(--abs-muted)}
+
+/* Shelves: the Home page's rows of covers resting on a wooden ledge, each named on its
+   black-and-gold placard. Rows scroll sideways; the stack scrolls down a shelf at a time. */
+.home{background:var(--abs-page);overflow:hidden}
+.shelves{height:100%;overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:y mandatory;scrollbar-width:none;--cover:calc(140px*var(--s));--cap:calc(46px*var(--s))}
+.shelf{scroll-snap-align:start;position:relative;height:var(--shelf-h,auto);padding-top:calc(16px*var(--s));display:flex;flex-direction:column;justify-content:flex-end}
+.books{display:flex;gap:calc(22px*var(--s));padding:0 calc(28px*var(--s)) calc(6px*var(--s));overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;scroll-snap-type:x proximity;scroll-padding-inline:calc(28px*var(--s))}
+.books::-webkit-scrollbar,.shelves::-webkit-scrollbar,.sessions::-webkit-scrollbar{display:none}
+.tile{flex:none;width:var(--cover);scroll-snap-align:start;display:flex;flex-direction:column;gap:calc(6px*var(--s))}
+.tile .cover{width:var(--cover)}
+.caption{height:var(--cap);min-width:0}
+.tile-title{font-size:calc(16px*var(--s));font-weight:600;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile-sub{font-size:calc(14px*var(--s));color:var(--abs-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ledge{position:relative;flex:none;height:calc(24px*var(--s));background:var(--abs-wood);box-shadow:2px 14px 8px #111111aa}
+.placard{position:absolute;left:calc(64px*var(--s));top:calc(-3px*var(--s));min-width:calc(176px*var(--s));max-width:calc(100% - 96px*var(--s));height:calc(30px*var(--s));display:flex;align-items:center;justify-content:center;padding:0 calc(14px*var(--s));border:1px solid var(--abs-gold-line);border-radius:var(--r-sm);background:var(--abs-placard);color:var(--abs-gold);font-size:calc(15px*var(--s));font-weight:400;letter-spacing:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* =========================================================================================
+   Player look
+   ========================================================================================= */
+.player-stage{display:grid;grid-template-columns:minmax(0,1fr) calc(520px*var(--s));min-height:0;background:var(--abs-bg)}
+.abs[data-side="no"] .player-stage{grid-template-columns:minmax(0,1fr)}
+.hero{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;column-gap:calc(36px*var(--s));padding:calc(28px*var(--s)) calc(36px*var(--s));min-height:0;min-width:0}
+.hero .cover.big{grid-row:1/3;height:100%;width:auto;max-width:calc(560px*var(--s));font-size:calc(300px*var(--s));align-self:center}
+.hero-copy{display:flex;flex-direction:column;justify-content:center;gap:calc(8px*var(--s));min-width:0;min-height:0;overflow:hidden}
+.kicker{display:flex;align-items:center;gap:calc(10px*var(--s));font-size:calc(17px*var(--s));font-weight:600;color:var(--abs-muted);text-transform:uppercase;letter-spacing:.07em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kicker::before{content:"";flex:none;width:calc(11px*var(--s));height:calc(11px*var(--s));border-radius:50%;background:var(--abs-track)}
+.abs[data-playing="yes"] .kicker::before{background:var(--abs-accent)}
+.hero-title{font-size:calc(46px*var(--s));font-weight:600;line-height:1.08;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hero-episode{font-size:calc(24px*var(--s));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hero-author{font-size:calc(22px*var(--s));color:var(--abs-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hero-chapter{margin-top:calc(14px*var(--s));font-size:calc(21px*var(--s));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chapter-track{height:calc(10px*var(--s));margin-top:calc(6px*var(--s))}
+.book-track{height:calc(5px*var(--s));margin-top:calc(14px*var(--s))}
+.hero .times{font-size:calc(18px*var(--s))}
+.hero-device{margin-top:calc(10px*var(--s));font-size:calc(16px*var(--s));color:var(--abs-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.abs[data-playing="no"] .hero .track-fill{background:var(--abs-muted)}
+.pager{grid-column:2;display:flex;align-items:center;gap:calc(10px*var(--s));padding-top:calc(10px*var(--s))}
+.pager-count{font-size:calc(16px*var(--s));color:var(--abs-muted);min-width:4em;text-align:center}
+.side{display:flex;flex-direction:column;gap:calc(22px*var(--s));padding:calc(24px*var(--s));background:var(--abs-card);border-left:1px solid var(--abs-line);min-height:0;overflow:hidden}
+.side-title{font-size:calc(15px*var(--s));font-weight:600;color:var(--abs-muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:calc(10px*var(--s))}
+.side-sub{text-transform:none;letter-spacing:0;font-weight:400}
+.others{min-height:0;flex:0 1 auto;display:flex;flex-direction:column}
+.other-list{display:flex;flex-direction:column;gap:calc(8px*var(--s));overflow-y:auto;scrollbar-width:none;min-height:0}
+.other{flex:none;display:grid;grid-template-columns:auto minmax(0,1fr);gap:calc(12px*var(--s));align-items:center;min-height:var(--dl-tap);padding:calc(8px*var(--s));border:1px solid var(--abs-line);border-radius:var(--r-md);background:var(--abs-bg);text-align:left;cursor:pointer}
+.other:active{background:var(--abs-hover)}
+.other .cover{width:calc(64px*var(--s))}
+.other-copy{display:flex;flex-direction:column;gap:calc(3px*var(--s));min-width:0}
+.other-title{font-size:calc(17px*var(--s));font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.other-sub{font-size:calc(14px*var(--s));color:var(--abs-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.other .track{height:calc(4px*var(--s));margin-top:calc(4px*var(--s))}
+.other[data-state="paused"] .track-fill{background:var(--abs-muted)}
+.your-week{margin-top:auto;flex:none}
+/* Where the side lists the other listeners, the pager would repeat it. */
+.abs[data-side="yes"]:is([data-w="wide"],[data-w="mid"]) .pager{display:none}
+.your-week .week{height:calc(140px*var(--s))}
+.week-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(10px*var(--s)) calc(16px*var(--s));margin-top:calc(16px*var(--s))}
+.week-stats div{display:flex;flex-direction:column-reverse}
+.week-stats dd{font-size:calc(24px*var(--s));font-weight:600}
+.week-stats dt{font-size:calc(13px*var(--s));color:var(--abs-muted);text-transform:uppercase;letter-spacing:.06em}
+.player-empty,.player-loading{grid-column:1/-1;align-self:center;justify-self:center;padding:var(--gap)}
+
+/* =========================================================================================
+   Sizes, in reference pixels (view.js sets data-w and data-h)
+   ========================================================================================= */
+/* Featured (about 1266 × 540): narrower columns. */
+.abs[data-w="mid"] .shelf-stage{grid-template-columns:calc(440px*var(--s)) minmax(0,1fr)}
+.abs[data-w="mid"] .session .cover{width:calc(96px*var(--s))}
+.abs[data-w="mid"] .session-title{font-size:calc(20px*var(--s))}
+.abs[data-w="mid"] .player-stage{grid-template-columns:minmax(0,1fr) calc(380px*var(--s))}
+.abs[data-w="mid"] .hero-title{font-size:calc(36px*var(--s))}
+.abs[data-w="mid"] .hero{column-gap:calc(26px*var(--s));padding:calc(22px*var(--s)) calc(26px*var(--s))}
+.abs[data-w="mid"] .total[data-key="size"],.abs[data-w="mid"] .total[data-key="authors"]{display:none}
+
+/* One pane at a time below that, chosen with the tabs. */
+.abs:is([data-w="narrow"],[data-w="tiny"]) .tabs{display:flex}
+.abs:is([data-w="narrow"],[data-w="tiny"]) .totals{display:none}
+.abs:is([data-w="narrow"],[data-w="tiny"]) .status{margin-left:auto}
+.abs:is([data-w="narrow"],[data-w="tiny"]) .server{display:none}
+.abs:is([data-w="narrow"],[data-w="tiny"]) .shelf-stage{grid-template-columns:minmax(0,1fr)}
+.abs:is([data-w="narrow"],[data-w="tiny"])[data-show="listen"] .home,.abs:is([data-w="narrow"],[data-w="tiny"])[data-show="home"] .listen{display:none}
+.abs:is([data-w="narrow"],[data-w="tiny"]) .listen{border-right:0}
+.abs[data-look="player"]:is([data-w="narrow"],[data-w="tiny"]) .tabs{display:none}
+.abs:is([data-w="narrow"],[data-w="tiny"]) .player-stage{grid-template-columns:minmax(0,1fr)}
+.abs:is([data-w="narrow"],[data-w="tiny"]) .side{display:none}
+.abs[data-w="narrow"] .hero-title{font-size:calc(30px*var(--s))}
+.abs[data-w="narrow"] .hero{column-gap:calc(22px*var(--s));padding:calc(20px*var(--s))}
+.abs[data-w="narrow"] .hero-author,.abs[data-w="narrow"] .hero-chapter{font-size:calc(18px*var(--s))}
+
+/* Short placements (strips): a slimmer bar, one shelf in view, one card. */
+.abs[data-h="short"]{--bar-h:calc(52px*var(--s));--gap:calc(14px*var(--s))}
+.abs[data-h="short"] .brand b{font-size:calc(20px*var(--s))}
+.abs[data-h="short"] .brand .mark{width:calc(28px*var(--s));height:calc(28px*var(--s))}
+.abs[data-h="short"] .pane-title{display:none}
+.abs[data-h="short"] .shelves{--cap:calc(40px*var(--s))}
+.abs[data-h="short"] .shelf{padding-top:calc(10px*var(--s))}
+.abs[data-h="short"] .ledge{height:calc(20px*var(--s))}
+.abs[data-h="short"] .placard{height:calc(26px*var(--s));font-size:calc(14px*var(--s));min-width:calc(140px*var(--s));left:calc(28px*var(--s))}
+.abs[data-h="short"] .listen{padding:calc(12px*var(--s)) var(--gap)}
+.abs[data-h="short"] .session{padding:0;border:0;background:transparent}
+.abs[data-h="short"] .session .cover{width:calc(128px*var(--s))}
+.abs[data-h="short"] .sessions{scroll-snap-type:y mandatory}
+.abs[data-h="short"] .session{scroll-snap-align:start;min-height:100%}
+.abs[data-h="short"] .idle{padding:0;border:0;background:transparent;gap:calc(8px*var(--s));height:100%}
+.abs[data-h="short"] .idle .week{height:auto;flex:1;min-height:0}
+.abs[data-h="short"] .hero{padding:calc(14px*var(--s)) var(--gap);column-gap:calc(18px*var(--s))}
+.abs[data-h="short"] .hero-title{font-size:calc(26px*var(--s));-webkit-line-clamp:1}
+.abs[data-h="short"] .hero-copy{gap:calc(4px*var(--s))}
+.abs[data-h="short"] .kicker{font-size:calc(14px*var(--s))}
+.abs[data-h="short"] .hero-author,.abs[data-h="short"] .hero-episode{font-size:calc(17px*var(--s))}
+.abs[data-h="short"] .hero-chapter{margin-top:calc(6px*var(--s));font-size:calc(16px*var(--s))}
+.abs[data-h="short"] .hero .times{font-size:calc(15px*var(--s))}
+.abs[data-h="short"] .book-track{margin-top:calc(8px*var(--s))}
+.abs[data-h="short"] .hero-device{display:none}
+.abs[data-h="short"] .pager{padding-top:calc(4px*var(--s))}
+
+/* The smallest tiles: the mark alone, status as a dot and an age. */
+.abs[data-w="tiny"] .brand b{display:none}
+.abs[data-w="tiny"] .status .status-text{display:none}
+.abs[data-w="tiny"] .status .status-short{display:inline}
+.abs[data-w="tiny"] .appbar{gap:calc(10px*var(--s))}
+.abs[data-w="tiny"] .tab{padding:0 calc(10px*var(--s));font-size:calc(15px*var(--s))}
+.abs[data-w="tiny"] .session{gap:calc(12px*var(--s))}
+.abs[data-w="tiny"] .session .cover{width:calc(96px*var(--s))}
+.abs[data-w="tiny"] .session-title{font-size:calc(18px*var(--s))}
+.abs[data-w="tiny"] .session-sub,.abs[data-w="tiny"] .session-chapter{font-size:calc(15px*var(--s))}
+.abs[data-w="tiny"] .session-chapter{display:none}
+.abs[data-w="tiny"] .times{font-size:calc(14px*var(--s))}
+.abs[data-w="tiny"] .hero-title{font-size:calc(21px*var(--s));-webkit-line-clamp:2}
+.abs[data-w="tiny"] .hero-chapter,.abs[data-w="tiny"] .chapter-track,.abs[data-w="tiny"] #heroChapterTimes,.abs[data-w="tiny"] .hero-episode{display:none}
+.abs[data-w="tiny"] .kicker{font-size:calc(13px*var(--s))}
+.abs[data-w="tiny"] .hero-author{font-size:calc(15px*var(--s))}
+.abs[data-w="tiny"] .hero .times{font-size:calc(14px*var(--s))}
+.abs[data-w="tiny"] .hero .times .t-elapsed{display:none}
+.abs[data-w="tiny"] .hero .times{justify-content:flex-end}
+.abs[data-w="tiny"] .pager-count{min-width:3em;font-size:calc(14px*var(--s))}
+.abs[data-w="tiny"] .placard{min-width:0}
+
+/* Player in narrow placements: a smaller cover beside the copy, the copy from the top. */
+.abs:is([data-w="narrow"],[data-w="tiny"]) .hero .cover.big{height:auto;width:min(calc(240px*var(--s)),38vw);align-self:start;font-size:calc(200px*var(--s))}
+.abs[data-w="narrow"][data-h="tall"] .hero-title{-webkit-line-clamp:3}
+.abs[data-w="narrow"][data-h="tall"] .hero-chapter{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.abs:is([data-w="narrow"],[data-w="tiny"]) .hero-copy{justify-content:flex-start}
+/* Short placements: the book's track and time left only; the chapter waits for more room. */
+.abs[data-h="short"] .hero-chapter,.abs[data-h="short"] .chapter-track,.abs[data-h="short"] #heroChapterTimes,.abs[data-h="short"] .hero-episode{display:none}
+.abs[data-h="short"] .hero .cover.big{height:100%;width:auto;align-self:center}
+.abs[data-h="short"] .hero-title{-webkit-line-clamp:1}
+.abs[data-h="short"] .hero-copy{justify-content:center}
+/* Narrow bars have no room for Retry: the stale chip itself retries (view.js). */
+.abs:is([data-w="narrow"],[data-w="tiny"]) .status .retry{display:none}
+.abs[data-w="narrow"][data-h="short"] .status .status-text{display:none}
+.abs[data-w="narrow"][data-h="short"] .status .status-short{display:inline}

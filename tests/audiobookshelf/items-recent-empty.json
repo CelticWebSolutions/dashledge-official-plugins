@@ -1,0 +1,14 @@
+{
+  "results": [],
+  "total": 0,
+  "limit": 12,
+  "page": 0,
+  "sortBy": "addedAt",
+  "sortDesc": true,
+  "filterBy": null,
+  "mediaType": "book",
+  "minified": true,
+  "collapseseries": false,
+  "include": "",
+  "offset": 0
+}

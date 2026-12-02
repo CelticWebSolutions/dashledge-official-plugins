@@ -1,0 +1,123 @@
+{
+  "apiVersion": 2,
+  "id": "plugin.dashledge.audiobookshelf",
+  "title": "Audiobookshelf",
+  "description": "Who's listening on your Audiobookshelf server, with chapter and time left, beside Continue Listening, new books and episodes.",
+  "version": "1.0.0",
+  "category": "Music & media",
+  "icon": "icon.svg",
+  "license": "MIT",
+  "homepage": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/audiobookshelf",
+  "minAppVersion": "0.28.1",
+  "view": {
+    "entry": "view/index.html",
+    "viewport": "native",
+    "theme": true
+  },
+  "sources": {
+    "min": 1,
+    "max": 1,
+    "auth": "bearer",
+    "test": [
+      "api/libraries"
+    ],
+    "setup": {
+      "intro": "Shows who's listening on your Audiobookshelf server, with the chapter and time left, beside your Continue Listening, the newest books and podcast episodes, and your libraries' totals.",
+      "steps": [
+        "Copy the address you open Audiobookshelf at, with its port, such as http://tower.local:13378/. If it sits behind a path, such as /audiobookshelf, include the path.",
+        "Sign in to Audiobookshelf as an admin and open Settings → API Keys, then choose Add API Key.",
+        "Give it a name, leave it without an expiry, and under Act on behalf of user choose an admin to see everyone who's listening, or your own user to see only your listening.",
+        "Create it and copy the key. Audiobookshelf shows it only once."
+      ],
+      "link": {
+        "label": "Audiobookshelf’s API guide",
+        "url": "https://api.audiobookshelf.org/"
+      },
+      "address": {
+        "label": "Audiobookshelf URL",
+        "placeholder": "http://tower.local:13378/"
+      },
+      "credential": {
+        "label": "API key",
+        "hint": "From Settings → API Keys. Servers before 2.26 use the API token under Settings → Users."
+      }
+    }
+  },
+  "permissions": [
+    "images",
+    "settings",
+    "settings.choices",
+    "ui"
+  ],
+  "images": [
+    "api/items/*/cover"
+  ],
+  "settings": [
+    {
+      "id": "look",
+      "label": "Look",
+      "type": "choice",
+      "options": [
+        {
+          "value": "shelf",
+          "label": "Bookshelf"
+        },
+        {
+          "value": "player",
+          "label": "Player"
+        }
+      ],
+      "default": "shelf",
+      "help": "Bookshelf puts who's listening beside Audiobookshelf's shelves. Player gives the book being heard the whole widget."
+    },
+    {
+      "id": "appearance",
+      "label": "Appearance",
+      "type": "choice",
+      "options": [
+        {
+          "value": "auto",
+          "label": "Automatic"
+        },
+        {
+          "value": "light",
+          "label": "Light"
+        },
+        {
+          "value": "dark",
+          "label": "Dark"
+        },
+        {
+          "value": "black",
+          "label": "Black"
+        }
+      ],
+      "default": "auto",
+      "help": "Audiobookshelf’s light, dark or black theme. Automatic follows Dashledge’s theme."
+    },
+    {
+      "id": "libraries",
+      "label": "Libraries",
+      "type": "multi",
+      "dynamic": true,
+      "default": [
+        "*"
+      ],
+      "help": "Which libraries the shelves and totals cover. All of them unless you choose."
+    },
+    {
+      "id": "users",
+      "label": "Show who's listening",
+      "type": "toggle",
+      "default": true,
+      "help": "Turn off to keep Audiobookshelf user names off a shared screen. The device's name still shows."
+    }
+  ],
+  "connector": {
+    "entry": "connector.js",
+    "commands": [
+      "refresh"
+    ],
+    "storage": 262144
+  }
+}

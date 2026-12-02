@@ -1,0 +1,467 @@
+// Audiobookshelf: who is listening now, what to pick up again, what was added, and how the
+// libraries and listening add up, from one Audiobookshelf server.
+//
+// Dashledge adds the API key as `Authorization: Bearer …` to every request to the
+// connection, so this file never sees it. Every read is a GET:
+//   status                               the server's version, every 30 minutes
+//   api/libraries                        the libraries and their kinds, every 10 minutes
+//   api/libraries/:id/stats              each library's totals, every 30 minutes
+//   api/libraries/:id/items              newest books (book libraries), every 5 minutes
+//   api/libraries/:id/recent-episodes    newest episodes (podcast libraries), every 5 minutes
+//   api/sessions/open                    everyone's open playback sessions (admin keys):
+//                                        every 5 seconds while someone listens, else 15
+//   api/me/items-in-progress, api/me/progress
+//                                        the key's own Continue Listening and its positions,
+//                                        every 30 seconds
+//   api/me/listening-stats               the key's own listening by day, every 10 minutes
+//
+// Open sessions are an admin's view. A key that acts for another user gets 404 there (403
+// from api/users/online on older servers), so live listening falls back to that user's own
+// progress: an item whose position moved in the last 90 seconds is being listened to.
+//
+// The view gets one object: {connected, server, libraries, live, progress, recent, listening}.
+// Each section keeps its last good data and says when it was read and why the latest read
+// failed, if it did. Nothing that could identify a listener's network or files (IP
+// addresses, device IDs, file paths, cover paths) leaves this file.
+
+const LIVE_ACTIVE_EVERY = 5 * 1000;
+const LIVE_IDLE_EVERY = 15 * 1000;
+// A key that can't see open sessions asks again now and then, in case it gains admin.
+const LIVE_DENIED_EVERY = 10 * 60 * 1000;
+const PROGRESS_EVERY = 30 * 1000;
+const RECENT_EVERY = 5 * 60 * 1000;
+const LIBRARIES_EVERY = 10 * 60 * 1000;
+const STATS_EVERY = 30 * 60 * 1000;
+const LISTENING_EVERY = 10 * 60 * 1000;
+const SERVER_EVERY = 30 * 60 * 1000;
+const TICK = 1000;
+
+const MAX_LIBRARIES = 16;
+const MAX_SESSIONS = 16;
+const PROGRESS_SIZE = 12;
+const RECENT_SIZE = 12;
+// Clients sync a playing session about every 15 seconds. Synced within this long, it is
+// playing; longer, it is paused; an open session nobody has synced for this long is left out.
+const PLAYING_WITHIN = 45 * 1000;
+const SESSION_GONE = 2 * 60 * 60 * 1000;
+// Without open sessions: a position saved this recently means someone is listening.
+const SELF_LIVE_WITHIN = 90 * 1000;
+
+const connection = dashledge.connection;
+const base = connection ? connection.address : '';
+
+const str = (v, max = 200) => (typeof v === 'string' ? v.trim().slice(0, max) : typeof v === 'number' && Number.isFinite(v) ? String(v).slice(0, max) : '');
+const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : typeof v === 'string' && v.trim() !== '' && Number.isFinite(Number(v)) ? Number(v) : null);
+const pos = v => { const n = num(v); return n !== null && n > 0 ? n : 0; };
+const list = v => (Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : []);
+const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+
+// Audiobookshelf IDs: UUIDs, or `li_…` style IDs on servers migrated from before 2.3. Only
+// these go into a path, so a value from the server can't reach another route.
+const ID = /^[A-Za-z0-9_-]{1,64}$/;
+const id = v => { const s = str(v, 64); return ID.test(s) ? s : ''; };
+// The cover route the manifest declares, sized for a shelf. Audiobookshelf answers WebP or
+// JPEG from its own cover cache; an item without a cover answers 404 and the view draws
+// its own placeholder.
+const cover = itemId => (itemId ? 'api/items/' + itemId + '/cover?width=480' : '');
+
+// Why a read failed, for the view: `auth` (the key was refused), `format` (not
+// Audiobookshelf's JSON, such as a proxy's sign-in page), or `unreachable`.
+class ReadError extends Error {
+  constructor(kind, message, status) { super(message); this.kind = kind; this.status = status; }
+}
+const problem = error => ({kind: error?.kind || 'unreachable', message: str(String(error?.message || error), 200)});
+
+async function get(path) {
+  let response;
+  try {
+    response = await fetch(base + path, {headers: {accept: 'application/json'}});
+  } catch (error) {
+    throw new ReadError('unreachable', 'Audiobookshelf didn’t answer. ' + str(String(error?.message || error), 120));
+  }
+  if (response.status === 401) {
+    throw new ReadError('auth', 'Audiobookshelf refused the API key (HTTP 401). It may have expired or been turned off in Settings → API Keys.', 401);
+  }
+  if (!response.ok) throw new ReadError('unreachable', 'Audiobookshelf answered HTTP ' + response.status + '.', response.status);
+  const text = await response.text();
+  if (/^\s*</.test(text)) {
+    throw new ReadError('format', 'The address answered with a web page, not Audiobookshelf’s API. Check the address and port.');
+  }
+  try { return JSON.parse(text); } catch {
+    throw new ReadError('format', 'The address answered with something that isn’t Audiobookshelf’s API. Check the address.');
+  }
+}
+
+// A book's or podcast's name and author, from a library item's minified media.
+function itemTitles(item) {
+  const media = obj(item.media), meta = obj(media.metadata);
+  const podcast = str(item.mediaType) === 'podcast';
+  return {
+    kind: podcast ? 'podcast' : 'book',
+    title: str(meta.title, 160) || (podcast ? 'Podcast' : 'Untitled'),
+    author: str(podcast ? meta.author : meta.authorName, 160),
+    narrator: podcast ? '' : str(meta.narratorName, 160),
+    series: podcast ? '' : str(meta.seriesName, 160),
+  };
+}
+
+// --- Open sessions ---------------------------------------------------------------------
+
+// What a player is called, as Audiobookshelf's Sessions page names it: the app and the
+// device, never its address or ID.
+function device(info) {
+  const d = obj(info);
+  const client = str(d.clientName, 60);
+  const machine = str(d.deviceName, 60) || [str(d.manufacturer, 40), str(d.model, 40)].filter(Boolean).join(' ');
+  const browser = str(d.browserName, 40), os = str(d.osName, 40);
+  const where = machine || [browser, os].filter(Boolean).join(' on ');
+  return [client, where].filter(Boolean).join(' · ').slice(0, 120);
+}
+
+// Audiobookshelf's play methods (server/utils/constants.js PlayMethod).
+const METHODS = {0: 'directplay', 1: 'directstream', 2: 'transcode', 3: 'local'};
+
+// The chapter a position falls in, and how many there are. Only that chapter is kept: a
+// book can have hundreds.
+function chapterAt(chapters, at) {
+  const all = list(chapters).map(c => ({title: str(c.title, 160), start: num(c.start) ?? 0, end: num(c.end) ?? 0}))
+    .filter(c => c.end > c.start).sort((a, b) => a.start - b.start);
+  if (!all.length) return null;
+  const index = all.findIndex(c => at >= c.start && at < c.end);
+  const i = index === -1 ? (at >= all[all.length - 1].end ? all.length - 1 : 0) : index;
+  return {index: i + 1, count: all.length, title: all[i].title || 'Chapter ' + (i + 1), start: all[i].start, end: all[i].end};
+}
+
+function sessionItem(s, users) {
+  const meta = obj(s.mediaMetadata);
+  const podcast = str(s.mediaType) === 'podcast';
+  const itemId = id(s.libraryItemId);
+  const position = Math.max(0, num(s.currentTime) ?? 0);
+  const duration = pos(s.duration);
+  const user = obj(s.user);
+  return {
+    id: str(s.id, 80) || itemId,
+    itemId, episodeId: id(s.episodeId), libraryId: id(s.libraryId),
+    kind: podcast ? 'podcast' : 'book',
+    // A podcast session's display title is the episode; its show is the metadata's title.
+    title: podcast ? str(meta.title, 160) || str(s.displayTitle, 160) || 'Podcast' : str(s.displayTitle, 160) || str(meta.title, 160) || 'Untitled',
+    episode: podcast ? str(s.displayTitle, 160) : '',
+    author: str(s.displayAuthor, 160) || str(podcast ? meta.author : meta.authorName, 160),
+    narrator: podcast ? '' : str(meta.narratorName, 160),
+    cover: cover(itemId),
+    duration, position: duration ? Math.min(position, duration) : position,
+    chapter: chapterAt(s.chapters, position),
+    method: METHODS[num(s.playMethod)] || 'directplay',
+    player: str(s.mediaPlayer, 40),
+    device: device(s.deviceInfo),
+    user: str(user.username, 80) || users.get(str(s.userId, 80)) || '',
+    listened: pos(s.timeListening),
+    started: pos(s.startedAt),
+    updated: pos(s.updatedAt),
+  };
+}
+
+// Playing, paused, or left open and forgotten, from how long ago the client last synced.
+function stateOf(updated, now) {
+  const age = now - updated;
+  return age <= PLAYING_WITHIN ? 'playing' : 'paused';
+}
+
+function parseSessions(reply, now) {
+  const r = obj(reply);
+  // api/sessions/open: {sessions: [{…, user}]}. api/users/online: {usersOnline, openSessions}.
+  const raw = list(r.sessions).length || !r.openSessions ? list(r.sessions) : list(r.openSessions);
+  const users = new Map(list(r.usersOnline).map(u => [str(u.id, 80), str(u.username, 80)]));
+  return raw.map(s => sessionItem(s, users))
+    .filter(s => s.itemId && s.updated && now - s.updated < SESSION_GONE)
+    .map(s => ({...s, state: stateOf(s.updated, now)}))
+    .sort((a, b) => (a.state === b.state ? b.updated - a.updated : a.state === 'playing' ? -1 : 1))
+    .slice(0, MAX_SESSIONS);
+}
+
+// --- Continue Listening ------------------------------------------------------------------
+
+const progressKey = (itemId, episodeId) => itemId + '/' + (episodeId || '');
+
+function progressItem(item, positions) {
+  const itemId = id(item.id);
+  const t = itemTitles(item);
+  const episode = obj(item.recentEpisode);
+  const episodeId = id(episode.id);
+  const p = positions.get(progressKey(itemId, episodeId)) || {};
+  const duration = pos(p.duration) || pos(episode.duration) || pos(obj(item.media).duration);
+  const position = Math.max(0, num(p.currentTime) ?? 0);
+  const progress = num(p.progress);
+  return {
+    id: progressKey(itemId, episodeId), itemId, episodeId, libraryId: id(item.libraryId), ...t,
+    episode: t.kind === 'podcast' ? str(episode.title, 160) : '',
+    cover: cover(itemId),
+    duration, position,
+    progress: progress !== null ? Math.max(0, Math.min(1, progress)) : duration ? Math.min(1, position / duration) : 0,
+    updated: pos(p.lastUpdate) || pos(item.progressLastUpdate),
+  };
+}
+
+function parseProgress(inProgress, all) {
+  const positions = new Map(list(obj(all).mediaProgress).map(p => [progressKey(id(p.libraryItemId), id(p.episodeId)), p]));
+  const finished = list(obj(all).mediaProgress).filter(p => p.isFinished === true).length;
+  const items = list(obj(inProgress).libraryItems).filter(i => id(i.id))
+    .map(i => progressItem(i, positions))
+    .sort((a, b) => b.updated - a.updated).slice(0, PROGRESS_SIZE);
+  return {items, finished: all ? finished : null};
+}
+
+// --- Newest books and episodes -----------------------------------------------------------
+
+function recentBook(item, libraryId) {
+  const itemId = id(item.id);
+  return {id: itemId, itemId, episodeId: '', libraryId, ...itemTitles(item), episode: '', cover: cover(itemId),
+    duration: pos(obj(item.media).duration), added: pos(item.addedAt)};
+}
+
+function recentEpisode(ep, libraryId) {
+  const itemId = id(ep.libraryItemId);
+  const show = obj(obj(ep.podcast).metadata);
+  return {id: progressKey(itemId, id(ep.id)), itemId, episodeId: id(ep.id), libraryId, kind: 'podcast',
+    title: str(show.title, 160) || 'Podcast', author: str(show.author, 160), narrator: '', series: '',
+    episode: str(ep.title, 160) || 'Episode', cover: cover(itemId),
+    duration: pos(ep.duration) || pos(obj(ep.audioFile).duration), added: pos(ep.publishedAt) || pos(ep.addedAt)};
+}
+
+// --- Listening by day --------------------------------------------------------------------
+
+// A local date as Audiobookshelf writes it in listening sessions: YYYY-MM-DD.
+const day = ms => { const d = new Date(ms); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+
+function parseListening(reply, now) {
+  const r = obj(reply), days = obj(r.days);
+  const week = [];
+  for (let i = 6; i >= 0; i--) {
+    const date = day(now - i * 86400000);
+    week.push({date, seconds: pos(days[date])});
+  }
+  return {
+    today: pos(r.today),
+    total: pos(r.totalTime),
+    week,
+    days: Object.values(days).filter(v => pos(v) > 0).length,
+  };
+}
+
+// --- State -------------------------------------------------------------------------------
+
+// After `failures` failures in a row: 10 s, 30 s, 1, 2, then 5 minutes.
+const retryDelay = failures => [10, 30, 60, 120, 300][Math.min(Math.max(failures, 1), 5) - 1] * 1000;
+
+const section = () => ({at: 0, error: null, failures: 0, next: 0, busy: false});
+const state = {
+  server: Object.assign(section(), {version: ''}),
+  libraries: Object.assign(section(), {items: []}),
+  stats: Object.assign(section(), {byLibrary: {}}),
+  live: Object.assign(section(), {items: [], scope: '', route: 'api/sessions/open'}),
+  progress: Object.assign(section(), {items: [], finished: null}),
+  recent: Object.assign(section(), {byLibrary: {}}),
+  listening: Object.assign(section(), {today: 0, total: 0, week: [], days: 0}),
+};
+// Sections that read per library wait for the library list.
+const NEEDS_LIBRARIES = new Set(['stats', 'recent']);
+
+// Shown after a restart until the first reads come back, so the view isn't blank.
+const saved = dashledge.storage.get('last');
+if (saved && typeof saved === 'object') {
+  for (const [name, fields] of Object.entries({server: ['version'], libraries: ['items'], stats: ['byLibrary'], live: ['items', 'scope'],
+    progress: ['items', 'finished'], recent: ['byLibrary'], listening: ['today', 'total', 'week', 'days']})) {
+    const s = saved[name];
+    if (!s || typeof s !== 'object') continue;
+    for (const f of fields) if (s[f] !== undefined) state[name][f] = s[f];
+    state[name].at = num(s.at) ?? 0;
+  }
+}
+
+function libraryView() {
+  const stats = state.stats.byLibrary, recent = state.recent.byLibrary;
+  return state.libraries.items.map(l => ({...l, stats: stats[l.id] || null, recent: recent[l.id] || []}));
+}
+
+function snapshot() {
+  const out = {connected: Boolean(connection)};
+  const pick = (name, fields) => {
+    const s = state[name], o = {at: s.at, error: s.error};
+    for (const f of fields) o[f] = s[f];
+    return o;
+  };
+  out.server = pick('server', ['version']);
+  out.libraries = {items: libraryView(), at: state.libraries.at, error: state.libraries.error,
+    statsAt: state.stats.at, statsError: state.stats.error, recentAt: state.recent.at, recentError: state.recent.error};
+  out.live = pick('live', ['items', 'scope']);
+  out.progress = pick('progress', ['items', 'finished']);
+  out.listening = pick('listening', ['today', 'total', 'week', 'days']);
+  return out;
+}
+
+const publish = () => dashledge.emit(snapshot());
+
+function remember() {
+  const keep = {};
+  for (const [name, s] of Object.entries(state)) {
+    const {error, failures, next, busy, route, ...rest} = s;
+    keep[name] = rest;
+  }
+  dashledge.storage.set('last', keep);
+}
+
+// Without open sessions: the key's own items whose position moved in the last 90 seconds.
+function selfLive(now) {
+  return state.progress.items.filter(i => i.updated && now - i.updated <= SELF_LIVE_WITHIN).map(i => ({
+    id: 'self-' + i.id, itemId: i.itemId, episodeId: i.episodeId, libraryId: i.libraryId, kind: i.kind,
+    title: i.title, episode: i.episode, author: i.author, narrator: i.narrator, cover: i.cover,
+    duration: i.duration, position: i.position, chapter: null, method: '', player: '', device: '', user: '',
+    listened: 0, started: 0, updated: i.updated, state: 'playing',
+  }));
+}
+
+const readers = {
+  async server() {
+    state.server.version = str(obj(await get('status')).serverVersion, 40);
+    return SERVER_EVERY;
+  },
+  async libraries() {
+    const reply = obj(await get('api/libraries'));
+    const items = list(reply.libraries).map(l => ({id: id(l.id), name: str(l.name, 80) || 'Library',
+      type: str(l.mediaType) === 'podcast' ? 'podcast' : 'book', order: num(l.displayOrder) ?? 0}))
+      .filter(l => l.id).sort((a, b) => a.order - b.order).slice(0, MAX_LIBRARIES)
+      .map(({order, ...l}) => l);
+    const known = new Set(state.libraries.items.map(l => l.id));
+    state.libraries.items = items;
+    // A library that just appeared is read now, not at the next round.
+    if (items.some(l => !known.has(l.id))) { state.stats.next = 0; state.recent.next = 0; }
+    return LIBRARIES_EVERY;
+  },
+  async stats() {
+    const byLibrary = {};
+    let failure = null;
+    await Promise.all(state.libraries.items.map(async l => {
+      try {
+        const s = obj(await get('api/libraries/' + l.id + '/stats'));
+        byLibrary[l.id] = {items: pos(s.totalItems), authors: pos(s.totalAuthors), genres: pos(s.totalGenres),
+          duration: pos(s.totalDuration), size: pos(s.totalSize), tracks: pos(s.numAudioTracks)};
+      } catch (error) {
+        failure = failure || error;
+        if (state.stats.byLibrary[l.id]) byLibrary[l.id] = state.stats.byLibrary[l.id];
+      }
+    }));
+    state.stats.byLibrary = byLibrary;
+    if (failure) throw failure;
+    return STATS_EVERY;
+  },
+  async recent() {
+    const byLibrary = {};
+    let failure = null;
+    await Promise.all(state.libraries.items.map(async l => {
+      try {
+        if (l.type === 'podcast') {
+          const r = obj(await get('api/libraries/' + l.id + '/recent-episodes?limit=' + RECENT_SIZE + '&page=0'));
+          byLibrary[l.id] = list(r.episodes).map(e => recentEpisode(e, l.id)).filter(e => e.itemId).slice(0, RECENT_SIZE);
+        } else {
+          const r = obj(await get('api/libraries/' + l.id + '/items?sort=addedAt&desc=1&limit=' + RECENT_SIZE + '&page=0&minified=1'));
+          byLibrary[l.id] = list(r.results).map(i => recentBook(i, l.id)).filter(i => i.itemId).slice(0, RECENT_SIZE);
+        }
+      } catch (error) {
+        failure = failure || error;
+        byLibrary[l.id] = state.recent.byLibrary[l.id] || [];
+      }
+    }));
+    state.recent.byLibrary = byLibrary;
+    if (failure) throw failure;
+    return RECENT_EVERY;
+  },
+  async live() {
+    const now = Date.now();
+    const live = state.live;
+    try {
+      live.items = parseSessions(await get(live.route), now);
+      live.scope = 'all';
+    } catch (error) {
+      // Not an admin: api/sessions/open answers 404 (older servers lack it, too), and
+      // api/users/online answers 403. Fall back to the key's own progress.
+      if (error?.status === 404 && live.route === 'api/sessions/open') {
+        live.route = 'api/users/online';
+        return 0;
+      }
+      if (error?.status === 403 || error?.status === 404) {
+        live.route = 'api/sessions/open';
+        live.scope = 'self';
+        live.items = selfLive(now);
+        return LIVE_DENIED_EVERY;
+      }
+      throw error;
+    }
+    return live.items.some(s => s.state === 'playing') ? LIVE_ACTIVE_EVERY : LIVE_IDLE_EVERY;
+  },
+  async progress() {
+    const [inProgress, all] = await Promise.all([
+      get('api/me/items-in-progress?limit=' + PROGRESS_SIZE),
+      // Older servers have no api/me/progress: positions then come from each item alone.
+      get('api/me/progress').catch(error => { if (error?.status === 404) return null; throw error; }),
+    ]);
+    let positions = all;
+    if (!positions) {
+      const items = list(obj(inProgress).libraryItems).slice(0, PROGRESS_SIZE);
+      const each = await Promise.all(items.map(i => {
+        const itemId = id(i.id), episodeId = id(obj(i.recentEpisode).id);
+        if (!itemId) return null;
+        return get('api/me/progress/' + itemId + (episodeId ? '/' + episodeId : '')).catch(() => null);
+      }));
+      positions = {mediaProgress: each.filter(Boolean)};
+    }
+    const parsed = parseProgress(inProgress, positions);
+    state.progress.items = parsed.items;
+    if (all) state.progress.finished = parsed.finished;
+    // A key that can't see open sessions follows its own progress as it moves.
+    if (state.live.scope === 'self') { state.live.items = selfLive(Date.now()); state.live.at = Date.now(); }
+    return PROGRESS_EVERY;
+  },
+  async listening() {
+    Object.assign(state.listening, parseListening(await get('api/me/listening-stats'), Date.now()));
+    return LISTENING_EVERY;
+  },
+};
+
+async function read(name) {
+  const s = state[name];
+  s.busy = true;
+  try {
+    const every = await readers[name]();
+    Object.assign(s, {at: Date.now(), error: null, failures: 0, next: Date.now() + every});
+    remember();
+  } catch (error) {
+    // Keep the last good data: the view shows it as stale, with its age and the reason.
+    s.failures += 1;
+    Object.assign(s, {error: problem(error), next: Date.now() + retryDelay(s.failures)});
+  } finally {
+    s.busy = false;
+    publish();
+  }
+}
+
+function due() {
+  if (!connection) return;
+  const now = Date.now();
+  for (const name of Object.keys(state)) {
+    const s = state[name];
+    if (s.busy || s.next > now) continue;
+    if (NEEDS_LIBRARIES.has(name) && !state.libraries.at) continue;
+    read(name);
+  }
+}
+
+// Retry: read everything now, forgetting the backoff.
+dashledge.onCommand('refresh', () => {
+  for (const s of Object.values(state)) if (!s.busy) { s.next = 0; s.failures = 0; }
+  due();
+  return {ok: Boolean(connection)};
+});
+
+publish();
+due();
+setInterval(due, TICK);

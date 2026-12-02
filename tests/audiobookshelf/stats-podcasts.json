@@ -1,0 +1,15 @@
+{
+  "largestItems": [],
+  "totalGenres": 6,
+  "genresWithCount": [
+    {
+      "genre": "Society & Culture",
+      "count": 9
+    }
+  ],
+  "totalItems": 23,
+  "longestItems": [],
+  "totalSize": 41220448256,
+  "totalDuration": 2101442.2,
+  "numAudioTracks": 1934
+}
