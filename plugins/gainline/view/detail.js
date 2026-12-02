@@ -22,7 +22,7 @@
 
   function timeline(m) {
     if (m.state === 'pre') return `<p class="quiet">Kick-off ${esc(M.kickoff(m.start, state.now()))}${m.venue ? ` at ${esc(m.venue)}` : ''}.</p>`;
-    if (!m.moments.length) return '<p class="quiet">ESPN hasn’t listed this match’s scoring.</p>';
+    if (!m.moments.length) return '<p class="quiet">No scoring listed for this match yet.</p>';
     const first = m.moments.filter(x => (x.minute ?? 0) <= 40), second = m.moments.filter(x => (x.minute ?? 0) > 40);
     const half = (title, list) => (list.length ? `<h3>${title}</h3><ol>${list.map(x => moment(m, x)).join('')}</ol>` : '');
     return half('First half', first) + half('Second half', second);

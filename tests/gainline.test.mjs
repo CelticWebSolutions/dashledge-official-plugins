@@ -280,7 +280,7 @@ test('a failure backs off 1, 2, 5 minutes, then a good reply clears the error', 
   const c = load({respond: espn({premiership: n => (n < 3 ? {status: 500} : liveBoard())})});
   await watch(c, ['premiership']);
   await c.advance(1_000);
-  assert.equal(c.last().errors.premiership, 'ESPN answered 500');
+  assert.equal(c.last().errors.premiership, 'The scores service answered 500');
   assert.deepEqual(c.last().matches, []);
   await c.advance(59_000);
   assert.equal(boardsAsked(c), 2, 'one minute later');
@@ -480,7 +480,7 @@ test('model: months-old results never pass for current, and a finished season sa
   assert.equal(plain(model.shown(raw, {competitions: ['six-nations']}, first + 47 * 3_600_000)).matches.length, 3);
   assert.equal(plain(model.shown(raw, {competitions: ['six-nations']}, last + 49 * 3_600_000)).matches.length, 0);
   // A competition that is failing isn't “between seasons”.
-  assert.deepEqual(plain(model.shown({...raw, errors: {'six-nations': 'ESPN answered 500'}}, {competitions: ['six-nations']}, DEC1)).between, []);
+  assert.deepEqual(plain(model.shown({...raw, errors: {'six-nations': 'The scores service answered 500'}}, {competitions: ['six-nations']}, DEC1)).between, []);
 });
 
 test('a finished season with no fixtures yet is read twice a day', async () => {
@@ -493,4 +493,13 @@ test('a finished season with no fixtures yet is read twice a day', async () => {
 
 test('every view script compiles', () => {
   for (const f of ['model.js', 'view.js', 'detail.js']) assert.doesNotThrow(() => new vm.Script(readFileSync(pluginDir('gainline') + '/view/' + f, 'utf8'), {filename: f}), f);
+});
+
+// The user asked that no widget name its data provider. Host names stay where the platform
+// needs them (the manifest's grants, the README's grants table), always lowercase.
+test('nothing a user reads names the data provider', () => {
+  const plugin = name => readFileSync(pluginDir('gainline') + '/' + name, 'utf8');
+  const code = src => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+  for (const name of ['widget.json', 'README.md']) assert.doesNotMatch(plugin(name), /ESPN/, name);
+  for (const name of ['connector.js', 'view/model.js', 'view/view.js', 'view/detail.js']) assert.doesNotMatch(code(plugin(name)), /ESPN/, name);
 });

@@ -192,7 +192,7 @@
     const d = state.data;
     if (!d?.failing?.length) return '';
     const mins = Math.max(1, Math.round((state.now() - (d.updated || state.now())) / 60_000));
-    return `<div class="notice">${d.updated ? `Updated ${mins} min ago` : 'ESPN isn’t answering'}<button type="button" data-act="retry">Retry</button></div>`;
+    return `<div class="notice">${d.updated ? `Updated ${mins} min ago` : 'Scores aren’t loading'}<button type="button" data-act="retry">Retry</button></div>`;
   }
 
   function render() {
@@ -209,7 +209,7 @@
     }
     if (!d || (!d.ready && !d.matches.length)) {
       const failing = d?.failing?.length && d.failing.length >= d.competitions.length;
-      app.innerHTML = failing || (state.error && !d) ? stateBox('ESPN isn’t answering', 'Gainline will try again shortly.', 'retry', 'Retry') : stateBox('Reading the scoreboard…', '', '', '');
+      app.innerHTML = failing || (state.error && !d) ? stateBox('Scores aren’t loading', 'Gainline will try again shortly.', 'retry', 'Retry') : stateBox('Reading the scoreboard…', '', '', '');
       app.firstElementChild.classList.toggle('loading', !failing);
       return;
     }

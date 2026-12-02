@@ -2,7 +2,7 @@
   "apiVersion": 2,
   "id": "plugin.dashledge.gainline",
   "title": "Gainline",
-  "description": "Live rugby union and league from ESPN: Six Nations, Premiership, URC, Top 14, Super Rugby, NRL and more, with sin-bins and tables.",
+  "description": "Live rugby union and league: Six Nations, Premiership, URC, Top 14, Super Rugby, NRL and more, with sin-bins and tables.",
   "version": "1.0.0",
   "category": "Sports",
   "icon": "icon.svg",
@@ -77,7 +77,7 @@
         "urc",
         "nrl"
       ],
-      "help": "Gainline asks ESPN only for competitions your placements show. ESPN has no Super League."
+      "help": "Gainline fetches only the competitions your placements show. The feed has no Super League."
     },
     {
       "id": "look",
