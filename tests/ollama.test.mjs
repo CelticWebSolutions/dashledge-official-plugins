@@ -205,6 +205,62 @@ test('replies recorded from a real Ollama 0.35.1 read cleanly', async () => {
   assert.deepEqual(Object.keys(rec('generate-not-found')), Object.keys(R('not-found')));
 });
 
+test('replies recorded from a real Ollama with a model loaded: on the GPU, kept, on the CPU, then stopped', async () => {
+  const rec = name => sample('ollama', 'recorded/' + name + '.json');
+  const at = Date.UTC(2026, 11, 2, 5, 19, 6, 500); // just after the recorded load
+  let ps = rec('ps-loaded');
+  const posts = [];
+  const c = start({start: at, respond: (url, init) => {
+    const route = url.slice(A.length);
+    if (route === 'api/version') return {json: rec('version')};
+    if (route === 'api/ps') return {json: ps};
+    if (route === 'api/tags') return {json: rec('tags')};
+    if (route === 'api/generate') {
+      const body = JSON.parse(init.body);
+      posts.push(body);
+      if (body.keep_alive === 0) { ps = rec('ps-after-stop'); return {json: rec('stop-reply')}; }
+      ps = rec('ps-kept');
+      return {json: rec('keep-reply')};
+    }
+    return {status: 404, text: '404 page not found'};
+  }});
+  await c.settle();
+  const M = model();
+  let [s] = c.last().servers;
+  const [m] = s.running;
+  assert.deepEqual([m.name, m.digest, m.params, m.quant, m.family, m.context], ['smollm2:135m', '9077fe9d2ae1', '134.52M', 'F16', 'llama', 8192]);
+  assert.equal(M.processor(m.size, m.vram).cli, '100% GPU');
+  assert.equal(m.expires, Date.UTC(2026, 11, 2, 5, 24, 6, 462), 'a -05:00 time with microseconds');
+  assert.equal(M.until(m.expires, at).cli, '4 minutes from now');
+  const [installed] = s.installed;
+  assert.deepEqual([installed.name, installed.size, installed.cloud, installed.caps], ['smollm2:135m', 270898672, false, []],
+    'completion alone isn’t worth a pill');
+  assert.equal(M.bytes(installed.size), '270 MB');
+
+  assert.deepEqual(await c.command('keep', {server: 0, model: 'smollm2:135m'}), {ok: true});
+  [s] = c.last().servers;
+  assert.equal(s.running[0].expires, -1, 'Ollama’s keep_alive -1 is an expiry in 2319');
+  assert.equal(M.until(s.running[0].expires, at).cli, 'Forever');
+
+  assert.deepEqual(await c.command('stop', {server: 0, model: 'smollm2:135m'}), {ok: true});
+  assert.deepEqual(c.last().servers[0].running, []);
+  assert.deepEqual(posts, [{model: 'smollm2:135m', keep_alive: -1}, {model: 'smollm2:135m', keep_alive: 0}]);
+
+  ps = rec('ps-cpu');
+  await c.command('refresh', {});
+  const cpu = c.last().servers[0].running[0];
+  assert.deepEqual([cpu.vram, M.processor(cpu.size, cpu.vram).label], [0, '100% CPU']);
+});
+
+test('capabilities become pills, without plain completion', async () => {
+  const c = start({respond: ollama()});
+  await c.settle();
+  const caps = Object.fromEntries(c.last().servers[0].installed.map(m => [m.name, m.caps]));
+  assert.deepEqual(caps['gpt-oss:120b-cloud'], ['tools', 'thinking']);
+  assert.deepEqual(caps['nomic-embed-text:latest'], ['embedding']);
+  assert.deepEqual(caps['hf.co/bartowski/Qwen2.5-Coder-14B-Instruct-GGUF:Q5_K_M'], [], 'an older Ollama sends none');
+});
+
 test('a Stop that fails says why, and the pending mark clears', async () => {
   const c = start({respond: ollama({[A]: {'api/generate': {status: 404, json: R('not-found')}}})});
   await c.settle();

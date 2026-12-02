@@ -176,8 +176,9 @@
     const li = el('li', 'row');
     const top = el('div', 'r-top');
     const pills = el('span', 'pills');
+    const caps = el('span', 'pills caps');
     pills.append(pill('p-size'), pill('p-cloud'), pill('p-quant'));
-    top.append(nameBox('r-name'), pills);
+    top.append(nameBox('r-name'), caps, pills);
     const meta = el('p', 'r-meta');
     meta.append(el('span', 'r-size'), el('span', 'r-fam'), el('span', 'r-when'), el('span', 'r-live', 'Running'));
     li.append(top, meta);
@@ -186,6 +187,9 @@
 
   function fillRow(li, {m}, now) {
     nameInto(li.querySelector('.r-name'), m.name);
+    const caps = li.querySelector('.caps');
+    const want = (m.caps || []).join(' ');
+    if (caps.dataset.caps !== want) { caps.dataset.caps = want; caps.replaceChildren(...(m.caps || []).map(c => pill('p-cap', c))); }
     setPill(li.querySelector('.p-size'), M.params(m.params));
     setPill(li.querySelector('.p-cloud'), m.cloud ? 'cloud' : '');
     setPill(li.querySelector('.p-quant'), m.cloud ? '' : m.quant);

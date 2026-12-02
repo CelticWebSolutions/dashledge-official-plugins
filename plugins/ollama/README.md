@@ -6,14 +6,14 @@ What your [Ollama](https://ollama.com) servers have in memory right now, and wha
 
 It comes in two looks, a per-placement **Look** setting, both in Ollama's plain black-and-white identity, light and dark:
 
-- **Library** draws models the way ollama.com lists them: the name in a rounded face with its tag quieter (`gemma3:27b`), small square pills for the parameter size (blue), quantization (grey) and cloud models (cyan), and black pill-shaped buttons.
+- **Library** draws models the way ollama.com lists them: the name in a rounded face with its tag quieter (`gemma3:27b`), small square pills for capabilities (indigo), the parameter size (blue), quantization (grey) and cloud models (cyan), and black pill-shaped buttons.
 - **Terminal** draws them as `ollama ps` and `ollama list` print them, in the system monospace: `NAME ID SIZE PROCESSOR CONTEXT UNTIL` with Ollama's own wording (`100% GPU`, `48%/52% CPU/GPU`, `4 minutes from now`, `Forever`, `Stopping...`), and `NAME ID SIZE MODIFIED`. Each server's tables sit under a prompt line with its name and `# ollama version is 0.12.6`. Stop and Keep are `[stop]` and `[keep]`.
 
 The pieces:
 
 - **Header:** the plugin's mark, Ollama, the server's name and version (or how many servers), and a status: **Live**, **1 of 3 not answering**, **Not answering · seen 10 minutes ago**, or **Token refused**, with **Retry** or **Fix**.
 - **Running**, noticed first. Each loaded model is a card with its name, its size in memory in large tabular digits, a bar of its GPU share (solid) against its CPU share (grey), and underneath: **100% GPU** or **52% GPU · 48% CPU**, its context (**8K context**), its family, and **Unloads in 4:17**, counting down every second, or **Kept loaded** for a model loaded with `keep_alive: -1`. With several servers each has its own group, headed by its name, version and **2 loaded · 48 GB**; on the full Edge the groups sit side by side.
-- **Models:** every installed model, newest first by default, with its size on disk, family and **Updated 2 days ago**, and a green **Running** mark on the ones loaded now. A cloud model says **In the cloud** instead of a size.
+- **Models:** every installed model, newest first by default, with indigo pills for what it can do (**tools**, **thinking**, **vision**, **embedding**) when Ollama reports it, with its size on disk, family and **Updated 2 days ago**, and a green **Running** mark on the ones loaded now. A cloud model says **In the cloud** instead of a size.
 - **Stop and Keep loaded:** **Stop** takes a second tap within four seconds (it reads **Tap to stop**), since unloading drops whatever the model was doing. **Keep loaded** isn't offered for a model already kept or one past its expiry. While Ollama works, the button reads **Stopping…** and the server's other buttons wait. A failure says why under the list.
 - **Layout:**
   - The full Edge shows Running beside Models.

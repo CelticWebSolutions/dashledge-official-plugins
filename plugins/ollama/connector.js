@@ -18,7 +18,10 @@ const SAVE_EVERY = 60000;        // how often the last good reading is stored fo
 const MAX_RUNNING = 32;
 const MAX_INSTALLED = 200;
 const ACTION_TIMEOUT = 120;      // seconds: unloading a large model can take a while
-const FOREVER = 20 * 365 * 86400000; // Ollama reports keep_alive -1 as an expiry in 2318
+const FOREVER = 20 * 365 * 86400000; // Ollama reports keep_alive -1 as an expiry ~292 years out
+// What a model can do, as /api/tags reports it (Ollama 0.12 and later) and ollama.com's pills
+// show it. Plain completion goes without saying.
+const CAPS = ['tools', 'thinking', 'vision', 'embedding'];
 
 const servers = (dashledge.connections || []).slice(0, 8).map((connection, i) => ({
   i,
@@ -97,6 +100,7 @@ function readInstalled(reply) {
     name: text(m.name || m.model), digest: text(m.digest, 80).replace(/^sha256:/, '').slice(0, 12),
     size: number(m.size), modified: time(m.modified_at),
     cloud: Boolean(m.remote_host || m.remote_model),
+    caps: Array.isArray(m.capabilities) ? CAPS.filter(c => m.capabilities.includes(c)) : [],
     ...details(m.details),
   })).filter(m => m.name);
 }

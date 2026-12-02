@@ -15,7 +15,11 @@
         ],
         "parameter_size": "30.5B",
         "quantization_level": "Q4_K_M"
-      }
+      },
+      "capabilities": [
+        "completion",
+        "tools"
+      ]
     },
     {
       "name": "gpt-oss:120b-cloud",
@@ -34,7 +38,12 @@
         ],
         "parameter_size": "116.8B",
         "quantization_level": "MXFP4"
-      }
+      },
+      "capabilities": [
+        "completion",
+        "tools",
+        "thinking"
+      ]
     },
     {
       "name": "gemma3:27b",
@@ -51,7 +60,11 @@
         ],
         "parameter_size": "27.4B",
         "quantization_level": "Q4_K_M"
-      }
+      },
+      "capabilities": [
+        "completion",
+        "vision"
+      ]
     },
     {
       "name": "deepseek-r1:32b",
@@ -68,7 +81,11 @@
         ],
         "parameter_size": "32.8B",
         "quantization_level": "Q4_K_M"
-      }
+      },
+      "capabilities": [
+        "completion",
+        "thinking"
+      ]
     },
     {
       "name": "llama3.2-vision:11b",
@@ -85,7 +102,11 @@
         ],
         "parameter_size": "10.7B",
         "quantization_level": "Q4_K_M"
-      }
+      },
+      "capabilities": [
+        "completion",
+        "vision"
+      ]
     },
     {
       "name": "nomic-embed-text:latest",
@@ -102,7 +123,10 @@
         ],
         "parameter_size": "137M",
         "quantization_level": "F16"
-      }
+      },
+      "capabilities": [
+        "embedding"
+      ]
     },
     {
       "name": "llama3.2:3b",
@@ -119,7 +143,11 @@
         ],
         "parameter_size": "3.2B",
         "quantization_level": "Q4_K_M"
-      }
+      },
+      "capabilities": [
+        "completion",
+        "tools"
+      ]
     },
     {
       "name": "hf.co/bartowski/Qwen2.5-Coder-14B-Instruct-GGUF:Q5_K_M",

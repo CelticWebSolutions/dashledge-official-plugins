@@ -2,17 +2,29 @@
 
 ## Recorded
 
-`recorded/` holds replies from a real Ollama 0.35.1 (`ollama serve` on this Mac, with an empty
-models folder): `version.json`, `ps-empty.json`, `tags-empty.json`, and
-`generate-not-found.json`, the 404 body of `POST /api/generate {"model":"nope","keep_alive":0}`.
-The tests run the connector on them, and the hand-written files below match their shapes.
+`recorded/` holds replies from a real Ollama 0.35.1 (`ollama serve` on a Mac, with only
+`smollm2:135m` pulled), recorded on 2 December 2026 around 05:19 UTC:
+
+- `version.json`, `ps-empty.json`, `tags-empty.json` (before the pull), and `tags.json` (after);
+- `generate-not-found.json`: the 404 body of `POST /api/generate {"model":"nope","keep_alive":0}`;
+- `ps-loaded.json`: after `POST /api/generate {"model":"smollm2:135m","keep_alive":"5m"}`, wholly on
+  the GPU, expiring in five minutes;
+- `keep-reply.json` and `ps-kept.json`: after `keep_alive: -1`, which Ollama reports as an
+  expiry in the year 2319;
+- `stop-reply.json` and `ps-after-stop.json`: after `keep_alive: 0` (`done_reason: "unload"`; the
+  model is gone from `/api/ps` at once);
+- `ps-cpu.json`: after loading it with `"options": {"num_gpu": 0}`, so `size_vram` is 0.
+
+`parent_model` in `/api/tags`, a path on the model's build machine, was blanked. The tests run
+the connector on all of them.
 
 ## Written from the API reference
 
-No server with models was at hand, so the replies with loaded and installed models are written
-from Ollama's API reference (docs/api.md in github.com/ollama/ollama), with made-up model
+A single 135M model can't show several models, a CPU/GPU split, a cloud model or a long
+Hugging Face name, so the files below are written from Ollama's API reference (docs/api.md in github.com/ollama/ollama), with made-up model
 choices, times and sizes. Field names, types and the timestamp form (local time with an offset
-and nanoseconds) follow what a real server sends. Replace them with recordings when one is.
+and nanoseconds) follow what a real server sends.
+Their capabilities follow what `/api/tags` reports for those models.
 
 - `version.json`: `GET /api/version`.
 - `ps.json`, `ps-empty.json`, `ps-cpu.json`: `GET /api/ps`. `ps.json` holds one model wholly on the

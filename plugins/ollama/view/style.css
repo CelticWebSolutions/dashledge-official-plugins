@@ -14,7 +14,8 @@
    - ollama.com/library markup: size pills bg-[#ddf4ff] text-blue-600 (#155dfc); capability pills
      bg-indigo-50 (#eef2ff) text-indigo-600 (#4f39f6); cloud pills bg-cyan-50 (#ecfeff)
      text-cyan-500 (#00b8db), drawn here one step darker, cyan-700 #007595, for 4.5:1 at desk
-     distance; rows divided by border-neutral-200; names text-xl font-medium; meta text-[13px]
+     distance; capability pills (tools, thinking, vision, embedding) bg-indigo-50 text-indigo-600,
+     and in dark indigo-300 #a3b3ff on indigo-500 at 20% (this plugin's own); rows divided by border-neutral-200; names text-xl font-medium; meta text-[13px]
      font-medium text-neutral-500.
    - github.com/ollama/ollama app/ui (the Ollama app, which has a dark mode): dark surfaces
      neutral-900 and neutral-800, borders neutral-700, text neutral-100, muted neutral-400;
@@ -52,6 +53,8 @@
   --ol-quant-bg:#262626;
   --ol-quant-text:#d4d4d4;
   --ol-cloud-bg:rgba(0,184,219,.14);
+  --ol-cap-bg:rgba(97,95,255,.2);
+  --ol-cap-text:#a3b3ff;
   --ol-cloud-text:#53eafd;
   --ol-green:#05df72;
   --ol-red:#ff6467;
@@ -87,6 +90,8 @@
   --ol-quant-bg:#f5f5f5;
   --ol-quant-text:#525252;
   --ol-cloud-bg:#ecfeff;
+  --ol-cap-bg:#eef2ff;
+  --ol-cap-text:#4f39f6;
   --ol-cloud-text:#007595;
   --ol-green:#00a63e;
   --ol-red:#e7000b;
@@ -173,6 +178,8 @@ button{font:inherit;color:inherit}
 .p-size{background:var(--ol-size-bg);color:var(--ol-size-text)}
 .p-quant{background:var(--ol-quant-bg);color:var(--ol-quant-text)}
 .p-cloud{background:var(--ol-cloud-bg);color:var(--ol-cloud-text)}
+.p-cap{background:var(--ol-cap-bg);color:var(--ol-cap-text)}
+.caps:empty{display:none}
 .c-mem{margin-left:auto;display:flex;align-items:baseline;gap:calc(5px*var(--s));flex:none;white-space:nowrap}
 .c-num{font:600 calc(32px*var(--s))/1 var(--ol-rounded)}
 .c-unit{color:var(--ol-muted);font-size:calc(17px*var(--s));font-weight:500}
@@ -201,8 +208,8 @@ button{font:inherit;color:inherit}
 
 /* Narrow groups leave out the least needed pieces, never squeeze the name or the size.
    view.js sizes each group from its width in reference pixels: l, m, s or xs. */
-.group[data-size=m] :is(.c-fam,.r-fam),
-.group:is([data-size=s],[data-size=xs]) :is(.c-fam,.r-fam,.c-ctx,.c-top .p-quant,.r-top .p-quant,.act.keep){display:none}
+.group[data-size=m] :is(.c-fam,.r-fam,.caps),
+.group:is([data-size=s],[data-size=xs]) :is(.caps,.c-fam,.r-fam,.c-ctx,.c-top .p-quant,.r-top .p-quant,.act.keep){display:none}
 .group:is([data-size=s],[data-size=xs]) .c-name{font-size:calc(23px*var(--s))}
 .group:is([data-size=s],[data-size=xs]) .c-num{font-size:calc(28px*var(--s))}
 .group:is([data-size=s],[data-size=xs]) .card{padding:calc(14px*var(--s)) calc(15px*var(--s))}
