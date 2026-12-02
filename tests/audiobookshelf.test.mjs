@@ -9,6 +9,7 @@ process.env.TZ = 'UTC';
 const ADDRESS = 'http://abs.test:13378/';
 const connections = [{address: ADDRESS, name: '', type: ''}];
 const START = Date.UTC(2026, 10, 27, 19);
+const M_COVER = /^api\/items\/[A-Za-z0-9_-]+\/cover\?width=480$/;
 const BOOKS = '4b5b5c2e-7f3a-4c51-9d0e-2a1f6b8c9d01', PODS = '8e2d1a6b-3c4f-4e7a-b9d2-5f6a7b8c9d02';
 const R = f => ({json: sample('audiobookshelf', f + '.json')});
 const BOOK = '0f1e2d3c-4b5a-4968-8776-000000000002', SHOW = '0f1e2d3c-4b5a-4968-8776-000000000101', EPISODE = '7a6b5c4d-3e2f-4a1b-8c9d-000000010312';
@@ -30,6 +31,7 @@ const abs = (over = {}) => (url, init) => {
     case `api/libraries/${BOOKS}/stats`: return pick('statsBooks', R('stats-books'));
     case `api/libraries/${PODS}/stats`: return pick('statsPods', R('stats-podcasts'));
     case `api/libraries/${BOOKS}/items`: return pick('recent', R('items-recent'));
+    case `api/libraries/${BOOKS}/search`: return pick('search', R('library-search'));
     case `api/libraries/${PODS}/recent-episodes`: return pick('episodes', R('recent-episodes'));
   }
   const method = init?.method || 'GET';
@@ -39,6 +41,13 @@ const abs = (over = {}) => (url, init) => {
   if (/^api\/session\/[^/]+\/(sync|close)$/.test(route) && method === 'POST') return pick(route.endsWith('close') ? 'close' : 'sync', {json: {}});
   if (/^api\/me\/item\/[^/]+\/bookmark$/.test(route) && method === 'POST') return pick('bookmark', {json: {}});
   if (route.startsWith('api/me/progress/') && method === 'PATCH') return pick('finish', {json: {}});
+  if (route === `api/me/bookmarks/${BOOK}`) return pick('me', {json: {bookmarks: [
+    {libraryItemId: BOOK, time: 900, title: 'The ball', createdAt: 1}, {libraryItemId: BOOK, time: 120, title: 'Opening', createdAt: 2},
+    {libraryItemId: SHOW, time: 5, title: 'Elsewhere', createdAt: 3}]}});
+  if (/^api\/me\/item\/[^/]+\/bookmark(\/\d+)?$/.test(route) && (method === 'PATCH' || method === 'DELETE')) return pick('editMark', {json: {}});
+  if (route.startsWith('api/me/item/listening-sessions/')) return pick('sessions', {json: {sessions: [
+    {id: 's1', currentTime: 1000, timeListening: 600, updatedAt: START - 86400000, deviceInfo: {clientName: 'Abs Web', browserName: 'Safari', osName: 'macOS', ipAddress: '10.0.0.9'}},
+    {id: 's2', currentTime: 2500, timeListening: 900, updatedAt: START - 3600000, deviceInfo: {clientName: 'Abs Android'}}]}});
   if (route === `api/me/progress/${BOOK}`) return pick('bookProgress', pick('one', R('progress-book')));
   if (route.startsWith('api/me/progress/')) return pick('one', {status: 404});
   return {status: 404};
@@ -60,9 +69,12 @@ test('the manifest is first-party and declares only what the connector reads', (
   assert.deepEqual(m.sources.test, ['api/libraries']);
   assert.deepEqual(m.images, ['api/items/*/cover']);
   assert.ok(m.description.length <= 140);
-  assert.deepEqual(m.connector.commands, ['refresh', 'prepare', 'bookmark', 'finish']);
+  assert.deepEqual(m.connector.commands, ['refresh', 'prepare', 'bookmark', 'finish', 'browse', 'related', 'nextInSeries', 'bookmarks',
+    'renameBookmark', 'removeBookmark', 'history', 'restore', 'stream']);
+  assert.deepEqual(m.media, ['api/items/*/file/*', 'hls/*/*'], 'files as they are, or Audiobookshelf’s converted stream');
+  assert.ok(m.permissions.includes('keyboard'), 'search types on Dashledge’s keyboard');
   assert.ok(m.permissions.includes('audio'), 'it plays through Dashledge’s player');
-  assert.deepEqual(m.media, ['api/items/*/file/*'], 'the player streams only Audiobookshelf’s file routes');
+
   assert.equal(m.connector.hosts, undefined, 'it reads only the connection');
   assert.ok(m.sources.setup.steps.some(s => s.includes('Settings → API Keys')));
   assert.ok(m.permissions.includes('settings.choices'), 'the Libraries setting is offered by the view');
@@ -278,9 +290,11 @@ test('without a connection it reads nothing and says so', async () => {
 
 test('settings default to the Now Playing look, Automatic, every library and listener names', () => {
   const M = model();
-  assert.deepEqual(M.settings({}), {look: 'player', appearance: 'auto', libraries: null, users: true});
-  assert.deepEqual(M.settings({look: 'library', appearance: 'black', libraries: [PODS], users: false}), {look: 'library', appearance: 'black', libraries: [PODS], users: false});
-  assert.deepEqual(M.settings({look: 'nope', appearance: 'sepia', libraries: ['*']}), {look: 'player', appearance: 'auto', libraries: null, users: true});
+  const D = {rewind: true, goal: 30};
+  assert.deepEqual(M.settings({}), {look: 'player', appearance: 'auto', libraries: null, users: true, ...D});
+  assert.deepEqual(M.settings({look: 'library', appearance: 'black', libraries: [PODS], users: false, rewind: false, goal: '60'}),
+    {look: 'library', appearance: 'black', libraries: [PODS], users: false, rewind: false, goal: 60});
+  assert.deepEqual(M.settings({look: 'nope', appearance: 'sepia', libraries: ['*'], goal: '7'}), {look: 'player', appearance: 'auto', libraries: null, users: true, ...D});
   const looks = manifest('audiobookshelf').settings.find(x => x.id === 'look');
   assert.deepEqual(looks.options.map(o => o.value), ['player', 'library'], 'the manifest offers the looks the view draws');
   assert.equal(M.mode('auto', 'light'), 'light');
@@ -425,13 +439,23 @@ test('prepare reads one podcast episode, and starts a book never begun at the to
   assert.equal(book.position, 0);
 });
 
-test('prepare refuses what Dashledge can’t stream, and a path outside the media route', async () => {
+test('prepare marks what Dashledge can’t play as it is for converting, and refuses a path outside the media route', async () => {
   const item = R('item-book').json;
-  const odd = JSON.parse(JSON.stringify(item));
-  odd.media.tracks[1].mimeType = 'audio/x-ms-wma';
-  const c = start({respond: abs({book: {json: odd}})});
-  await c.settle();
-  await assert.rejects(c.command('prepare', {itemId: BOOK}), /convert/);
+  const c0 = start({respond: abs()});
+  await c0.settle();
+  assert.equal((await c0.command('prepare', {itemId: BOOK})).convert, false, 'MP3 plays as it is');
+  for (const change of [t => { t.mimeType = 'audio/x-ms-wma'; }, t => { t.codec = 'wmav2'; }, t => { t.metadata.ext = '.mka'; }]) {
+    const odd = JSON.parse(JSON.stringify(item));
+    change(odd.media.tracks[1]);
+    const c = start({respond: abs({book: {json: odd}})});
+    await c.settle();
+    assert.equal((await c.command('prepare', {itemId: BOOK})).convert, true);
+  }
+  const mkv = JSON.parse(JSON.stringify(item));
+  mkv.media.audioFiles[0].format = 'Matroska / WebM';
+  const m = start({respond: abs({book: {json: mkv}})});
+  await m.settle();
+  assert.equal((await m.command('prepare', {itemId: BOOK})).convert, true, 'a Matroska file is converted, whatever its extension');
   const sneaky = JSON.parse(JSON.stringify(item));
   sneaky.media.tracks[0].contentUrl = '/api/items/../../etc/file/1';
   const d = start({respond: abs({book: {json: sneaky}})});
@@ -563,6 +587,122 @@ test('this Mac’s own session isn’t listed again beside it', async () => {
   assert.equal(M.withoutLocal(rows, null).length, rows.length);
   const going = M.progressRows(c.last().progress, {now: START});
   assert.equal(M.playKey(going.find(g => g.episodeId)), SHOW + '/' + EPISODE);
+});
+
+test('browse pages through a book library by title, and searches it', async () => {
+  const c = start({respond: abs()});
+  await c.settle();
+  const page = await c.command('browse', {libraryId: BOOKS, page: 1});
+  const asked = c.requests.at(-1).url.slice(ADDRESS.length);
+  assert.equal(asked, `api/libraries/${BOOKS}/items?minified=1&sort=media.metadata.title&limit=48&page=1`);
+  assert.ok(page.items.length > 0 && page.items.every(i => i.itemId && M_COVER.test(i.cover) && i.title));
+  assert.equal(page.page, 1);
+  const found = await c.command('browse', {libraryId: BOOKS, query: 'moby dick & co'});
+  assert.equal(c.requests.at(-1).url.slice(ADDRESS.length), `api/libraries/${BOOKS}/search?limit=24&q=moby%20dick%20%26%20co`);
+  assert.equal(found.items.length, 2);
+  assert.equal(found.more, false);
+  await assert.rejects(c.command('browse', {libraryId: '../admin'}), /No library/);
+  assert.equal(posts(c).length, 0, 'browsing writes nothing');
+});
+
+test('browsed books carry Continue listening progress; chapters list with the current one marked; a stopped book stays', () => {
+  const M = model();
+  const going = [{id: 'b1/', itemId: 'b1', title: 'Dracula', progress: 0.4, left: '3 h left'}];
+  const rows = M.browseRows([{id: 'b1/', itemId: 'b1', title: 'Dracula', cover: 'api/items/b1/cover?width=480'},
+    {id: 'b2/', itemId: 'b2', title: 'Emma', duration: 3600, cover: 'nope'}], going);
+  assert.deepEqual(rows.map(r => [r.id, r.progress, r.left]), [['b1/', 0.4, '3 h left'], ['b2/', 0, '']]);
+  assert.equal(rows[1].cover, '', 'only cover paths the manifest allows');
+  const libs = M.bookLibraries({libraries: {items: [{id: 'a', type: 'book', name: 'Books'}, {id: 'p', type: 'podcast'}, {id: 'k', type: 'book', name: 'Kids'}]}});
+  assert.deepEqual(libs, [{id: 'a', label: 'All books · Books'}, {id: 'k', label: 'All books · Kids'}]);
+  assert.deepEqual(M.bookLibraries({libraries: {items: [{id: 'a', type: 'book'}]}}), [{id: 'a', label: 'All books'}]);
+  const list = M.chapterList([{start: 0, end: 600, title: 'Opening'}, {start: 600, end: 1500, title: ''}], 700);
+  assert.deepEqual(list.map(c => [c.index, c.title, c.at, c.current]), [[1, 'Opening', '0:00', false], [2, 'Chapter 2', '10:00', true]]);
+  const local = M.localRow(playing({meta: {title: 'Pride and Prejudice', artist: 'Jane Austen'}}));
+  const kept = M.stoppedRow(local);
+  assert.deepEqual([kept.id, kept.itemId, kept.title, kept.progress > 0], [`${BOOK}/`, BOOK, 'Pride and Prejudice', true]);
+  assert.equal(M.stoppedRow(null), null);
+});
+
+test('stream opens a session Audiobookshelf converts, plays its HLS playlist, and reuses that session', async () => {
+  const hls = {...R('play-session').json, id: 'play_hls1', playMethod: 2, currentTime: 321,
+    audioTracks: [{index: 1, startOffset: 0, duration: 42900.4, contentUrl: '/audiobookshelf/hls/play_hls1/output.m3u8', mimeType: 'application/vnd.apple.mpegurl'}]};
+  const c = start({respond: abs({play: {json: hls}})});
+  await c.settle();
+  const s = await c.command('stream', {itemId: BOOK, position: 300});
+  assert.deepEqual(s.tracks, [{path: 'hls/play_hls1/output.m3u8', duration: 42900.4}]);
+  assert.equal(s.position, 321);
+  const [method, path, body] = posts(c).at(-1);
+  assert.deepEqual([method, path, body.forceTranscode, body.forceDirectPlay, body.supportedMimeTypes], ['POST', `api/items/${BOOK}/play`, true, false, []]);
+  await c.audio(playing({status: 'playing', position: 330}));
+  await c.settle();
+  assert.equal(posts(c).filter(([, p]) => p.endsWith('/play')).length, 1, 'the converted session is the one this Mac reports to');
+  assert.ok(posts(c).some(([, p]) => p === 'api/session/play_hls1/sync'));
+  const bad = start({respond: abs({play: {json: {...hls, audioTracks: [{contentUrl: '/etc/passwd', duration: 5}]}}})});
+  await bad.settle();
+  await assert.rejects(bad.command('stream', {itemId: BOOK}), /didn’t start converting/);
+  assert.ok(posts(bad).some(([, p]) => p === 'api/session/play_hls1/close'), 'a session it can’t use is closed');
+});
+
+test('related books: a series in order, an author, a narrator; and the next in the series', async () => {
+  const item = R('item-book').json;
+  const series = JSON.parse(JSON.stringify(item));
+  Object.assign(series.media.metadata, {series: [{id: 'ser1', name: 'Austen Novels', sequence: '2'}], authors: [{id: 'aut1', name: 'Jane Austen'}], narrators: ['Karen Savage']});
+  const recent = R('items-recent').json;
+  const inSeries = {...recent, results: recent.results.slice(0, 3).map((r, i) => ({...r, id: [`${BOOK}`, 'b3', 'b1'][i],
+    media: {...r.media, metadata: {...r.media.metadata, seriesName: 'Austen Novels #' + [2, 3, 1][i]}}}))};
+  const seen = [];
+  const c = start({respond: abs({book: {json: series}, recent: url => { seen.push(url); return {json: inSeries}; }})});
+  await c.settle();
+  const r = await c.command('related', {itemId: BOOK, by: 'series'});
+  assert.equal(r.label, 'Austen Novels');
+  assert.deepEqual(r.items.map(i => i.itemId), ['b1', BOOK, 'b3'], 'by sequence');
+  assert.ok(seen.at(-1).includes('filter=' + encodeURIComponent('series.' + Buffer.from('ser1').toString('base64'))));
+  await c.command('related', {itemId: BOOK, by: 'narrator'});
+  assert.ok(seen.at(-1).includes('filter=' + encodeURIComponent('narrators.' + Buffer.from('Karen Savage').toString('base64'))));
+  assert.equal((await c.command('related', {itemId: BOOK, by: 'author'})).label, 'By Jane Austen');
+  const next = await c.command('nextInSeries', {itemId: BOOK});
+  assert.deepEqual([next.series, next.item.itemId], ['Austen Novels', 'b3']);
+  await assert.rejects(c.command('related', {itemId: BOOK, by: 'genre'}), /No book/);
+  const p = await c.command('prepare', {itemId: BOOK});
+  assert.deepEqual(p.about, {libraryId: series.libraryId, series: {id: 'ser1', name: 'Austen Novels', sequence: '2'}, author: {id: 'aut1', name: 'Jane Austen'}, narrator: 'Karen Savage'});
+});
+
+test('bookmarks list by time, rename and remove; history lists where sessions stopped; restore sets the place', async () => {
+  const c = start({respond: abs()});
+  await c.settle();
+  assert.deepEqual((await c.command('bookmarks', {itemId: BOOK})).map(b => [b.time, b.title]), [[120, 'Opening'], [900, 'The ball']]);
+  await c.command('renameBookmark', {itemId: BOOK, time: 900.6, title: 'The Netherfield ball'});
+  await c.command('removeBookmark', {itemId: BOOK, time: 120});
+  const h = await c.command('history', {itemId: BOOK});
+  assert.deepEqual(h.map(x => x.at), [2500, 1000], 'newest first');
+  assert.ok(!JSON.stringify(h).includes('10.0.0.9'), 'no listener address');
+  await c.command('restore', {itemId: BOOK, time: 1000});
+  assert.deepEqual(posts(c), [
+    ['PATCH', `api/me/item/${BOOK}/bookmark`, {time: 900, title: 'The Netherfield ball'}],
+    ['DELETE', `api/me/item/${BOOK}/bookmark/120`, {}],
+    ['PATCH', `api/me/progress/${BOOK}`, {currentTime: 1000, isFinished: false}],
+  ]);
+});
+
+test('resume rewinds after time away, never past the chapter; chapter sleep; streak and goal', async () => {
+  const M = model();
+  const ch = [{start: 0, end: 600, title: 'A'}, {start: 600, end: 1200, title: 'B'}];
+  assert.deepEqual([60, 600, 7200, 200000].map(M.rewindFor), [0, 10, 20, 30]);
+  assert.equal(M.resumeAt(900, ch, 60), 900, 'a minute away: no rewind');
+  assert.equal(M.resumeAt(900, ch, 200000), 870);
+  assert.equal(M.resumeAt(610, ch, 200000), 600, 'not past the chapter’s start');
+  assert.equal(Math.round(M.chapterSleep(ch, 900, 1.5) * 60), 200, 'three hundred seconds at 1.5× is 200 seconds');
+  assert.equal(M.chapterSleep([], 900, 1), null);
+  const days = {}; const now = START;
+  const fmt = ms => { const d = new Date(ms); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  for (const back of [1, 2, 3, 5]) days[fmt(now - back * 86400000)] = 1200;
+  const c = start({respond: abs({listening: {json: {days, today: 0, totalTime: 4800}}})});
+  await c.settle();
+  await c.advance(2000);
+  assert.equal(c.last().listening.streak, 3, 'yesterday and the two days before: today hasn’t started');
+  const w = M.week({week: [{date: '2026-12-01', seconds: 1200}, {date: '2026-12-02', seconds: 2400}], today: 2400, streak: 4}, 30);
+  assert.deepEqual([w.streak, w.goal.minutes, w.goal.met, w.goal.height], [4, 30, true, 0.75]);
+  assert.equal(M.week({week: [{date: '2026-12-02', seconds: 60}], today: 60}, 0).goal, null);
 });
 
 test('the view has no gradients, no network and no markup sinks', async () => {

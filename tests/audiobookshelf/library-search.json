@@ -1,0 +1,124 @@
+{
+  "book": [
+    {
+      "libraryItem": {
+        "id": "0f1e2d3c-4b5a-4968-8776-000000000005",
+        "ino": "4412005",
+        "oldLibraryItemId": null,
+        "libraryId": "4b5b5c2e-7f3a-4c51-9d0e-2a1f6b8c9d01",
+        "folderId": "a1b2c3d4-0000-4000-8000-000000000001",
+        "path": "/audiobooks/Herman Melville/Moby-Dick; or, The Whale",
+        "relPath": "Herman Melville/Moby-Dick; or, The Whale",
+        "isFile": false,
+        "mtimeMs": 1795780080000,
+        "ctimeMs": 1795780080000,
+        "birthtimeMs": 1795780080000,
+        "addedAt": 1795780080000,
+        "updatedAt": 1795780080000,
+        "isMissing": false,
+        "isInvalid": false,
+        "mediaType": "book",
+        "media": {
+          "id": "b01e2d3c-4b5a-4968-8776-000000000005",
+          "metadata": {
+            "title": "Moby-Dick; or, The Whale",
+            "titleIgnorePrefix": "Moby-Dick; or, The Whale",
+            "subtitle": null,
+            "authorName": "Herman Melville",
+            "authorNameLF": "Melville, Herman",
+            "narratorName": "William Hootkins",
+            "seriesName": "",
+            "genres": [
+              "Classics",
+              "Fiction"
+            ],
+            "publishedYear": "1851",
+            "publishedDate": null,
+            "publisher": "Public Domain",
+            "description": "A classic, read aloud.",
+            "isbn": null,
+            "asin": null,
+            "language": "English",
+            "explicit": false,
+            "abridged": false
+          },
+          "coverPath": "/audiobooks/Herman Melville/Moby-Dick; or, The Whale/cover.jpg",
+          "tags": [],
+          "numTracks": 135,
+          "numAudioFiles": 135,
+          "numChapters": 135,
+          "duration": 89340.4,
+          "size": 1429440000,
+          "ebookFormat": null
+        },
+        "numFiles": 137,
+        "size": 1429530000
+      },
+      "matchKey": "title",
+      "matchText": "Moby-Dick; or, The Whale"
+    },
+    {
+      "libraryItem": {
+        "id": "0f1e2d3c-4b5a-4968-8776-000000000009",
+        "ino": "4412009",
+        "oldLibraryItemId": null,
+        "libraryId": "4b5b5c2e-7f3a-4c51-9d0e-2a1f6b8c9d01",
+        "folderId": "a1b2c3d4-0000-4000-8000-000000000001",
+        "path": "/audiobooks/H. G. Wells/The War of the Worlds",
+        "relPath": "H. G. Wells/The War of the Worlds",
+        "isFile": false,
+        "mtimeMs": 1795633200000,
+        "ctimeMs": 1795633200000,
+        "birthtimeMs": 1795633200000,
+        "addedAt": 1795633200000,
+        "updatedAt": 1795633200000,
+        "isMissing": false,
+        "isInvalid": false,
+        "mediaType": "book",
+        "media": {
+          "id": "b01e2d3c-4b5a-4968-8776-000000000009",
+          "metadata": {
+            "title": "The War of the Worlds",
+            "titleIgnorePrefix": "War of the Worlds, The",
+            "subtitle": null,
+            "authorName": "H. G. Wells",
+            "authorNameLF": "Wells, G., H.",
+            "narratorName": "Rupert Degas",
+            "seriesName": "",
+            "genres": [
+              "Classics",
+              "Fiction"
+            ],
+            "publishedYear": "1898",
+            "publishedDate": null,
+            "publisher": "Public Domain",
+            "description": "A classic, read aloud.",
+            "isbn": null,
+            "asin": null,
+            "language": "English",
+            "explicit": false,
+            "abridged": false
+          },
+          "coverPath": "/audiobooks/H. G. Wells/The War of the Worlds/cover.jpg",
+          "tags": [],
+          "numTracks": 27,
+          "numAudioFiles": 27,
+          "numChapters": 27,
+          "duration": 21780.4,
+          "size": 348480000,
+          "ebookFormat": null
+        },
+        "numFiles": 29,
+        "size": 348570000
+      },
+      "matchKey": "authorName",
+      "matchText": "H. G. Wells"
+    }
+  ],
+  "podcast": [],
+  "tags": [],
+  "genres": [],
+  "authors": [],
+  "series": [],
+  "narrators": []
+}

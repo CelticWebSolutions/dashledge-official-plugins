@@ -33,3 +33,12 @@ Playing on this Mac (1.1.0):
 | `play-session.json` | `POST /api/items/:id/play[/:episodeId]` | `LibraryItemController.startPlaybackSession` → `PlaybackSessionManager.startSession`, answering `PlaybackSession.toJSONForClient()`. With `forceDirectPlay` and the file's MIME type in `supportedMimeTypes`, `playMethod` is 0 (direct play). |
 
 `POST /api/session/:id/sync` and `/close` take `{currentTime, timeListening, duration}` and answer 200 (`PlaybackSessionManager.syncSessionRequest`, `closeSessionRequest`), 404 for a session the server no longer has. `POST /api/me/item/:id/bookmark` takes `{time, title}`, and `PATCH /api/me/progress/:id[/:episodeId]` takes `{isFinished}`.
+
+Browsing (1.2.0):
+
+| File | Route | Written from |
+|---|---|---|
+| `items-recent.json` (reused) | `GET /api/libraries/:id/items?minified=1&sort=media.metadata.title&limit=48&page=N` | The same `LibraryController.getLibraryItems` answer, sorted by title. |
+| `library-search.json` | `GET /api/libraries/:id/search?limit=24&q=…` | `LibraryController.search` and `libraryItemsBookFilters.search`: `{book: [{libraryItem, matchKey, matchText}], podcast, tags, genres, authors, series, narrators}`. |
+
+Checked against the v2.38.0 source (2026-12-02): `server/routers/ApiRouter.js` has every route the plugin calls. `MeController.getBookmarksForLibraryItem` answers `{bookmarks}`, `getItemListeningSessions` answers `{total, numPages, page, itemsPerPage, sessions}`, and `DELETE /me/item/:id/bookmark/:time` removes one. `PlaybackSessionManager.startSession` honours `forceTranscode`. `Stream.clientPlaylistUri` is `/hls/<session>/output.m3u8`, and `hlsPlaylistGenerator` lists relative `output-N.ts` segments. `libraryFilters.decode` reads a filter value as URI-decoded base64.

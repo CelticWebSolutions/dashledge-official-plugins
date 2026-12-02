@@ -17,6 +17,8 @@
       appearance: MODES.includes(v.appearance) ? v.appearance : 'auto',
       libraries: chosen.includes('*') || !chosen.length ? null : chosen,
       users: v.users !== false,
+      rewind: v.rewind !== false,
+      goal: [0, 15, 30, 45, 60, 90, 120].includes(Number(v.goal)) ? Number(v.goal) : 30,
     };
   }
 
@@ -167,11 +169,11 @@
   // The last seven days of the key's own listening, oldest first, as the bars on
   // Audiobookshelf's Your Stats page: minutes per day, with the day's initial.
   const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  function week(listening) {
+  function week(listening, goal = 0) {
     const days = Array.isArray(listening?.week) ? listening.week.slice(-7) : [];
     if (!days.length) return null;
     const minutes = days.map(d => Math.round((d.seconds || 0) / 60));
-    const max = Math.max(...minutes, 1);
+    const max = Math.max(...minutes, goal || 0, 1);
     const total = minutes.reduce((a, b) => a + b, 0);
     return {
       bars: days.map((d, i) => {
@@ -180,6 +182,8 @@
       }),
       total: span(total * 60), today: span(listening.today || 0) || '0 min', max,
       days: listening.days || 0, finished: null,
+      streak: listening.streak || 0,
+      goal: goal > 0 ? {minutes: goal, height: Math.min(1, goal / max), met: (listening.today || 0) / 60 >= goal} : null,
     };
   }
 
@@ -378,10 +382,69 @@
     };
   }
 
+  // Books from the connector's `browse` (a library page or a search), as tiles and the sheet
+  // draw them, with this user's progress where Continue listening has it.
+  function browseRows(items, going = []) {
+    const byId = new Map(going.map(g => [g.id, g]));
+    return (Array.isArray(items) ? items : []).filter(i => i && i.itemId).map(i => {
+      const g = byId.get(i.id);
+      return g ? {...g, chip: ''} : {
+        id: i.id, itemId: i.itemId, episodeId: i.episodeId || '', kind: i.kind || 'book', cover: isCover(i.cover) ? i.cover : '',
+        title: i.title || 'Untitled', episode: i.episode || '', author: i.author || '', narrator: i.narrator || '', series: i.series || '',
+        progress: 0, left: '', length: span(i.duration || 0), when: '', chip: '', updated: i.added || 0,
+      };
+    });
+  }
+
+  // The book libraries a placement browses whole: [{id, label}], named only when two would
+  // read alike.
+  function bookLibraries(data, libraries = null) {
+    const libs = (data?.libraries?.items || []).filter(l => l.type !== 'podcast' && inLibraries(l.id, libraries));
+    return libs.map(l => ({id: l.id, label: libs.length > 1 ? 'All books · ' + (l.name || 'Library') : 'All books'}));
+  }
+
+  // A book's chapters as the list draws them, with the one `at` is in marked.
+  function chapterList(chapters, at) {
+    const list = (Array.isArray(chapters) ? chapters : []).filter(c => c && c.end > c.start);
+    const ch = chapterOf(list, at);
+    return list.map((c, i) => ({index: i + 1, title: c.title || 'Chapter ' + (i + 1), start: c.start, at: clock(c.start),
+      length: span(c.end - c.start) || clock(c.end - c.start), current: Boolean(ch && ch.index === i + 1)}));
+  }
+
+  // The book that stopped, kept on the stage ready to resume rather than swapped for another.
+  function stoppedRow(local) {
+    if (!local || !local.itemId) return null;
+    return {id: local.key, itemId: local.itemId, episodeId: local.episodeId || '', kind: local.episodeId ? 'podcast' : 'book',
+      cover: local.cover, title: local.title, episode: local.episode, author: local.author, narrator: '', series: '',
+      length: local.length, progress: local.progress, left: local.left, elapsed: local.elapsed, total: local.total, when: '', chip: '', updated: 0};
+  }
+
+  // How far back to start after time away, as audiobook players do: nothing within 5
+  // minutes, 10 seconds within an hour, 20 within a day, 30 after that.
+  const rewindFor = away => (!(away >= 300) ? 0 : away < 3600 ? 10 : away < 86400 ? 20 : 30);
+  // Where to resume: back by that much, but not past the start of the chapter it's in.
+  function resumeAt(position, chapters, away) {
+    const back = rewindFor(away);
+    if (!back) return position;
+    const ch = chapterOf(chapters, position);
+    return Math.max(ch && position - ch.start > 1 ? ch.start : 0, position - back);
+  }
+  // Minutes of real time until the chapter ends, at this speed; null without chapters.
+  function chapterSleep(chapters, at, rate) {
+    const ch = chapterOf(chapters, at);
+    if (!ch) return null;
+    return Math.max(5, ch.end - at) / Math.max(0.5, rate || 1) / 60;
+  }
+  // Bookmarks and past sessions, as the contents sheet lists them.
+  const bookmarkRows = list => (Array.isArray(list) ? list : []).map(b => ({time: b.time || 0, at: clock(b.time || 0), title: b.title || 'Bookmark'}));
+  const historyRows = (list, now) => (Array.isArray(list) ? list : []).filter(h => h.updated).map(h => ({
+    time: h.at || 0, at: clock(h.at || 0), when: ageLabel(h.updated, now), device: h.device || '', listened: span(h.listened || 0)}));
+
   // Others' rows without the one this Mac plays (its session shows on the stage instead).
   const withoutLocal = (rows, local) => (local ? rows.filter(r => !(r.itemId === local.itemId && (r.episodeId || '') === local.episodeId)) : rows);
 
   root.AbsModel = {MAX_AGE, settings, mode, isCover, clock, span, left, hours, bytes, ageLabel, addedLabel, liveRows, progressRows,
     shelves, totals, week, paneState, shelfState, freshness, unavailable, firstPane, libraryOptions, featured, tint, initials, artCache,
-    playKey, RATES, nextRate, rateLabel, nextSleep, sleepLabel, chapterOf, chapterJump, localRow, withoutLocal};
+    playKey, RATES, nextRate, rateLabel, nextSleep, sleepLabel, chapterOf, chapterJump, localRow, withoutLocal, browseRows, bookLibraries,
+    chapterList, stoppedRow, rewindFor, resumeAt, chapterSleep, bookmarkRows, historyRows};
 })(globalThis);
