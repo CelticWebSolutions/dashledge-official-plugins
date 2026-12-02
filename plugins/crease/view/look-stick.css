@@ -124,3 +124,7 @@ body[data-look="stick"] .act, body[data-look="stick"] .warn button { background:
 body[data-look="stick"] .msg h2 { font-weight: 800; }
 body[data-look="stick"] .d-score .dash { background: var(--cr-live); }
 body[data-look="stick"] .chip { background: var(--cr-live); color: #111; }
+/* Narrow frames: the warning is just its Retry button, tucked in the home slab's corner. */
+body[data-look="stick"] :is(.t-tall, .t-strip, .t-tiny) .feat > .warn { top: calc(8 * var(--u)); right: calc(8 * var(--u)); padding: 0; border: 0; background: transparent; }
+body[data-look="stick"] :is(.t-tall, .t-strip, .t-tiny) .feat > .warn .why { display: none; }
+body[data-look="stick"] :is(.t-tall, .t-strip, .t-tiny) .feat .side.home { padding-top: calc(var(--dl-tap, 44px) + 8 * var(--u)); }

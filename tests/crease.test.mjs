@@ -147,14 +147,14 @@ test('pro teams come from ESPN’s list; college teams from the poll and the gam
   for (let i = 1; i < list.length; i++) assert.ok(list[i - 1].name.localeCompare(list[i].name) <= 0);
 });
 
+// The user asked that the widget never name its data provider. Host names stay where the
+// platform needs them (the manifest's grants, the README's grants table), always lowercase.
 test('nothing a user reads names the data provider', () => {
-  const m = manifest('crease');
-  const text = [m.description, ...m.settings.flatMap(s => [s.label, s.help, ...(s.options || []).map(o => o.label)])].filter(Boolean).join('\n');
-  assert.doesNotMatch(text, /ESPN/);
-  for (const name of ['view/view.js', 'view/detail.js', 'connector.js']) {
-    const code = readFileSync(join(pluginDir('crease'), name), 'utf8').split('\n').filter(l => !/^\s*\/\//.test(l) && !/\/\/ /.test(l)).join('\n');
-    const strings = code.match(/(['`"])(?:(?!\1).)*\1/g) || [];
-    assert.ok(!strings.some(s => /ESPN/.test(s)), `${name} shows the provider's name`);
+  const plugin = name => readFileSync(join(pluginDir('crease'), name), 'utf8');
+  const code = src => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+  for (const name of ['widget.json', 'README.md']) assert.doesNotMatch(plugin(name), /ESPN/, name);
+  for (const name of ['connector.js', 'view/view.js', 'view/detail.js', 'view/model.js']) {
+    assert.doesNotMatch(code(plugin(name)), /ESPN/, name);
   }
 });
 

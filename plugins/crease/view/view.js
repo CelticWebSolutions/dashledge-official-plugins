@@ -216,7 +216,7 @@
     } else if (!v || (!v.ready && !v.failing.length)) {
       html = `<section class="msg loading"><i class="ring" aria-hidden="true"></i><span class="dl-loading">Loading scores</span></section>`;
     } else if (!v.games.length && v.failing.length && !Object.keys(v.offseason).length) {
-      html = message('error', 'The scores service isn’t answering', v.errors[v.failing[0]] + '. Crease tries again on its own.', {act: 'retry', label: 'Retry'});
+      html = message('error', 'Scores aren’t loading', v.errors[v.failing[0]] + '. Crease tries again on its own.', {act: 'retry', label: 'Retry'});
     } else {
       html = board(v, pieces);
     }
@@ -249,8 +249,9 @@
     const want = Math.ceil(count / 2) + (reelHtml ? 1 : 0);
     const rows = state.tier === 'edge' ? Math.min(3, Math.max(2, want)) : state.tier === 'wide' ? 2 : 1;
     const head = pieces.cards ? `<section class="col games"><header class="hd"><span>${esc(dayLine(now))}</span><em>${rest.length > room ? `${rest.length - room} more` : v.hidden ? 'Your teams' : ''}</em></header><div class="cards" style="grid-template-rows:repeat(${rows},minmax(0,1fr));grid-template-columns:repeat(${count > 1 || reelHtml ? 2 : 1},minmax(0,1fr))">${cards}</div></section>` : '';
-    const warn = v.failing.length ? `<div class="warn" role="status">${esc(v.errors[v.failing[0]])} · <button type="button" data-act="retry">Retry</button></div>` : '';
-    return `${feature(feat, pieces)}${head}${panelPiece(panel)}${warn}`;
+    const warn = v.failing.length ? `<div class="warn" role="status"><span class="why">${esc(v.errors[v.failing[0]])}</span><button type="button" data-act="retry">Retry</button></div>` : '';
+    // The warning rides in the featured panel's empty top-right corner, over nothing live.
+    return `${feature(feat, pieces).replace(/<\/section>\s*$/, warn + '</section>')}${head}${panelPiece(panel)}`;
   }
 
   // Between seasons: the newest result or No. 1 as the hero, the poll beside it.
