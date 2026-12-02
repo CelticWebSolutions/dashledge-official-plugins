@@ -36,13 +36,21 @@
   }
 
   // ---- Asking the connector for this placement's monitors and metric.
-  let watched = '';
+  let watched = '', sent = 0, full = {monitors: false, metric: false};
   function watch(force) {
     if (!data?.connected) return;
-    const want = JSON.stringify([prefs.monitors, prefs.show.includes('metric') ? prefs.metric : '']);
-    if (!force && want === watched) return;
+    const metric = prefs.show.includes('metric') ? prefs.metric : '';
+    // A connector that restarted has forgotten this placement's filter or metric: ask again,
+    // at most every 10 seconds.
+    const missing = (prefs.monitors && !data.monitors?.[prefs.monitors]) || (metric && !data.metrics?.[metric]);
+    const want = JSON.stringify([prefs.monitors, metric]);
+    if (!force && want === watched && !(missing && Date.now() - sent > 10 * 1000)) return;
     watched = want;
-    D.command('watch', {monitors: prefs.monitors, metric: prefs.show.includes('metric') ? prefs.metric : ''}).catch(() => { watched = ''; });
+    sent = Date.now();
+    D.command('watch', {monitors: prefs.monitors, metric}).then(answer => {
+      const next = {monitors: answer?.monitors === false, metric: answer?.metric === false};
+      if (next.monitors !== full.monitors || next.metric !== full.metric) { full = next; draw(); }
+    }).catch(() => { watched = ''; });
   }
   setInterval(() => watch(true), 2 * 60 * 1000);
 
@@ -251,10 +259,13 @@
 
     // Monitors
     const rows = M.monitorRows(section, {now, app});
-    $('monitorsLoading').hidden = mon.kind !== 'loading';
+    // The connector watches 8 filters at most: this one waits for room.
+    const waiting = mon.kind === 'loading' && prefs.monitors && full.monitors;
+    $('monitorsLoading').hidden = mon.kind !== 'loading' || waiting;
+    if (waiting) Object.assign(mon, {kind: 'failed', error: {message: 'Other placements on this connection already use 8 monitor filters. This one is read as soon as one makes room.'}});
     $('monitorsFailed').hidden = mon.kind !== 'failed';
     if (mon.kind === 'failed') {
-      set($('monitorsFailedText'), mon.query ? 'Datadog couldn’t search for “' + prefs.monitors + '”: ' + mon.error.message : mon.error.message);
+      set($('monitorsFailedText'), mon.query && prefs.monitors ? 'Datadog couldn’t search for “' + prefs.monitors + '”: ' + mon.error.message : mon.error.message);
       $('monitorsFailed').querySelector('[data-fix]').hidden = !mon.auth;
     }
     const hex = prefs.look === 'hexmap';
@@ -290,6 +301,7 @@
       const sp = M.sparkline(metric?.points, 400, 96, 4);
       attr($('sparkLine'), 'd', sp.line || null);
       attr($('sparkArea'), 'd', sp.area || null);
+      if (met.kind === 'loading' && full.metric) Object.assign(met, {kind: 'failed', error: {message: 'Other placements on this connection already show 8 metrics. This one is read as soon as one makes room.'}});
       note($('metricNote'), met.kind === 'loading' ? {kind: 'stale', error: {message: 'Reading the metric…'}} : met.kind === 'ok' && metric && !metric.points?.length ? {kind: 'stale', error: {message: 'No data in the past hour.'}} : met, 'The metric');
       if (met.kind === 'loading') $('metricNote').dataset.kind = 'loading';
     }

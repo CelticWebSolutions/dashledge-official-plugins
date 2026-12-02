@@ -1,6 +1,6 @@
 # Where these replies come from
 
-**Written from Datadog's API reference**, not yet recorded: no Datadog org was reachable from the build machine. Each file follows the response schema and example on its docs page, with invented, neutral values (services such as `checkout-api`, the example creator `platform@example.com`, IDs starting `48213`), and times set against the tests' clock (2026-11-27 19:00 UTC). Re-record them from a real org with a read-only token before the first release, scrubbing names, tags, emails and IDs, and keep the shapes the tests rely on.
+**Written from Datadog's API reference**, not yet recorded: no Datadog org was reachable from the build machine. Each file follows the response schema and example on its docs page, with invented, neutral values (services such as `checkout-api`, the example creator `platform@example.com`, IDs starting `48213`), and times set against the tests' clock (2026-11-27 19:00 UTC).
 
 | File | Route | Docs | Notes |
 |---|---|---|---|
@@ -11,3 +11,5 @@
 | `query.json` | `GET /api/v1/query` | [Query timeseries points](https://docs.datadoghq.com/api/latest/metrics/#query-timeseries-points) | One series of 240 points over the past hour (15 s interval), unit `percent` (`%`). |
 
 **Derived in `tests/datadog.test.mjs`** and the gallery scenarios: every monitor OK, an empty org, long names, and the error replies (401, 403 with `{"errors": [...]}`, 404, 429, a 400 for a bad metric query, no answer).
+
+**Recorded**, once a real org is available: `node scripts/datadog/record.mjs` with `DD_API` (the site's API address) and `DD_TOKEN` (a read-only access token) in the environment. It makes the connector's own GETs, replaces names, titles, tags, handles, emails, queries and IDs with consistent placeholders, shifts times to the tests' clock, and writes `tests/datadog/recorded/`. A test runs the connector over those files when they're present; the detailed tests keep using the files above. Read the recorded files for anything about the org before committing them.

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {existsSync, readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {loadConnector, loadViewScript, manifest, pluginDir, sample} from './harness.mjs';
 
@@ -290,4 +290,37 @@ test('no gradients behind live values, no network in the view, and every size in
   assert.doesNotMatch(js, /shadowBlur|createLinearGradient|createRadialGradient/);
   assert.doesNotMatch(js, /\bfetch\(|XMLHttpRequest|WebSocket/);
   assert.doesNotMatch(js, /innerHTML\s*=(?!\s*markup\.trim\(\))/, 'server text goes in as text, never markup');
+});
+
+test('if Datadog won’t run the triggered search, the first page’s triggered monitors still show', async () => {
+  const c = start({respond: datadog({triggered: {status: 400, json: {errors: ['Invalid query']}}})});
+  await c.settle();
+  const m = c.last().monitors[''];
+  assert.equal(m.error, null, 'not a failure');
+  assert.deepEqual(m.counts.alert, 3);
+  assert.equal(m.items.filter(i => i.status !== 'ok').length, 6);
+  const down = start({respond: datadog({triggered: {status: 503}})});
+  await down.settle();
+  assert.equal(down.last().monitors[''].error.kind, 'unreachable', 'an outage still fails the read');
+});
+
+// Replies recorded from a real org with scripts/datadog/record.mjs, when they're present.
+const recorded = file => (existsSync(join(pluginDir('datadog'), '../../tests/datadog/recorded', file)) ? sample('datadog', 'recorded/' + file) : null);
+test('recorded replies from a real org read without error', {skip: !recorded('monitor-search.json') && 'no recorded replies yet'}, async () => {
+  const r = name => (recorded(name) ? {json: recorded(name)} : {status: 403, json: {errors: ['Forbidden']}});
+  const c = start({respond: datadog({monitors: r('monitor-search.json'), triggered: r('monitor-search-triggered.json'),
+    incidents: r('incidents-search.json'), slos: r('slo-search.json'), query: r('query.json')})});
+  await c.settle();
+  await c.command('watch', {metric: 'avg:custom.metric{*}'});
+  await c.settle();
+  const data = c.last(), m = data.monitors[''];
+  assert.equal(m.error, null);
+  assert.equal(m.counts.total, recorded('monitor-search.json').metadata.total_count);
+  assert.ok(m.items.every(i => i.id > 0 && i.name && ['alert', 'warn', 'nodata', 'ok', 'unknown', 'ignored', 'skipped'].includes(i.status)));
+  if (recorded('incidents-search.json')) assert.equal(data.incidents.error, null);
+  if (recorded('slo-search.json')) {
+    assert.equal(data.slos.error, null);
+    assert.ok(data.slos.items.every(s => s.id && s.name));
+  }
+  if (recorded('query.json')) assert.equal(data.metrics['avg:custom.metric{*}'].error, null);
 });

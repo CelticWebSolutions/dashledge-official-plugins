@@ -118,7 +118,13 @@ async function readMonitors(filter) {
   const all = await get(search(filter), 'monitors_read');
   if (!all || !Array.isArray(all.monitors)) throw new ReadError('format', 'Datadog sent monitors this widget doesn’t understand.');
   // The triggered ones on their own, so a large org's alerts are never past the first page.
-  const triggered = await get(search((filter ? filter + ' ' : '') + TRIGGERED), 'monitors_read');
+  // If Datadog won't run that search, the first page's own triggered monitors still show.
+  let triggered = null;
+  try {
+    triggered = await get(search((filter ? filter + ' ' : '') + TRIGGERED), 'monitors_read');
+  } catch (error) {
+    if (error?.kind !== 'query' && error?.kind !== 'format') throw error;
+  }
   const seen = new Set(), items = [];
   for (const m of [...(Array.isArray(triggered?.monitors) ? triggered.monitors : []), ...all.monitors]) {
     const item = m && typeof m === 'object' ? monitor(m) : null;
