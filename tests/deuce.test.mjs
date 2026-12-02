@@ -162,3 +162,24 @@ test('a strange event or match is skipped and the rest kept', async () => {
   await c.advance(1000);
   assert.ok(byId(c.last(), '186871'));
 });
+
+test('each tournament gets its court: clay, grass, indoor, or hard when Deuce doesn’t know it', async () => {
+  const surfaces = async (boards, start, tours) => {
+    const c = load({respond: espn(boards), start});
+    await watch(c, tours);
+    await c.advance(1000);
+    return Object.fromEntries(c.last().events.map(e => [e.short, e.surface]));
+  };
+  const june = await surfaces({wta: 'wta-20260601'}, Date.UTC(2026, 5, 1, 12), ['wta']);
+  assert.equal(june['Roland Garros'], 'clay');
+  assert.equal(june['Lexus Birmingham Open'], 'grass');
+  assert.equal((await surfaces({atp: 'atp-20260705'}, Date.UTC(2026, 6, 5, 12), ['atp'])).Wimbledon, 'grass');
+  assert.equal((await surfaces({atp: 'atp-20260903'}, Date.UTC(2026, 8, 3, 12), ['atp']))['US Open'], 'hard');
+  const now = await surfaces({atp: 'atp-now', wta: 'wta-now'}, START, ['atp', 'wta']);
+  assert.equal(now['Open Angers Loire Trélazé'], 'indoor');
+  assert.equal(now['Quito Open'], 'clay');
+  assert.match(Object.keys(now).find(k => /Next Gen/.test(k)), /Next Gen/);
+  assert.equal(now[Object.keys(now).find(k => /Next Gen/.test(k))], 'indoor');
+  const next = await surfaces({atp: 'atp-20270105'}, Date.UTC(2027, 0, 5, 12), ['atp']);
+  assert.ok(Object.values(next).every(s => s === 'hard'), 'Brisbane and Hong Kong are outdoor hard');
+});

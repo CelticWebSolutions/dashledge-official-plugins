@@ -20,6 +20,19 @@ const time = value => { const ms = Date.parse(value || ''); return Number.isFini
 const country = flag => (String(flag?.href || '').match(/\/countries\/\d+\/([a-z]{3})\.png$/)?.[1] || '').toUpperCase();
 const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR;
 
+// The court each tournament plays on, by ESPN tournament id. ESPN's scoreboard doesn't say, so
+// this is a fixed table from the 2026 calendar (scripts/deuce/calendar.mjs lists it). Outdoor
+// hard courts aren't listed: an unknown tournament shows as a hard court. Indoor clay is clay.
+const SURFACE_IDS = {
+  clay: [12, 22, 28, 42, 145, 172, 199, 228, 231, 237, 254, 299, 304, 306, 338, 375, 396, 400, 413, 414, 524, 525, 620,
+    770, 867, 870, 871, 873, 874, 896, 897, 900, 904, 942, 947, 974, 995, 1002, 1007, 1017, 1019, 1037, 1038,
+    1061, 1062, 1064, 1065, 1066, 1072, 1073, 1079, 1080, 1084, 7],
+  grass: [27, 49, 129, 188, 227, 415, 444, 635, 636, 637, 866, 997, 1015, 1018],
+  indoor: [4, 10, 13, 23, 29, 110, 148, 339, 440, 504, 708, 793, 795, 801, 836, 865, 1025, 1053, 1056, 1057, 1059, 1081],
+};
+const SURFACES = new Map(Object.entries(SURFACE_IDS).flatMap(([surface, ids]) => ids.map(n => [n, surface])));
+const surfaceOf = tournament => SURFACES.get(tournament) || 'hard';
+
 // ESPN's status → the few phases the view treats differently. A retirement and a walkover
 // are finished but not "won in full"; a rain delay is live but paused.
 function phaseOf(type = {}) {
@@ -105,9 +118,11 @@ function eventOf(e) {
     .filter(w => DRAWS[w?.type?.slug]?.kind === 'singles')
     .map(w => ({tour: DRAWS[w.type.slug].tour, name: text(w.displayName, 60)}));
   const days = Array.isArray(e.calendar?.calendar) ? e.calendar.calendar.map(time).filter(Boolean) : [];
+  const tournament = num(e.groupings?.[0]?.competitions?.[0]?.tournamentId) ?? num(String(e.id).split('-')[0]);
   return {
     id: id(e.id),
-    tournament: num(e.groupings?.[0]?.competitions?.[0]?.tournamentId) ?? num(String(e.id).split('-')[0]),
+    tournament,
+    surface: surfaceOf(tournament),
     name: text(e.name, 90),
     short: text(e.shortName, 60),
     start: time(e.date),
