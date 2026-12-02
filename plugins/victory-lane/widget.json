@@ -1,0 +1,121 @@
+{
+  "apiVersion": 2,
+  "id": "plugin.dashledge.victory-lane",
+  "title": "Victory Lane",
+  "description": "IndyCar and NASCAR from a free public sports feed: countdown to green, the running order in big car numbers, results and points.",
+  "version": "1.0.0",
+  "category": "Sports",
+  "icon": "icon.svg",
+  "license": "MIT",
+  "homepage": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/victory-lane",
+  "minAppVersion": "0.13.0",
+  "view": {
+    "entry": "view/index.html",
+    "viewport": "native",
+    "theme": true
+  },
+  "permissions": [
+    "settings",
+    "settings.choices",
+    "ui"
+  ],
+  "settings": [
+    {
+      "id": "series",
+      "label": "Series",
+      "type": "multi",
+      "options": [
+        {
+          "value": "irl",
+          "label": "IndyCar Series"
+        },
+        {
+          "value": "nascar-premier",
+          "label": "NASCAR Cup Series"
+        },
+        {
+          "value": "nascar-secondary",
+          "label": "NASCAR O'Reilly Auto Parts Series"
+        },
+        {
+          "value": "nascar-truck",
+          "label": "NASCAR Truck Series"
+        }
+      ],
+      "default": [
+        "irl",
+        "nascar-premier"
+      ],
+      "help": "Victory Lane asks the scores service only for the series your placements show."
+    },
+    {
+      "id": "look",
+      "label": "Look",
+      "type": "choice",
+      "options": [
+        {
+          "value": "auto",
+          "label": "Automatic: follows the race"
+        },
+        {
+          "value": "pitboard",
+          "label": "Pit board"
+        },
+        {
+          "value": "pylon",
+          "label": "Scoring pylon"
+        },
+        {
+          "value": "victory",
+          "label": "Victory Lane"
+        }
+      ],
+      "default": "auto",
+      "help": "Automatic shows the scoring pylon before the green flag, the pit board while racing and Victory Lane after. Pick one to keep it in every state."
+    },
+    {
+      "id": "followIrl",
+      "label": "IndyCar drivers to follow",
+      "type": "multi",
+      "dynamic": true,
+      "default": [],
+      "help": "Turn on IndyCar above; its drivers show up here once Victory Lane has loaded the points."
+    },
+    {
+      "id": "followCup",
+      "label": "Cup Series drivers to follow",
+      "type": "multi",
+      "dynamic": true,
+      "default": [],
+      "help": "Turn on the Cup Series above; its drivers show up here once Victory Lane has loaded the points."
+    },
+    {
+      "id": "followOreilly",
+      "label": "O'Reilly Series drivers to follow",
+      "type": "multi",
+      "dynamic": true,
+      "default": [],
+      "help": "Turn on the O'Reilly Auto Parts Series above; its drivers show up here once Victory Lane has loaded the points."
+    },
+    {
+      "id": "followTruck",
+      "label": "Truck Series drivers to follow",
+      "type": "multi",
+      "dynamic": true,
+      "default": [],
+      "help": "Turn on the Truck Series above; its drivers show up here once Victory Lane has loaded the points."
+    }
+  ],
+  "connector": {
+    "entry": "connector.js",
+    "hosts": [
+      "https://site.api.espn.com",
+      "https://sports.core.api.espn.com"
+    ],
+    "commands": [
+      "watch",
+      "refresh"
+    ],
+    "storage": 1048576
+  }
+}
