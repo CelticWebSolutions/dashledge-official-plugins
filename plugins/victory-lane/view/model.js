@@ -76,6 +76,7 @@ var VictoryLane = (() => {
   const PALETTE = [
     ['#d62f2f', '#ffffff'], ['#1f4fbf', '#ffffff'], ['#f2b705', '#111111'], ['#0f8a5f', '#ffffff'], ['#f26a1b', '#111111'],
     ['#6b3fb3', '#ffffff'], ['#e8e2d0', '#14233f'], ['#2fa6d9', '#111111'], ['#9c1b2e', '#ffffff'], ['#3c3f44', '#ffffff'],
+    ['#13a3a0', '#111111'], ['#e0569b', '#111111'], ['#8cc43c', '#111111'], ['#14233f', '#ffffff'],
   ];
   function hash(s) {
     let h = 2166136261;
@@ -119,10 +120,10 @@ var VictoryLane = (() => {
     return running(race).find(o => ids.has(o.id)) || null;
   }
 
-  // The frame's size → which pieces fit. Measured in CSS pixels at the native viewport, after
-  // dividing by --dl-scale, so a placement keeps its pieces whatever the display.
+  // The frame's size → which pieces fit, in Dashledge's units (CSS pixels divided by
+  // --dl-scale): the whole Edge is 1920 × 540 of them.
   function tier(w, h) {
-    if (w >= 1800 && h >= 560) return 'edge';
+    if (w >= 1700 && h >= 480) return 'edge';
     if (w >= 1000 && h >= 420) return 'wide';
     if (w >= 520 && h >= 400) return 'tile';
     if (w >= 520) return 'strip';

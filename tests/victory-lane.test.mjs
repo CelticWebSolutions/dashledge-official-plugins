@@ -405,6 +405,7 @@ test('names, grid, running order and laps to go', () => {
 
 test('size tiers drop whole pieces, never shrink the numbers', () => {
   const m = M();
+  assert.equal(m.tier(1920, 540), 'edge', 'the whole Edge in Dashledge units');
   assert.equal(m.tier(2560, 720), 'edge');
   assert.equal(m.tier(1266, 540), 'wide');
   assert.equal(m.tier(631, 540), 'tile');
@@ -413,4 +414,14 @@ test('size tiers drop whole pieces, never shrink the numbers', () => {
   assert.equal(m.fit('edge').side, true);
   assert.equal(m.fit('wide').side, false);
   assert.equal(m.fit('tile').rest, 0);
+});
+
+test('no gradients or shadow blur behind the ticking countdown, and no network in the view', () => {
+  const css = readFileSync(join(pluginDir('victory-lane'), 'view/style.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.doesNotMatch(css, /gradient\s*\(/i);
+  const js = ['view/view.js', 'view/model.js'].map(f => readFileSync(join(pluginDir('victory-lane'), f), 'utf8')).join('\n');
+  assert.doesNotMatch(js, /shadowBlur|createLinearGradient|createRadialGradient/);
+  assert.doesNotMatch(js, /\bfetch\(|XMLHttpRequest|WebSocket/);
+  // Every size is in Dashledge's units, so a placement keeps its physical size.
+  assert.doesNotMatch(css, /:\s*[1-9]\d*px/);
 });

@@ -25,12 +25,27 @@
       "label": "Series",
       "type": "multi",
       "options": [
-        {"value": "irl", "label": "IndyCar Series"},
-        {"value": "nascar-premier", "label": "NASCAR Cup Series"},
-        {"value": "nascar-secondary", "label": "NASCAR O'Reilly Auto Parts Series"},
-        {"value": "nascar-truck", "label": "NASCAR Truck Series"}
+        {
+          "value": "irl",
+          "label": "IndyCar Series"
+        },
+        {
+          "value": "nascar-premier",
+          "label": "NASCAR Cup Series"
+        },
+        {
+          "value": "nascar-secondary",
+          "label": "NASCAR O'Reilly Auto Parts Series"
+        },
+        {
+          "value": "nascar-truck",
+          "label": "NASCAR Truck Series"
+        }
       ],
-      "default": ["irl", "nascar-premier"],
+      "default": [
+        "irl",
+        "nascar-premier"
+      ],
       "help": "Victory Lane asks ESPN only for the series your placements show."
     },
     {
@@ -38,12 +53,25 @@
       "label": "Look",
       "type": "choice",
       "options": [
-        {"value": "auto", "label": "Automatic: pylon before the green, pit board while racing, Victory Lane after"},
-        {"value": "pitboard", "label": "Pit board"},
-        {"value": "pylon", "label": "Scoring pylon"},
-        {"value": "victory", "label": "Victory Lane"}
+        {
+          "value": "auto",
+          "label": "Automatic: follows the race"
+        },
+        {
+          "value": "pitboard",
+          "label": "Pit board"
+        },
+        {
+          "value": "pylon",
+          "label": "Scoring pylon"
+        },
+        {
+          "value": "victory",
+          "label": "Victory Lane"
+        }
       ],
-      "default": "auto"
+      "default": "auto",
+      "help": "Automatic shows the scoring pylon before the green flag, the pit board while racing and Victory Lane after. Pick one to keep it in every state."
     },
     {
       "id": "followIrl",
