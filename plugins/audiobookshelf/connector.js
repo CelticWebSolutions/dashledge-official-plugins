@@ -471,7 +471,9 @@ const PLAYER = {clientName: 'Dashledge', clientVersion: '1.1.0', manufacturer: '
 const DIRECT = ['audio/mpeg', 'audio/mp3', 'audio/mp4', 'audio/x-m4a', 'audio/x-m4b', 'audio/aac', 'audio/x-aac', 'audio/flac', 'audio/x-flac',
   'audio/ogg', 'audio/opus', 'audio/wav', 'audio/x-wav'];
 const low = v => str(v, 60).toLowerCase();
-const FILE = /^api\/items\/[A-Za-z0-9_-]{1,64}\/file\/\d{1,20}$/;
+// v2.38.0 writes contentUrl as /api/items/:id/file/:ino; a base path in front is dropped,
+// since the manifest's media route already sits under the connection's address.
+const FILE = /(?:^|\/)(api\/items\/[A-Za-z0-9_-]{1,64}\/file\/\d{1,20})$/;
 const playKey = (itemId, episodeId) => itemId + '/' + (episodeId || '');
 const fromKey = key => { const [itemId, episodeId] = String(key || '').split('/'); return id(itemId) ? {itemId: id(itemId), episodeId: id(episodeId)} : null; };
 
@@ -490,8 +492,8 @@ async function send(path, method, body) {
 
 // A track Dashledge's player may stream: under the manifest's media route, with a length.
 const track = (contentUrl, duration, mime) => {
-  const path = str(contentUrl, 200).replace(/^\//, '');
-  return FILE.test(path) && pos(duration) ? {path, duration: pos(duration), direct: !mime || DIRECT.includes(low(mime))} : null;
+  const path = str(contentUrl, 300).match(FILE)?.[1];
+  return path && pos(duration) ? {path, duration: pos(duration), direct: !mime || DIRECT.includes(low(mime))} : null;
 };
 
 // Tracks, chapters and where to start, for a book or one podcast episode.
@@ -583,7 +585,8 @@ dashledge.onAudio?.(async audio => {
   playback.position = pos(audio.position);
   playback.duration = pos(audio.duration) || playback.duration;
   keepPlayback();
-  const finished = status === 'ended' || status === 'stopped';
+  // An error ends it too: Dashledge lets the connector go once its audio is idle.
+  const finished = status === 'ended' || status === 'stopped' || status === 'error';
   try {
     if (!playback.session) {
       if (finished && !playback.listened) { playback = null; keepPlayback(); return; }

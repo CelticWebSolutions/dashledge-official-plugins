@@ -438,6 +438,11 @@ test('prepare refuses what Dashledge can’t stream, and a path outside the medi
   await d.settle();
   await assert.rejects(d.command('prepare', {itemId: BOOK}), /stream/);
   await assert.rejects(d.command('prepare', {itemId: '../etc'}), /No item/);
+  const based = JSON.parse(JSON.stringify(item));
+  for (const t of based.media.tracks) t.contentUrl = '/audiobookshelf' + t.contentUrl;
+  const e = start({respond: abs({book: {json: based}})});
+  await e.settle();
+  assert.equal((await e.command('prepare', {itemId: BOOK})).tracks[0].path, `api/items/${BOOK}/file/9000000101`, 'a base path in front is dropped');
 });
 
 test('playing opens one Audiobookshelf session, syncs it as Dashledge reports, and closes it when stopped', async () => {
@@ -487,6 +492,15 @@ test('a session left open by a restart is closed when the next book plays', asyn
   const sent = posts(d);
   assert.equal(sent[0][1], `api/session/${SESSION}/close`, 'the old book’s session closes first');
   assert.ok(sent.some(([, u]) => u === `api/items/${SHOW}/play/${EPISODE}`));
+});
+
+test('a player error closes the session where it stopped', async () => {
+  const c = start({respond: abs()});
+  await c.settle();
+  await c.audio(playing());
+  await c.audio(playing({status: 'error', listened: 2, error: 'The file stopped answering.'}));
+  assert.ok(posts(c).some(([, u]) => u === `api/session/${SESSION}/close`));
+  assert.equal(c.storage.playback, undefined);
 });
 
 test('a stop before anything played opens no session; a bad key is ignored', async () => {
