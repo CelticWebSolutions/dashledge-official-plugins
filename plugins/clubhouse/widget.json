@@ -1,0 +1,76 @@
+{
+  "apiVersion": 2,
+  "id": "plugin.dashledge.clubhouse",
+  "title": "Clubhouse",
+  "description": "Live golf leaderboards from ESPN: PGA Tour, LPGA, LIV and DP World Tour, with the cut line, tee times and players you follow.",
+  "version": "1.0.0",
+  "category": "Sports",
+  "icon": "icon.svg",
+  "license": "MIT",
+  "homepage": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/clubhouse",
+  "minAppVersion": "0.13.0",
+  "view": {
+    "entry": "view/index.html",
+    "viewport": "native",
+    "theme": true
+  },
+  "permissions": [
+    "settings",
+    "settings.choices",
+    "ui"
+  ],
+  "settings": [
+    {
+      "id": "tours",
+      "label": "Tours",
+      "type": "multi",
+      "options": [
+        {"value": "pga", "label": "PGA Tour"},
+        {"value": "lpga", "label": "LPGA Tour"},
+        {"value": "liv", "label": "LIV Golf"},
+        {"value": "eur", "label": "DP World Tour"}
+      ],
+      "default": ["pga"],
+      "help": "Clubhouse asks ESPN only for tours your placements show. When several play at once, the one with golf on the course leads."
+    },
+    {
+      "id": "look",
+      "label": "Look",
+      "type": "choice",
+      "options": [
+        {"value": "board", "label": "Board: a hand-operated leaderboard"},
+        {"value": "dusk", "label": "Dusk: the clubhouse after dark"},
+        {"value": "yardage", "label": "Yardage book: paper, with a player's scorecard"}
+      ],
+      "default": "board"
+    },
+    {
+      "id": "follow",
+      "label": "Players to follow",
+      "type": "multi",
+      "dynamic": true,
+      "default": [],
+      "help": "Players in this week's fields, leaders first. A player you pick stays picked in weeks they don't play."
+    },
+    {
+      "id": "followNames",
+      "label": "More players to follow",
+      "type": "text",
+      "maxLength": 300,
+      "default": "",
+      "help": "Names separated by commas, for players not in the list above, such as \"Tiger Woods, Nelly Korda\"."
+    }
+  ],
+  "connector": {
+    "entry": "connector.js",
+    "hosts": [
+      "https://site.api.espn.com"
+    ],
+    "commands": [
+      "watch",
+      "refresh",
+      "card"
+    ],
+    "storage": 1048576
+  }
+}
