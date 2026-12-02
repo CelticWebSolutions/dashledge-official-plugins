@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   let data = null, stopped = '', prefs = M.settings(D.settings.values), chosen = false, look = '';
-  let note = '', noteTimer = 0;
+  let note = '', noteTimer = 0, dashServer = 0, dash = null;
   const armed = new Map(); // "server|model" → timer, a Stop waiting for its second tap
 
   function set(el, text) { if (el.textContent !== text) el.textContent = text; }
@@ -301,7 +301,7 @@
 
   // A list longer than its pane scrolls, and the pane ends after the last whole row rather
   // than through the middle of one (measured from the top of the list).
-  const ENDS = '.card,.row,.tbody .tr,.gnote:not([hidden])';
+  const ENDS = '.card,.row,.d-row,.tbody .tr,.gnote:not([hidden])';
   function fitScroll(sc) {
     sc.style.maxHeight = '';
     const avail = sc.clientHeight;
@@ -349,7 +349,63 @@
       if (t.dataset.level !== String(level)) t.dataset.level = String(level);
     }
   }
-  function fit() { sizeGroups(); for (const sc of document.querySelectorAll('.scroll')) fitScroll(sc); }
+  function fit() { if (dash) dash.placeLabels(); dashLayout(); sizeGroups(); for (const sc of document.querySelectorAll('.scroll,.d-list')) fitScroll(sc); }
+
+  // ---- Dashboard: one server at a time, picked with the chips in the header ------------------------
+
+  function drawServers(now) {
+    const list = servers();
+    const box = $('servers');
+    box.hidden = look !== 'dashboard' || list.length < 2;
+    if (box.hidden) return;
+    if (dashServer >= list.length) dashServer = 0;
+    reconcile(box, list, s => String(s.i), () => {
+      const b = el('button', 'chip');
+      b.type = 'button';
+      b.append(el('span', 'dot'), el('span', 'chip-name'));
+      return b;
+    }, (b, s) => {
+      b.dataset.server = String(s.i);
+      b.dataset.kind = M.serverState(s, now).kind;
+      b.dataset.active = String((s.running || []).some(m => M.isActive(m, now)));
+      b.setAttribute('aria-pressed', String(s.i === dashServer));
+      set(b.querySelector('.chip-name'), nameOf(s));
+      b.setAttribute('aria-label', nameOf(s) + (box.dataset.compact === 'true' ? ', ' + (s.i + 1) + ' of ' + list.length + '. Show the next server' : ''));
+    });
+    fitServers();
+  }
+
+  // When the chips don't all fit beside the tabs, only the chosen server's shows, and a tap on
+  // it moves to the next server.
+  function fitServers() {
+    const box = $('servers');
+    if (box.hidden || !box.clientWidth && box.dataset.compact !== 'true') return;
+    box.dataset.compact = 'false';
+    // The brand gives way first (its subtitle shrinks); once the mark and name themselves don't
+    // fit, or the chips overflow their row, fold the chips.
+    const brand = document.querySelector('.brand'), top = document.querySelector('.top');
+    const parts = [...brand.children].filter(n => !n.classList.contains('subtitle')).map(n => n.getBoundingClientRect().width).filter(w => w > 0);
+    const gap = parseFloat(getComputedStyle(brand).columnGap) || 0;
+    const need = parts.reduce((w, x) => w + x, 0) + gap * Math.max(0, parts.length - 1);
+    const over = brand.clientWidth < need + 4 || top.scrollWidth > top.clientWidth + 1 || box.scrollWidth > box.clientWidth + 1;
+    box.dataset.compact = String(over);
+  }
+
+  function drawDash(now) {
+    if (!dash) dash = window.OllamaDashboard({$, el, set, reconcile, actionButtons, words: LIB_WORDS, nameOf});
+    const s = servers()[dashServer] || servers()[0];
+    if (s) dash.draw(s, now, note);
+  }
+
+  // The dashboard's arrangement, from the frame's size in reference pixels.
+  function dashLayout() {
+    const k = scale(), stage = $('stage');
+    const w = stage.clientWidth / k, h = stage.clientHeight / k;
+    if (!w) return;
+    const layout = h < 250 ? (w >= 560 ? 'strip' : 'tiny') : w >= 1500 ? 'wide' : w >= 900 ? 'mid' : 'narrow';
+    if ($('main').dataset.dash !== layout) $('main').dataset.dash = layout;
+    $('main').dataset.short = String(h < 400);
+  }
 
   // ---- The whole view ------------------------------------------------------------------------------
 
@@ -372,6 +428,8 @@
     const disk = M.sum(installed.filter(m => !m.cloud), 'size');
     set($('libNote'), term ? '' : installed.length ? installed.length + ' installed' + (disk ? ' · ' + M.bytes(disk) : '') : '');
     set($('runTitle'), term ? 'ollama ps' : 'Running');
+    set($('tabRunning').querySelector('.t-long'), look === 'dashboard' ? 'Overview' : 'Running');
+    $('nRunning').hidden = look === 'dashboard';
     set($('libTitle'), term ? 'ollama list' : 'Models');
     $('actionNote').hidden = !note;
     set($('actionNote'), note);
@@ -382,7 +440,10 @@
     const single = list.length === 1;
     $('main').dataset.servers = String(list.length);
     const s = list[0];
-    if (look === 'terminal') {
+    if (look === 'dashboard') {
+      set($('title'), 'Ollama');
+      set($('subtitle'), list.length === 1 ? nameOf(s) + (s.version ? ' · v' + s.version : '') : '');
+    } else if (look === 'terminal') {
       set($('title'), 'ollama');
       set($('subtitle'), single ? nameOf(s) : list.length ? list.length + ' servers' : '');
     } else {
@@ -393,6 +454,11 @@
     const status = $('status');
     status.dataset.kind = st.kind;
     set($('statusText'), st.label);
+    // The Dashboard's status says what the servers are doing, as oMLX's "Generating" does.
+    const busy = list.flatMap(x => x.running || []).filter(m => M.isActive(m, now)).length;
+    const loaded = list.flatMap(x => x.running || []).length;
+    status.dataset.busy = String(busy > 0);
+    set($('statusSub'), look === 'dashboard' && st.kind === 'live' ? (busy ? 'Active · ' + busy + ' model' + (busy === 1 ? '' : 's') : loaded ? loaded + ' loaded' : 'Idle') : '');
     const retry = $('statusRetry');
     retry.hidden = !(st.kind === 'stale' || st.kind === 'failed');
     set(retry, st.fix ? 'Fix' : 'Retry');
@@ -432,6 +498,8 @@
     if (screen !== 'ready') return show(screen);
     show('');
     drawPanes(now);
+    drawServers(now);
+    if (look === 'dashboard') drawDash(now);
     if (!chosen) select(prefs.first);
     fit();
   }
@@ -440,7 +508,8 @@
   function tick() {
     if (!data || $('stage').hidden) return;
     const now = Date.now();
-    for (const n of document.querySelectorAll('[data-expires]')) untilText(n, now);
+    for (const n of document.querySelectorAll('[data-expires]:not([data-ring])')) untilText(n, now);
+    if (dash && look === 'dashboard') dash.tick(now);
   }
 
   function say(text) {
@@ -496,6 +565,12 @@
     const target = event.target.closest('button');
     if (!target || target.disabled) return;
     if (target.dataset.action) return act(target);
+    if (target.hasAttribute('data-toggle')) { dash.toggle(target.dataset.key); return draw(); }
+    if (target.classList.contains('chip') && target.dataset.server) {
+      const count = servers().length;
+      dashServer = $('servers').dataset.compact === 'true' ? (dashServer + 1) % count : Number(target.dataset.server);
+      return draw();
+    }
     if (target.hasAttribute('data-retry')) return retry();
     if (target.hasAttribute('data-settings') || target.hasAttribute('data-fix')) D.settings.open();
   });

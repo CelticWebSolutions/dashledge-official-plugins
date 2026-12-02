@@ -55,7 +55,8 @@ test('the manifest: several servers, an optional bearer token, setup steps and o
   assert.deepEqual(m.permissions, ['settings', 'ui']);
   assert.ok(m.description.length <= 140);
   assert.deepEqual(m.settings.map(s => s.id), ['look', 'first', 'sort', 'controls', 'appearance']);
-  assert.deepEqual(m.settings[0].options.map(o => o.value), ['library', 'terminal']);
+  assert.deepEqual(m.settings[0].options.map(o => o.value), ['dashboard', 'library', 'terminal']);
+  assert.equal(m.settings[0].default, 'dashboard');
   const appearance = m.settings.find(s => s.id === 'appearance');
   assert.deepEqual([appearance.options.map(o => o.value), appearance.default], [['auto', 'light', 'dark'], 'auto']);
 });
@@ -69,7 +70,7 @@ test('the main reply: version, loaded models with their memory split and expiry,
   assert.deepEqual([s.ok, s.error, s.version, s.host, s.at], [true, null, '0.12.6', '192.168.1.212:11434', START]);
   const [gemma, qwen] = s.running;
   assert.deepEqual(gemma, {name: 'gemma3:27b', digest: '1eb26b6b360b', size: 21436907520, vram: 21436907520, context: 8192,
-    expires: START + 4 * 60000 + 32418, family: 'gemma3', params: '27.4B', quant: 'Q4_K_M'});
+    expires: START + 4 * 60000 + 32418, family: 'gemma3', params: '27.4B', quant: 'Q4_K_M', active: 0});
   assert.equal(qwen.expires, -1, 'keep_alive -1 (an expiry in 2318) reads as kept loaded');
   assert.equal(qwen.vram, 13958857728);
   assert.equal(s.installed.length, 8);
@@ -261,6 +262,95 @@ test('capabilities become pills, without plain completion', async () => {
   assert.deepEqual(caps['hf.co/bartowski/Qwen2.5-Coder-14B-Instruct-GGUF:Q5_K_M'], [], 'an older Ollama sends none');
 });
 
+// An hour of Ollama, driven by when each model last served a request: Ollama sets a model's
+// expiry to five minutes after its last request.
+function hour({plan, end = START}) {
+  const ps = R('ps');
+  const model = name => JSON.parse(JSON.stringify(ps.models.find(m => m.name === name) || {...ps.models[0], name, model: name}));
+  let c;
+  const loaded = now => plan.flatMap(p => {
+    if (p.kept) return (end - now) / 60000 <= p.from ? [{...model(p.name), expires_at: '2318-03-11T05:47:16.854775807-08:00'}] : [];
+    const ago = (end - now) / 60000;
+    const last = p.requests.filter(r => r >= ago).pop();
+    if (last === undefined) return [];
+    const expires = end - last * 60000 + 5 * 60000;
+    return expires > now ? [{...model(p.name), expires_at: new Date(expires).toISOString()}] : [];
+  });
+  c = start({start: end - 60 * 60000, respond: url => {
+    const route = url.slice(A.length);
+    return route === 'api/ps' ? {json: {models: loaded(c.clock.now)}} : route === 'api/tags' ? {json: R('tags')} : {json: R('version')};
+  }});
+  return c;
+}
+
+test('an hour: a memory sample a minute, loads and unloads, and requests seen from the keep-alive timer', async () => {
+  const c = hour({plan: [
+    {name: 'qwen3-coder:30b', kept: true, from: 60},
+    {name: 'gemma3:27b', requests: [50, 48, 45, 20, 10, 2, 0.5]},
+  ]});
+  await c.settle();
+  await c.advance(60 * 60000);
+  const [s] = c.last().servers;
+  assert.ok(s.history.length >= 60 && s.history.length <= 61, 'one sample a minute: ' + s.history.length);
+  assert.ok(s.history.every((h, i, a) => !i || h.t - a[i - 1].t === 60000));
+  const at = mins => s.history.find(h => h.t === START - mins * 60000).m.map(([name]) => name);
+  assert.deepEqual(at(55), ['qwen3-coder:30b']);
+  assert.deepEqual(at(46), ['qwen3-coder:30b', 'gemma3:27b']);
+  assert.deepEqual(at(35), ['qwen3-coder:30b'], 'gemma3 unloaded five minutes after its request at 45');
+  // Requests more than five minutes apart let it unload in between. The kept model was already
+  // loaded at the first read, so it never counts as just loaded.
+  assert.deepEqual(s.events.map(e => [e.kind, e.name, Math.round((START - e.t) / 60000)]), [
+    ['load', 'gemma3:27b', 50], ['unload', 'gemma3:27b', 40], ['load', 'gemma3:27b', 20], ['unload', 'gemma3:27b', 15],
+    ['load', 'gemma3:27b', 10], ['unload', 'gemma3:27b', 5], ['load', 'gemma3:27b', 2]]);
+  const gemma = s.running.find(m => m.name === 'gemma3:27b'), qwen = s.running.find(m => m.name === 'qwen3-coder:30b');
+  assert.ok(START - gemma.active <= 35000, 'the request half a minute ago was seen within a poll');
+  assert.equal(qwen.active, 0, 'a kept model’s timer never moves, so its requests can’t be seen');
+  assert.equal(s.lastActive, gemma.active);
+  const M = model();
+  assert.equal(M.isActive(gemma, START), true);
+  assert.equal(M.isActive(gemma, START + 120000), false);
+});
+
+test('a restart keeps the hour, and its first read sets a baseline rather than reporting loads', async () => {
+  const storage = {};
+  const c = hour({plan: [{name: 'gemma3:27b', requests: [30, 27, 24, 21]}]});
+  await c.settle();
+  await c.advance(60 * 60000);
+  const kept = JSON.parse(c.storage.servers)[A];
+  assert.deepEqual(kept.events.map(e => e.kind), ['load', 'unload']);
+  assert.ok(kept.history.length > 30);
+  Object.assign(storage, c.storage);
+  const again = start({storage, start: START + 60000, respond: ollama({[A]: {'api/ps': {json: {models: []}}}})});
+  await again.settle();
+  const [s] = again.last().servers;
+  assert.ok(s.history.length > 30, 'the stored hour is back');
+  assert.deepEqual(s.events.map(e => e.kind), ['load', 'unload'], 'nothing invented across the restart');
+});
+
+test('the dashboard model: colours by first appearance, the hour as stacked bands, short times and the ring', () => {
+  const M = model();
+  const t0 = START - 10 * 60000;
+  const history = [
+    {t: t0, m: [['a', 10, 10]]},
+    {t: t0 + 60000, m: [['a', 10, 10], ['b', 5, 0]]},
+    {t: t0 + 120000, m: [['b', 5, 0]]},
+  ];
+  // colors is a Map, so read it from the script itself.
+  const {OllamaModel: raw} = loadViewScript('ollama', 'view/model.js');
+  const colors = JSON.parse(JSON.stringify([...raw.colors({history, running: [{name: 'c'}, {name: 'a'}]})]));
+  assert.deepEqual(colors, [['a', 'var(--ol-s0)'], ['b', 'var(--ol-s1)'], ['c', 'var(--ol-s2)']]);
+  const c = M.chart(history, [{t: t0 + 60000, kind: 'load', name: 'b'}, {t: START - 2 * 3600000, kind: 'load', name: 'old'}], START);
+  assert.deepEqual([c.any, c.samples, c.max, c.slots], [true, 3, 15, 60]);
+  const a = c.bands.find(b => b.name === 'a'), b = c.bands.find(b => b.name === 'b');
+  // The last of the 60 slots is this minute, so ten minutes ago is slot 49.
+  assert.deepEqual(a.runs, [[[49, 0, 10], [50, 0, 10]]]);
+  assert.deepEqual(b.runs, [[[50, 10, 15], [51, 0, 5]]], 'b sits on a while both are loaded, then alone');
+  assert.equal(c.marks.length, 1, 'events older than the hour are left out');
+  assert.ok(Math.abs(c.marks[0].x - 50 / 60) < 1e-9);
+  assert.deepEqual([0, 59000, 61000, 7200000, 200000000].map(M.short), ['0 s', '59 s', '1 min', '2 h', '2 d']);
+  assert.deepEqual([M.ringText(-1, START), M.ringText(START + 257000, START), M.ringText(START - 1, START), M.ringText(0, START)], ['Kept', '4:17', 'Unloading', '']);
+});
+
 test('a Stop that fails says why, and the pending mark clears', async () => {
   const c = start({respond: ollama({[A]: {'api/generate': {status: 404, json: R('not-found')}}})});
   await c.settle();
@@ -376,10 +466,10 @@ test('the CLI’s own words: sizes, processor, until and modified', () => {
 
 test('the view model: settings, appearance, sort and the header’s status', () => {
   const M = model();
-  assert.deepEqual(M.settings({}), {look: 'library', first: 'running', sort: 'recent', controls: true, appearance: 'auto'});
+  assert.deepEqual(M.settings({}), {look: 'dashboard', first: 'running', sort: 'recent', controls: true, appearance: 'auto'});
   assert.deepEqual(M.settings({look: 'terminal', first: 'installed', sort: 'size', controls: false, appearance: 'light'}),
     {look: 'terminal', first: 'installed', sort: 'size', controls: false, appearance: 'light'});
-  assert.equal(M.settings({look: 'neon'}).look, 'library');
+  assert.equal(M.settings({look: 'neon'}).look, 'dashboard');
   assert.equal(M.mode(M.settings({}), {mode: 'light'}), 'light');
   assert.equal(M.mode(M.settings({appearance: 'dark'}), {mode: 'light'}), 'dark');
   const s = {running: [{name: 'gemma3:27b'}], installed: [
@@ -401,7 +491,7 @@ test('the view model: settings, appearance, sort and the header’s status', () 
 test('the view has no gradients and no network, and builds text as text', () => {
   const dir = join(pluginDir('ollama'), 'view');
   const css = readFileSync(join(dir, 'style.css'), 'utf8');
-  const js = readFileSync(join(dir, 'view.js'), 'utf8') + readFileSync(join(dir, 'model.js'), 'utf8');
+  const js = ['view.js', 'model.js', 'dashboard.js'].map(f => readFileSync(join(dir, f), 'utf8')).join('\n');
   assert.doesNotMatch(css, /gradient\(/);
   assert.doesNotMatch(js, /innerHTML|outerHTML|insertAdjacentHTML|fetch\(|XMLHttpRequest|WebSocket|shadowBlur/);
 });

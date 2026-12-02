@@ -57,6 +57,10 @@
       "type": "choice",
       "options": [
         {
+          "value": "dashboard",
+          "label": "Dashboard"
+        },
+        {
           "value": "library",
           "label": "Library"
         },
@@ -65,8 +69,8 @@
           "label": "Terminal"
         }
       ],
-      "default": "library",
-      "help": "Library draws models the way ollama.com lists them. Terminal draws them as ollama ps and ollama list print them."
+      "default": "dashboard",
+      "help": "Dashboard: one server's memory, its last hour and loaded models. Library: models as ollama.com lists them. Terminal: as ollama ps and list print them."
     },
     {
       "id": "first",

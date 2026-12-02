@@ -2,13 +2,13 @@
 // with loadViewScript. Where the Terminal look prints what the ollama CLI prints, the wording
 // follows ollama's own format package (format/bytes.go, format/time.go) and cmd/cmd.go.
 (function (root) {
-  const LOOKS = ['library', 'terminal'];
+  const LOOKS = ['dashboard', 'library', 'terminal'];
   const SORTS = ['recent', 'size', 'name'];
 
   function settings(values) {
     const v = values && typeof values === 'object' ? values : {};
     return {
-      look: LOOKS.includes(v.look) ? v.look : 'library',
+      look: LOOKS.includes(v.look) ? v.look : 'dashboard',
       first: v.first === 'installed' ? 'installed' : 'running',
       sort: SORTS.includes(v.sort) ? v.sort : 'recent',
       controls: v.controls !== false,
@@ -168,6 +168,74 @@
     return {kind: 'stale', label: bad + ' of ' + servers.length + ' not answering', fix: false};
   }
 
-  root.OllamaModel = {settings, mode, bytes, processor, duration, clock, until, ago, context, params, serverName,
+  // ---- The Dashboard look ------------------------------------------------------------------------
+
+  // A request in the last 90 seconds counts as active. The connector stamps a model active when
+  // Ollama restarts its keep-alive timer, which it does on every request.
+  const ACTIVE = 90000;
+  const isActive = (m, now) => Boolean(m && m.active > 0 && now - m.active < ACTIVE);
+
+  // "12 s", "4 min", "2 h", "3 d": for the live chip and the Last request tile.
+  function short(ms) {
+    const s = Math.max(0, Math.floor(ms / 1000));
+    if (s < 60) return s + ' s';
+    if (s < 3600) return Math.floor(s / 60) + ' min';
+    if (s < 172800) return Math.floor(s / 3600) + ' h';
+    return Math.floor(s / 86400) + ' d';
+  }
+
+  // The time beside a model's ring.
+  function ringText(expires, now) {
+    const u = until(expires, now);
+    if (u.kind === 'forever') return 'Kept';
+    if (u.kind === 'stopping') return 'Unloading';
+    if (u.kind === 'counting') return clock(u.left);
+    return '';
+  }
+
+  // One colour per model, kept while it stays in the hour: the order models first appear in.
+  const SERIES = 6;
+  function colors(s) {
+    const order = [];
+    for (const h of (s && s.history) || []) for (const [name] of h.m) if (!order.includes(name)) order.push(name);
+    for (const m of (s && s.running) || []) if (!order.includes(m.name)) order.push(m.name);
+    return new Map(order.map((name, i) => [name, 'var(--ol-s' + (i % SERIES) + ')']));
+  }
+
+  // The hour chart: 60 one-minute slots ending with this minute. Each model is a band stacked
+  // in the order it first appeared, split into runs where it was loaded; loads and unloads are
+  // marks at their place in the hour.
+  function chart(history, events, now) {
+    const slots = 60, step = 60000;
+    const from = Math.floor(now / step) * step - (slots - 1) * step;
+    const at = new Map((history || []).map(h => [h.t, h.m]));
+    const order = [];
+    for (const h of history || []) for (const [name] of h.m) if (!order.includes(name)) order.push(name);
+    const bands = new Map(order.map(name => [name, []]));
+    let max = 0, any = false, samples = 0;
+    for (let i = 0; i < slots; i++) {
+      const m = at.get(from + i * step);
+      if (!m) continue;
+      any = true;
+      samples++;
+      const sizes = new Map(m.map(([name, size]) => [name, size]));
+      let lo = 0;
+      for (const name of order) {
+        const size = sizes.get(name);
+        if (!(size > 0)) continue;
+        const runs = bands.get(name);
+        const last = runs[runs.length - 1];
+        const point = [i, lo, lo + size];
+        if (last && last[last.length - 1][0] === i - 1) last.push(point); else runs.push([point]);
+        lo += size;
+      }
+      max = Math.max(max, lo);
+    }
+    const span = slots * step;
+    const marks = (events || []).filter(e => e.t >= from && e.t <= now).map(e => ({x: Math.min(1, (e.t - from) / span), kind: e.kind, name: e.name}));
+    return {any, samples, max: max || 1, slots, from, bands: order.map(name => ({name, runs: bands.get(name)})).filter(b => b.runs.length), marks};
+  }
+
+  root.OllamaModel = {isActive, short, ringText, colors, chart,settings, mode, bytes, processor, duration, clock, until, ago, context, params, serverName,
     serverState, serverSummary, installed, nameParts, screen, status, sum};
 })(typeof window !== 'undefined' ? window : globalThis);

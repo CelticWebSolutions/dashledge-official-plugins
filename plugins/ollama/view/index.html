@@ -6,6 +6,7 @@
 <title>Ollama</title>
 <link rel="stylesheet" href="style.css">
 <script defer src="model.js"></script>
+<script defer src="dashboard.js"></script>
 <script defer src="view.js"></script>
 </head>
 <body class="dl-surface">
@@ -17,17 +18,52 @@
       <b class="title" id="title">Ollama</b>
       <span class="subtitle" id="subtitle"></span>
     </div>
+    <div class="servers" id="servers" role="group" aria-label="Server" hidden></div>
     <div class="tabs" role="group" aria-label="Show">
       <button class="tab" id="tabRunning" type="button" aria-pressed="true" data-pane="running"><span class="t-long">Running</span><span class="t-short">Running</span><b class="tab-n" id="nRunning"></b></button>
       <button class="tab" id="tabInstalled" type="button" aria-pressed="false" data-pane="installed"><span class="t-long">Models</span><span class="t-short">Models</span><b class="tab-n" id="nInstalled"></b></button>
     </div>
     <div class="status" id="status" data-kind="loading" role="status">
-      <span class="dot" aria-hidden="true"></span><span class="status-text" id="statusText">Connecting</span>
+      <span class="dot" aria-hidden="true"></span><span class="status-text" id="statusText">Connecting</span><span class="status-sub" id="statusSub"></span>
       <button class="btn retry" id="statusRetry" type="button" data-retry hidden>Retry</button>
     </div>
   </header>
 
   <div class="stage" id="stage" hidden>
+    <section class="pane dash" id="dashPane" aria-label="Overview">
+      <article class="d-card d-mem" id="dMem">
+        <header class="d-head"><h2 class="d-title">Memory</h2><span class="d-note" id="dMemNote"></span><span class="d-live" id="dLive"><i aria-hidden="true"></i><span id="dLiveText"></span></span></header>
+        <div class="d-reading">
+          <p class="d-big"><b id="dMemNum">–</b><span class="d-unit" id="dMemUnit"></span></p>
+          <p class="d-sub" id="dMemSub"></p>
+        </div>
+        <div class="d-stack" id="dStack" aria-hidden="true"></div>
+        <ul class="d-legend" id="dLegend"></ul>
+        <figure class="d-chart" id="dChart">
+          <figcaption class="d-cap"><span>Loaded · last hour</span><span class="d-peak" id="dPeak"></span></figcaption>
+          <div class="d-plot" id="dPlot">
+            <svg class="d-svg" id="dSvg" preserveAspectRatio="none" aria-hidden="true"></svg>
+            <div class="d-marks" id="dMarks"></div>
+            <p class="d-fill" id="dFill"></p>
+          </div>
+          <div class="d-axis"><span>60 min ago</span><span>30 min</span><span>Now</span></div>
+        </figure>
+        <p class="d-empty" id="dMemEmpty" hidden>Nothing loaded. Ollama loads a model when an app asks for one.</p>
+      </article>
+      <article class="d-card d-res" id="dRes">
+        <header class="d-head"><h2 class="d-title">Resident models</h2><span class="d-count" id="dResCount"></span></header>
+        <ol class="d-list" id="dList"></ol>
+        <p class="d-empty" id="dResEmpty" hidden></p>
+        <p class="note" id="dNote" role="status" hidden></p>
+      </article>
+      <div class="d-tiles" id="dTiles">
+        <div class="d-tile"><p class="d-tl">Installed</p><p class="d-tv"><b id="tInstalled">–</b></p><p class="d-tf" id="tInstalledFoot"></p></div>
+        <div class="d-tile"><p class="d-tl">Largest context</p><p class="d-tv"><b id="tCtx">–</b></p><p class="d-tf" id="tCtxFoot"></p></div>
+        <div class="d-tile"><p class="d-tl">Last request</p><p class="d-tv"><b id="tLast">–</b></p><p class="d-tf" id="tLastFoot"></p></div>
+        <div class="d-tile"><p class="d-tl">Ollama</p><p class="d-tv"><b id="tVer">–</b></p><p class="d-tf" id="tVerFoot"></p></div>
+      </div>
+      <div class="d-state" id="dState" hidden><p id="dStateText"></p><div class="actions"><button class="btn" type="button" data-retry>Retry</button><button class="btn primary" type="button" data-fix hidden>Check connection</button></div></div>
+    </section>
     <section class="pane run" id="runPane" aria-labelledby="runTitle">
       <header class="pane-head"><h2 class="pane-title" id="runTitle">Running</h2><span class="pane-note" id="runNote"></span></header>
       <div class="scroll" id="runScroll"><div class="groups" id="runGroups"></div></div>

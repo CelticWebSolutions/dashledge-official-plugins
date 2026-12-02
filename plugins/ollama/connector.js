@@ -22,6 +22,15 @@ const FOREVER = 20 * 365 * 86400000; // Ollama reports keep_alive -1 as an expir
 // What a model can do, as /api/tags reports it (Ollama 0.12 and later) and ollama.com's pills
 // show it. Plain completion goes without saying.
 const CAPS = ['tools', 'thinking', 'vision', 'embedding'];
+// Ollama reports no request counts or speeds. What it does report: every request restarts a
+// model's keep-alive timer, so an expires_at that jumps forward between two reads means the
+// model just served a request. Together with models appearing and disappearing, and their
+// sizes, that gives an honest hour of history.
+const WINDOW = 60 * 60000;       // the history the view draws
+const BUCKET = 60000;            // one memory sample per minute
+const JUMP = 1500;               // an expiry later by more than this is a fresh request
+const MAX_EVENTS = 24;
+const GAP = 120000;              // after a gap this long, the next read sets a new baseline
 
 const servers = (dashledge.connections || []).slice(0, 8).map((connection, i) => ({
   i,
@@ -34,6 +43,7 @@ const servers = (dashledge.connections || []).slice(0, 8).map((connection, i) =>
   running: null, installed: null, installedAt: 0,
   restored: false,
   pending: null,
+  history: [], events: [], active: {}, lastActive: 0, baseline: null,
 }));
 let savedAt = 0;
 
@@ -117,7 +127,9 @@ async function read(server, {tags = false} = {}) {
       server.version = text(v && v.version, 40);
       server.versionAt = now;
     }
-    server.running = readRunning(await get(server, 'api/ps'), Date.now());
+    const running = readRunning(await get(server, 'api/ps'), Date.now());
+    track(server, running, Date.now());
+    server.running = running;
     if (tags || !server.installedAt || server.restored || Date.now() - server.installedAt >= TAGS_EVERY) {
       server.installed = readInstalled(await get(server, 'api/tags'));
       server.installedAt = Date.now();
@@ -146,14 +158,48 @@ function schedule(server) {
   server.timer = setTimeout(() => read(server), wait);
 }
 
+// The hour of history: a memory sample a minute, loads and unloads, and when each model last
+// served a request. The first read after a start or a long gap only sets the baseline, so models
+// that were already loaded don't count as just loaded.
+function track(server, running, now) {
+  const prev = server.baseline && now - server.baseline.at <= GAP ? server.baseline.models : null;
+  if (prev) {
+    for (const m of running) {
+      const p = prev[m.name];
+      if (!p) {
+        server.events.push({t: now, kind: 'load', name: m.name});
+        server.active[m.name] = now;
+      } else if (m.expires > 0 && p.expires > 0 && m.expires > p.expires + JUMP) {
+        server.active[m.name] = now;
+      }
+    }
+    for (const name of Object.keys(prev)) {
+      if (!running.some(m => m.name === name)) {
+        server.events.push({t: now, kind: 'unload', name});
+        delete server.active[name];
+      }
+    }
+  }
+  server.baseline = {at: now, models: Object.fromEntries(running.map(m => [m.name, {expires: m.expires}]))};
+  for (const name of Object.keys(server.active)) if (!running.some(m => m.name === name)) delete server.active[name];
+  server.lastActive = Math.max(server.lastActive, ...Object.values(server.active), 0);
+  const t = Math.floor(now / BUCKET) * BUCKET;
+  const sample = {t, m: running.map(m => [m.name, m.size, m.vram])};
+  const last = server.history[server.history.length - 1];
+  if (last && last.t === t) server.history[server.history.length - 1] = sample; else server.history.push(sample);
+  server.history = server.history.filter(h => h.t > now - WINDOW - BUCKET);
+  server.events = server.events.filter(e => e.t > now - WINDOW).slice(-MAX_EVENTS);
+}
+
 // ---- What the view gets -----------------------------------------------------------------------
 
 function view(server) {
   return {
     i: server.i, name: server.name, host: server.host, version: server.version,
     ok: server.ok, error: server.error, kind: server.kind, at: server.at, tried: server.tried,
-    restored: server.restored, running: server.running, installed: server.installed,
-    pending: server.pending,
+    restored: server.restored, installed: server.installed, pending: server.pending,
+    running: server.running && server.running.map(m => ({...m, active: server.active[m.name] || 0})),
+    history: server.history, events: server.events, lastActive: server.lastActive,
   };
 }
 
@@ -170,13 +216,14 @@ function save() {
   const kept = {};
   for (const s of servers) {
     if (!s.at || s.restored) continue;
-    kept[s.base] = {at: s.at, version: s.version, running: s.running, installed: (s.installed || []).slice(0, 80)};
+    kept[s.base] = {at: s.at, version: s.version, running: s.running, installed: (s.installed || []).slice(0, 80),
+      history: s.history, events: s.events, lastActive: s.lastActive};
   }
   try {
     dashledge.storage.set('servers', kept);
   } catch {
     // Too big for the connector's storage: keep what was loaded, which matters most.
-    for (const k of Object.values(kept)) k.installed = null;
+    for (const k of Object.values(kept)) { k.installed = null; k.history = []; }
     try { dashledge.storage.set('servers', kept); } catch (error) { console.warn('Not saved:', String(error.message || error)); }
   }
 }
@@ -189,7 +236,10 @@ function restore() {
     const k = kept[s.base];
     if (!k || typeof k.at !== 'number') continue;
     Object.assign(s, {at: k.at, version: text(k.version, 40), running: Array.isArray(k.running) ? k.running : null,
-      installed: Array.isArray(k.installed) ? k.installed : null, restored: true});
+      installed: Array.isArray(k.installed) ? k.installed : null, restored: true,
+      history: Array.isArray(k.history) ? k.history.filter(h => h && typeof h.t === 'number' && Array.isArray(h.m)) : [],
+      events: Array.isArray(k.events) ? k.events.filter(e => e && typeof e.t === 'number') : [],
+      lastActive: typeof k.lastActive === 'number' ? k.lastActive : 0});
   }
 }
 
