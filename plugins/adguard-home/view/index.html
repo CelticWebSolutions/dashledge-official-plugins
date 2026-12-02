@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AdGuard Home</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="model.js"></script>
+<script defer src="view.js"></script>
+</head>
+<body class="dl-surface">
+<main class="agh" id="main" data-show="overview" data-look="home" data-state="loading">
+  <header class="top" id="top">
+    <div class="head">
+      <h1 class="title" id="title">Protection</h1>
+      <button class="toggle" id="toggle" type="button" role="switch" aria-checked="false" aria-label="Protection" disabled><span class="knob"></span></button>
+    </div>
+    <p class="detail" id="detail"></p>
+    <div class="controls" id="controls" role="group" aria-label="Pause protection"></div>
+    <button class="dl-button more" id="more" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="controls" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="5.5" width="3.2" height="13" rx="1"/><rect x="13.8" y="5.5" width="3.2" height="13" rx="1"/></svg><span>Pause</span></button>
+    <div class="chips" id="chips" aria-label="Servers"></div>
+    <div class="tabs" role="group" aria-label="Show">
+      <button class="tab" type="button" aria-pressed="true" data-pane="overview"><span class="long">Statistics</span><span class="short">Stats</span></button>
+      <button class="tab" type="button" aria-pressed="false" data-pane="top"><span class="long">Top</span><span class="short">Top</span></button>
+      <button class="tab" type="button" aria-pressed="false" data-pane="log"><span class="long">Query log</span><span class="short">Log</span></button>
+    </div>
+    <div class="status" id="status" data-kind="loading" role="status">
+      <span class="dot" aria-hidden="true"></span><span class="status-text" id="statusText">Connecting</span>
+      <button class="dl-button retry" id="statusRetry" type="button" data-retry hidden>Retry</button>
+    </div>
+  </header>
+  <p class="control-note" id="controlNote" role="status"></p>
+
+  <div class="stage" id="stage" hidden>
+    <section class="cards" id="cards" aria-label="Statistics"></section>
+
+    <section class="panel chart-pane" id="chartPane" aria-labelledby="chartTitle">
+      <header class="panel-head">
+        <h2 class="panel-title" id="chartTitle">DNS queries</h2>
+        <span class="panel-sub" id="chartPeriod"></span>
+      </header>
+      <div class="chart" id="chart">
+        <div class="plot" id="plot">
+          <span class="legend"><span class="key queries"></span>Queries<span class="key blocked"></span>Blocked</span>
+          <span class="gridline top-line"><b id="chartTop"></b></span>
+          <span class="gridline mid-line"><b id="chartMid"></b></span>
+          <svg class="lines" id="lines" viewBox="0 0 1000 300" preserveAspectRatio="none" role="img" aria-label="DNS queries and blocked queries over time">
+            <path class="area queries" id="areaQueries"/><path class="line queries" id="lineQueries"/>
+            <path class="area blocked" id="areaBlocked"/><path class="line blocked" id="lineBlocked"/>
+          </svg>
+        </div>
+        <div class="axis"><span id="chartFrom"></span><span id="chartHalf"></span><span>Now</span></div>
+      </div>
+      <p class="avg" id="avgLine"><span>Average processing time</span><b id="avg">–</b></p>
+      <p class="dl-loading" id="chartLoading" role="status">Loading statistics…</p>
+      <p class="dl-empty" id="chartEmpty" hidden></p>
+    </section>
+
+    <section class="panel table-pane blocked-pane" id="blockedPane" aria-labelledby="blockedTitle">
+      <header class="panel-head"><h2 class="panel-title" id="blockedTitle">Top blocked domains</h2></header>
+      <div class="thead"><span>Domain</span><span>Blocked queries</span></div>
+      <ol class="rows" id="blockedList"></ol>
+      <p class="dl-loading" id="blockedLoading" role="status">Loading…</p>
+      <p class="dl-empty" id="blockedEmpty" hidden></p>
+    </section>
+
+    <section class="panel table-pane clients-pane" id="clientsPane" aria-labelledby="clientsTitle">
+      <header class="panel-head"><h2 class="panel-title" id="clientsTitle">Top clients</h2></header>
+      <div class="thead"><span>Client</span><span>Queries</span></div>
+      <ol class="rows" id="clientsList"></ol>
+      <p class="dl-loading" id="clientsLoading" role="status">Loading…</p>
+      <p class="dl-empty" id="clientsEmpty" hidden></p>
+    </section>
+
+    <section class="panel table-pane upstreams-pane" id="upstreamsPane" aria-labelledby="upstreamsTitle">
+      <header class="panel-head"><h2 class="panel-title" id="upstreamsTitle">Upstreams</h2></header>
+      <div class="thead"><span>Upstream</span><span>Queries</span><span>Response time</span></div>
+      <ol class="rows upstream-rows" id="upstreamsList"></ol>
+      <p class="dl-loading" id="upstreamsLoading" role="status">Loading…</p>
+      <p class="dl-empty" id="upstreamsEmpty" hidden>No upstreams reported.</p>
+    </section>
+
+    <section class="panel log-pane" id="logPane" aria-labelledby="logTitle">
+      <header class="panel-head"><h2 class="panel-title" id="logTitle">Query log</h2><span class="panel-sub">Latest</span></header>
+      <ol class="log" id="logList"></ol>
+      <p class="dl-loading" id="logLoading" role="status">Loading…</p>
+      <p class="dl-empty" id="logEmpty" hidden></p>
+    </section>
+  </div>
+
+  <div class="whole panel" id="loading" role="status"><p class="dl-loading">Connecting to AdGuard Home…</p></div>
+  <div class="whole panel" id="unconnected" hidden>
+    <svg class="whole-mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#67b279"/><path d="M14 17h36L36.5 33v13.5l-9 4.5V33z" fill="#fff"/><path d="M41 44.5l4 4 8-9" fill="none" stroke="#22482c" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <p>Choose an AdGuard Home for this widget.</p>
+    <button class="dl-button primary" type="button" data-settings>Choose AdGuard Home</button>
+  </div>
+  <div class="whole panel failure" id="unavailable" role="alert" hidden>
+    <svg class="whole-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.25"/><path d="M12 7.5v5.25M12 16.25v.25"/></svg>
+    <p id="unavailableText"></p>
+    <div class="actions"><button class="dl-button" type="button" data-retry>Retry</button><button class="dl-button primary" type="button" data-fix hidden>Check connection</button></div>
+  </div>
+  <div class="whole panel failure" id="stopped" role="alert" hidden>
+    <svg class="whole-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.25"/><path d="M12 7.5v5.25M12 16.25v.25"/></svg>
+    <p id="stoppedText"></p>
+    <button class="dl-button" type="button" data-retry>Retry</button>
+  </div>
+</main>
+</body>
+</html>

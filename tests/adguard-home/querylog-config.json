@@ -1,0 +1,7 @@
+{
+ "ignored": [],
+ "interval": 7776000000,
+ "enabled": true,
+ "ignored_enabled": false,
+ "anonymize_client_ip": false
+}

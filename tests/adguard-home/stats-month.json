@@ -1,0 +1,273 @@
+{
+ "time_units": "days",
+ "top_queried_domains": [
+  {
+   "youtube.com": 59
+  },
+  {
+   "microsoft.com": 58
+  },
+  {
+   "npmjs.com": 54
+  },
+  {
+   "docker.io": 53
+  },
+  {
+   "google.com": 53
+  },
+  {
+   "plex.tv": 52
+  },
+  {
+   "cloudflare.com": 50
+  },
+  {
+   "wikipedia.org": 48
+  },
+  {
+   "amazon.com": 47
+  },
+  {
+   "icloud.com": 46
+  },
+  {
+   "github.com": 45
+  },
+  {
+   "apple.com": 44
+  },
+  {
+   "zoom.us": 41
+  },
+  {
+   "reddit.com": 41
+  },
+  {
+   "dropbox.com": 39
+  },
+  {
+   "nytimes.com": 38
+  },
+  {
+   "bbc.co.uk": 36
+  },
+  {
+   "spotify.com": 35
+  },
+  {
+   "slack.com": 31
+  },
+  {
+   "bat.bing.com": 29
+  },
+  {
+   "netflix.com": 27
+  },
+  {
+   "scorecardresearch.com": 26
+  },
+  {
+   "telemetry.dropbox.com": 25
+  },
+  {
+   "graph.facebook.com": 24
+  },
+  {
+   "mobile.events.data.microsoft.com": 16
+  }
+ ],
+ "top_clients": [
+  {
+   "172.17.0.5": 432
+  },
+  {
+   "172.17.0.4": 360
+  },
+  {
+   "172.17.0.6": 254
+  },
+  {
+   "185.199.108.153": 115
+  },
+  {
+   "172.17.0.3": 80
+  }
+ ],
+ "top_blocked_domains": [
+  {
+   "ads.linkedin.com": 30
+  },
+  {
+   "googleadservices.com": 28
+  },
+  {
+   "doubleclick.net": 27
+  },
+  {
+   "amazon-adsystem.com": 23
+  },
+  {
+   "ads.youtube.com": 23
+  },
+  {
+   "securepubads.g.doubleclick.net": 23
+  },
+  {
+   "analytics.tiktok.com": 22
+  },
+  {
+   "app-measurement.com": 18
+  },
+  {
+   "pagead2.googlesyndication.com": 17
+  },
+  {
+   "adservice.google.com": 13
+  }
+ ],
+ "top_upstreams_responses": [
+  {
+   "https://cloudflare-dns.com:443/dns-query": 115
+  }
+ ],
+ "top_upstreams_avg_time": [
+  {
+   "https://cloudflare-dns.com:443/dns-query": 0.007806721739130435
+  }
+ ],
+ "dns_queries": [
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  1241
+ ],
+ "blocked_filtering": [
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  224
+ ],
+ "replaced_safebrowsing": [
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0
+ ],
+ "replaced_parental": [
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0
+ ],
+ "num_dns_queries": 1241,
+ "num_blocked_filtering": 224,
+ "num_replaced_safebrowsing": 0,
+ "num_replaced_safesearch": 0,
+ "num_replaced_parental": 0,
+ "avg_processing_time": 0.0007959999999999999
+}

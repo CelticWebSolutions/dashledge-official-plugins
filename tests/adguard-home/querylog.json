@@ -1,0 +1,1104 @@
+{
+ "data": [
+  {
+   "answer_dnssec": false,
+   "cached": true,
+   "client": "172.17.0.6",
+   "client_info": {
+    "whois": {},
+    "name": "",
+    "disallowed_rule": "172.17.0.6",
+    "disallowed": false
+   },
+   "client_proto": "",
+   "elapsedMs": "0.0255",
+   "question": {
+    "class": "IN",
+    "name": "amazon.com",
+    "type": "AAAA"
+   },
+   "reason": "NotFilteredNotFound",
+   "rules": [],
+   "status": "NOERROR",
+   "time": "2026-12-02T04:49:18.266399051Z",
+   "upstream": "https://cloudflare-dns.com:443/dns-query"
+  },
+  {
+   "answer": [
+    {
+     "type": "A",
+     "value": "98.87.170.74",
+     "ttl": 188
+    },
+    {
+     "type": "A",
+     "value": "98.82.161.185",
+     "ttl": 188
+    },
+    {
+     "type": "A",
+     "value": "98.87.170.71",
+     "ttl": 188
+    }
+   ],
+   "answer_dnssec": false,
+   "cached": true,
+   "client": "172.17.0.6",
+   "client_info": {
+    "whois": {},
+    "name": "",
+    "disallowed_rule": "172.17.0.6",
+    "disallowed": false
+   },
+   "client_proto": "",
+   "elapsedMs": "0.062375",
+   "question": {
+    "class": "IN",
+    "name": "amazon.com",
+    "type": "A"
+   },
+   "reason": "NotFilteredNotFound",
+   "rules": [],
+   "status": "NOERROR",
+   "time": "2026-12-02T04:49:18.266363176Z",
+   "upstream": "https://cloudflare-dns.com:443/dns-query"
+  },
+  {
+   "answer": [
+    {
+     "type": "CNAME",
+     "value": "bat-bing-com.ax-0001.ax-msedge.net.",
+     "ttl": 268
+    },
+    {
+     "type": "CNAME",
+     "value": "ax-0001.ax-msedge.net.",
+     "ttl": 28
+    },
+    {
+     "type": "A",
+     "value": "150.171.27.10",
+     "ttl": 28
+    },
+    {
+     "type": "A",
+     "value": "150.171.28.10",
+     "ttl": 28
+    }
+   ],
+   "answer_dnssec": false,
+   "cached": false,
+   "client": "172.17.0.4",
+   "client_info": {
+    "whois": {},
+    "name": "Office MacBook",
+    "disallowed_rule": "172.17.0.4",
+    "disallowed": false
+   },
+   "client_proto": "",
+   "elapsedMs": "4.36125",
+   "question": {
+    "class": "IN",
+    "name": "bat.bing.com",
+    "type": "A"
+   },
+   "reason": "NotFilteredNotFound",
+   "rules": [],
+   "status": "NOERROR",
+   "time": "2026-12-02T04:49:18.257155134Z",
+   "upstream": "https://cloudflare-dns.com:443/dns-query"
+  },
+  {
+   "answer": [
+    {
+     "type": "AAAA",
+     "value": "2a04:4e42::81",
+     "ttl": 135
+    },
+    {
+     "type": "AAAA",
+     "value": "2a04:4e42:200::81",
+     "ttl": 135
+    },
+    {
+     "type": "AAAA",
+     "value": "2a04:4e42:400::81",
+     "ttl": 135
+    },
+    {
+     "type": "AAAA",
+     "value": "2a04:4e42:600::81",
+     "ttl": 135
+    }
+   ],
+   "answer_dnssec": false,
+   "cached": true,
+   "client": "172.17.0.5",
+   "client_info": {
+    "whois": {},
+    "name": "Living room TV",
+    "disallowed_rule": "172.17.0.5",
+    "disallowed": false
+   },
+   "client_proto": "",
+   "elapsedMs": "0.141291",
+   "question": {
+    "class": "IN",
+    "name": "bbc.co.uk",
+    "type": "AAAA"
+   },
+   "reason": "NotFilteredNotFound",
+   "rules": [],
+   "status": "NOERROR",
+   "time": "2026-12-02T04:49:18.252911717Z",
+   "upstream": "https://cloudflare-dns.com:443/dns-query"
+  },
+  {
+   "answer": [
+    {
+     "type": "CNAME",
+     "value": "bat-bing-com.ax-0001.ax-msedge.net.",
+     "ttl": 38
+    },
+    {
+     "type": "CNAME",
+     "value": "ax-0001.ax-msedge.net.",
+     "ttl": 38
+    },
+    {
+     "type": "AAAA",
+     "value": "2620:1ec:33::10",
+     "ttl": 38
+    },
+    {
+     "type": "AAAA",
+     "value": "2620:1ec:33:1::10",
+     "ttl": 38
+    }
+   ],
+   "answer_dnssec": false,
+   "cached": true,
+   "client": "172.17.0.4",
+   "client_info": {
+    "whois": {},
+    "name": "Office MacBook",
+    "disallowed_rule": "172.17.0.4",
+    "disallowed": false
+   },
+   "client_proto": "",
+   "elapsedMs": "0.097833",
+   "question": {
+    "class": "IN",
+    "name": "bat.bing.com",
+    "type": "AAAA"
+   },
+   "reason": "NotFilteredNotFound",
+   "rules": [],
+   "status": "NOERROR",
+   "time": "2026-12-02T04:49:18.252864009Z",
+   "upstream": "https://cloudflare-dns.com:443/dns-query"
+  },
+  {
+   "answer": [
+    {
+     "type": "A",
+     "value": "151.101.0.81",
+     "ttl": 124
+    },
+    {
+     "type": "A",
+     "value": "151.101.64.81",
+     "ttl": 124
+    },
+    {
+     "type": "A",
+     "value": "151.101.128.81",
+     "ttl": 124
+    },
+    {
+     "type": "A",
+     "value": "151.101.192.81",
+     "ttl": 124
+    }
+   ],
+   "answer_dnssec": false,
+   "cached": true,
+   "client": "172.17.0.5",
+   "client_info": {
+    "whois": {},
+    "name": "Living room TV",
+    "disallowed_rule": "172.17.0.5",
+    "disallowed": false
+   },
+   "client_proto": "",
+   "elapsedMs": "0.087333",
+   "question": {
+    "class": "IN",
+    "name": "bbc.co.uk",
+    "type": "A"
+   },
+   "reason": "NotFilteredNotFound",
+   "rules": [],
+   "status": "NOERROR",
+   "time": "2026-12-02T04:49:18.252855926Z",
+   "upstream": "https://cloudflare-dns.com:443/dns-query"
+  },
+  {
+   "answer_dnssec": false,
+   "cached": true,
+   "client": "172.17.0.6",
+   "client_info": {
+    "whois": {},
+    "name": "",
+    "disallowed_rule": "172.17.0.6",
+    "disallowed": false
+   },
+   "client_proto": "",
+   "elapsedMs": "0.023292",
+   "question": {
+    "class": "IN",
+    "name": "plex.tv",
+    "type": "AAAA"
+   },
+   "reason": "NotFilteredNotFound",
+   "rules": [],
+   "status": "NOERROR",
+   "time": "2026-12-02T04:49:18.213650551Z",
+   "upstream": "https://cloudflare-dns.com:443/dns-query"
+  },
+  {
+   "answer": [
+    {
+     "type": "A",
+     "value": "52.5.26.215",
+     "ttl": 26
+    },
+    {
+     "type": "A",
+     "value": "52.207.163.104",
+     "ttl": 26
+    },
+    {
+     "type": "A",
+     "value": "54.156.171.78",
+     "ttl": 26
+    }
+   ],
+   "answer_dnssec": false,
+   "cached": true,
+   "client": "172.17.0.6",
+   "client_info": {
+    "whois": {},
+    "name": "",
+    "disallowed_rule": "172.17.0.6",
+    "disallowed": false
+   },
+   "client_proto": "",
+   "elapsedMs": "0.085459",
+   "question": {
+    "class": "IN",
+    "name": "plex.tv",
+    "type": "A"
+   },
+   "reason": "NotFilteredNotFound",
+   "rules": [],
+   "status": "NOERROR",
+   "time": "2026-12-02T04:49:18.213623884Z",
+   "upstream": "https://cloudflare-dns.com:443/dns-query"
+  },
+  {
+   "answer": [
+    {
+     "type": "AAAA",
+     "value": "::",
+     "ttl": 10
+    }
+   ],
+   "answer_dnssec": false,
+   "cached": false,
+   "client": "172.17.0.5",
+   "client_info": {
+    "whois": {},
+    "name": "Living room TV",
+    "disallowed_rule": "172.17.0.5",
+    "disallowed": false
+   },
+   "client_proto": "",
+   "elapsedMs": "0.12045800000000001",
+   "question": {
+    "class": "IN",
+    "name": "ads.youtube.com",
+    "type": "AAAA"
+   },
+   "reason": "FilteredBlackList",
+   "rules": [
+    {
+     "filter_list_id": 1,
+     "text": "||ads.youtube.com^"
+    }
+   ],
+   "status": "NOERROR",
+   "time": "2026-12-02T04:49:18.201352759Z",
+   "upstream": ""
+  },
+  {
+   "answer": [
+    {
+     "type": "AAAA",
+     "value": "::",
+     "ttl": 10
+    }
+   ],
+   "answer_dnssec": false,
+   "cached": false,
+   "client": "172.17.0.4",
+   "client_info": {
+    "whois": {},
+    "name": "Office MacBook",
+    "disallowed_rule": "172.17.0.4",
+    "disallowed": false
+   },
+   "client_proto": "",
+   "elapsedMs": "0.09825",
+   "question": {
+    "class": "IN",
+    "name": "securepubads.g.doubleclick.net",
+    "type": "AAAA"
+   },
+   "reason": "FilteredBlackList",
+   "rules": [
+    {
+     "filter_list_id": 1,
+     "text": "||doubleclick.net^"
+    }
+   ],
+   "status": "NOERROR",
+   "time": "2026-12-02T04:49:18.201328342Z",
+   "upstream": ""
+  },
+  {
+   "answer": [
+    {
+     "type": "A",
+     "value": "0.0.0.0",
+     "ttl": 10
+    }
+   ],
+   "answer_dnssec": false,
+   "cached": false,
+   "client": "172.17.0.4",
+   "client_info": {
+    "whois": {},
+    "name": "Office MacBook",
+    "disallowed_rule": "172.17.0.4",
+    "disallowed": false
+   },
+   "client_proto": "",
+   "elapsedMs": "0.048166",
+   "question": {
+    "class": "IN",
+    "name": "securepubads.g.doubleclick.net",
+    "type": "A"
+   },
+   "reason": "FilteredBlackList",
+   "rules": [
+    {
+     "filter_list_id": 1,
+     "text": "||doubleclick.net^"
+    }
+   ],
+   "status": "NOERROR",
+   "time": "2026-12-02T04:49:18.201287551Z",
+   "upstream": ""
+  },
+  {
+   "answer": [
+    {
+     "type": "A",
+     "value": "0.0.0.0",
+     "ttl": 10
+    }
+   ],
+   "answer_dnssec": false,
+   "cached": false,
+   "client": "172.17.0.5",
+   "client_info": {
+    "whois": {},
+    "name": "Living room TV",
+    "disallowed_rule": "172.17.0.5",
+    "disallowed": false
+   },
+   "client_proto": "",
+   "elapsedMs": "0.034582999999999996",
+   "question": {
+    "class": "IN",
+    "name": "ads.youtube.com",
+    "type": "A"
+   },
+   "reason": "FilteredBlackList",
+   "rules": [
+    {
+     "filter_list_id": 1,
+     "text": "||ads.youtube.com^"
+    }
+   ],
+   "status": "NOERROR",
+   "time": "2026-12-02T04:49:18.201269467Z",
+   "upstream": ""
+  },
+  {
+   "answer": [
+    {
+     "type": "A",
+     "value": "151.101.129.140",
+     "ttl": 294
+    },
+    {
+     "type": "A",
+     "value": "151.101.1.140",
+     "ttl": 294
+    },
+    {
+     "type": "A",
+     "value": "151.101.65.140",
+     "ttl": 294
+    },
+    {
+     "type": "A",
+     "value": "151.101.193.140",
+     "ttl": 294
+    }
+   ],
+   "answer_dnssec": false,
+   "cached": true,
+   "client": "172.17.0.6",
+   "client_info": {
+    "whois": {},
+    "name": "",
+    "disallowed_rule": "172.17.0.6",
+    "disallowed": false
+   },
+   "client_proto": "",
+   "elapsedMs": "0.19129100000000002",
+   "question": {
+    "class": "IN",
+    "name": "reddit.com",
+    "type": "A"
+   },
+   "reason": "NotFilteredNotFound",
+   "rules": [],
+   "status": "NOERROR",
+   "time": "2026-12-02T04:49:18.162029592Z",
+   "upstream": "https://cloudflare-dns.com:443/dns-query"
+  },
+  {
+   "answer": [
+    {
+     "type": "AAAA",
+     "value": "2a04:4e42::396",
+     "ttl": 265
+    },
+    {
+     "type": "AAAA",
+     "value": "2a04:4e42:600::396",
+     "ttl": 265
+    },
+    {
+     "type": "AAAA",
+     "value": "2a04:4e42:200::396",
+     "ttl": 265
+    },
+    {
+     "type": "AAAA",
+     "value": "2a04:4e42:400::396",
+     "ttl": 265
+    }
+   ],
+   "answer_dnssec": false,
+   "cached": true,
+   "client": "172.17.0.6",
+   "client_info": {
+    "whois": {},
+    "name": "",
+    "disallowed_rule": "172.17.0.6",
+    "disallowed": false
+   },
+   "client_proto": "",
+   "elapsedMs": "0.088959",
+   "question": {
+    "class": "IN",
+    "name": "reddit.com",
+    "type": "AAAA"
+   },
+   "reason": "NotFilteredNotFound",
+   "rules": [],
+   "status": "NOERROR",
+   "time": "2026-12-02T04:49:18.161925384Z",
+   "upstream": "https://cloudflare-dns.com:443/dns-query"
+  },
+  {
+   "answer": [
+    {
+     "type": "A",
+     "value": "104.17.134.117",
+     "ttl": 126
+    },
+    {
+     "type": "A",
+     "value": "104.17.135.117",
+     "ttl": 126
+    }
+   ],
+   "answer_dnssec": false,
+   "cached": true,
+   "client": "172.17.0.5",
+   "client_info": {
+    "whois": {},
+    "name": "Living room TV",
+    "disallowed_rule": "172.17.0.5",
+    "disallowed": false
+   },
+   "client_proto": "",
+   "elapsedMs": "0.07116600000000001",
+   "question": {
+    "class": "IN",
+    "name": "npmjs.com",
+    "type": "A"
+   },
+   "reason": "NotFilteredNotFound",
+   "rules": [],
+   "status": "NOERROR",
+   "time": "2026-12-02T04:49:18.146664426Z",
+   "upstream": "https://cloudflare-dns.com:443/dns-query"
+  },
+  {
+   "answer": [
+    {
+     "type": "AAAA",
+     "value": "2606:4700::6811:8775",
+     "ttl": 138
+    },
+    {
+     "type": "AAAA",
+     "value": "2606:4700::6811:8675",
+     "ttl": 138
+    }
+   ],
+   "answer_dnssec": false,
+   "cached": true,
+   "client": "172.17.0.5",
+   "client_info": {
+    "whois": {},
+    "name": "Living room TV",
+    "disallowed_rule": "172.17.0.5",
+    "disallowed": false
+   },
+   "client_proto": "",
+   "elapsedMs": "0.046",
+   "question": {
+    "class": "IN",
+    "name": "npmjs.com",
+    "type": "AAAA"
+   },
+   "reason": "NotFilteredNotFound",
+   "rules": [],
+   "status": "NOERROR",
+   "time": "2026-12-02T04:49:18.146631509Z",
+   "upstream": "https://cloudflare-dns.com:443/dns-query"
+  },
+  {
+   "answer": [
+    {
+     "type": "A",
+     "value": "0.0.0.0",
+     "ttl": 10
+    }
+   ],
+   "answer_dnssec": false,
+   "cached": false,
+   "client": "172.17.0.4",
+   "client_info": {
+    "whois": {},
+    "name": "Office MacBook",
+    "disallowed_rule": "172.17.0.4",
+    "disallowed": false
+   },
+   "client_proto": "",
+   "elapsedMs": "0.044416000000000004",
+   "question": {
+    "class": "IN",
+    "name": "analytics.tiktok.com",
+    "type": "A"
+   },
+   "reason": "FilteredBlackList",
+   "rules": [
+    {
+     "filter_list_id": 1,
+     "text": "||analytics.tiktok.com^"
+    }
+   ],
+   "status": "NOERROR",
+   "time": "2026-12-02T04:49:18.146630301Z",
+   "upstream": ""
+  },
+  {
+   "answer": [
+    {
+     "type": "AAAA",
+     "value": "::",
+     "ttl": 10
+    }
+   ],
+   "answer_dnssec": false,
+   "cached": false,
+   "client": "172.17.0.4",
+   "client_info": {
+    "whois": {},
+    "name": "Office MacBook",
+    "disallowed_rule": "172.17.0.4",
+    "disallowed": false
+   },
+   "client_proto": "",
+   "elapsedMs": "0.030667000000000003",
+   "question": {
+    "class": "IN",
+    "name": "analytics.tiktok.com",
+    "type": "AAAA"
+   },
+   "reason": "FilteredBlackList",
+   "rules": [
+    {
+     "filter_list_id": 1,
+     "text": "||analytics.tiktok.com^"
+    }
+   ],
+   "status": "NOERROR",
+   "time": "2026-12-02T04:49:18.146624551Z",
+   "upstream": ""
+  },
+  {
+   "answer": [
+    {
+     "type": "AAAA",
+     "value": "2606:4700::6811:8775",
+     "ttl": 138
+    },
+    {
+     "type": "AAAA",
+     "value": "2606:4700::6811:8675",
+     "ttl": 138
+    }
+   ],
+   "answer_dnssec": false,
+   "cached": true,
+   "client": "172.17.0.6",
+   "client_info": {
+    "whois": {},
+    "name": "",
+    "disallowed_rule": "172.17.0.6",
+    "disallowed": false
+   },
+   "client_proto": "",
+   "elapsedMs": "0.08820800000000001",
+   "question": {
+    "class": "IN",
+    "name": "npmjs.com",
+    "type": "AAAA"
+   },
+   "reason": "NotFilteredNotFound",
+   "rules": [],
+   "status": "NOERROR",
+   "time": "2026-12-02T04:49:18.110186967Z",
+   "upstream": "https://cloudflare-dns.com:443/dns-query"
+  },
+  {
+   "answer": [
+    {
+     "type": "A",
+     "value": "104.17.134.117",
+     "ttl": 126
+    },
+    {
+     "type": "A",
+     "value": "104.17.135.117",
+     "ttl": 126
+    }
+   ],
+   "answer_dnssec": false,
+   "cached": true,
+   "client": "172.17.0.6",
+   "client_info": {
+    "whois": {},
+    "name": "",
+    "disallowed_rule": "172.17.0.6",
+    "disallowed": false
+   },
+   "client_proto": "",
+   "elapsedMs": "0.058917",
+   "question": {
+    "class": "IN",
+    "name": "npmjs.com",
+    "type": "A"
+   },
+   "reason": "NotFilteredNotFound",
+   "rules": [],
+   "status": "NOERROR",
+   "time": "2026-12-02T04:49:18.110156676Z",
+   "upstream": "https://cloudflare-dns.com:443/dns-query"
+  },
+  {
+   "answer": [
+    {
+     "type": "A",
+     "value": "170.114.52.2",
+     "ttl": 49
+    }
+   ],
+   "answer_dnssec": false,
+   "cached": true,
+   "client": "172.17.0.5",
+   "client_info": {
+    "whois": {},
+    "name": "Living room TV",
+    "disallowed_rule": "172.17.0.5",
+    "disallowed": false
+   },
+   "client_proto": "",
+   "elapsedMs": "0.11837500000000001",
+   "question": {
+    "class": "IN",
+    "name": "zoom.us",
+    "type": "A"
+   },
+   "reason": "NotFilteredNotFound",
+   "rules": [],
+   "status": "NOERROR",
+   "time": "2026-12-02T04:49:15.592350299Z",
+   "upstream": "https://cloudflare-dns.com:443/dns-query"
+  },
+  {
+   "answer": [
+    {
+     "type": "A",
+     "value": "104.17.134.117",
+     "ttl": 129
+    },
+    {
+     "type": "A",
+     "value": "104.17.135.117",
+     "ttl": 129
+    }
+   ],
+   "answer_dnssec": false,
+   "cached": true,
+   "client": "172.17.0.4",
+   "client_info": {
+    "whois": {},
+    "name": "Office MacBook",
+    "disallowed_rule": "172.17.0.4",
+    "disallowed": false
+   },
+   "client_proto": "",
+   "elapsedMs": "0.053875",
+   "question": {
+    "class": "IN",
+    "name": "npmjs.com",
+    "type": "A"
+   },
+   "reason": "NotFilteredNotFound",
+   "rules": [],
+   "status": "NOERROR",
+   "time": "2026-12-02T04:49:15.592291216Z",
+   "upstream": "https://cloudflare-dns.com:443/dns-query"
+  },
+  {
+   "answer": [
+    {
+     "type": "AAAA",
+     "value": "2407:30c0:182::aa72:3402",
+     "ttl": 30
+    }
+   ],
+   "answer_dnssec": false,
+   "cached": true,
+   "client": "172.17.0.5",
+   "client_info": {
+    "whois": {},
+    "name": "Living room TV",
+    "disallowed_rule": "172.17.0.5",
+    "disallowed": false
+   },
+   "client_proto": "",
+   "elapsedMs": "0.043625000000000004",
+   "question": {
+    "class": "IN",
+    "name": "zoom.us",
+    "type": "AAAA"
+   },
+   "reason": "NotFilteredNotFound",
+   "rules": [],
+   "status": "NOERROR",
+   "time": "2026-12-02T04:49:15.592276591Z",
+   "upstream": "https://cloudflare-dns.com:443/dns-query"
+  },
+  {
+   "answer": [
+    {
+     "type": "AAAA",
+     "value": "2606:4700::6811:8775",
+     "ttl": 141
+    },
+    {
+     "type": "AAAA",
+     "value": "2606:4700::6811:8675",
+     "ttl": 141
+    }
+   ],
+   "answer_dnssec": false,
+   "cached": true,
+   "client": "172.17.0.4",
+   "client_info": {
+    "whois": {},
+    "name": "Office MacBook",
+    "disallowed_rule": "172.17.0.4",
+    "disallowed": false
+   },
+   "client_proto": "",
+   "elapsedMs": "0.033083999999999995",
+   "question": {
+    "class": "IN",
+    "name": "npmjs.com",
+    "type": "AAAA"
+   },
+   "reason": "NotFilteredNotFound",
+   "rules": [],
+   "status": "NOERROR",
+   "time": "2026-12-02T04:49:15.592276424Z",
+   "upstream": "https://cloudflare-dns.com:443/dns-query"
+  },
+  {
+   "answer": [
+    {
+     "type": "A",
+     "value": "98.87.170.74",
+     "ttl": 191
+    },
+    {
+     "type": "A",
+     "value": "98.82.161.185",
+     "ttl": 191
+    },
+    {
+     "type": "A",
+     "value": "98.87.170.71",
+     "ttl": 191
+    }
+   ],
+   "answer_dnssec": false,
+   "cached": true,
+   "client": "172.17.0.6",
+   "client_info": {
+    "whois": {},
+    "name": "",
+    "disallowed_rule": "172.17.0.6",
+    "disallowed": false
+   },
+   "client_proto": "",
+   "elapsedMs": "0.029792",
+   "question": {
+    "class": "IN",
+    "name": "amazon.com",
+    "type": "A"
+   },
+   "reason": "NotFilteredNotFound",
+   "rules": [],
+   "status": "NOERROR",
+   "time": "2026-12-02T04:49:15.547928674Z",
+   "upstream": "https://cloudflare-dns.com:443/dns-query"
+  },
+  {
+   "answer_dnssec": false,
+   "cached": true,
+   "client": "172.17.0.6",
+   "client_info": {
+    "whois": {},
+    "name": "",
+    "disallowed_rule": "172.17.0.6",
+    "disallowed": false
+   },
+   "client_proto": "",
+   "elapsedMs": "0.051833000000000004",
+   "question": {
+    "class": "IN",
+    "name": "amazon.com",
+    "type": "AAAA"
+   },
+   "reason": "NotFilteredNotFound",
+   "rules": [],
+   "status": "NOERROR",
+   "time": "2026-12-02T04:49:15.547905633Z",
+   "upstream": "https://cloudflare-dns.com:443/dns-query"
+  },
+  {
+   "answer": [
+    {
+     "type": "A",
+     "value": "104.17.134.117",
+     "ttl": 129
+    },
+    {
+     "type": "A",
+     "value": "104.17.135.117",
+     "ttl": 129
+    }
+   ],
+   "answer_dnssec": false,
+   "cached": true,
+   "client": "172.17.0.5",
+   "client_info": {
+    "whois": {},
+    "name": "Living room TV",
+    "disallowed_rule": "172.17.0.5",
+    "disallowed": false
+   },
+   "client_proto": "",
+   "elapsedMs": "0.027833",
+   "question": {
+    "class": "IN",
+    "name": "npmjs.com",
+    "type": "A"
+   },
+   "reason": "NotFilteredNotFound",
+   "rules": [],
+   "status": "NOERROR",
+   "time": "2026-12-02T04:49:15.540995883Z",
+   "upstream": "https://cloudflare-dns.com:443/dns-query"
+  },
+  {
+   "answer": [
+    {
+     "type": "AAAA",
+     "value": "2606:4700::6811:8775",
+     "ttl": 141
+    },
+    {
+     "type": "AAAA",
+     "value": "2606:4700::6811:8675",
+     "ttl": 141
+    }
+   ],
+   "answer_dnssec": false,
+   "cached": true,
+   "client": "172.17.0.5",
+   "client_info": {
+    "whois": {},
+    "name": "Living room TV",
+    "disallowed_rule": "172.17.0.5",
+    "disallowed": false
+   },
+   "client_proto": "",
+   "elapsedMs": "0.037791",
+   "question": {
+    "class": "IN",
+    "name": "npmjs.com",
+    "type": "AAAA"
+   },
+   "reason": "NotFilteredNotFound",
+   "rules": [],
+   "status": "NOERROR",
+   "time": "2026-12-02T04:49:15.540934174Z",
+   "upstream": "https://cloudflare-dns.com:443/dns-query"
+  },
+  {
+   "answer": [
+    {
+     "type": "A",
+     "value": "151.101.0.81",
+     "ttl": 127
+    },
+    {
+     "type": "A",
+     "value": "151.101.64.81",
+     "ttl": 127
+    },
+    {
+     "type": "A",
+     "value": "151.101.128.81",
+     "ttl": 127
+    },
+    {
+     "type": "A",
+     "value": "151.101.192.81",
+     "ttl": 127
+    }
+   ],
+   "answer_dnssec": false,
+   "cached": true,
+   "client": "172.17.0.4",
+   "client_info": {
+    "whois": {},
+    "name": "Office MacBook",
+    "disallowed_rule": "172.17.0.4",
+    "disallowed": false
+   },
+   "client_proto": "",
+   "elapsedMs": "0.031958",
+   "question": {
+    "class": "IN",
+    "name": "bbc.co.uk",
+    "type": "A"
+   },
+   "reason": "NotFilteredNotFound",
+   "rules": [],
+   "status": "NOERROR",
+   "time": "2026-12-02T04:49:15.540799174Z",
+   "upstream": "https://cloudflare-dns.com:443/dns-query"
+  },
+  {
+   "answer": [
+    {
+     "type": "AAAA",
+     "value": "2a04:4e42::81",
+     "ttl": 138
+    },
+    {
+     "type": "AAAA",
+     "value": "2a04:4e42:200::81",
+     "ttl": 138
+    },
+    {
+     "type": "AAAA",
+     "value": "2a04:4e42:400::81",
+     "ttl": 138
+    },
+    {
+     "type": "AAAA",
+     "value": "2a04:4e42:600::81",
+     "ttl": 138
+    }
+   ],
+   "answer_dnssec": false,
+   "cached": true,
+   "client": "172.17.0.4",
+   "client_info": {
+    "whois": {},
+    "name": "Office MacBook",
+    "disallowed_rule": "172.17.0.4",
+    "disallowed": false
+   },
+   "client_proto": "",
+   "elapsedMs": "0.077333",
+   "question": {
+    "class": "IN",
+    "name": "bbc.co.uk",
+    "type": "AAAA"
+   },
+   "reason": "NotFilteredNotFound",
+   "rules": [],
+   "status": "NOERROR",
+   "time": "2026-12-02T04:49:15.540705133Z",
+   "upstream": "https://cloudflare-dns.com:443/dns-query"
+  }
+ ],
+ "oldest": "2026-12-02T04:49:15.540705133Z"
+}
