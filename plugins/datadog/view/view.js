@@ -12,6 +12,15 @@
   const main = $('main');
 
   let data = null, stopped = '', prefs = M.settings(D.settings?.values), theme = null;
+  // The rail's view on the full Edge. A view can't store anything, so it isn't remembered:
+  // two minutes after the last tap it returns to the dashboard.
+  let page = 'overview', pageTimer = 0;
+  function choose(next) {
+    page = next;
+    clearTimeout(pageTimer);
+    if (page !== 'overview') pageTimer = setTimeout(() => choose('overview'), 2 * 60 * 1000);
+    draw();
+  }
 
   function set(el, text) { if (el.textContent !== text) el.textContent = text; }
   function attr(el, name, value) { if (value === null || value === undefined || value === false) el.removeAttribute(name); else if (el.getAttribute(name) !== String(value)) el.setAttribute(name, String(value)); }
@@ -240,6 +249,14 @@
     const layout = M.layout(window.innerWidth / s, window.innerHeight / s);
     if (main.dataset.layout !== layout) main.dataset.layout = layout;
     if (main.dataset.look !== prefs.look) main.dataset.look = prefs.look;
+    // A list the placement leaves out can't be picked.
+    const canShow = {overview: true, monitors: true, slos: prefs.show.includes('slos'), incidents: prefs.show.includes('incidents')};
+    if (!canShow[page]) page = 'overview';
+    if (main.dataset.page !== page) main.dataset.page = page;
+    for (const item of document.querySelectorAll('.rail-item')) {
+      item.setAttribute('aria-pressed', String(item.dataset.page === page));
+      item.disabled = !canShow[item.dataset.page];
+    }
     if (stopped && !data) { drawHeader(now, []); set($('stoppedText'), stopped); return show('stopped'); }
     if (!data) { drawHeader(now, []); return show('loading'); }
     if (!data.connected) { drawHeader(now, []); return show('unconnected'); }
@@ -387,6 +404,7 @@
     if (!target) return;
     // Straight from the tap: Dashledge opens a page only right after one.
     if (target.dataset.link) { D.openLink(target.dataset.link).catch(() => {}); return; }
+    if (target.dataset.page) { choose(target.dataset.page); return; }
     if (target.hasAttribute('data-retry')) retry();
     if (target.hasAttribute('data-settings') || target.hasAttribute('data-fix')) D.settings.open();
   });

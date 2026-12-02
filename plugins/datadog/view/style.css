@@ -114,15 +114,26 @@ ol{list-style:none}
 .dd{position:relative;height:100vh;display:flex;overflow:hidden}
 .app{position:relative;flex:1;min-width:0;display:flex;flex-direction:column}
 
-/* ---- The navigation rail: Datadog's purple, the mark on top, Monitors selected. Decorative. */
-.rail{flex:none;width:calc(56px * var(--s));display:flex;flex-direction:column;align-items:center;gap:calc(6px * var(--s));padding-top:calc(12px * var(--s));background:var(--dd-brand)}
-.mark{width:calc(36px * var(--s));height:calc(36px * var(--s));margin-bottom:calc(12px * var(--s))}
+/* ---- The navigation rail: Datadog's purple, the mark on top. Each item picks a view. */
+.rail{flex:none;width:calc(84px * var(--s));display:flex;flex-direction:column;align-items:center;gap:calc(8px * var(--s));padding-top:calc(12px * var(--s));background:var(--dd-brand)}
+.mark{width:calc(38px * var(--s));height:calc(38px * var(--s));margin-bottom:calc(10px * var(--s))}
 .mark .paw{fill:var(--dd-knockout)}
-.rail-item{display:flex;align-items:center;justify-content:center;width:calc(40px * var(--s));height:calc(40px * var(--s));border-radius:calc(6px * var(--s))}
-.rail-item svg{width:calc(22px * var(--s));height:calc(22px * var(--s));fill:none;stroke:#ffffffb3;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.rail-item[data-on="true"]{background:#ffffff33;box-shadow:inset calc(3px * var(--s)) 0 0 #fff}
-.rail-item[data-on="true"] svg{stroke:#fff}
+.rail-item{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(3px * var(--s));width:calc(72px * var(--s));height:calc(64px * var(--s));border-radius:calc(10px * var(--s));color:#ffffffbf;font-size:calc(12px * var(--s));font-weight:600}
+.rail-item svg{width:calc(26px * var(--s));height:calc(26px * var(--s));fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.rail-item[aria-pressed="true"]{background:#ffffff33;color:#fff}
+.rail-item:active{background:#ffffff26}
+.rail-item:disabled{opacity:.35}
+.rail-item:focus-visible{outline-color:#fff}
 .dd:not([data-layout="wide"]) .rail{display:none}
+
+/* One list at a time, beside the counts. */
+.dd[data-layout="wide"]:not([data-page="overview"]) .stage{grid-template-columns:calc(330px * var(--s)) minmax(0,1fr)}
+.dd[data-layout="wide"][data-page="monitors"] .side{display:none}
+.dd[data-layout="wide"][data-page="slos"] .monitors,.dd[data-layout="wide"][data-page="incidents"] .monitors{display:none}
+.dd[data-layout="wide"][data-page="slos"] .side,.dd[data-layout="wide"][data-page="incidents"] .side{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);row-gap:0}
+.dd[data-layout="wide"][data-page="slos"] .side{grid-template-areas:"slos"}
+.dd[data-layout="wide"][data-page="incidents"] .side{grid-template-areas:"incidents"}
+.dd[data-layout="wide"][data-page="slos"] .metric,.dd[data-layout="wide"][data-page="slos"] .incidents,.dd[data-layout="wide"][data-page="incidents"] .metric,.dd[data-layout="wide"][data-page="incidents"] .slos{display:none}
 
 /* The light theme's widgets have Datadog's flat cards; corners match the dark theme's. */
 :root:root[data-mode="light"]{--dd-radius:calc(10px * var(--s))}
