@@ -1,8 +1,8 @@
 # Deuce
 
-Live ATP and WTA tennis on the Edge, from ESPN, drawn like the tournament itself: the court in its surface's colour, an umpire's scoreboard and the order of play court by court. There's nothing to connect and no key to enter.
+Live ATP and WTA tennis on the Edge, from a free public sports feed, drawn like the tournament itself: the court in its surface's colour, an umpire's scoreboard and the order of play court by court. There's nothing to connect and no key to enter.
 
-- **Live matches.** Sets with tiebreak points, the current set's games, and who's winning. The game score (15, 30, 40, AD) and the serve ball show when ESPN sends them for a match. Otherwise the board shows sets and games only.
+- **Live matches.** Sets with tiebreak points, the current set's games, and who's winning. The game score (15, 30, 40, AD) and the serve ball show when the feed sends them for a match. Otherwise the board shows sets and games only.
 - **The big board.** One match on a large umpire's scoreboard. It shows a followed player's live match first, then the show court's (Centre Court, Arthur Ashe, Philippe-Chatrier, Rod Laver…), then the closest. Tap any match to put it on the big board, and tap it again to let Deuce choose.
 - **Order of play.** Each court's live match, what follows it with start times, and its results. Grand Slams include men's, women's and, if you choose, doubles and mixed.
 - **Tournament and round.** The tournament, its city and dates, its surface, and the round being played today.
@@ -37,17 +37,17 @@ Needs Dashledge 0.13.0 or later, for Players to follow.
 
 ## Where the data comes from
 
-ESPN's free, keyless scoreboards, `site.api.espn.com/apis/site/v2/sports/tennis/atp/scoreboard` and `…/wta/scoreboard`. Deuce reads nothing else.
+A free, keyless public scoreboard for each tour, at `site.api.espn.com`. Deuce reads nothing else.
 
-- **Surface.** ESPN doesn't say which surface a tournament is played on. Deuce keeps a fixed table of the 2026 calendar's clay, grass and indoor events, by ESPN's tournament id. A tournament not in the table shows as a hard court. `scripts/deuce/calendar.mjs` lists the year's tournaments to keep the table current.
-- **Point score and server.** No reply recorded so far has carried them. Deuce reads them only when ESPN sends them, and shows nothing in their place otherwise.
-- **The round, not the day.** ESPN's tournament calendar counts qualifying, so Deuce heads the day with the round most matches play ("Quarterfinals") rather than a day number.
+- **Surface.** The feed doesn't say which surface a tournament is played on. Deuce keeps a fixed table of the 2026 calendar's clay, grass and indoor events, by the feed's tournament id. A tournament not in the table shows as a hard court. `scripts/deuce/calendar.mjs` lists the year's tournaments to keep the table current.
+- **Point score and server.** No reply recorded so far has carried them. Deuce reads them only when the feed sends them, and shows nothing in their place otherwise.
+- **The round, not the day.** The feed's tournament calendar counts qualifying, so Deuce heads the day with the round most matches play ("Quarterfinals") rather than a day number.
 
 ## Being a good guest
 
-ESPN's API is free and undocumented. Deuce keeps its requests small:
+The feed is free, keyless and undocumented. Deuce keeps its requests small:
 
-- It asks ESPN only for the tours that your Deuce placements on screen show. With no Deuce on any page, it makes no requests at all. Two placements showing the WTA share one request.
+- It asks only for the tours that your Deuce placements on screen show. With no Deuce on any page, it makes no requests at all. Two placements showing the WTA share one request.
 - **How often:**
   - every 30 seconds while a match is live;
   - every 2 minutes in the 15 minutes before the next start;
@@ -56,18 +56,18 @@ ESPN's API is free and undocumented. Deuce keeps its requests small:
   - twice a day when the next tournament is more than 8 days off.
 
   Each wait gets up to 20 % random jitter.
-- **When ESPN fails:** it waits 1, 2, 5, 10, then 15 minutes, and follows `Retry-After` on 429 and 503. **Retry** asks again at most every 30 seconds.
+- **When the feed fails:** it waits 1, 2, 5, 10, then 15 minutes, and follows `Retry-After` on 429 and 503. **Retry** asks again at most every 30 seconds.
 - A Grand Slam reply holds the whole tournament, about 150 KB compressed. Deuce keeps only yesterday's, today's and tomorrow's matches, plus every live one.
 
-ESPN can change or close its API without notice. If it does, the scores stop until Deuce is updated.
+The feed's owner can change or close it without notice. If it does, the scores stop until Deuce is updated.
 
 ## What it may do
 
 | Grant | Why |
 |---|---|
-| Connector host `https://site.api.espn.com` | ESPN's ATP and WTA scoreboards. Deuce asks only for the tours your placements show, on the timings above. |
-| Command `watch` | Each placement tells the connector which tours it shows, so it asks ESPN for those and no others. |
-| Command `refresh` | **Retry** after ESPN fails: reads the watched tours again now. |
+| Connector host `https://site.api.espn.com` | The ATP and WTA scoreboards. Deuce asks only for the tours your placements show, on the timings above. |
+| Command `watch` | Each placement tells the connector which tours it shows, so it asks for those and no others. |
+| Command `refresh` | **Retry** after the feed fails: reads the watched tours again now. |
 | `settings` | Each placement keeps its own look, tours, doubles, players, results and court colour. |
 | `settings.choices` | Fills Players to follow with the singles players in this week's draws. |
 | `ui` | Dashledge's loading state and scale tokens behind Deuce's own look. |
@@ -80,7 +80,7 @@ Deuce bundles no fonts. It uses fonts that ship with macOS: DIN Condensed and DI
 
 ## Not affiliated
 
-Deuce isn't made or endorsed by ESPN, the ATP, the WTA, the ITF or any tournament. It shows no logos or marks. Player and tournament names are shown as ESPN serves them.
+Deuce isn't made or endorsed by the feed's owner, the ATP, the WTA, the ITF or any tournament. It shows no logos or marks. Player and tournament names are shown as the feed serves them.
 
 ## Changes
 

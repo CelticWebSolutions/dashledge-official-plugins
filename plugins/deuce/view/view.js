@@ -50,14 +50,14 @@
     if (v.state === 'empty') {
       app.innerHTML = v.hidden
         ? message({title: 'None of your players today', text: 'Other matches are on. Turn off “Only players I follow” to see them.', act: 'settings', label: 'Settings'})
-        : message({title: 'No tennis right now', text: 'ESPN lists no tournament for these tours yet.'});
+        : message({title: 'No tennis right now', text: 'No tournament is scheduled for these tours yet.'});
       return;
     }
     const looks = window.DeuceLooks || {};
     const look = looks[v.look] || looks.centre;
     if (!look) { app.innerHTML = message({title: 'Deuce', text: 'This look is still loading.'}); return; }
     const stale = v.stale && state.raw?.updated
-      ? `<div class="dc-stale" role="status">${v.error ? 'ESPN isn’t answering · ' : ''}Updated ${esc(new Date(state.raw.updated).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}))}${v.error ? ` <button class="dc-link" data-act="retry">Retry</button>` : ''}</div>`
+      ? `<div class="dc-stale" role="status">${v.error ? 'Scores aren’t loading · ' : ''}Updated ${esc(new Date(state.raw.updated).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}))}${v.error ? ` <button class="dc-link" data-act="retry">Retry</button>` : ''}</div>`
       : '';
     app.innerHTML = look(v, {band, now}) + stale;
   }

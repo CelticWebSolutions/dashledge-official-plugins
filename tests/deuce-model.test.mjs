@@ -92,13 +92,13 @@ test('loading, nothing chosen, failing with nothing to show, and stale', async (
   assert.equal(M.build(null, {}).state, 'loading');
   assert.equal(M.build({tours: [], matches: [], events: []}, {}).state, 'loading', 'tours not polled yet');
   assert.equal(M.build({}, {tours: []}).state, 'choose');
-  const failed = M.build({tours: ['atp', 'wta'], matches: [], events: [], errors: {wta: 'ESPN answered 500'}, updated: 0}, {}, START);
+  const failed = M.build({tours: ['atp', 'wta'], matches: [], events: [], errors: {wta: 'The scores service answered 500'}, updated: 0}, {}, START);
   assert.equal(failed.state, 'error');
-  assert.equal(failed.error, 'ESPN answered 500');
+  assert.equal(failed.error, 'The scores service answered 500');
   const data = await raw({atp: 'atp-now', wta: 'wta-now'});
   assert.equal(M.build(data, {}, START + 60_000).stale, false);
   assert.equal(M.build(data, {}, START + 4 * 3600_000).stale, true);
-  assert.equal(M.build({...data, errors: {wta: 'ESPN didn’t answer'}}, {}, START + 60_000).stale, true);
+  assert.equal(M.build({...data, errors: {wta: 'The scores service didn’t answer'}}, {}, START + 60_000).stale, true);
 });
 
 test('followed only, doubles, results and the court colour are each placement’s choice', async () => {

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {loadConnector, sample, manifest} from './harness.mjs';
 
 test('the manifest asks only for ESPN and the settings Deuce uses', () => {
@@ -269,7 +270,7 @@ test('ESPN failing backs off 1, 2, 5, 10, 15 minutes, keeps the last scores, and
   await c.advance(5000);
   fail = true;
   await c.advance(30_000);
-  assert.equal(c.last().errors.wta, 'ESPN answered 500');
+  assert.equal(c.last().errors.wta, 'The scores service answered 500');
   assert.ok(c.last().matches.length > 0, 'last scores kept');
   const times = [];
   let at = scoreboards(c, 'wta');
@@ -292,7 +293,7 @@ test('429 follows Retry-After', async () => {
   const c = load({respond: espn({wta: n => (n === 0 ? {status: 429, headers: {'retry-after': '600'}} : file('wta-now'))})});
   await watch(c, ['wta']);
   await c.advance(5000);
-  assert.equal(c.last().errors.wta, 'ESPN answered 429');
+  assert.equal(c.last().errors.wta, 'The scores service answered 429');
   for (let i = 0; i < 9; i++) { await watch(c, ['wta']); await c.advance(60_000); }
   assert.equal(scoreboards(c, 'wta'), 1, 'not before ten minutes');
   await c.advance(60_000);
@@ -319,4 +320,15 @@ test('a restart shows the last scores at once and polls when they are due', asyn
   await watch(stale, ['wta']);
   await stale.settle();
   assert.equal(stale.last().matches.length, 0);
+});
+
+// The user asked that the widget never name its data provider. Host names stay where the
+// platform needs them (the manifest's grants, the README's grants table), always lowercase.
+test('nothing a user reads names the data provider', () => {
+  const plugin = name => readFileSync(new URL(`../plugins/deuce/${name}`, import.meta.url), 'utf8');
+  const code = src => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+  for (const name of ['widget.json', 'README.md']) assert.doesNotMatch(plugin(name), /ESPN/, name);
+  for (const name of ['connector.js', 'view/view.js', 'view/model.js', 'view/kit.js', 'view/centre.js', 'view/board.js', 'view/sheet.js']) {
+    assert.doesNotMatch(code(plugin(name)), /ESPN/, name);
+  }
 });

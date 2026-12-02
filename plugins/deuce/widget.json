@@ -2,7 +2,7 @@
   "apiVersion": 2,
   "id": "plugin.dashledge.deuce",
   "title": "Deuce",
-  "description": "Live ATP and WTA tennis from ESPN: an umpire's scoreboard, the order of play by court, results and the players you follow.",
+  "description": "Live ATP and WTA tennis: an umpire's scoreboard, the order of play by court, results and the players you follow.",
   "version": "1.0.0",
   "category": "Sports",
   "icon": "icon.svg",
@@ -41,7 +41,7 @@
         {"value": "wta", "label": "WTA (women)"}
       ],
       "default": ["atp", "wta"],
-      "help": "Deuce asks ESPN only for the tours your placements show. The Grand Slams come from either."
+      "help": "Deuce fetches only the tours your placements show. The Grand Slams come from either."
     },
     {
       "id": "doubles",
