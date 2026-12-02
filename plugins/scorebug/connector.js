@@ -5,10 +5,12 @@
 const LEAGUES = {
   nfl: {sport: 'football', league: 'nfl', label: 'NFL', thumbs: 'nfl'},
   nba: {sport: 'basketball', league: 'nba', label: 'NBA', thumbs: 'nba'},
+  wnba: {sport: 'basketball', league: 'wnba', label: 'WNBA', thumbs: 'wnba'},
   mlb: {sport: 'baseball', league: 'mlb', label: 'MLB', thumbs: 'mlb'},
   nhl: {sport: 'hockey', league: 'nhl', label: 'NHL', thumbs: 'nhl'},
   cfb: {sport: 'football', league: 'college-football', label: 'NCAAF', thumbs: 'ncaaf', query: 'groups=80&limit=400'},
   cbb: {sport: 'basketball', league: 'mens-college-basketball', label: 'NCAAM', thumbs: 'ncaam', query: 'groups=50&limit=400'},
+  wcbb: {sport: 'basketball', league: 'womens-college-basketball', label: 'NCAAW', thumbs: 'ncaaw', query: 'groups=50&limit=400'},
 };
 
 const text = (value, max = 80) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
@@ -170,7 +172,7 @@ function teamList(json) {
 }
 // Pro leagues have a few dozen teams, all offered as favorites. College has hundreds: the
 // view offers the teams playing today instead.
-const PRO = new Set(['nfl', 'nba', 'nhl', 'mlb']);
+const PRO = new Set(['nfl', 'nba', 'wnba', 'nhl', 'mlb']);
 
 // ── Polling ─────────────────────────────────────────────────────────────────────────
 // Both sources are free and unauthenticated, so this is a polite guest: only leagues a
