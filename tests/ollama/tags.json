@@ -1,0 +1,142 @@
+{
+  "models": [
+    {
+      "name": "qwen3-coder:30b",
+      "model": "qwen3-coder:30b",
+      "modified_at": "2026-11-28T21:14:09.553219-08:00",
+      "size": 18556700761,
+      "digest": "62151f91994cf900453bd9323366e051546cb42f6e510eddd5807198c41a75be",
+      "details": {
+        "parent_model": "",
+        "format": "gguf",
+        "family": "qwen3moe",
+        "families": [
+          "qwen3moe"
+        ],
+        "parameter_size": "30.5B",
+        "quantization_level": "Q4_K_M"
+      }
+    },
+    {
+      "name": "gpt-oss:120b-cloud",
+      "model": "gpt-oss:120b-cloud",
+      "remote_model": "gpt-oss:120b",
+      "remote_host": "https://ollama.com:443",
+      "modified_at": "2026-11-24T08:02:51.104721-08:00",
+      "size": 384,
+      "digest": "8744120547e071325093ca55bdecd93d588b6173b7cafd757e85b7590ba4ec07",
+      "details": {
+        "parent_model": "",
+        "format": "gguf",
+        "family": "gptoss",
+        "families": [
+          "gptoss"
+        ],
+        "parameter_size": "116.8B",
+        "quantization_level": "MXFP4"
+      }
+    },
+    {
+      "name": "gemma3:27b",
+      "model": "gemma3:27b",
+      "modified_at": "2026-11-19T17:40:33.901833-08:00",
+      "size": 17396936941,
+      "digest": "1eb26b6b360b984ba88c7be9bbb0e3bd4f0bbc1e0f2af0816244ffcc4f0709f7",
+      "details": {
+        "parent_model": "",
+        "format": "gguf",
+        "family": "gemma3",
+        "families": [
+          "gemma3"
+        ],
+        "parameter_size": "27.4B",
+        "quantization_level": "Q4_K_M"
+      }
+    },
+    {
+      "name": "deepseek-r1:32b",
+      "model": "deepseek-r1:32b",
+      "modified_at": "2026-10-30T12:05:47.338417-07:00",
+      "size": 19851337640,
+      "digest": "5b6e7b956375b6a7e6f17b0934b1363256ea778e4d1b2c207581defe9300195a",
+      "details": {
+        "parent_model": "",
+        "format": "gguf",
+        "family": "qwen2",
+        "families": [
+          "qwen2"
+        ],
+        "parameter_size": "32.8B",
+        "quantization_level": "Q4_K_M"
+      }
+    },
+    {
+      "name": "llama3.2-vision:11b",
+      "model": "llama3.2-vision:11b",
+      "modified_at": "2026-10-12T09:31:02.271935-07:00",
+      "size": 7816589186,
+      "digest": "5a045e8addced3980ee0dbc5e5ebe2bfed4762d30c8110db5b9fd0d5c73af984",
+      "details": {
+        "parent_model": "",
+        "format": "gguf",
+        "family": "mllama",
+        "families": [
+          "mllama"
+        ],
+        "parameter_size": "10.7B",
+        "quantization_level": "Q4_K_M"
+      }
+    },
+    {
+      "name": "nomic-embed-text:latest",
+      "model": "nomic-embed-text:latest",
+      "modified_at": "2026-09-03T15:22:18.004912-07:00",
+      "size": 274302450,
+      "digest": "a4134b0e39785810a45922e0b9dcf450702ce8d7d2514ef5d4c4ef3c81a08e5b",
+      "details": {
+        "parent_model": "",
+        "format": "gguf",
+        "family": "nomic-bert",
+        "families": [
+          "nomic-bert"
+        ],
+        "parameter_size": "137M",
+        "quantization_level": "F16"
+      }
+    },
+    {
+      "name": "llama3.2:3b",
+      "model": "llama3.2:3b",
+      "modified_at": "2026-08-21T11:47:55.618301-07:00",
+      "size": 2019393189,
+      "digest": "925b2caf983238a56eb239f3a68a67647b4fd908f282c92d3fe4d211878d24ac",
+      "details": {
+        "parent_model": "",
+        "format": "gguf",
+        "family": "llama",
+        "families": [
+          "llama"
+        ],
+        "parameter_size": "3.2B",
+        "quantization_level": "Q4_K_M"
+      }
+    },
+    {
+      "name": "hf.co/bartowski/Qwen2.5-Coder-14B-Instruct-GGUF:Q5_K_M",
+      "model": "hf.co/bartowski/Qwen2.5-Coder-14B-Instruct-GGUF:Q5_K_M",
+      "modified_at": "2026-07-02T19:10:44.880012-07:00",
+      "size": 10508873728,
+      "digest": "0bfc70955a094823825bcde12d801b2bb7c7dbbb04199fa8d788ec9fb94692ac",
+      "details": {
+        "parent_model": "",
+        "format": "gguf",
+        "family": "qwen2",
+        "families": [
+          "qwen2"
+        ],
+        "parameter_size": "14.8B",
+        "quantization_level": "Q5_K_M"
+      }
+    }
+  ]
+}

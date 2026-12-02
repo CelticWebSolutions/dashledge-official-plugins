@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ollama</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="model.js"></script>
+<script defer src="view.js"></script>
+</head>
+<body class="dl-surface">
+<main class="ol" id="main" data-look="library" data-show="running" data-state="loading">
+  <header class="top">
+    <div class="brand">
+      <!-- The plugin's own icon.svg. -->
+      <svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" class="mark-bg"/><rect x="14" y="14" width="36" height="10" rx="5" class="mark-fg"/><rect x="14" y="27" width="36" height="10" rx="5" class="mark-fg" opacity=".62"/><rect x="14" y="40" width="22" height="10" rx="5" class="mark-fg" opacity=".34"/></svg>
+      <b class="title" id="title">Ollama</b>
+      <span class="subtitle" id="subtitle"></span>
+    </div>
+    <div class="tabs" role="group" aria-label="Show">
+      <button class="tab" id="tabRunning" type="button" aria-pressed="true" data-pane="running"><span class="t-long">Running</span><span class="t-short">Running</span><b class="tab-n" id="nRunning"></b></button>
+      <button class="tab" id="tabInstalled" type="button" aria-pressed="false" data-pane="installed"><span class="t-long">Models</span><span class="t-short">Models</span><b class="tab-n" id="nInstalled"></b></button>
+    </div>
+    <div class="status" id="status" data-kind="loading" role="status">
+      <span class="dot" aria-hidden="true"></span><span class="status-text" id="statusText">Connecting</span>
+      <button class="btn retry" id="statusRetry" type="button" data-retry hidden>Retry</button>
+    </div>
+  </header>
+
+  <div class="stage" id="stage" hidden>
+    <section class="pane run" id="runPane" aria-labelledby="runTitle">
+      <header class="pane-head"><h2 class="pane-title" id="runTitle">Running</h2><span class="pane-note" id="runNote"></span></header>
+      <div class="scroll" id="runScroll"><div class="groups" id="runGroups"></div></div>
+      <p class="note" id="actionNote" role="status" hidden></p>
+    </section>
+    <section class="pane lib" id="libPane" aria-labelledby="libTitle">
+      <header class="pane-head"><h2 class="pane-title" id="libTitle">Models</h2><span class="pane-note" id="libNote"></span></header>
+      <div class="scroll" id="libScroll"><div class="groups" id="libGroups"></div></div>
+    </section>
+  </div>
+
+  <div class="whole" id="loading" role="status"><p class="dl-loading">Connecting to Ollama…</p></div>
+  <div class="whole" id="unconnected" hidden>
+    <svg class="whole-mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" class="mark-bg"/><rect x="14" y="14" width="36" height="10" rx="5" class="mark-fg"/><rect x="14" y="27" width="36" height="10" rx="5" class="mark-fg" opacity=".62"/><rect x="14" y="40" width="22" height="10" rx="5" class="mark-fg" opacity=".34"/></svg>
+    <p>Choose the Ollama servers for this widget.</p>
+    <button class="btn primary" type="button" data-settings>Choose servers</button>
+  </div>
+  <div class="whole failure" id="unavailable" role="alert" hidden>
+    <svg class="whole-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.25"/><path d="M12 7.5v5.25M12 16.25v.25"/></svg>
+    <p id="unavailableText"></p>
+    <div class="actions"><button class="btn" type="button" data-retry>Retry</button><button class="btn primary" type="button" data-fix hidden>Check connection</button></div>
+  </div>
+  <div class="whole failure" id="stopped" role="alert" hidden>
+    <svg class="whole-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.25"/><path d="M12 7.5v5.25M12 16.25v.25"/></svg>
+    <p id="stoppedText"></p>
+    <button class="btn" type="button" data-retry>Retry</button>
+  </div>
+</main>
+</body>
+</html>

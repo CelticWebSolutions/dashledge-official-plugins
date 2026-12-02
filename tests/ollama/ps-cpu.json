@@ -1,0 +1,23 @@
+{
+  "models": [
+    {
+      "name": "llama3.2:3b",
+      "model": "llama3.2:3b",
+      "size": 3555652608,
+      "digest": "925b2caf983238a56eb239f3a68a67647b4fd908f282c92d3fe4d211878d24ac",
+      "details": {
+        "parent_model": "",
+        "format": "gguf",
+        "family": "llama",
+        "families": [
+          "llama"
+        ],
+        "parameter_size": "3.2B",
+        "quantization_level": "Q4_K_M"
+      },
+      "expires_at": "2026-12-01T09:59:19.000000000-08:00",
+      "size_vram": 0,
+      "context_length": 4096
+    }
+  ]
+}

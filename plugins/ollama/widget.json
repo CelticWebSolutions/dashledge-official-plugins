@@ -1,0 +1,146 @@
+{
+  "apiVersion": 2,
+  "id": "plugin.dashledge.ollama",
+  "title": "Ollama",
+  "description": "What each of your Ollama servers has loaded, its memory on GPU and CPU and when it unloads, beside the models installed there.",
+  "version": "1.0.0",
+  "category": "AI & development",
+  "icon": "icon.svg",
+  "license": "MIT",
+  "homepage": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/ollama",
+  "minAppVersion": "0.10.0",
+  "view": {
+    "entry": "view/index.html",
+    "viewport": "native",
+    "theme": true
+  },
+  "sources": {
+    "min": 1,
+    "max": 8,
+    "auth": "bearer",
+    "address": "path",
+    "test": [
+      "api/version"
+    ],
+    "setup": {
+      "intro": "Shows the models each Ollama server has in memory, how much sits on the GPU and the CPU, and when Ollama unloads them, beside the models installed there. Add one connection for each machine.",
+      "steps": [
+        "Copy the address Ollama listens on, such as http://192.168.1.20:11434/. Ollama’s port is 11434 unless you changed it.",
+        "Ollama answers only its own machine at first. With the Ollama app on a Mac or Windows PC, open its Settings and turn on Expose Ollama to the network.",
+        "On Linux, run sudo systemctl edit ollama.service, add Environment=\"OLLAMA_HOST=0.0.0.0\" under [Service], then run sudo systemctl restart ollama. Without the app, set OLLAMA_HOST=0.0.0.0 wherever ollama serve starts.",
+        "Leave the token empty for a plain Ollama server. Fill it in only when Ollama sits behind a reverse proxy that asks for a bearer token."
+      ],
+      "link": {
+        "label": "Ollama FAQ: exposing Ollama on your network",
+        "url": "https://docs.ollama.com/faq#how-do-i-configure-ollama-server"
+      },
+      "address": {
+        "label": "Ollama URL",
+        "placeholder": "http://192.168.1.20:11434/",
+        "hint": "Include a path if a reverse proxy serves Ollama under one, such as https://ai.example.com/ollama/."
+      },
+      "credential": {
+        "label": "Bearer token",
+        "hint": "Only for a reverse proxy that asks for one. Ollama itself has no password.",
+        "optional": true
+      }
+    }
+  },
+  "permissions": [
+    "settings",
+    "ui"
+  ],
+  "settings": [
+    {
+      "id": "look",
+      "label": "Look",
+      "type": "choice",
+      "options": [
+        {
+          "value": "library",
+          "label": "Library"
+        },
+        {
+          "value": "terminal",
+          "label": "Terminal"
+        }
+      ],
+      "default": "library",
+      "help": "Library draws models the way ollama.com lists them. Terminal draws them as ollama ps and ollama list print them."
+    },
+    {
+      "id": "first",
+      "label": "In a small placement, show",
+      "type": "choice",
+      "options": [
+        {
+          "value": "running",
+          "label": "Loaded models"
+        },
+        {
+          "value": "installed",
+          "label": "Installed models"
+        }
+      ],
+      "default": "running",
+      "help": "The other is a tap away."
+    },
+    {
+      "id": "sort",
+      "label": "Installed models by",
+      "type": "choice",
+      "options": [
+        {
+          "value": "recent",
+          "label": "Most recently changed"
+        },
+        {
+          "value": "size",
+          "label": "Size, largest first"
+        },
+        {
+          "value": "name",
+          "label": "Name"
+        }
+      ],
+      "default": "recent"
+    },
+    {
+      "id": "controls",
+      "label": "Stop and Keep buttons",
+      "type": "toggle",
+      "default": true,
+      "help": "Lets you unload a loaded model, or keep it loaded until you stop it, from the widget."
+    },
+    {
+      "id": "appearance",
+      "label": "Appearance",
+      "type": "choice",
+      "options": [
+        {
+          "value": "auto",
+          "label": "Automatic"
+        },
+        {
+          "value": "light",
+          "label": "Light"
+        },
+        {
+          "value": "dark",
+          "label": "Dark"
+        }
+      ],
+      "default": "auto",
+      "help": "The light or dark design. Automatic follows Dashledge's appearance."
+    }
+  ],
+  "connector": {
+    "entry": "connector.js",
+    "commands": [
+      "refresh",
+      "stop",
+      "keep"
+    ],
+    "storage": 262144
+  }
+}
