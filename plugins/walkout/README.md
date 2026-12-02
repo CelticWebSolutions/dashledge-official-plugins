@@ -6,7 +6,7 @@ Fight night on the XENEON EDGE, laid out like a fight poster. UFC and PFL cards 
 - **Live.** While a bout is on, it takes the stage: the round with a marker for each scheduled round, the time ESPN last reported in the round, the results so far and the bouts still to come.
 - **Results.** After an event, every bout with its winner and method: KO/TKO, submission, unanimous, split or majority decision, DQ, no contest or draw, with the round and time, or the three judges' cards for a decision.
 - **Tale of the tape.** For the main event: height, reach, age, stance, KO and submission wins, with the edge marked.
-- **Hide results.** Covers winners and methods until you tap a bout, for nights you watch later.
+- **Hide results.** Covers winners, methods and the records that would give them away until you tap a bout, for nights you watch later.
 
 When both promotions have an event, a live one comes first, then the sooner one; buttons switch between them. It fits every Dashledge layout: the full Edge shows the whole card, a featured tile shows the face-off with the next bouts, a third of a page shows the face-off and countdown, and the strips keep the headliners' names with the countdown or the live round.
 

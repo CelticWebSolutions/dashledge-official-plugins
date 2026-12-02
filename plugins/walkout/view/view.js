@@ -54,14 +54,18 @@
   // ── Pieces ──────────────────────────────────────────────────────────────────────
   const SIL = '<svg viewBox="0 0 600 436" aria-hidden="true"><path d="M300 52c-54 0-90 42-90 102 0 46 19 81 46 100v28c-74 13-158 49-186 154h460c-28-105-112-141-186-154v-28c27-19 46-54 46-100 0-60-36-102-90-102z"/></svg>';
   const cut = (f, cls) => `<span class="cut ${cls}" data-photo="${esc(f.id)}" role="img" aria-label="${esc(f.name)}">${SIL}<img alt=""></span>`;
+  // Past the posted start with no bout under way yet: a still line, not a clock stuck at zero.
   const countdownHtml = (target, units = 4) => {
     const t = M.countdown(target, state.now());
+    if (t.past) return `<div class="verdict"><b>Walkouts soon</b><span>First bout set for ${esc(clockTime(target))}</span></div>`;
     const parts = [['d', 'DAYS'], ['h', 'HRS'], ['m', 'MIN'], ['s', 'SEC']].slice(0, units);
     return `<div class="clock" data-cd="${target}" data-units="${units}" aria-label="Starts ${esc(day(target))} ${esc(clockTime(target))}">${parts.map(([k, label], i) =>
       `${i && units === 4 ? '<div class="sep">:</div>' : ''}<div class="u"><b data-k="${k}">${M.pad(t[k])}</b><span>${label}</span></div>`).join('')}</div>`;
   };
   const billing = b => (b.billing ? `<span class="gold">${M.billingText(b)}</span> · ` : '');
   const covered = b => M.hidden(b, state.settings, state.revealed);
+  // ESPN updates records once a bout is over, so a covered bout's records would give it away.
+  const rec = (b, f) => (covered(b) ? '' : f.record);
   const methodClass = m => (m?.kind === 'ko' ? 'ko' : m?.kind === 'sub' ? 'sub' : '');
   // Who won, in result order: the winner first, or the red corner for a draw or no contest.
   const sides = b => { const w = M.winnerOf(b); return w ? [w, M.loserOf(b)] : b.fighters; };
@@ -106,7 +110,7 @@
           <div class="rec corner-b num">${esc(b.record)}<div class="cap">${esc([b.first, b.country].filter(Boolean).join(' · '))}</div></div></div>
       </div>
       <div class="side">
-        <div class="top"><div><div class="cap lbl">${card.bouts.length > 1 ? 'First bout in' : 'Starts in'}</div>${countdownHtml(card.start)}</div>
+        <div class="top"><div><div class="cap lbl">${M.countdown(card.start, state.now()).past ? 'Fight night' : card.bouts.length > 1 ? 'First bout in' : 'Starts in'}</div>${countdownHtml(card.start)}</div>
           <div class="when">${switcher(list, card)}<div class="d">${esc(day(main.start || card.start))}</div>
             <div class="v">${esc(segs.length > 1 ? segs.slice().reverse().map(s => `${s.name} ${clockTime(s.bouts.at(-1).start)}`).join(' · ') : clockTime(card.start))}${card.broadcast ? '<br>' + esc(card.broadcast) : ''}</div></div></div>
         <div class="order" style="--cols:${Math.min(2, segs.length)}">${segs.slice(0, 2).map(s => `<div class="seg"><h4 class="cap"><span>${esc(s.name)}</span><span>${s.bouts.length} bouts</span></h4>
@@ -124,7 +128,7 @@
         <div class="names" data-fit="84"><div class="nm">${esc(r.last)}</div><div class="vs">VS</div><div class="nm">${esc(b.last)}</div></div>
         <div class="recbar"><div class="rec corner-r num">${esc(r.record)}</div><div class="wc"><b>${esc(main.weight)}</b></div><div class="rec corner-b num">${esc(b.record)}</div></div>
       </div>
-      <div class="side"><div class="top"><div style="--cd:80"><div class="cap lbl">First bout in</div>${countdownHtml(card.start)}</div>
+      <div class="side"><div class="top"><div style="--cd:80"><div class="cap lbl">${M.countdown(card.start, state.now()).past ? 'Fight night' : 'First bout in'}</div>${countdownHtml(card.start)}</div>
         <div class="when"><div class="d">${esc(day(card.start))} · ${esc(clockTime(card.start))}</div>${stepper(list, card)}</div></div>
         <div class="order" style="--cols:1">${next.length ? `<div class="seg"><h4 class="cap"><span>Main card</span></h4>${next.slice(0, rows).map(boutRow).join('')}</div>` : ''}</div>
       </div>${notice(card)}</div>`;
@@ -132,8 +136,8 @@
 
   function resultsEdge(card, list) {
     const main = M.mainEvent(card), [r, b] = main.fighters;
-    const rows = M.tapeRows(main, state.data?.tape || {});
     const hide = covered(main);
+    const rows = M.tapeRows(main, state.data?.tape || {}).filter(([k]) => !hide || !['Record', 'KO wins', 'Sub wins'].includes(k));
     const winBadge = f => (!hide && f.winner ? `<span class="badge" style="${f === r ? 'left' : 'right'}:${'calc(16 * var(--u))'}">WINNER</span>` : '');
     const segs = M.segments(card, state.settings.prelims !== false);
     const fit = Math.max(3, rowsFit(150, 70));
@@ -142,7 +146,7 @@
       <div class="tape"><div class="hd"><span class="cap gold">Main event${rows.length ? ' · tale of the tape' : ''}</span><span class="cap">${esc(main.weight)}</span></div>
         <div class="heads"><div class="spot"></div>${cut(r, 'l')}${cut(b, 'r mirror')}${winBadge(r)}${winBadge(b)}</div>
         <div class="nmrow"><div class="ellip">${esc(r.name)}<small>${nick(r)}</small></div><div class="ellip">${esc(b.name)}<small>${nick(b)}</small></div></div>
-        <table class="tt">${(rows.length ? rows : [['Record', r.record, b.record, -1]]).map(([k, x, y, e]) =>
+        <table class="tt">${(rows.length || hide ? rows : [['Record', r.record, b.record, -1]]).map(([k, x, y, e]) =>
           `<tr><td class="${e === 0 ? 'edge' : ''}">${esc(x)}</td><td>${esc(k)}</td><td class="${e === 1 ? 'edge' : ''}">${esc(y)}</td></tr>`).join('')}</table>
       </div>
       <div class="ledger"><header><span class="t ellip">${esc(card.name)}</span><span class="cap">${esc(day(card.start))}${card.city ? ' · ' + esc(card.city) : ''}</span>${switcher(list, card)}</header>
@@ -205,7 +209,7 @@
     return `<div class="tile">
       <div class="top"><span class="cap">${promoLine(card)}</span>${stepper(list, card) || `<span class="cap gold">${esc(bout.weight)}</span>`}</div>
       <div class="face"><div class="spot"></div>${cut(r, 'l')}${cut(b, 'r mirror')}<div class="fade"></div><div class="vs">VS</div></div>
-      <div class="nmz" data-fit="44"><div>${esc(r.last)}<small style="color:var(--wo-red)">${esc(r.record)}</small></div><div>${esc(b.last)}<small style="color:var(--wo-blue)">${esc(b.record)}</small></div></div>
+      <div class="nmz" data-fit="44"><div>${esc(r.last)}<small style="color:var(--wo-red)">${esc(rec(bout, r))}</small></div><div>${esc(b.last)}<small style="color:var(--wo-blue)">${esc(rec(bout, b))}</small></div></div>
       <div class="foot">${footFor(card, bout, 3)}${mode === 'poster' ? `<div class="w"><b>${esc(day(card.start))}</b>${esc(clockTime(card.start))}${card.city ? ' · ' + esc(card.city.split(',')[0]) : ''}</div>` : ''}</div>
       ${notice(card)}</div>`;
   }
@@ -215,7 +219,7 @@
     const recs = !tiny;
     return `<div class="strip${tiny ? ' tiny' : ''}">
       <div class="top"><span class="cap">${promoLine(card)}${tiny ? '' : ' · ' + esc(bout.weight)}</span>${tiny ? '' : stepper(list, card)}</div>
-      <div class="vsline" data-fit="${tiny ? 40 : 46}"><div class="nm">${esc(r.last)}${recs ? `<small>${esc(r.record)}</small>` : ''}</div><div class="vs">VS</div><div class="nm">${esc(b.last)}${recs ? `<small>${esc(b.record)}</small>` : ''}</div></div>
+      <div class="vsline" data-fit="${tiny ? 40 : 46}"><div class="nm">${esc(r.last)}${recs ? `<small>${esc(rec(bout, r))}</small>` : ''}</div><div class="vs">VS</div><div class="nm">${esc(b.last)}${recs ? `<small>${esc(rec(bout, b))}</small>` : ''}</div></div>
       <div class="foot">${footFor(card, bout, 3)}</div>
       ${tiny ? '' : notice(card)}</div>`;
   }
