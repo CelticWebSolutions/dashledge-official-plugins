@@ -2,22 +2,35 @@
 // State words follow Home Assistant's own English strings (frontend translations), and
 // state colours its --state-*-color tokens (see style.css).
 (function (root) {
-  const LOOKS = ['edge', 'tiles', 'entities'];
   const APPEARANCES = ['auto', 'light', 'dark'];
+  const TINTS = {blue: '24,188,242', violet: '139,108,246', green: '43,182,115', amber: '255,179,0', none: ''};
+  const ACCENTS = ['widget', 'dashledge'];
+  const AREA = /^area:[a-z0-9_]{1,64}$/;
   const STALE_AFTER = 60 * 1000;
   const ENTITY = /^[a-z0-9_]+\.[a-z0-9_]+$/;
 
   function settings(raw) {
     const s = raw && typeof raw === 'object' ? raw : {};
-    const entities = Array.isArray(s.entities) ? s.entities.filter(id => typeof id === 'string' && (id === '*' || ENTITY.test(id))) : [];
+    const list = v => Array.isArray(v) ? v.filter(x => typeof x === 'string') : [];
+    const favorites = (Array.isArray(s.favorites) ? s.favorites : [])
+      .filter(g => g && typeof g === 'object' && Array.isArray(g.items))
+      .map(g => ({name: String(g.name || ''), items: list(g.items).filter(v => ENTITY.test(v) || AREA.test(v))}));
     return {
-      entities,
-      look: LOOKS.includes(s.look) ? s.look : 'edge',
-      areas: s.areas !== false,
+      rooms: Array.isArray(s.rooms) ? list(s.rooms) : ['*'],
+      favorites,
+      hidden: list(s.hidden).filter(id => ENTITY.test(id)),
+      scenes: s.scenes !== false,
+      pictures: s.pictures !== false,
       history: s.history !== false,
+      tint: Object.hasOwn(TINTS, s.tint) ? s.tint : 'blue',
+      accent: ACCENTS.includes(s.accent) ? s.accent : 'widget',
       appearance: APPEARANCES.includes(s.appearance) ? s.appearance : 'auto',
     };
   }
+  const tintRgb = prefs => TINTS[prefs.tint] ?? TINTS.blue;
+  // The color switches, sliders and rings use: Home Assistant's amber, or Dashledge's
+  // highlight (this placement's own when it overrides it).
+  const accentColor = (prefs, theme) => prefs.accent === 'dashledge' && /^#[0-9a-f]{3,8}$/i.test(theme?.accent || '') ? theme.accent : '#ffc107';
 
   function mode(prefs, theme) {
     if (prefs.appearance === 'light' || prefs.appearance === 'dark') return prefs.appearance;
@@ -34,6 +47,110 @@
     scene: 'Scene', script: 'Script', person: 'Person', binary_sensor: 'Binary sensor', sensor: 'Sensor', input_boolean: 'Toggle helper', button: 'Button',
     input_button: 'Button helper', vacuum: 'Vacuum', humidifier: 'Humidifier', water_heater: 'Water heater', valve: 'Valve', siren: 'Siren',
     alarm_control_panel: 'Alarm', device_tracker: 'Device tracker', weather: 'Weather', sun: 'Sun', remote: 'Remote', lawn_mower: 'Lawn mower'};
+
+  // The catalog's rows as objects: [id, name, area, flags].
+  function rowsOf(catalog) {
+    return (Array.isArray(catalog) ? catalog : []).filter(r => Array.isArray(r) && ENTITY.test(r[0]))
+      .map(([id, name, area, flags]) => ({id, name: String(name || id), area: area || '', hiddenInHa: String(flags || '').includes('h'),
+        setting: String(flags || '').includes('s')}));
+  }
+  // Rooms in Home Assistant's order, as [{id, name}].
+  function roomList(data) {
+    const names = data?.areas || {};
+    const order = Array.isArray(data?.order) && data.order.length ? data.order : Object.keys(names);
+    return order.filter(id => Object.hasOwn(names, id)).map(id => ({id, name: String(names[id])}));
+  }
+  // The rooms a placement shows as tabs: its list in its order, or every room for All.
+  function tabRooms(prefs, data) {
+    const all = roomList(data);
+    if (prefs.rooms.length === 1 && prefs.rooms[0] === '*') return all;
+    return prefs.rooms.map(id => all.find(r => r.id === id)).filter(Boolean);
+  }
+  // Domains each room tab shows, in the order its sections come.
+  const ROOM_ORDER = ['light', 'climate', 'media_player', 'cover', 'lock', 'fan', 'switch', 'input_boolean', 'vacuum', 'humidifier', 'water_heater',
+    'valve', 'lawn_mower', 'alarm_control_panel', 'siren', 'button', 'input_button', 'binary_sensor', 'sensor', 'weather', 'person', 'device_tracker'];
+  const SCENE_DOMAINS = new Set(['scene', 'script']);
+  // A room's things: not hidden here or in Home Assistant, not a device's settings unless
+  // asked, not scenes (those have their own tab), in ROOM_ORDER, at most 64.
+  function roomThings(data, prefs, area, withSettings = false) {
+    const hidden = new Set(prefs.hidden);
+    const rank = id => { const r = ROOM_ORDER.indexOf(domainOf(id)); return r < 0 ? ROOM_ORDER.length : r; };
+    const rows = rowsOf(data?.catalog).filter(r => r.area === area && !HIDDEN.has(domainOf(r.id)) && !SCENE_DOMAINS.has(domainOf(r.id)));
+    const shown = rows.filter(r => !hidden.has(r.id) && !r.hiddenInHa && (withSettings || !r.setting));
+    shown.sort((a, b) => rank(a.id) - rank(b.id) || a.name.localeCompare(b.name));
+    return {ids: shown.slice(0, 64).map(r => r.id), settings: rows.filter(r => r.setting && !hidden.has(r.id) && !r.hiddenInHa).length};
+  }
+  // Scenes and scripts by room, rooms in Home Assistant's order, then those without one.
+  function sceneGroups(data) {
+    const rooms = roomList(data), rows = rowsOf(data?.catalog).filter(r => SCENE_DOMAINS.has(domainOf(r.id)) && !r.hiddenInHa);
+    const out = rooms.map(r => ({name: r.name, ids: rows.filter(x => x.area === r.id).map(x => x.id)})).filter(g => g.ids.length);
+    const loose = rows.filter(x => !x.area || !rooms.some(r => r.id === x.area)).map(x => x.id);
+    if (loose.length) out.unshift({name: 'Whole home', ids: loose});
+    return out;
+  }
+  // The settings' offers: rooms; rooms and things for favorites; things for hidden.
+  function roomOffers(data) {
+    return roomList(data).map(r => ({value: r.id, label: r.name}));
+  }
+  function favoriteOffers(data) {
+    const rooms = roomList(data).map(r => ({value: 'area:' + r.id, label: r.name, detail: 'Room', group: 'Rooms'}));
+    return [...rooms, ...offers(data?.catalog, data?.areas, 512 - rooms.length)];
+  }
+  function hiddenOffers(data) {
+    const names = data?.areas || {};
+    const rows = rowsOf(data?.catalog).filter(r => r.area && !HIDDEN.has(domainOf(r.id)) && !r.hiddenInHa);
+    return rows.slice(0, 512).sort((a, b) => String(names[a.area]).localeCompare(String(names[b.area])) || a.name.localeCompare(b.name))
+      .map(r => ({value: r.id, label: r.name, detail: (DOMAIN_NAMES[domainOf(r.id)] || domainOf(r.id)) + (r.setting ? ' · device setting' : '') + ' · ' + r.id,
+        group: String(names[r.area] || '')}));
+  }
+  // A favorites group that holds only a room is that room, pinned.
+  const pinnedRoom = group => group.items.length === 1 && AREA.test(group.items[0]) ? group.items[0].slice(5) : null;
+  // Which favorites group holds an item, by index, and whether a room is pinned.
+  const groupsWith = (prefs, item) => prefs.favorites.map((g, i) => (g.items.includes(item) ? i : -1)).filter(i => i >= 0);
+  const pinnedIndex = (prefs, area) => prefs.favorites.findIndex(g => pinnedRoom(g) === area);
+  // The entities the Favorites tab draws: each group's things, and the first things of each
+  // pinned room, at most 64.
+  function favoriteIds(data, prefs, perRoom = 6) {
+    const out = [];
+    for (const g of prefs.favorites) {
+      const room = pinnedRoom(g);
+      if (room) out.push(...roomThings(data, prefs, room).ids.slice(0, perRoom));
+      else out.push(...g.items.filter(v => ENTITY.test(v)));
+    }
+    return [...new Set(out)].slice(0, 64);
+  }
+  // Change a favorites list: add or take out one item of group `index`, add a group, pin
+  // or unpin a room. Returns the new list; the view saves it with settings.set.
+  function toggleItem(favorites, index, item) {
+    return favorites.map((g, i) => i !== index ? g : {...g, items: g.items.includes(item) ? g.items.filter(v => v !== item) : [...g.items, item].slice(0, 64)});
+  }
+  function addGroup(favorites, name, items = []) {
+    return favorites.length >= 16 ? favorites : [...favorites, {name: String(name || '').trim().slice(0, 32), items}];
+  }
+  function togglePin(favorites, area, name) {
+    const at = favorites.findIndex(g => pinnedRoom(g) === area);
+    return at >= 0 ? favorites.filter((_, i) => i !== at) : addGroup(favorites, name, ['area:' + area]);
+  }
+  const toggleHidden = (prefs, id) => prefs.hidden.includes(id) ? prefs.hidden.filter(x => x !== id) : [...prefs.hidden, id].slice(0, 64);
+  // A picture Home Assistant set for an entity, as a path under the connection the
+  // manifest's images patterns allow, or ''.
+  const PICTURE = [/^local\/[A-Za-z0-9._~-]+(\/[A-Za-z0-9._~-]+){0,2}$/, /^api\/image\/serve\/[A-Za-z0-9._~-]+\/[A-Za-z0-9._~-]+$/,
+    /^api\/(image_proxy|media_player_proxy)\/[a-z0-9_]+\.[a-z0-9_]+(\?[A-Za-z0-9\-_.~=&,:%+]{0,200})?$/];
+  function picture(e) {
+    const raw = String(e?.attributes?.entity_picture || '');
+    if (!raw.startsWith('/')) return '';
+    const path = raw.slice(1);
+    if (path.split('?')[0].split('/').some(part => part === '.' || part === '..')) return '';
+    return PICTURE.some(re => re.test(path)) ? path : '';
+  }
+  // A room's rail line: "2 on · 71°", "All off", or its temperature alone.
+  function roomLine(summary) {
+    if (!summary) return '';
+    const parts = [];
+    if (summary.of) parts.push(summary.on ? summary.on + ' on' : 'All off');
+    if (summary.temp !== null && summary.temp !== undefined) parts.push(number(summary.temp, Number.isInteger(summary.temp) ? 0 : 1) + '°');
+    return parts.join(' · ');
+  }
 
   // The settings list: every entity a person might show, at most 512, grouped by area
   // (areas in name order, entities without one last), each with its entity ID beneath.
@@ -256,61 +373,6 @@
     return d;
   }
 
-  // Sections to draw: by area in the order each first appears in the list, or one section.
-  function sections(ids, entities, areaNames, byArea) {
-    const list = ids.map(id => ({id, entity: entities?.[id] || null}));
-    if (!byArea) return [{key: '', title: '', items: list}];
-    const out = new Map();
-    for (const item of list) {
-      const area = item.entity?.area && areaNames?.[item.entity.area] ? item.entity.area : '';
-      if (!out.has(area)) out.set(area, {key: area, title: area ? String(areaNames[area]) : '', items: []});
-      out.get(area).items.push(item);
-    }
-    // Entities without an area go last, under "Other" when there are areas too.
-    const sorted = [...out.values()].sort((a, b) => (!a.key - !b.key));
-    if (sorted.length > 1) for (const s of sorted) if (!s.key) s.title = 'Other';
-    return sorted;
-  }
-
-  // Sections into columns, Home Assistant's masonry way: each to the shortest column so far,
-  // by its estimated height, so a wide Edge fills across before it scrolls.
-  function columns(heights, count) {
-    const n = Math.max(1, Math.min(count, heights.length)), cols = Array.from({length: n}, () => ({height: 0, items: []}));
-    heights.forEach((h, i) => {
-      const col = cols.reduce((best, c) => (c.height < best.height - 1 ? c : best), cols[0]);
-      col.items.push(i);
-      col.height += h + 16;
-    });
-    return cols.map(c => c.items);
-  }
-
-
-  // --- the Edge look ------------------------------------------------------------------
-  const ALERT_CLASSES = ['moisture', 'smoke', 'gas', 'carbon_monoxide', 'problem', 'safety', 'tamper', 'heat'];
-  const nameOf = e => String(e?.attributes?.friendly_name || e?.id || '');
-  // What the Edge look puts where: badges across the top (people, the first temperature and
-  // humidity, and anything that needs attention), a hero climate and a hero player, and
-  // the rest by room.
-  function edgePlan(ids, entities, areaNames, byArea = true) {
-    const list = ids.map(id => entities?.[id]).filter(Boolean);
-    const of = domain => list.filter(e => domainOf(e.id) === domain);
-    const climate = of('climate').find(e => e.state !== 'off' && e.state !== 'unavailable') || of('climate')[0] || null;
-    const media = of('media_player').find(e => e.state === 'playing') || of('media_player').find(e => e.state === 'paused') || null;
-    const people = of('person');
-    const sensor = cls => of('sensor').find(e => e.attributes?.device_class === cls && finite(e.state)) || null;
-    const alerts = [];
-    for (const e of list) {
-      const d = domainOf(e.id), a = e.attributes || {};
-      if (d === 'lock' && (e.state === 'unlocked' || e.state === 'open' || e.state === 'jammed')) alerts.push({id: e.id, text: nameOf(e) + ' ' + (e.state === 'jammed' ? 'jammed' : 'unlocked')});
-      if (d === 'cover' && ['garage', 'door', 'gate'].includes(a.device_class) && e.state === 'open') alerts.push({id: e.id, text: nameOf(e) + ' open'});
-      if (d === 'binary_sensor' && e.state === 'on' && ALERT_CLASSES.includes(a.device_class)) alerts.push({id: e.id, text: nameOf(e) + ': ' + stateText(e)});
-    }
-    const placed = new Set([climate?.id, media?.id, ...people.map(e => e.id)].filter(Boolean));
-    const rest = ids.filter(id => !placed.has(id));
-    return {people, temperature: sensor('temperature'), humidity: sensor('humidity'), alerts, climate, media,
-      rooms: sections(rest, entities, areaNames, byArea)};
-  }
-
   // The thermostat dial: a 270° arc from min to max, open at the bottom, as Home Assistant's.
   const DIAL_FROM = 135, DIAL_SWEEP = 270;
   function dialPoint(t, r, c = 100) {
@@ -346,14 +408,6 @@
   };
   const initials = name => String(name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || '?';
 
-  // The ids a placement shows: its saved list, or every offered entity for "All".
-  function chosen(prefs, data) {
-    if (prefs.entities.length === 1 && prefs.entities[0] === '*') {
-      return offers(data?.catalog, data?.areas, 64).map(o => o.value);
-    }
-    return prefs.entities.slice(0, 64);
-  }
-
   // Which whole-widget screen shows, if any.
   function screen(data, ids, stopped) {
     if (stopped && !data) return 'stopped';
@@ -374,5 +428,7 @@
   }
 
   root.HassModel = {STALE_AFTER, settings, mode, domainOf, offers, stateText, relative, active, icon, color, control, tapAction,
-    brightness, dimmable, colorable, stepTarget, sparkline, sections, columns, chosen, edgePlan, dialPoint, dialArc, dial, progress, clock, initials, screen, freshness, number, withUnit, HVAC};
+    brightness, dimmable, colorable, stepTarget, sparkline, dialPoint, dialArc, dial, progress, clock, initials, screen, freshness, number, withUnit, HVAC,
+    tintRgb, accentColor, rowsOf, roomList, tabRooms, roomThings, sceneGroups, roomOffers, favoriteOffers, hiddenOffers, pinnedRoom, groupsWith,
+    pinnedIndex, favoriteIds, toggleItem, addGroup, togglePin, toggleHidden, picture, roomLine};
 })(typeof window !== 'undefined' ? window : globalThis);

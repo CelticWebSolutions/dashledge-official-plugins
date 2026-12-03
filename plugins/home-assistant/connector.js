@@ -1,7 +1,9 @@
 // Home Assistant connector. It polls the REST API (Dashledge adds the long-lived access
 // token; this script never sees it) and emits one model for every placement on the
 // connection:
-// - `catalog`: every entity's ID, name and area, so a view can offer them in its settings;
+// - `catalog`: every entity's ID, name, area and flags (`h` hidden in Home Assistant, `s` a
+//   device's setting, such as a speaker's Loudness switch), for the rooms and settings;
+// - `rooms`: for each area, how many lights and switches are on and its temperature;
 // - `entities`: the current state of the entities views asked for with `watch`;
 // - `history`: the last 24 hours of the number sensors among them.
 // Views ask with `watch` for what their placement shows, and the connector forgets entities
@@ -19,9 +21,19 @@ const MAX_CATALOG = 2000;
 const HISTORY_POINTS = 48;
 const DAY = 24 * 3600 * 1000;
 
-// Every area's name and each entity's area (area_id() also follows the entity's device).
-// Rendering a template needs an administrator's token; without one, views group by domain.
-const AREAS_TEMPLATE = "{% set ns = namespace(a={}, e={}) %}{% for id in areas() %}{% set ns.a = dict(ns.a, **{id: area_name(id)}) %}{% endfor %}{% for s in states %}{% set x = area_id(s.entity_id) %}{% if x %}{% set ns.e = dict(ns.e, **{s.entity_id: x}) %}{% endif %}{% endfor %}{{ {'areas': ns.a, 'entities': ns.e} | tojson }}";
+// Every area's name in Home Assistant's order, each entity's area (area_id() also follows
+// the entity's device) and device, and the entities hidden in Home Assistant's registry.
+// Rendering a template needs an administrator's token; without one there are no rooms.
+const AREAS_TEMPLATE = "{% set ns = namespace(a=[], e={}, d={}, h=[]) %}{% for id in areas() %}{% set ns.a = ns.a + [[id, area_name(id)]] %}{% endfor %}{% for s in states %}{% set x = area_id(s.entity_id) %}{% if x %}{% set ns.e = dict(ns.e, **{s.entity_id: x}) %}{% endif %}{% set d = device_id(s.entity_id) %}{% if d %}{% set ns.d = dict(ns.d, **{s.entity_id: d}) %}{% endif %}{% if is_hidden_entity(s.entity_id) %}{% set ns.h = ns.h + [s.entity_id] %}{% endif %}{% endfor %}{{ {'order': ns.a, 'entities': ns.e, 'devices': ns.d, 'hidden': ns.h} | tojson }}";
+
+// A device's own entities that change how it works rather than what it does, such as a
+// speaker's Crossfade or Loudness switch: these domains on a device that also has one of
+// PRIMARY. A device whose only entity is a switch, such as a pinball machine's plug, keeps it.
+const PRIMARY = new Set(['light', 'climate', 'media_player', 'cover', 'lock', 'fan', 'vacuum', 'camera', 'alarm_control_panel',
+  'water_heater', 'humidifier', 'lawn_mower', 'valve', 'remote']);
+const SETTING_DOMAINS = new Set(['switch', 'select', 'number', 'button', 'text', 'time', 'date', 'update']);
+// What counts toward a room's "on": lights, fans and switches that aren't a device's settings.
+const COUNTED = new Set(['light', 'switch', 'fan', 'input_boolean']);
 
 const ENTITY = /^[a-z0-9_]+\.[a-z0-9_]+$/;
 const num = (v, lo, hi) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
@@ -57,12 +69,13 @@ const KEEP = ['friendly_name', 'icon', 'unit_of_measurement', 'device_class', 's
   'brightness', 'color_mode', 'supported_color_modes', 'rgb_color', 'hs_color', 'color_temp_kelvin', 'min_color_temp_kelvin', 'max_color_temp_kelvin',
   'percentage', 'current_temperature', 'temperature', 'target_temp_high', 'target_temp_low', 'target_temp_step', 'min_temp', 'max_temp',
   'hvac_modes', 'hvac_action', 'current_humidity', 'current_position', 'media_title', 'media_artist', 'media_album_name', 'media_series_title',
-  'app_name', 'source', 'volume_level', 'is_volume_muted', 'media_duration', 'media_position', 'media_position_updated_at'];
+  'app_name', 'source', 'volume_level', 'is_volume_muted', 'media_duration', 'media_position', 'media_position_updated_at', 'entity_picture'];
 
 let states = new Map();       // entity_id → raw state from Home Assistant
 let watched = new Map();      // entity_id → when a view last asked for it
 let history = {};             // entity_id → {points, from, to}
-let areas = null;             // {areas: {id: name}, entities: {entity_id: area id}} or null
+let areas = null;             // {areas: {id: name}, order: [id], entities, devices, hidden: Set} or null
+let settingsOf = new Set();   // entity IDs that are a device's settings
 let areasAt = 0, historyAt = 0, historyKey = '';
 let server = {name: '', version: ''};
 let status = 'connecting', error = null, fix = null, lastOk = null;
@@ -95,14 +108,58 @@ function compact(raw) {
 
 const areaOf = id => (areas && areas.entities[id]) || null;
 
+function flags(id) {
+  return (areas?.hidden.has(id) ? 'h' : '') + (settingsOf.has(id) ? 's' : '');
+}
+
 function catalog() {
   const list = [];
   for (const raw of states.values()) {
     if (list.length >= MAX_CATALOG) break;
     const name = String(raw.attributes?.friendly_name || raw.entity_id).slice(0, 64);
-    list.push([raw.entity_id, name, areaOf(raw.entity_id)]);
+    list.push([raw.entity_id, name, areaOf(raw.entity_id), flags(raw.entity_id)]);
   }
   return list.sort((a, b) => a[0].localeCompare(b[0]));
+}
+
+// Which entities are a device's settings, from the devices the template reported.
+function findSettings() {
+  const byDevice = new Map();
+  for (const [id, device] of Object.entries(areas?.devices || {})) {
+    if (!byDevice.has(device)) byDevice.set(device, []);
+    byDevice.get(device).push(id);
+  }
+  const out = new Set();
+  for (const ids of byDevice.values()) {
+    if (!ids.some(id => PRIMARY.has(id.split('.')[0]))) continue;
+    for (const id of ids) if (SETTING_DOMAINS.has(id.split('.')[0])) out.add(id);
+  }
+  settingsOf = out;
+}
+
+const finite = v => v !== null && v !== '' && v !== undefined && Number.isFinite(Number(v));
+// Each area's lights, fans and switches on, of how many, and a temperature: its first
+// thermostat's reading, else its first temperature sensor's.
+function rooms() {
+  if (!areas) return null;
+  const out = {};
+  for (const raw of states.values()) {
+    const area = areaOf(raw.entity_id), id = raw.entity_id, domain = id.split('.')[0];
+    if (!area || areas.hidden.has(id)) continue;
+    const room = out[area] ||= {on: 0, of: 0, temp: null, unit: ''};
+    if (COUNTED.has(domain) && !settingsOf.has(id) && raw.state !== 'unavailable') {
+      room.of++;
+      if (raw.state === 'on') room.on++;
+    }
+    const a = raw.attributes || {};
+    if (domain === 'climate' && finite(a.current_temperature) && room.temp?.from !== 'climate') room.temp = {from: 'climate', value: Number(a.current_temperature)};
+    else if (!room.temp && domain === 'sensor' && a.device_class === 'temperature' && finite(raw.state)) {
+      room.temp = {from: 'sensor', value: Number(raw.state)};
+      room.unit = String(a.unit_of_measurement || '');
+    }
+  }
+  for (const room of Object.values(out)) room.temp = room.temp ? Math.round(room.temp.value * 10) / 10 : null;
+  return out;
 }
 
 function emit() {
@@ -115,8 +172,8 @@ function emit() {
   for (const id of watched.keys()) if (history[id]) out[id] = history[id];
   dashledge.emit({
     status, error, fix, at: Date.now(), lastOk, server, count: states.size,
-    areas: areas ? areas.areas : null,
-    catalog: catalog(), entities, history: out,
+    areas: areas ? areas.areas : null, order: areas ? areas.order : [], unit: server.unit || '',
+    catalog: catalog(), rooms: rooms(), entities, history: out,
   });
 }
 
@@ -177,10 +234,16 @@ async function loadAreas(now) {
   try {
     const reply = await request('api/template', {method: 'POST', body: JSON.stringify({template: AREAS_TEMPLATE})});
     const parsed = JSON.parse(await reply.text());
-    if (parsed && typeof parsed.areas === 'object' && typeof parsed.entities === 'object') areas = {areas: parsed.areas, entities: parsed.entities};
+    if (parsed && Array.isArray(parsed.order) && typeof parsed.entities === 'object') {
+      const order = parsed.order.filter(p => Array.isArray(p) && typeof p[0] === 'string' && /^[a-z0-9_]{1,64}$/.test(p[0]));
+      areas = {areas: Object.fromEntries(order.map(([id, name]) => [id, String(name || id).slice(0, 48)])), order: order.map(p => p[0]),
+        entities: parsed.entities, devices: parsed.devices && typeof parsed.devices === 'object' ? parsed.devices : {},
+        hidden: new Set(Array.isArray(parsed.hidden) ? parsed.hidden : [])};
+      findSettings();
+    }
   } catch (e) {
     // A token from a user who isn't an administrator can't render templates: no areas.
-    if (e.kind === 'refused' || e.kind === 'http') { areas = {areas: {}, entities: {}}; return; }
+    if (e.kind === 'refused' || e.kind === 'http') { areas = {areas: {}, order: [], entities: {}, devices: {}, hidden: new Set()}; settingsOf = new Set(); return; }
     throw e;
   }
 }
@@ -195,7 +258,8 @@ async function poll() {
     prune(now);
     if (!server.version) {
       const config = await (await request('api/config')).json();
-      server = {name: String(config.location_name || '').slice(0, 80), version: String(config.version || '').slice(0, 32)};
+      server = {name: String(config.location_name || '').slice(0, 80), version: String(config.version || '').slice(0, 32),
+        unit: String(config.unit_system?.temperature || '').slice(0, 4)};
     }
     const list = await (await request('api/states')).json();
     states = new Map((Array.isArray(list) ? list : []).filter(s => s && ENTITY.test(s.entity_id)).map(s => [s.entity_id, s]));
@@ -290,4 +354,4 @@ emit();
 poll();
 
 // For the tests.
-globalThis.__hass = {buckets, SERVICES, AREAS_TEMPLATE};
+globalThis.__hass = {buckets, SERVICES, AREAS_TEMPLATE, PRIMARY};

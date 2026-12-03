@@ -28,8 +28,10 @@
    - Icons: Material Design Icons (icons.js), Apache 2.0.
 
    Every view token is prefixed --hass-. Sizes are reference pixels times --dl-scale, with
-   touch targets raised to 44px where Home Assistant's own are smaller. Nothing here is a
-   gradient; sliders and sparklines are flat fills and strokes. */
+   touch targets raised to 44px where Home Assistant's own are smaller. The only gradients are the
+   widget color's backdrop, a still layer of its own under everything, and the masks that fade
+   a list's ends; neither sits on anything that moves every frame. Sliders and sparklines are
+   flat fills and strokes. */
 @font-face{font-family:"Roboto";font-style:normal;font-weight:400;font-display:block;src:url("fonts/roboto-latin-400-normal.woff2") format("woff2")}
 @font-face{font-family:"Roboto";font-style:normal;font-weight:500;font-display:block;src:url("fonts/roboto-latin-500-normal.woff2") format("woff2")}
 
@@ -40,7 +42,8 @@
   --hass-amber:#ffc107;--hass-orange:#ff9800;--hass-deep-orange:#ff6f22;--hass-grey:#9e9e9e;--hass-indigo:#3f51b5;
   --hass-primary:#009ac7;
   --hass-radius:calc(12px*var(--s));
-  --hass-tap:calc(44px*var(--s));
+  --hass-tap:calc(48px*var(--s));
+  --hass-accent:#ffc107;--hass-tint-rgb:24,188,242;
   --tile:var(--hass-grey);
 }
 html[data-mode=light]{
@@ -81,23 +84,13 @@ svg{display:block;fill:currentColor}
 
 .ha{position:relative;height:100vh;display:flex;flex-direction:column;overflow:hidden}
 
-/* The dashboard's toolbar: the home's name, freshness and the gear. */
-.toolbar{flex:none;display:flex;align-items:center;gap:calc(12px*var(--s));padding:calc(6px*var(--s)) calc(8px*var(--s)) calc(2px*var(--s)) calc(20px*var(--s));min-height:calc(52px*var(--s))}
-.title{margin:0;font-size:calc(20px*var(--s));font-weight:400;flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fresh{display:flex;align-items:center;gap:calc(6px*var(--s));margin:0;color:var(--hass-muted);font-size:calc(12px*var(--s));white-space:nowrap}
 .fresh .dot{width:calc(8px*var(--s));height:calc(8px*var(--s));border-radius:50%;background:var(--hass-orange)}
 .icon-button{flex:none;width:var(--hass-tap);height:var(--hass-tap);display:grid;place-items:center;border-radius:50%;color:var(--hass-muted)}
 .icon-button svg{width:calc(24px*var(--s));height:calc(24px*var(--s))}
 .icon-button:active{background:var(--hass-feature)}
 
-/* Sections, as Home Assistant's sections view lays them out. */
-.board{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;padding:calc(4px*var(--s)) calc(16px*var(--s)) calc(16px*var(--s));
-  display:flex;gap:calc(16px*var(--s));align-items:flex-start;scrollbar-width:none}
-.column{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:calc(16px*var(--s))}
-.board::-webkit-scrollbar{display:none}
-.section{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:calc(8px*var(--s))}
 .section-title{margin:0;padding:calc(8px*var(--s)) calc(4px*var(--s)) 0;font-size:calc(16px*var(--s));font-weight:500;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(190px*var(--s)),1fr));gap:calc(8px*var(--s))}
 
 /* The tile card. */
 .tile{position:relative;min-width:0;background:var(--hass-card);border:1px solid var(--hass-line);border-radius:var(--hass-radius);display:flex;flex-direction:column}
@@ -112,8 +105,8 @@ svg{display:block;fill:currentColor}
 .tile-icon:disabled .disc{transform:none}
 .tile-info{flex:1 1 auto;min-width:0;min-height:var(--hass-tap);display:flex;flex-direction:column;justify-content:center;text-align:left;padding:calc(4px*var(--s)) 0}
 .primary,.secondary{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.primary{font-size:calc(14px*var(--s));font-weight:500;line-height:calc(20px*var(--s));letter-spacing:.1px}
-.secondary{font-size:calc(12px*var(--s));line-height:calc(16px*var(--s));color:var(--hass-muted);letter-spacing:.4px;font-variant-numeric:tabular-nums}
+.primary{font-size:calc(17px*var(--s));font-weight:500;line-height:calc(23px*var(--s));letter-spacing:.1px}
+.secondary{font-size:calc(14px*var(--s));line-height:calc(19px*var(--s));color:var(--hass-muted);letter-spacing:.4px;font-variant-numeric:tabular-nums}
 .tile[data-off] .primary{color:var(--hass-text)}
 .tile[data-gone]{opacity:.6}
 .tile[data-pending] .disc{animation:pulse 1.2s ease-in-out infinite}
@@ -207,39 +200,10 @@ svg{display:block;fill:currentColor}
 .big-lock svg{position:relative;width:calc(56px*var(--s));height:calc(56px*var(--s))}
 .big-lock:active::before{opacity:.35}
 
-/* Compact placements: drop the toolbar and features before shrinking a reading. */
-.ha[data-h=short] .toolbar{display:none}
-.ha[data-h=short] .board{padding-top:calc(10px*var(--s))}
-.ha[data-h=short] .features,.ha[data-h=mid] .features[data-optional]{display:none}
-.ha[data-w=xs] .board{padding-left:calc(10px*var(--s));padding-right:calc(10px*var(--s))}
-.ha[data-w=xs] .tiles{grid-template-columns:1fr}
-.ha[data-h=short] .section-title{display:none}
-.ha[data-h=short] .card-title{display:none}
-.ha[data-w=xs] .row-value{max-width:40%}
 
-/* The Edge look: badges across the top, a hero thermostat and player, rooms beside them.
-   Badges follow Home Assistant's dashboard badges (2024.8+): a pill on the card colour with
-   a state-coloured icon; the dial follows its circular thermostat slider (ha-state-control-
-   climate-temperature): a 270° track open at the bottom, the active range in the mode's
-   colour, a handle per target and a dot for the current temperature. */
-.board.edge-board{display:block;padding:calc(10px*var(--s)) calc(20px*var(--s)) calc(12px*var(--s));overflow:hidden}
-.ha[data-look=edge] .toolbar{display:none}
-.edge{height:100%;display:flex;flex-direction:column;gap:calc(14px*var(--s))}
-.badges{flex:none;display:flex;gap:calc(8px*var(--s));align-items:center;min-width:0;overflow:hidden}
-.badges-spacer{flex:1 1 auto}
-.badge{flex:none;display:flex;align-items:center;gap:calc(8px*var(--s));height:calc(44px*var(--s));padding:0 calc(16px*var(--s)) 0 calc(6px*var(--s));border-radius:calc(22px*var(--s));background:var(--hass-card);border:1px solid var(--hass-line);max-width:calc(320px*var(--s))}
-.badge>svg{width:calc(22px*var(--s));height:calc(22px*var(--s));color:var(--tile);margin-left:calc(6px*var(--s))}
-.badge-text{display:flex;flex-direction:column;align-items:flex-start;min-width:0;line-height:1.15}
-.badge-label{font-size:calc(14px*var(--s));font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;font-variant-numeric:tabular-nums}
-.badge-detail{font-size:calc(11px*var(--s));color:var(--hass-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-.avatar{width:calc(32px*var(--s));height:calc(32px*var(--s));border-radius:50%;display:grid;place-items:center;font-size:calc(13px*var(--s));font-weight:500;background:color-mix(in srgb,var(--tile) 22%,var(--hass-card));color:var(--tile);box-shadow:0 0 0 calc(2px*var(--s)) var(--tile)}
-.badge.away .avatar{filter:saturate(.4)}
-.badge.alert{border-color:color-mix(in srgb,var(--hass-red) 45%,transparent);background:color-mix(in srgb,var(--hass-red) 12%,var(--hass-card))}
-.badge.alert>svg{color:var(--hass-red)}
-.badge.calm>svg{color:var(--hass-green)}
-.badge.calm{cursor:default}
-.stage{flex:1 1 auto;min-height:0;display:flex;gap:calc(14px*var(--s))}
-.hero{flex:0 0 calc(546px*var(--s));min-width:0;display:flex;flex-direction:column;gap:calc(14px*var(--s));min-height:0}
+/* The thermostat and the player. The dial follows Home Assistant's circular thermostat slider
+   (ha-state-control-climate-temperature): a 270° track open at the bottom, the active range in
+   the mode's colour, a handle per target and a dot for the current temperature. */
 .hero-card{background:var(--hass-card);border:1px solid var(--hass-line);border-radius:calc(20px*var(--s));min-height:0;position:relative;overflow:hidden}
 .hero-head{display:flex;align-items:center;padding:calc(12px*var(--s)) calc(18px*var(--s)) 0}
 .hero-name{display:flex;flex-direction:column;align-items:flex-start;min-width:0;min-height:var(--hass-tap);justify-content:center;text-align:left}
@@ -272,14 +236,6 @@ svg{display:block;fill:currentColor}
 .media-controls{display:flex;align-items:center;gap:calc(6px*var(--s))}
 .media-controls .round-button.play{background:var(--tile);color:#fff;width:calc(52px*var(--s));height:calc(52px*var(--s))}
 .media-controls .slider{height:calc(36px*var(--s));margin-left:calc(10px*var(--s))}
-.rooms{flex:1 1 auto;min-width:0;display:flex;gap:calc(14px*var(--s));align-items:flex-start;overflow-y:auto;scrollbar-width:none}
-.rooms::-webkit-scrollbar{display:none}
-.room-column{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:calc(14px*var(--s))}
-.room{background:var(--hass-card);border:1px solid var(--hass-line);border-radius:calc(20px*var(--s));padding:calc(6px*var(--s)) calc(8px*var(--s)) calc(8px*var(--s));display:flex;flex-direction:column;gap:calc(4px*var(--s))}
-.room-title{margin:0;padding:calc(8px*var(--s)) calc(8px*var(--s)) calc(2px*var(--s));font-size:calc(16px*var(--s));font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.room .row{padding:0 calc(4px*var(--s)) 0 0;min-height:calc(50px*var(--s))}
-.room .row .tile-icon .disc{width:calc(36px*var(--s));height:calc(36px*var(--s))}
-.room .row .tile-icon .disc::before{display:block}
 .light-bar{display:flex;align-items:center;gap:calc(4px*var(--s));min-height:calc(54px*var(--s))}
 .light-bar .slider.wide{height:calc(48px*var(--s));border-radius:calc(14px*var(--s))}
 .light-bar .slider.wide .fill{border-radius:calc(14px*var(--s))}
@@ -289,8 +245,6 @@ svg{display:block;fill:currentColor}
 .light-bar .slider.wide .fill::after{background:var(--hass-text);opacity:.55}
 .light-bar[data-pending] .disc{animation:pulse 1.2s ease-in-out infinite}
 .ha[data-h=mid] .media-card{flex-basis:calc(150px*var(--s))}
-.ha[data-h=mid] .badge-detail{display:none}
-.ha[data-w=m] .hero{flex-basis:calc(380px*var(--s))}
 .ha[data-w=m] .dial-face{margin-left:calc(16px*var(--s))}
 .ha[data-w=m] .dial-buttons{padding-right:calc(14px*var(--s))}
 .ha[data-w=m] .dial-buttons .feature-button{width:calc(52px*var(--s));height:calc(52px*var(--s))}
@@ -301,3 +255,169 @@ svg{display:block;fill:currentColor}
 .light-bar .light-name .primary{min-width:0;max-width:100%}
 .media-controls .slider .fill{background:color-mix(in srgb,var(--tile) 55%,var(--hass-card))}
 .media-controls .slider .label{color:var(--hass-text)}
+
+/* Dashledge's Edge sits at desk distance: the rows, switches and rails below are larger than
+   Home Assistant's own, and every control is at least --hass-tap. */
+.row{min-height:calc(60px*var(--s));gap:calc(14px*var(--s))}
+.row .tile-icon .disc{width:calc(42px*var(--s));height:calc(42px*var(--s))}
+.row .tile-icon .disc::before{display:block}
+.row-value{font-size:calc(17px*var(--s))}
+.switch{width:calc(64px*var(--s))}
+.switch .track{width:calc(44px*var(--s));height:calc(18px*var(--s));border-radius:calc(9px*var(--s))}
+.switch .thumb{width:calc(26px*var(--s));height:calc(26px*var(--s));margin-top:calc(-13px*var(--s))}
+.switch[aria-checked=true] .track{background:color-mix(in srgb,var(--hass-accent) 50%,transparent)}
+.switch[aria-checked=true] .thumb{background:var(--hass-accent);transform:translateX(calc(18px*var(--s)))}
+.light-bar .slider.wide .fill{background:color-mix(in srgb,var(--hass-accent) 70%,var(--hass-card))}
+.media-controls .round-button.play{background:var(--hass-accent);color:#111}
+.ha-button.primary{background:var(--hass-accent);color:#111}
+
+/* The widget color: a soft glow from the top-left and a fainter one bottom-right, on a layer
+   of its own (translateZ) so taps, sliders and media progress above it never repaint it. */
+.ha{background:var(--hass-bg)}
+.backdrop{position:absolute;inset:0;pointer-events:none;transform:translateZ(0);contain:strict;
+  background:radial-gradient(120% 140% at 0% 0%,rgba(var(--hass-tint-rgb),.20) 0%,rgba(var(--hass-tint-rgb),.06) 40%,transparent 70%),
+    radial-gradient(80% 120% at 100% 100%,rgba(var(--hass-tint-rgb),.08) 0%,transparent 60%)}
+html[data-mode=light] .backdrop{opacity:.6}
+html[data-tint=none] .backdrop{display:none}
+.shell{position:relative;flex:1 1 auto;min-height:0;display:flex}
+.card,.hero-card,.tile{background:color-mix(in srgb,var(--hass-card) 78%,transparent)}
+
+/* The rail: the widget's name, then Favorites and each room, then Scenes. */
+.rail{flex:0 0 calc(270px*var(--s));min-width:0;display:flex;flex-direction:column;gap:calc(4px*var(--s));padding:calc(12px*var(--s)) calc(10px*var(--s));
+  border-right:1px solid var(--hass-line);background:color-mix(in srgb,var(--hass-bg) 55%,transparent)}
+.rail-head{display:flex;align-items:center;gap:calc(12px*var(--s));min-height:calc(52px*var(--s));padding:0 calc(10px*var(--s)) calc(6px*var(--s))}
+.rail-logo{flex:none;width:calc(34px*var(--s));height:calc(34px*var(--s))}
+.rail-names{display:flex;flex-direction:column;min-width:0}
+.rail-title{font-size:calc(19px*var(--s));font-weight:500;white-space:nowrap}
+.rail-name{font-size:calc(13px*var(--s));color:var(--hass-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rail-name:empty{display:none}
+.rail-list{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:calc(4px*var(--s));scrollbar-width:none}
+.rail-list::-webkit-scrollbar{display:none}
+.rail-item{flex:none;display:flex;align-items:center;gap:calc(14px*var(--s));min-height:calc(57px*var(--s));padding:0 calc(14px*var(--s));border-radius:calc(14px*var(--s));text-align:left;color:var(--hass-text)}
+.rail-item>svg{flex:none;width:calc(24px*var(--s));height:calc(24px*var(--s));color:var(--hass-muted)}
+.rail-text{display:flex;flex-direction:column;min-width:0}
+.rail-item .primary{font-size:calc(18px*var(--s));font-weight:400}
+.rail-item[aria-selected=true]{background:var(--hass-feature);box-shadow:inset 0 0 0 1px var(--hass-line)}
+.rail-item[aria-selected=true] .primary{font-weight:500}
+.rail-item[aria-selected=true]>svg{color:var(--hass-accent)}
+.rail-item:active{background:var(--hass-feature)}
+.rail-scenes{background:color-mix(in srgb,var(--hass-feature) 60%,transparent)}
+
+/* A scrolling list fades out at each end that has more, and only there. */
+.scroller{--fade:calc(52px*var(--s))}
+.scroller[data-axis=y][data-before=true][data-after=false]{-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 var(--fade));mask-image:linear-gradient(to bottom,transparent 0,#000 var(--fade))}
+.scroller[data-axis=y][data-before=false][data-after=true]{-webkit-mask-image:linear-gradient(to top,transparent 0,#000 var(--fade));mask-image:linear-gradient(to top,transparent 0,#000 var(--fade))}
+.scroller[data-axis=y][data-before=true][data-after=true]{-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 var(--fade),#000 calc(100% - var(--fade)),transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 var(--fade),#000 calc(100% - var(--fade)),transparent 100%)}
+.scroller[data-axis=x][data-before=true][data-after=false]{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 var(--fade));mask-image:linear-gradient(to right,transparent 0,#000 var(--fade))}
+.scroller[data-axis=x][data-before=false][data-after=true]{-webkit-mask-image:linear-gradient(to left,transparent 0,#000 var(--fade));mask-image:linear-gradient(to left,transparent 0,#000 var(--fade))}
+.scroller[data-axis=x][data-before=true][data-after=true]{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 var(--fade),#000 calc(100% - var(--fade)),transparent 100%);mask-image:linear-gradient(to right,transparent 0,#000 var(--fade),#000 calc(100% - var(--fade)),transparent 100%)}
+
+/* A slider repaints every frame while it's dragged: no mask over it then (WebKit repaints a
+   masked layer whole). The fade comes back when the finger lifts. */
+.scroller[data-dragging]{-webkit-mask-image:none!important;mask-image:none!important}
+
+/* The tab beside the rail. */
+.content{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
+.content-head{flex:none;display:flex;align-items:center;gap:calc(12px*var(--s));min-height:calc(64px*var(--s));padding:calc(8px*var(--s)) calc(14px*var(--s)) calc(4px*var(--s)) calc(20px*var(--s))}
+.tab-title{margin:0;font-size:calc(28px*var(--s));font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.tab-line{color:var(--hass-muted);font-size:calc(16px*var(--s));white-space:nowrap;font-variant-numeric:tabular-nums}
+.head-spacer{flex:1 1 auto}
+.fresh{display:flex;align-items:center;gap:calc(6px*var(--s));margin:0;color:var(--hass-muted);font-size:calc(13px*var(--s));white-space:nowrap}
+.fresh .dot{width:calc(8px*var(--s));height:calc(8px*var(--s));border-radius:50%;background:var(--hass-orange)}
+.icon-button{flex:none;width:var(--hass-tap);height:var(--hass-tap);display:grid;place-items:center;border-radius:50%;color:var(--hass-muted)}
+.icon-button svg{width:calc(26px*var(--s));height:calc(26px*var(--s))}
+.icon-button:active{background:var(--hass-feature)}
+.pill-button{flex:none;display:flex;align-items:center;gap:calc(8px*var(--s));min-height:var(--hass-tap);padding:0 calc(18px*var(--s));border-radius:calc(24px*var(--s));border:1px solid var(--hass-line);font-size:calc(16px*var(--s));font-weight:500}
+.pill-button svg{width:calc(20px*var(--s));height:calc(20px*var(--s));color:var(--hass-muted)}
+.pill-button[aria-pressed=true]{color:var(--hass-accent);border-color:color-mix(in srgb,var(--hass-accent) 45%,transparent);background:color-mix(in srgb,var(--hass-accent) 12%,transparent)}
+.pill-button[aria-pressed=true] svg{color:var(--hass-accent)}
+.compact-picker,.compact-scenes{display:none}
+.board{flex:1 1 auto;min-height:0;overflow:auto;display:flex;gap:calc(16px*var(--s));align-items:flex-start;padding:calc(4px*var(--s)) calc(20px*var(--s)) calc(16px*var(--s));scrollbar-width:none}
+.board::-webkit-scrollbar{display:none}
+.board>*{flex:0 0 auto}
+.board .card::-webkit-scrollbar{display:none}
+.board[data-tab=room],.board[data-tab=favorites]{height:100%}
+.board .card{max-height:100%;overflow-y:auto;scrollbar-width:none;width:calc(380px*var(--s));padding:calc(4px*var(--s)) calc(8px*var(--s)) calc(10px*var(--s));display:flex;flex-direction:column;gap:calc(4px*var(--s))}
+.board .card.group:has(.picture-grid){width:calc(660px*var(--s))}
+.card-head{display:flex;align-items:center;gap:calc(10px*var(--s));min-height:calc(52px*var(--s));padding:0 calc(6px*var(--s))}
+.card-head .card-title{padding:0;font-size:calc(21px*var(--s));font-weight:500;flex:0 1 auto;min-width:0}
+.card-line{flex:1 1 auto;color:var(--hass-muted);font-size:calc(14px*var(--s));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card-head .ha-button{min-height:var(--hass-tap);color:var(--hass-text)}
+.card-open svg{transform:rotate(-90deg)}
+.card-open{width:var(--hass-tap);height:var(--hass-tap);display:grid;place-items:center;border-radius:50%;color:var(--hass-muted)}
+.card-open svg{width:calc(26px*var(--s));height:calc(26px*var(--s))}
+.card .chips{justify-content:flex-start;padding:0 calc(6px*var(--s))}
+.board .hero-card{width:calc(420px*var(--s));height:calc(100% - 4px*var(--s));max-height:calc(440px*var(--s))}
+.board .climate-card{display:flex;flex-direction:column;align-items:center;padding-bottom:calc(10px*var(--s))}
+.board .climate-card .hero-head{position:static;align-self:stretch}
+.board .climate-card .dial-face{flex:1 1 auto;margin:0;height:auto;width:auto;max-width:100%}
+.board .climate-card .dial-buttons{flex-direction:row;padding:0;gap:calc(14px*var(--s))}
+.board .media-card{width:calc(560px*var(--s));height:auto;flex-direction:column}
+.board .media-card .art{height:calc(160px*var(--s));align-self:flex-start}
+.light-bar{padding:0 calc(2px*var(--s))}
+.light-bar .slider.wide{height:calc(56px*var(--s))}
+
+/* Things with their own picture: the picture fills the tile; on shows a ring in the accent. */
+.picture-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(146px*var(--s)),1fr));gap:calc(10px*var(--s));padding:calc(4px*var(--s)) calc(6px*var(--s))}
+.picture-tile{display:flex;flex-direction:column;min-width:0;border-radius:calc(14px*var(--s));overflow:hidden;background:var(--hass-feature);border:2px solid transparent;text-align:left}
+.picture-tile[data-on=true]{border-color:var(--hass-accent)}
+.picture-art{position:relative;overflow:hidden;flex:none;height:calc(112px*var(--s));display:grid;place-items:center;background:var(--hass-raised);color:var(--hass-muted)}
+.picture-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.picture-art svg{width:calc(36px*var(--s));height:calc(36px*var(--s))}
+.picture-tile[data-on=false] .picture-art{opacity:.45}
+.picture-text{display:flex;flex-direction:column;padding:calc(6px*var(--s)) calc(10px*var(--s)) calc(8px*var(--s));min-height:calc(50px*var(--s))}
+.picture-tile[data-on=true] .secondary{color:var(--hass-accent)}
+.picture-tile[data-pending] .picture-art{animation:pulse 1.2s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.picture-tile[data-pending] .picture-art{animation:none}}
+
+/* Scenes: large buttons by room; scripts in Home Assistant's blue. */
+.board[data-tab=scenes]{flex-direction:column;align-items:stretch;overflow-x:hidden}
+.scene-group{display:flex;flex-direction:column;gap:calc(8px*var(--s))}
+.section-title{margin:0;padding:0 calc(4px*var(--s));font-size:calc(17px*var(--s));font-weight:500;color:var(--hass-muted)}
+.scene-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(250px*var(--s)),1fr));gap:calc(12px*var(--s))}
+.scene-button{display:flex;align-items:center;gap:calc(14px*var(--s));min-height:calc(84px*var(--s));padding:0 calc(16px*var(--s));border-radius:calc(16px*var(--s));
+  background:color-mix(in srgb,var(--hass-card) 78%,transparent);border:1px solid var(--hass-line);text-align:left}
+.scene-disc{flex:none;width:calc(46px*var(--s));height:calc(46px*var(--s));border-radius:50%;display:grid;place-items:center;color:var(--hass-accent);background:color-mix(in srgb,var(--hass-accent) 18%,transparent)}
+.scene-button.script .scene-disc{color:var(--hass-primary);background:color-mix(in srgb,var(--hass-primary) 18%,transparent)}
+.scene-disc svg{width:calc(24px*var(--s));height:calc(24px*var(--s))}
+.scene-button:active{background:color-mix(in srgb,var(--hass-accent) 14%,var(--hass-card))}
+.scene-button[data-pending] .scene-disc{animation:pulse 1.2s ease-in-out infinite}
+.card .scene-button{margin:calc(2px*var(--s)) calc(6px*var(--s))}
+
+/* A room's device settings, folded away as Home Assistant's dashboards leave them out. */
+.settings-drawer{width:calc(300px*var(--s));display:flex;align-items:center;gap:calc(12px*var(--s));min-height:calc(64px*var(--s));padding:0 calc(16px*var(--s));
+  border:2px dashed var(--hass-line);border-radius:var(--hass-radius);text-align:left;color:var(--hass-muted)}
+.settings-drawer>svg{flex:none;width:calc(24px*var(--s));height:calc(24px*var(--s))}
+.drawer-action{font-weight:500;color:var(--hass-text)}
+.sheet-text{display:flex;flex-direction:column;min-width:0;flex:1 1 auto}
+
+/* An empty tab says what goes there and how. */
+.tab-empty{flex:1 1 auto;align-self:center;display:flex;flex-direction:column;align-items:center;gap:calc(10px*var(--s));margin:auto;padding:calc(24px*var(--s));text-align:center;max-width:calc(560px*var(--s))}
+
+/* The long-press sheet and the compact tab picker. */
+.sheet-list{display:flex;flex-direction:column;gap:calc(6px*var(--s));max-height:calc(100vh - 120px*var(--s));overflow:auto}
+.sheet-row{display:flex;align-items:center;gap:calc(14px*var(--s));min-height:calc(64px*var(--s));padding:0 calc(12px*var(--s));border-radius:calc(14px*var(--s));background:var(--hass-feature);text-align:left}
+.sheet-row[aria-pressed=true]{background:color-mix(in srgb,var(--hass-accent) 14%,var(--hass-card))}
+.sheet-disc{flex:none;width:calc(42px*var(--s));height:calc(42px*var(--s));border-radius:50%;display:grid;place-items:center;background:var(--hass-raised);color:var(--hass-text)}
+.sheet-disc svg{width:calc(22px*var(--s));height:calc(22px*var(--s))}
+.sheet-mark{flex:none;width:calc(30px*var(--s));height:calc(30px*var(--s));border-radius:50%;border:2px solid var(--hass-faint)}
+.sheet-mark.on{border:0;color:var(--hass-accent)}
+.sheet-mark svg{width:100%;height:100%}
+.dialog-icon>svg{width:calc(28px*var(--s));height:calc(28px*var(--s));color:var(--hass-accent)}
+
+/* A compact placement: a tab picker on top instead of the rail, and one column of cards. */
+.ha[data-layout=compact] .rail{display:none}
+.ha[data-layout=compact] .compact-picker{display:flex;align-items:center;gap:calc(10px*var(--s));flex:1 1 auto;min-width:0;min-height:calc(56px*var(--s));padding:0 calc(16px*var(--s));
+  border-radius:calc(16px*var(--s));border:1px solid var(--hass-line);background:color-mix(in srgb,var(--hass-card) 78%,transparent);font-size:calc(22px*var(--s));font-weight:500}
+.ha[data-layout=compact] .compact-picker span{flex:1 1 auto;min-width:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ha[data-layout=compact] .compact-picker svg{width:calc(26px*var(--s));height:calc(26px*var(--s));color:var(--hass-muted)}
+.ha[data-layout=compact] .compact-scenes{display:grid}
+.ha[data-layout=compact] .tab-title,.ha[data-layout=compact] .tab-line,.ha[data-layout=compact] .head-spacer{display:none}
+.ha[data-layout=compact] .content-head{padding-left:calc(12px*var(--s))}
+.ha[data-layout=compact] .board{flex-direction:column;align-items:stretch;overflow-x:hidden;padding:calc(4px*var(--s)) calc(12px*var(--s)) calc(12px*var(--s))}
+.ha[data-layout=compact] .board .card,.ha[data-layout=compact] .board .hero-card,.ha[data-layout=compact] .settings-drawer{width:auto}
+.ha[data-layout=compact] .board .hero-card,.ha[data-layout=compact] .board .card{height:auto;max-height:none;overflow:visible}
+.ha[data-layout=compact] .board{height:auto}
+.ha[data-layout=compact] .board .climate-card .dial-face{height:calc(220px*var(--s))}
+.ha[data-layout=compact] .pill-button span{display:none}
+.ha[data-w=xs] .picture-grid{grid-template-columns:repeat(2,minmax(0,1fr))}

@@ -1,32 +1,41 @@
 # Home Assistant
 
-The Home Assistant entities you choose, drawn the way Home Assistant draws them, in one of three
-looks. Tap to control them from the Edge.
+Your Home Assistant rooms as tabs, a **Favorites** tab of rooms and groups you make, and your
+**Scenes**, drawn the way Home Assistant draws them. Tap to control them from the Edge.
 
-- **Edge** (the default): made for the wide Edge. Your people, the outside temperature and
-  humidity sit in badges across the top, with anything that needs attention (an unlocked door, an
-  open garage, a wet floor) in red, or "All quiet". A thermostat dial and what's playing take
-  the front, as Home Assistant's own thermostat and player; your rooms sit beside them, lights as
-  brightness bars you drag. Placements too small for it show Tiles.
-- **Tiles:** Home Assistant's tile cards under area headings, each with its controls.
-- **Entities card:** Home Assistant's compact list, with a switch or reading on each row.
+- **The rail:** Favorites first, then each room in Home Assistant's order with what's on and its
+  temperature ("2 on · 71°"), then Scenes. A long list scrolls under the widget's name, and
+  fades at the end that has more.
+- **A room:** its lights as brightness bars you drag, its thermostat as Home Assistant's dial,
+  what's playing, then its switches, covers, locks and fans, then its sensors. A device's own
+  settings, such as a speaker's Crossfade or Loudness switch, are folded into one "device
+  settings" row, as Home Assistant's dashboards leave them out; tap Show to see them.
+- **Favorites:** rooms you pin and groups you make, such as Movie night or Pinball. A group
+  holds things from any room, scenes and rooms. **All off** turns off what's on in it.
+- **Scenes:** your scenes and scripts as large buttons, by room.
+- **Pictures:** a thing with a picture set in Home Assistant (`entity_picture`, such as a
+  pinball machine's plug) shows as a picture tile, with a ring in the accent when it's on.
 
-- **Lights:** on and off from the icon, brightness on the tile, and in the details colour and
-  white presets.
-- **Switches, toggle helpers and fans:** on and off; fan speed on the tile.
+**Long-press** anything to add it to a group, start a new group (named on the touch keyboard),
+or hide it from its room. Long-press a room in the rail, or tap **Pin** on its tab, to pin it to
+Favorites.
+
+- **Lights:** on and off from the icon, brightness on the bar, colour and white presets in
+  the details.
+- **Switches, toggle helpers and fans:** on and off; fan speed in the details.
 - **Climate:** the target temperature with − and +, the current action (Heating, Cooling), and
   the modes in the details.
 - **Covers:** open, stop and close; position in the details.
-- **Locks:** lock from the tile. Unlocking always asks you to confirm.
+- **Locks:** lock from the row. Unlocking always asks you to confirm.
 - **Media players:** what's playing, previous, play or pause and next; volume in the details.
-- **Sensors:** the reading with its unit and a line of the last 24 hours. Binary sensors in Home
-  Assistant's own words: Wet or Dry, Detected or Clear, Open or Closed.
+- **Sensors:** the reading with its unit, and the last 24 hours in the details. Binary sensors
+  in Home Assistant's own words: Wet or Dry, Detected or Clear, Open or Closed.
 - **Scenes, scripts and buttons:** tap to run.
-- **People:** Home or Away.
 
-Tap a tile's name for its details. A whole-widget screen says when nothing is chosen yet, the
-token is refused, or Home Assistant can't be reached, with Retry or the connection's fix; a
-reading that's out of date says when it was last updated.
+Tap a thing's name for its details. A whole-widget screen says when Home Assistant lists
+nothing, the token is refused, or Home Assistant can't be reached, with Retry or the
+connection's fix; a reading that's out of date says when it was last updated. Placements
+narrower than about 1000 points put a room picker on top instead of the rail.
 
 ## Connecting
 
@@ -35,8 +44,8 @@ reading that's out of date says when it was last updated.
    **Security** → **Long-lived access tokens** → **Create token**. Name it Dashledge and copy it.
 3. Paste both into the connection form and press **Test**.
 
-Areas come from Home Assistant's template API, which needs an administrator's token. Any other
-user's token works too; entities are then listed without areas.
+Rooms come from Home Assistant's template API, which needs an administrator's token. Any other
+user's token connects, but without rooms; Favorites and Scenes still work.
 
 A refused token stops the widget from asking again until you press **Retry**, so Home
 Assistant's IP ban (`http: ip_ban_enabled`) never locks this Mac out.
@@ -45,16 +54,24 @@ Assistant's IP ban (`http: ip_ban_enabled`) never locks this Mac out.
 
 Each placement keeps its own:
 
-- **Entities:** the entities to show, in your order. The list is grouped by area and searchable
-  by name, area or entity ID.
-- **Look:** **Edge**, **Tiles** or **Entities card**, as above.
-- **Group by area:** a heading per area, in the order its first entity appears in your list.
-- **Sensor history:** the 24-hour line on number sensors.
+- **Rooms:** the rooms shown as tabs, in your order. **All** includes rooms you add in Home
+  Assistant later.
+- **Favorites:** your groups, each a name and its things in order. A group that holds only a
+  room pins that room. Long-press on the Edge edits these too.
+- **Hidden:** things left out of their room, grouped by room. Device settings are hidden
+  already; this list says which entries are one.
+- **Scenes tab**, **Pictures** and **Sensor history:** on or off.
+- **Widget color:** the tint of the widget's background: Home Assistant blue, violet, green,
+  amber or none.
+- **Accent:** switches, sliders, rings and buttons in Home Assistant's amber, or in Dashledge's
+  accent, which follows this placement's Highlight color, else your Appearance setting.
 - **Appearance:** Automatic (follows Dashledge), Light or Dark, each with Home Assistant's own
   colours for that theme.
 
-In compact placements the toolbar, then the controls under each tile and the area headings, are
-left out before anything shrinks; the list scrolls.
+### From 1.0
+
+1.0's entity list, look and grouping settings are gone. A placement made with 1.0 opens on
+its rooms, with Favorites empty: long-press what you had chosen to add it to a group.
 
 ## How it works
 
@@ -63,11 +80,13 @@ connector and the view never see it.
 
 - `GET /api/config` once, for the home's name.
 - `GET /api/states` every 5 seconds while a placement shows something, every minute otherwise.
-- `POST /api/template` every 10 minutes, for areas.
+  Each room's "on" count and temperature come from this read.
+- `POST /api/template` every 10 minutes, for rooms, each entity's room and device, and the
+  entities hidden in Home Assistant.
 - `GET /api/history/period/…` every 5 minutes, for the number sensors on screen.
 - `POST /api/services/<domain>/<service>` when you tap a control.
 
-Each view tells the connector which entities it shows, and the connector forgets entities no
+Each view tells the connector which entities its shown tab draws (at most 64), and the connector forgets entities no
 placement has asked about for 10 minutes. Service calls are limited to the controls above, with
 their values checked, and only for entities a placement shows. Dashledge forwards a service
 call only while the widget is on screen and right after a tap in it (`connector.touchCommands`).
@@ -80,9 +99,11 @@ the token into the socket's first message itself, which it doesn't do today.
 | Grant | Why |
 | --- | --- |
 | Connection: your Home Assistant, with a long-lived access token (bearer) | To read states, areas and history and call services. No other host is contacted. |
-| `settings` | Per-placement entities, look, grouping, history and appearance. |
-| `settings.choices` | To list your entities, grouped by area, in the settings editor. |
+| `settings` | Per-placement rooms, favorites, hidden things, colours and appearance; long-press changes favorites and hidden things after your tap. |
+| `settings.choices` | To list your rooms and things, grouped by room, in the settings editor. |
 | `ui` | Dashledge's sizing tokens. |
+| `images` | Pictures set in Home Assistant, from your connection only: `local/…` (its `www` folder), `api/image/serve/…`, `api/image_proxy/…` and `api/media_player_proxy/…`. |
+| `keyboard` | To name a new group on the touch keyboard. |
 
 ## Credits
 
@@ -94,6 +115,10 @@ top of `view/style.css`. Icons are from Material Design Icons by Pictogrammers (
 
 ## Changes
 
+- **2.0.0:** Rooms as tabs in a rail, a Favorites tab of pinned rooms and your own groups, a
+  Scenes tab, long-press to add to a group or hide, device settings folded away, pictures set
+  in Home Assistant, the widget color and accent settings, and sizes for the Edge at desk
+  distance. Replaces 1.0's looks and entity list. Needs Dashledge 0.33.0.
 - **1.0.0:** First release: the Edge look, tiles and entities card, grouped by area, with lights, switches,
   fans, climate, covers, locks, media players, sensors with history, binary sensors, scenes,
   scripts, buttons and people. Needs Dashledge 0.31.0.
