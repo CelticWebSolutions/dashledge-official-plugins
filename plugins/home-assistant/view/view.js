@@ -432,7 +432,15 @@
         button('ha-button primary', '', async () => { const s = confirming; confirming = null; await call(e.id, s); if (!$('dialogNote').textContent) closeDialog(); else drawDialog(); }, document.createTextNode(word)));
       return body.replaceChildren(el('p', 'confirm-text', word + ' ' + name + '?'), actions);
     }
-    body.replaceChildren(...moreInfo(e));
+    const actions = el('div', 'dialog-actions');
+    const area = e.area || areaOfId(e.id);
+    actions.append(button('ha-button', '', () => openSheet({item: e.id, name, area}), document.createTextNode('Add to group…')));
+    if (area && data?.areas?.[area]) {
+      const hidden = prefs.hidden.includes(e.id);
+      actions.append(button('ha-button', '', async () => { if (await save({hidden: M.toggleHidden(prefs, e.id)})) closeDialog(); },
+        document.createTextNode((hidden ? 'Show in ' : 'Hide from ') + data.areas[area])));
+    }
+    body.replaceChildren(...moreInfo(e), actions);
   }
   function moreInfo(e) {
     const domain = M.domainOf(e.id), a = e.attributes || {}, out = [];
@@ -533,22 +541,26 @@
 
 
   // --- long-press: add to a group, hide ------------------------------------------------
-  // A held finger (or a right-click in the preview) opens the sheet for that thing; the
-  // click that ends the hold is swallowed so it doesn't also toggle.
-  const HOLD_MS = 550;
-  let swallowUntil = 0;
+  // A finger held still (or a right-click in the preview) opens the sheet for that thing;
+  // the click that ends the hold is swallowed so it doesn't also toggle. On the Edge a
+  // scroll moves the list without pointermove events, so any scroll anywhere cancels a
+  // pending hold, and the hold is long enough that a slow start to a scroll never counts.
+  // The details dialog offers the same actions by tap.
+  const HOLD_MS = 900;
+  let swallowUntil = 0, pendingHold = null;
+  const cancelHold = () => { if (pendingHold) { clearTimeout(pendingHold); pendingHold = null; } };
+  document.addEventListener('scroll', cancelHold, {capture: true, passive: true});
   function holdable(node, item) {
-    let timer = null, x = 0, y = 0;
-    const cancel = () => { clearTimeout(timer); timer = null; };
+    let x = 0, y = 0;
     node.addEventListener('pointerdown', event => {
       if (event.button) return;
       x = event.clientX; y = event.clientY;
-      cancel();
-      timer = setTimeout(() => { timer = null; swallowUntil = Date.now() + 700; openSheet(item); }, HOLD_MS);
+      cancelHold();
+      pendingHold = setTimeout(() => { pendingHold = null; swallowUntil = Date.now() + 700; openSheet(item); }, HOLD_MS);
     });
-    node.addEventListener('pointermove', event => { if (timer && Math.hypot(event.clientX - x, event.clientY - y) > 12) cancel(); });
-    for (const type of ['pointerup', 'pointercancel', 'pointerleave']) node.addEventListener(type, cancel);
-    node.addEventListener('contextmenu', event => { event.preventDefault(); cancel(); openSheet(item); });
+    node.addEventListener('pointermove', event => { if (Math.hypot(event.clientX - x, event.clientY - y) > 8) cancelHold(); });
+    for (const type of ['pointerup', 'pointercancel', 'pointerleave']) node.addEventListener(type, cancelHold);
+    node.addEventListener('contextmenu', event => { event.preventDefault(); cancelHold(); openSheet(item); });
     return node;
   }
   document.addEventListener('click', event => {
@@ -675,7 +687,6 @@
       text.append(el('span', 'primary', t.name));
       if (t.line) text.append(el('span', 'secondary', t.line));
       b.append(icon(t.icon), text);
-      if (t.id !== 'favorites') holdable(b, {kind: 'room', item: 'area:' + t.id, name: t.name, area: t.id});
       return b;
     }));
     railList.scrollTop = top;

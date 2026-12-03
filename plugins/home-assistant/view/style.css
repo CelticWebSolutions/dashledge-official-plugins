@@ -421,3 +421,5 @@ html[data-tint=none] .backdrop{display:none}
 .ha[data-layout=compact] .board .climate-card .dial-face{height:calc(220px*var(--s))}
 .ha[data-layout=compact] .pill-button span{display:none}
 .ha[data-w=xs] .picture-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.dialog-actions{display:flex;gap:calc(10px*var(--s));justify-content:center;flex-wrap:wrap;padding-top:calc(6px*var(--s));border-top:1px solid var(--hass-line)}
+.dialog-actions .ha-button{color:var(--hass-text)}
