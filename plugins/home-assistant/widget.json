@@ -2,13 +2,13 @@
   "apiVersion": 2,
   "id": "plugin.dashledge.home-assistant",
   "title": "Home Assistant",
-  "description": "The Home Assistant entities you pick, as tiles by room: lights, climate, covers, locks, media, sensors with history, scenes and people.",
-  "version": "1.0.0",
+  "description": "Home Assistant rooms as tabs, a Favorites tab of rooms and groups you make, and your scenes: lights, climate, media and switches.",
+  "version": "2.0.0",
   "category": "Home",
   "icon": "icon.svg",
   "license": "MIT",
   "homepage": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/home-assistant",
-  "minAppVersion": "0.31.0",
+  "minAppVersion": "0.33.0",
   "view": {
     "entry": "view/index.html",
     "viewport": "native",
@@ -22,14 +22,16 @@
     "max": 1,
     "auth": "bearer",
     "address": "origin",
-    "test": ["api/"],
+    "test": [
+      "api/"
+    ],
     "setup": {
-      "intro": "Shows the Home Assistant entities you choose as tiles, grouped by area: lights, switches, climate, covers, locks, media players, sensors with their history, scenes, scripts and people. Tap a tile to control it from the Edge.",
+      "intro": "Shows your Home Assistant rooms as tabs, a Favorites tab of rooms and groups you make, and your scenes. Tap to control lights, climate, covers, locks, media and switches from the Edge; long-press anything to add it to a group or hide it.",
       "steps": [
         "Copy the address you open Home Assistant at, such as http://homeassistant.local:8123/ or http://192.168.1.20:8123/. Use https:// only if this Mac trusts its certificate.",
         "In Home Assistant, select your user name at the bottom of the sidebar to open your Profile, then open the Security tab.",
         "Under Long-lived access tokens, select Create token, name it Dashledge, and copy the token. Home Assistant shows it only once.",
-        "Paste the token here. Use an administrator’s token to group entities by area; any user’s token works without areas."
+        "Paste the token here. Rooms need an administrator’s token: Dashledge reads them with a template, which only administrators may render."
       ],
       "link": {
         "label": "Home Assistant’s authentication guide",
@@ -49,36 +51,52 @@
   "permissions": [
     "settings",
     "settings.choices",
-    "ui"
+    "ui",
+    "images",
+    "keyboard"
   ],
   "settings": [
     {
-      "id": "entities",
-      "label": "Entities",
+      "id": "rooms",
+      "label": "Rooms",
       "type": "multi",
       "dynamic": true,
       "ordered": true,
-      "default": [],
-      "help": "The entities this placement shows, in this order. Search by name, area or entity ID."
-    },
-    {
-      "id": "look",
-      "label": "Look",
-      "type": "choice",
-      "options": [
-        {"value": "edge", "label": "Edge"},
-        {"value": "tiles", "label": "Tiles"},
-        {"value": "entities", "label": "Entities card"}
+      "default": [
+        "*"
       ],
-      "default": "edge",
-      "help": "Edge: people and alerts on top, a thermostat and what’s playing up front, rooms beside. Tiles: Home Assistant’s tile cards. Entities card: a compact list."
+      "help": "The rooms shown as tabs, in this order. All includes rooms you add in Home Assistant later."
     },
     {
-      "id": "areas",
-      "label": "Group by area",
+      "id": "favorites",
+      "label": "Favorites",
+      "type": "groups",
+      "dynamic": true,
+      "maxLength": 32,
+      "default": [],
+      "help": "The Favorites tab: a group holding only a room pins that room; any other group shows its things together."
+    },
+    {
+      "id": "hidden",
+      "label": "Hidden",
+      "type": "multi",
+      "dynamic": true,
+      "default": [],
+      "help": "Things left out of their room. A device’s own settings, such as a speaker’s Loudness, stay hidden already."
+    },
+    {
+      "id": "scenes",
+      "label": "Scenes tab",
       "type": "toggle",
       "default": true,
-      "help": "A heading for each area, in the order its first entity appears in your list."
+      "help": "Scenes and scripts as large buttons, by room."
+    },
+    {
+      "id": "pictures",
+      "label": "Pictures",
+      "type": "toggle",
+      "default": true,
+      "help": "The pictures set in Home Assistant, such as a switch’s entity picture, on its tile."
     },
     {
       "id": "history",
@@ -88,13 +106,68 @@
       "help": "A line of the last 24 hours on number sensors."
     },
     {
+      "id": "tint",
+      "label": "Widget color",
+      "type": "choice",
+      "options": [
+        {
+          "value": "blue",
+          "label": "Home Assistant blue"
+        },
+        {
+          "value": "violet",
+          "label": "Violet"
+        },
+        {
+          "value": "green",
+          "label": "Green"
+        },
+        {
+          "value": "amber",
+          "label": "Amber"
+        },
+        {
+          "value": "none",
+          "label": "No tint"
+        }
+      ],
+      "default": "blue",
+      "help": "Tints the widget’s background."
+    },
+    {
+      "id": "accent",
+      "label": "Accent",
+      "type": "choice",
+      "options": [
+        {
+          "value": "widget",
+          "label": "Home Assistant amber"
+        },
+        {
+          "value": "dashledge",
+          "label": "Dashledge accent"
+        }
+      ],
+      "default": "widget",
+      "help": "Switches, sliders, rings and buttons. Dashledge accent follows this placement’s Highlight color, else your Appearance setting."
+    },
+    {
       "id": "appearance",
       "label": "Appearance",
       "type": "choice",
       "options": [
-        {"value": "auto", "label": "Automatic"},
-        {"value": "light", "label": "Light"},
-        {"value": "dark", "label": "Dark"}
+        {
+          "value": "auto",
+          "label": "Automatic"
+        },
+        {
+          "value": "light",
+          "label": "Light"
+        },
+        {
+          "value": "dark",
+          "label": "Dark"
+        }
       ],
       "default": "auto",
       "help": "Automatic follows Dashledge’s appearance."
@@ -102,7 +175,21 @@
   ],
   "connector": {
     "entry": "connector.js",
-    "commands": ["refresh", "watch", "call"],
-    "touchCommands": ["call"]
-  }
+    "commands": [
+      "refresh",
+      "watch",
+      "call"
+    ],
+    "touchCommands": [
+      "call"
+    ]
+  },
+  "images": [
+    "local/*",
+    "local/*/*",
+    "local/*/*/*",
+    "api/image/serve/*/*",
+    "api/image_proxy/*",
+    "api/media_player_proxy/*"
+  ]
 }

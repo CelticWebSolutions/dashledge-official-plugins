@@ -1,15 +1,21 @@
-// Home Assistant view. The connector emits {status, error, server, areas, catalog, entities,
-// history}; this draws the placement's chosen entities as Home Assistant's tile cards or its
-// entities card, offers the catalog to the settings editor, and sends service calls from taps.
-// Every call is a touch command: Dashledge forwards it only on screen right after a tap.
+// Home Assistant view. The connector emits {status, error, server, areas, order, catalog,
+// rooms, entities, history}. This draws a rail of tabs (Favorites, each room, Scenes), the
+// chosen tab's things as Home Assistant's own cards, offers rooms and things to the settings
+// editor, and sends service calls from taps. Every call is a touch command: Dashledge
+// forwards it only on screen right after a tap. A long-press adds a thing to a Favorites
+// group or hides it, through Dashledge.settings.set, which also needs that tap.
 (function () {
   const D = window.Dashledge, M = window.HassModel, I = window.HassIcons;
   const $ = id => document.getElementById(id);
-  const main = $('main'), board = $('board');
+  const main = $('main'), board = $('board'), railList = $('railList');
   const NS = 'http://www.w3.org/2000/svg';
   const WATCH_EVERY = 60 * 1000, PENDING_FOR = 6000;
 
-  let prefs = M.settings({}), data = null, stopped = '', offered = '', watchedKey = '';
+  let prefs = M.settings({}), theme = null, data = null, stopped = '', offered = '', watchedKey = '';
+  let tab = null;                 // 'favorites', 'scenes' or a room's area ID
+  const opened = new Set();       // rooms whose device settings are shown
+  const pictures = new Map();     // picture path → blob: URL, '' while loading, null when refused
+  let sheet = null;               // the long-press sheet: {item, name, area, kind, draft}
   let dialogId = null, confirming = null, dragging = 0, toastTimer = null;
   const pending = new Map(); // entity → {at, state}: a tap waiting for Home Assistant to answer
   const targets = new Map(); // climate entity → {value, at}: the target last sent, until it's reported
@@ -54,7 +60,8 @@
     node.style.setProperty('--tile', c.rgb ? 'rgb(' + c.rgb.join(',') + ')' : '');
     if (!c.rgb) node.style.removeProperty('--tile');
   }
-  for (const [id, name] of [['gearPath', 'cog'], ['emptyPath', 'lightbulb-group'], ['refusedPath', 'lock-alert'], ['unavailablePath', 'alert-circle'], ['closePath', 'close']])
+  for (const [id, name] of [['gearPath', 'cog'], ['emptyPath', 'lightbulb-group'], ['refusedPath', 'lock-alert'], ['unavailablePath', 'alert-circle'], ['closePath', 'close'],
+    ['scenesPath', 'palette'], ['pickerPath', 'chevron-down'], ['pinPath', 'star'], ['compactScenesPath', 'palette']])
     $(id).setAttribute('d', I[name]);
 
   // --- talking to the connector -------------------------------------------------------
@@ -83,8 +90,16 @@
     if (action.confirm) return openConfirm(e.id, action.service);
     call(e.id, action.service);
   }
+  // What the shown tab draws, so the connector reads those (at most 64).
+  function tabIds() {
+    if (!data) return [];
+    if (tab === 'favorites') return M.favoriteIds(data, prefs);
+    if (tab === 'scenes') return M.sceneGroups(data).flatMap(g => g.ids).slice(0, 64);
+    if (tab) return M.roomThings(data, prefs, tab, opened.has(tab)).ids;
+    return [];
+  }
   function watch(force) {
-    const ids = M.chosen(prefs, data);
+    const ids = tabIds();
     const key = ids.join(',');
     if (!ids.length || (!force && key === watchedKey)) return;
     watchedKey = key;
@@ -92,11 +107,20 @@
   }
   function offer() {
     if (!data?.catalog || !D.settings?.offer) return;
-    const list = M.offers(data.catalog, data.areas);
-    const key = JSON.stringify(list);
+    const lists = {rooms: M.roomOffers(data), favorites: M.favoriteOffers(data), hidden: M.hiddenOffers(data)};
+    const key = JSON.stringify(lists);
     if (key === offered) return;
     offered = key;
-    D.settings.offer('entities', list).catch(() => {});
+    for (const [id, list] of Object.entries(lists)) D.settings.offer(id, list).catch(() => {});
+  }
+  async function save(values) {
+    try {
+      await D.settings.set(values);
+      return true;
+    } catch (error) {
+      toast(String(error?.message || error));
+      return false;
+    }
   }
 
   // --- sliders ------------------------------------------------------------------------
@@ -281,93 +305,7 @@
     return r;
   }
 
-  function drawBoard() {
-    main.dataset.look = edgeFits() ? 'edge' : prefs.look === 'entities' ? 'entities' : 'tiles';
-    board.classList.remove('edge-board');
-    if (main.dataset.look === 'edge') return drawEdge();
-    const ids = M.chosen(prefs, data);
-    const entities = {};
-    for (const id of ids) entities[id] = shown(id);
-    const sections = M.sections(ids, entities, data.areas, prefs.areas);
-    const top = board.scrollTop;
-    const nodes = sections.map(section => {
-      const s = el('section', 'section');
-      if (main.dataset.look === 'entities') {
-        const card = el('div', 'card');
-        if (section.title) card.append(el('h2', 'card-title', section.title));
-        for (const item of section.items) card.append(row(item));
-        s.append(card);
-      } else {
-        if (section.title) s.append(el('h2', 'section-title', section.title));
-        const grid = el('div', 'tiles');
-        for (const item of section.items) grid.append(tile(item));
-        s.append(grid);
-      }
-      return s;
-    });
-    // Columns as wide as Home Assistant's sections; a single section spreads over them all.
-    const scale = scaleOf();
-    const width = (board.clientWidth || innerWidth) / scale - 32;
-    const count = nodes.length === 1 ? 1 : Math.max(1, Math.floor((width + 16) / (main.dataset.w === 'xs' ? 300 : 400)));
-    const tilesAcross = Math.max(1, Math.floor((width / count + 8) / 198));
-    const featured = main.dataset.h === 'tall';
-    const heights = sections.map(section => {
-      if (main.dataset.look === 'entities') return (section.title ? 44 : 0) + 12 + section.items.length * 52;
-      let h = section.title ? 32 : 0;
-      for (let i = 0; i < section.items.length; i += tilesAcross) {
-        const row = section.items.slice(i, i + tilesAcross);
-        h += 8 + (featured && row.some(item => features(item.entity)) ? 114 : 60);
-      }
-      return h;
-    });
-    const cols = M.columns(heights, count).map(list => {
-      const col = el('div', 'column');
-      col.append(...list.map(i => nodes[i]));
-      return col;
-    });
-    board.replaceChildren(...cols);
-    board.scrollTop = top;
-  }
-
-
-  // --- the Edge look ------------------------------------------------------------------
   const svgEl = (tag, attrs) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); return n; };
-  function badge(cls, iconNode, label, detail, onTap) {
-    const b = button('badge ' + cls, '', onTap || (() => {}));
-    if (!onTap) b.tabIndex = -1;
-    const text = el('span', 'badge-text');
-    text.append(el('span', 'badge-label', label));
-    if (detail) text.append(el('span', 'badge-detail', detail));
-    b.append(iconNode, text);
-    return b;
-  }
-  function badges(plan) {
-    const row = el('div', 'badges');
-    for (const p of plan.people) {
-      const home = p.state === 'home';
-      const avatar = el('span', 'avatar', M.initials(p.attributes?.friendly_name));
-      const b = badge(home ? 'home' : 'away', avatar, String(p.attributes?.friendly_name || p.id), M.stateText(p), () => openDialog(p.id));
-      paint(b, p);
-      row.append(b);
-    }
-    for (const e of [plan.temperature, plan.humidity].filter(Boolean)) {
-      const b = badge('reading', icon(M.icon(e, has)), M.stateText(e), String(e.attributes?.friendly_name || ''), () => openDialog(e.id));
-      paint(b, e);
-      row.append(b);
-    }
-    const spacer = el('span', 'badges-spacer');
-    row.append(spacer);
-    if (plan.alerts.length) {
-      for (const a of plan.alerts.slice(0, 3)) {
-        const b = badge('alert', icon('alert-circle'), a.text, '', () => openDialog(a.id));
-        row.append(b);
-      }
-    } else {
-      row.append(badge('calm', icon('shield-check'), 'All quiet', 'Doors locked, nothing wet'));
-    }
-    return row;
-  }
-
   function thermostat(e) {
     const card = el('section', 'hero-card climate-card');
     paint(card, e);
@@ -457,51 +395,9 @@
     return wrap;
   }
 
-  function roomCard(section) {
-    const card = el('section', 'room');
-    if (section.title) card.append(el('h2', 'room-title', section.title));
-    const lights = section.items.filter(i => i.entity && M.domainOf(i.id) === 'light');
-    const others = section.items.filter(i => !lights.includes(i));
-    for (const item of lights) card.append(lightBar(item.entity));
-    for (const item of others) card.append(row(item));
-    return card;
-  }
-
-  function drawEdge() {
-    const ids = M.chosen(prefs, data), entities = {};
-    for (const id of ids) entities[id] = shown(id);
-    const plan = M.edgePlan(ids, entities, data.areas, prefs.areas);
-    const root = el('div', 'edge');
-    root.append(badges(plan));
-    const stage = el('div', 'stage');
-    if (plan.climate || plan.media) {
-      const hero = el('div', 'hero');
-      if (plan.climate) hero.append(thermostat(plan.climate));
-      if (plan.media) hero.append(player(plan.media));
-      stage.append(hero);
-    }
-    const rooms = el('div', 'rooms');
-    const cards = plan.rooms.map(roomCard);
-    const scale = scaleOf();
-    const heroWidth = plan.climate || plan.media ? (main.dataset.w === 'm' ? 394 : 560) : 0;
-    const width = innerWidth / scale - 40 - heroWidth;
-    const count = Math.max(1, Math.floor((width + 14) / 270));
-    const heights = plan.rooms.map(r => (r.title ? 36 : 0) + 16 + r.items.reduce((h, i) => h + (M.domainOf(i.id) === 'light' ? 58 : 52), 0));
-    for (const list of M.columns(heights, count)) {
-      const col = el('div', 'room-column');
-      col.append(...list.map(i => cards[i]));
-      rooms.append(col);
-    }
-    stage.append(rooms);
-    root.append(stage);
-    board.classList.add('edge-board');
-    board.replaceChildren(root);
-  }
-  // The Edge look needs room for its hero; smaller placements show tiles.
-  const edgeFits = () => prefs.look === 'edge' && (main.dataset.w === 'l' || main.dataset.w === 'm') && main.dataset.h !== 'short';
-
   // --- the more-info dialog -----------------------------------------------------------
   function openDialog(id) {
+    sheet = null;
     dialogId = id;
     confirming = null;
     $('dialogNote').textContent = '';
@@ -635,18 +531,362 @@
     return out;
   }
 
+
+  // --- long-press: add to a group, hide ------------------------------------------------
+  // A held finger (or a right-click in the preview) opens the sheet for that thing; the
+  // click that ends the hold is swallowed so it doesn't also toggle.
+  const HOLD_MS = 550;
+  let swallowUntil = 0;
+  function holdable(node, item) {
+    let timer = null, x = 0, y = 0;
+    const cancel = () => { clearTimeout(timer); timer = null; };
+    node.addEventListener('pointerdown', event => {
+      if (event.button) return;
+      x = event.clientX; y = event.clientY;
+      cancel();
+      timer = setTimeout(() => { timer = null; swallowUntil = Date.now() + 700; openSheet(item); }, HOLD_MS);
+    });
+    node.addEventListener('pointermove', event => { if (timer && Math.hypot(event.clientX - x, event.clientY - y) > 12) cancel(); });
+    for (const type of ['pointerup', 'pointercancel', 'pointerleave']) node.addEventListener(type, cancel);
+    node.addEventListener('contextmenu', event => { event.preventDefault(); cancel(); openSheet(item); });
+    return node;
+  }
+  document.addEventListener('click', event => {
+    if (Date.now() < swallowUntil) { event.stopPropagation(); event.preventDefault(); swallowUntil = 0; }
+  }, true);
+
+  function openSheet(item) {
+    sheet = {...item, draft: ''};
+    dialogId = null;
+    drawSheet();
+  }
+  function closeSheet() {
+    sheet = null;
+    $('scrim').hidden = true;
+  }
+  function sheetRow(label, detail, checked, iconName, onTap) {
+    const b = button('sheet-row', '', onTap);
+    if (checked !== null) b.setAttribute('aria-pressed', String(!!checked));
+    const disc = el('span', 'sheet-disc');
+    disc.append(icon(iconName));
+    const text = el('span', 'sheet-text');
+    text.append(el('span', 'primary', label));
+    if (detail) text.append(el('span', 'secondary', detail));
+    b.append(disc, text);
+    if (checked !== null) {
+      const mark = el('span', 'sheet-mark' + (checked ? ' on' : ''));
+      if (checked) mark.append(icon('check-circle'));
+      b.append(mark);
+    }
+    return b;
+  }
+  function drawSheet() {
+    if (!sheet) return;
+    const {item, name, area, kind} = sheet;
+    const scrim = $('scrim'), body = $('dialogBody'), dialog = $('dialog');
+    scrim.hidden = false;
+    dialog.removeAttribute('data-color');
+    $('dialogNote').textContent = '';
+    $('dialogIcon').replaceChildren(icon(kind === 'room' ? 'sofa' : 'plus'));
+    $('dialogTitle').textContent = kind === 'room' ? name : 'Add ' + name + ' to…';
+    const roomName = area ? (data?.areas?.[area] || '') : '';
+    $('dialogState').textContent = kind === 'room' ? 'Room' : roomName;
+    const rows = [];
+    if (kind === 'room') {
+      const pinned = M.pinnedIndex(prefs, area) >= 0;
+      rows.push(sheetRow(pinned ? 'Pinned to Favorites' : 'Pin to Favorites', pinned ? 'Tap to unpin' : 'Shows this room on the Favorites tab',
+        pinned, 'star', async () => { if (await save({favorites: M.togglePin(prefs.favorites, area, name)})) closeSheet(); }));
+    }
+    prefs.favorites.forEach((group, index) => {
+      if (M.pinnedRoom(group)) return;
+      const has = group.items.includes(item);
+      rows.push(sheetRow(group.name || 'Group ' + (index + 1), group.items.length + (group.items.length === 1 ? ' thing' : ' things'), has, 'lightbulb-group',
+        async () => { if (await save({favorites: M.toggleItem(prefs.favorites, index, item)})) drawSheet(); }));
+    });
+    if (sheet.draft) {
+      rows.push(sheetRow('Create “' + sheet.draft + '”', 'A new group with ' + name, null, 'plus',
+        async () => { if (await save({favorites: M.addGroup(prefs.favorites, sheet.draft, [item])})) { sheet.draft = ''; drawSheet(); } }));
+    } else if (prefs.favorites.length < 16) {
+      rows.push(sheetRow('New group…', 'Name it on the keyboard', null, 'plus', async () => {
+        try {
+          const text = await D.keyboard.open({title: 'New group', placeholder: 'Group name', actionLabel: 'Next', maxLength: 32});
+          if (typeof text === 'string' && text.trim()) { sheet.draft = text.trim().slice(0, 32); drawSheet(); }
+        } catch (error) { $('dialogNote').textContent = String(error?.message || error); }
+      }));
+    }
+    if (kind !== 'room' && area) {
+      const hidden = prefs.hidden.includes(item);
+      rows.push(sheetRow(hidden ? 'Show in ' + roomName : 'Hide from ' + roomName, hidden ? 'It’s hidden now' : 'Leaves it out of the room’s tab', null, 'eye',
+        async () => { if (await save({hidden: M.toggleHidden(prefs, item)})) closeSheet(); }));
+    }
+    const list = el('div', 'sheet-list');
+    list.append(...rows);
+    body.replaceChildren(list);
+  }
+
+  // --- pictures ------------------------------------------------------------------------
+  function pictureOf(e) {
+    if (!prefs.pictures) return null;
+    const path = M.picture(e);
+    if (!path) return null;
+    if (!pictures.has(path)) {
+      pictures.set(path, '');
+      D.image(path, {keepUntil: Date.now() + 24 * 3600 * 1000}).then(url => { pictures.set(path, url); drawn = ''; draw(); })
+        .catch(() => pictures.set(path, null));
+    }
+    return pictures.get(path) || null;
+  }
+  // A thing with its own picture: the picture fills the tile, a ring and the state show
+  // whether it's on, and a tap does what its icon would.
+  function pictureTile(e, id) {
+    const name = String(e?.attributes?.friendly_name || id);
+    const on = !!e && M.active(e);
+    const t = button('picture-tile', e ? iconLabel(e, name) : name, () => e && tap(e));
+    t.dataset.on = String(on);
+    if (pending.has(id)) t.dataset.pending = '';
+    const art = el('span', 'picture-art');
+    const url = pictureOf(e);
+    if (url) { const img = el('img'); img.src = url; img.alt = ''; art.append(img); } else art.append(icon(M.icon(e, has)));
+    const text = el('span', 'picture-text');
+    text.append(el('span', 'primary', name), el('span', 'secondary', e ? M.stateText(e, Date.now()) : 'Not found'));
+    t.append(art, text);
+    return holdable(t, {item: id, name, area: e?.area || areaOfId(id)});
+  }
+  const areaOfId = id => (data?.catalog || []).find(r => r[0] === id)?.[2] || '';
+
+  // --- the rail ------------------------------------------------------------------------
+  // A room's icon from its name, as Home Assistant's area picker suggests them.
+  const ROOM_ICONS = [[/bed|nursery|guest/i, 'bed'], [/garage|carport/i, 'garage'], [/outside|outdoor|yard|garden|patio|porch|deck|pool/i, 'weather-sunny'],
+    [/hall|foyer|entr|stair|landing/i, 'door-closed'], [/bath|shower|toilet|powder|laundry/i, 'water'], [/office|study|desk/i, 'lightbulb-group'],
+    [/kitchen|dining|pantry/i, 'fire'], [/basement|cellar|attic|storage|utility/i, 'cube-outline'], [/theat|media|tv|den|game/i, 'television']];
+  const roomIcon = name => ROOM_ICONS.find(([re]) => re.test(name))?.[1] || 'sofa';
+  function tabs() {
+    const out = [{id: 'favorites', name: 'Favorites', icon: 'star', line: prefs.favorites.length ? prefs.favorites.length + (prefs.favorites.length === 1 ? ' group' : ' groups') : 'Add rooms and groups'}];
+    for (const room of M.tabRooms(prefs, data)) out.push({id: room.id, name: room.name, icon: roomIcon(room.name), line: M.roomLine(data?.rooms?.[room.id])});
+    return out;
+  }
+  function drawRail(list) {
+    const top = railList.scrollTop;
+    railList.replaceChildren(...list.map(t => {
+      const b = button('rail-item', '', () => choose(t.id));
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', String(tab === t.id));
+      const text = el('span', 'rail-text');
+      text.append(el('span', 'primary', t.name));
+      if (t.line) text.append(el('span', 'secondary', t.line));
+      b.append(icon(t.icon), text);
+      if (t.id !== 'favorites') holdable(b, {kind: 'room', item: 'area:' + t.id, name: t.name, area: t.id});
+      return b;
+    }));
+    railList.scrollTop = top;
+    $('railScenes').hidden = !prefs.scenes;
+    $('railScenes').setAttribute('aria-selected', String(tab === 'scenes'));
+    fades(railList);
+  }
+  function choose(id) {
+    if (tab === id) return;
+    tab = id;
+    board.scrollTop = 0;
+    board.scrollLeft = 0;
+    drawn = '';
+    watch(false);
+    draw();
+  }
+  // The fade at each end of a scrolling list shows only while there's more that way.
+  function fades(node) {
+    const vertical = node.scrollHeight - node.clientHeight > 1, horizontal = node.scrollWidth - node.clientWidth > 1;
+    const before = vertical ? node.scrollTop > 2 : horizontal && node.scrollLeft > 2;
+    const after = vertical ? node.scrollTop + node.clientHeight < node.scrollHeight - 2 : horizontal && node.scrollLeft + node.clientWidth < node.scrollWidth - 2;
+    if (node.dataset.before !== String(before)) node.dataset.before = String(before);
+    if (node.dataset.after !== String(after)) node.dataset.after = String(after);
+    node.dataset.axis = vertical ? 'y' : 'x';
+  }
+  railList.addEventListener('scroll', () => fades(railList), {passive: true});
+  board.addEventListener('scroll', () => fades(board), {passive: true});
+
+  // --- the tabs ------------------------------------------------------------------------
+  const card = (cls, title, extra) => {
+    const c = el('section', 'card ' + (cls || ''));
+    if (title) {
+      const h = el('header', 'card-head');
+      h.append(el('h2', 'card-title', title));
+      if (extra) h.append(...extra);
+      c.append(h);
+    }
+    return c;
+  };
+  const thing = id => ({id, entity: shown(id)});
+  function holdRow(node, id) {
+    const e = shown(id);
+    return holdable(node, {item: id, name: String(e?.attributes?.friendly_name || id), area: e?.area || areaOfId(id)});
+  }
+  // Things whose picture is what they are, such as a pinball machine's plug: a media player's
+  // picture is its artwork and a camera's its snapshot, so those keep their own cards.
+  const PICTURED = new Set(['switch', 'input_boolean', 'button', 'input_button', 'fan', 'lock', 'cover', 'person', 'vacuum', 'lawn_mower']);
+  // Things in one card: lights as bars, things with pictures as picture tiles, the rest as rows.
+  function things(container, ids) {
+    const grid = el('div', 'picture-grid');
+    for (const id of ids) {
+      const e = shown(id);
+      if (e && PICTURED.has(M.domainOf(id)) && M.picture(e) && pictureOf(e) !== null) { grid.append(pictureTile(e, id)); continue; }
+      if (e && M.domainOf(id) === 'light') container.append(holdRow(lightBar(e), id));
+      else container.append(holdRow(row(thing(id)), id));
+    }
+    if (grid.children.length) container.append(grid);
+  }
+
+  function drawRoom(area) {
+    const {ids, settings} = M.roomThings(data, prefs, area, opened.has(area));
+    const by = d => ids.filter(id => M.domainOf(id) === d && shown(id));
+    const columns = [];
+    const lights = by('light');
+    if (lights.length) { const c = card('lights', 'Lights'); things(c, lights); columns.push(c); }
+    for (const id of by('climate')) columns.push(holdRow(thermostat(shown(id)), id));
+    for (const id of by('media_player')) {
+      const e = shown(id);
+      columns.push(holdRow(e.state === 'off' || e.state === 'unavailable' ? (() => { const c = card('', ''); c.append(row(thing(id))); return c; })() : player(e), id));
+    }
+    const SENSORS = new Set(['sensor', 'binary_sensor', 'weather', 'person', 'device_tracker']);
+    const placed = new Set([...lights, ...by('climate'), ...by('media_player')]);
+    const controls = ids.filter(id => !placed.has(id) && !SENSORS.has(M.domainOf(id)));
+    const sensors = ids.filter(id => SENSORS.has(M.domainOf(id)));
+    if (controls.length) { const c = card('controls', 'Switches and more'); things(c, controls); columns.push(c); }
+    if (sensors.length) { const c = card('sensors', 'Sensors'); things(c, sensors); columns.push(c); }
+    if (settings) {
+      const open = opened.has(area);
+      const more = button('settings-drawer', '', () => { if (open) opened.delete(area); else opened.add(area); drawn = ''; watch(true); draw(); });
+      more.setAttribute('aria-expanded', String(open));
+      const text = el('span', 'sheet-text');
+      text.append(el('span', 'primary', (open ? 'Hide ' : '') + settings + (settings === 1 ? ' device setting' : ' device settings')),
+        el('span', 'secondary', open ? 'Shown in Switches and more' : 'Hidden, as in Home Assistant'));
+      more.append(icon('eye'), text, el('span', 'drawer-action', open ? 'Hide' : 'Show'));
+      columns.push(more);
+    }
+    if (!columns.length) {
+      const empty = el('div', 'tab-empty');
+      empty.append(el('p', 'whole-title', 'Nothing to show here'), el('p', 'whole-text', 'This room has no lights, climate, media, switches or sensors, or you’ve hidden them.'));
+      return [empty];
+    }
+    return columns;
+  }
+
+  function drawFavorites() {
+    if (!prefs.favorites.length) {
+      const empty = el('div', 'tab-empty');
+      empty.append(el('p', 'whole-title', 'Your favorite rooms and things'),
+        el('p', 'whole-text', 'Long-press a room in the list to pin it here, or long-press anything in a room to add it to a group, such as Movie night.'),
+        button('ha-button primary', '', () => D.settings.open().catch(() => {}), document.createTextNode('Choose favorites')));
+      return [empty];
+    }
+    return prefs.favorites.map((group, index) => {
+      const room = M.pinnedRoom(group);
+      if (room) {
+        const name = data.areas?.[room] || 'Room';
+        const open = button('card-open', 'Open ' + name, () => choose(room), icon('chevron-down'));
+        const c = card('pinned', name, [el('span', 'card-line', M.roomLine(data.rooms?.[room])), open]);
+        things(c, M.roomThings(data, prefs, room).ids.slice(0, 6));
+        return c;
+      }
+      const ids = group.items.filter(v => !v.startsWith('area:'));
+      const on = ids.filter(id => shown(id) && M.active(shown(id)) && ['light', 'switch', 'fan', 'input_boolean'].includes(M.domainOf(id)));
+      const extra = [el('span', 'card-line', ids.length + (ids.length === 1 ? ' thing' : ' things') + (on.length ? ' · ' + on.length + ' on' : ''))];
+      if (on.length) extra.push(button('ha-button', '', async () => { for (const id of on) await call(id, 'turn_off'); }, document.createTextNode('All off')));
+      const c = card('group', group.name || 'Group ' + (index + 1), extra);
+      const rooms = group.items.filter(v => v.startsWith('area:')).map(v => v.slice(5)).filter(a => data.areas?.[a]);
+      if (rooms.length) {
+        const chips = el('div', 'chips');
+        for (const a of rooms) chips.append(button('chip', '', () => choose(a), document.createTextNode(data.areas[a])));
+        c.append(chips);
+      }
+      const scenes = ids.filter(id => ['scene', 'script'].includes(M.domainOf(id)));
+      for (const id of scenes) c.append(sceneButton(id));
+      things(c, ids.filter(id => !scenes.includes(id)));
+      return c;
+    });
+  }
+
+  function sceneButton(id) {
+    const e = shown(id), name = String(e?.attributes?.friendly_name || id), script = M.domainOf(id) === 'script';
+    const b = button('scene-button' + (script ? ' script' : ''), (script ? 'Run ' : 'Activate ') + name, () => e && call(id, 'turn_on'));
+    if (pending.has(id)) b.dataset.pending = '';
+    const disc = el('span', 'scene-disc');
+    disc.append(icon(e ? M.icon(e, has) : script ? 'script-text-play' : 'palette'));
+    const text = el('span', 'sheet-text');
+    text.append(el('span', 'primary', name), el('span', 'secondary', script ? (e?.state === 'on' ? 'Running' : 'Script') : 'Scene'));
+    b.append(disc, text);
+    return holdable(b, {item: id, name, area: e?.area || areaOfId(id)});
+  }
+  function drawScenes() {
+    const groups = M.sceneGroups(data);
+    if (!groups.length) {
+      const empty = el('div', 'tab-empty');
+      empty.append(el('p', 'whole-title', 'No scenes yet'), el('p', 'whole-text', 'Scenes and scripts you make in Home Assistant show here, by room.'));
+      return [empty];
+    }
+    return groups.map(g => {
+      const section = el('section', 'scene-group');
+      section.append(el('h2', 'section-title', g.name));
+      const grid = el('div', 'scene-grid');
+      grid.append(...g.ids.map(sceneButton));
+      section.append(grid);
+      return section;
+    });
+  }
+
+  function drawBoard() {
+    const list = tabs();
+    if (!list.some(t => t.id === tab) && tab !== 'scenes') tab = prefs.favorites.length || list.length === 1 ? 'favorites' : list[1].id;
+    if (tab === 'scenes' && !prefs.scenes) tab = 'favorites';
+    drawRail(list);
+    const current = list.find(t => t.id === tab);
+    $('tabTitle').textContent = tab === 'scenes' ? 'Scenes' : current?.name || '';
+    $('tabLine').textContent = tab === 'scenes' ? '' : tab === 'favorites' ? '' : current?.line || '';
+    $('compactTab').textContent = $('tabTitle').textContent;
+    const pin = $('pin');
+    pin.hidden = tab === 'favorites' || tab === 'scenes';
+    if (!pin.hidden) {
+      const pinned = M.pinnedIndex(prefs, tab) >= 0;
+      pin.setAttribute('aria-pressed', String(pinned));
+      $('pinText').textContent = pinned ? 'In Favorites' : 'Pin';
+    }
+    const left = board.scrollLeft, top = board.scrollTop;
+    const nodes = tab === 'favorites' ? drawFavorites() : tab === 'scenes' ? drawScenes() : drawRoom(tab);
+    board.dataset.tab = tab === 'favorites' || tab === 'scenes' ? tab : 'room';
+    board.replaceChildren(...nodes);
+    board.scrollLeft = left;
+    board.scrollTop = top;
+    fades(board);
+  }
+
+  // The tab picker for compact placements: the same tabs as the rail, in a sheet.
+  function openTabs() {
+    dialogId = null;
+    sheet = null;
+    $('scrim').hidden = false;
+    $('dialog').removeAttribute('data-color');
+    $('dialogNote').textContent = '';
+    $('dialogIcon').replaceChildren(icon('home'));
+    $('dialogTitle').textContent = 'Rooms';
+    $('dialogState').textContent = '';
+    const list = el('div', 'sheet-list');
+    for (const t of [...tabs(), ...(prefs.scenes ? [{id: 'scenes', name: 'Scenes', icon: 'palette', line: ''}] : [])])
+      list.append(sheetRow(t.name, t.line, tab === t.id, t.icon, () => { $('scrim').hidden = true; choose(t.id); }));
+    $('dialogBody').replaceChildren(list);
+  }
+
   // --- drawing ------------------------------------------------------------------------
   function size() {
     const scale = scaleOf();
     const w = innerWidth / scale, h = innerHeight / scale;
     main.dataset.w = w < 420 ? 'xs' : w < 760 ? 's' : w < 1200 ? 'm' : 'l';
     main.dataset.h = h < 280 ? 'short' : h < 440 ? 'mid' : 'tall';
+    // A rail beside the tab needs a wide placement; otherwise a picker on top.
+    main.dataset.layout = w >= 1000 && h >= 300 ? 'rail' : 'compact';
   }
 
   function show(which) {
     for (const id of ['loading', 'empty', 'refused', 'unavailable', 'stopped']) $(id).hidden = id !== which;
-    board.hidden = which !== '';
-    $('toolbar').hidden = which !== '' && which !== 'empty';
+    $('shell').hidden = which !== '';
   }
 
   function settle() {
@@ -656,28 +896,39 @@
     for (const [id, t] of targets) if (now - t.at > PENDING_FOR || data?.entities?.[id]?.attributes?.temperature === t.value) targets.delete(id);
   }
 
+  function paintTheme() {
+    const root = document.documentElement;
+    root.dataset.mode = M.mode(prefs, theme);
+    root.style.setProperty('--hass-tint-rgb', M.tintRgb(prefs) || '0,0,0');
+    root.dataset.tint = prefs.tint;
+    root.style.setProperty('--hass-accent', M.accentColor(prefs, theme));
+  }
+
   function draw() {
     if (dragging) return;
     size();
-    const now = Date.now(), ids = M.chosen(prefs, data);
-    $('title').textContent = D.displayName?.() || data?.server?.name || 'Home';
+    const now = Date.now();
+    $('railName').textContent = D.displayName?.() || data?.server?.name || '';
     const fresh = M.freshness(data, now);
     $('fresh').hidden = !fresh;
     $('freshText').textContent = fresh;
-    const screen = M.screen(data, ids, stopped);
+    const anything = data && (M.roomList(data).length || prefs.favorites.length || (data.catalog || []).length) ? ['x'] : [];
+    const screen = M.screen(data, anything, stopped);
     if (screen === 'stopped') { $('stoppedText').textContent = 'The Home Assistant connector stopped: ' + stopped; return show('stopped'); }
     if (screen === 'refused') { $('refusedText').textContent = data.error; return show('refused'); }
     if (screen === 'unavailable') { $('unavailableText').textContent = data.error; return show('unavailable'); }
     if (screen !== 'ready') return show(screen);
     show('');
     settle();
-    // Redraw only when something on screen changed, so focus and the dialog's scroll survive polls.
-    const key = JSON.stringify([prefs, ids.map(id => data.entities?.[id] ?? null), prefs.history ? data.history : null, data.areas,
-      [...pending.keys()], [...targets.values()].map(t => t.value), main.dataset.w, main.dataset.h, innerWidth, innerHeight, Math.floor(now / 60000)]);
-    if (key === drawn) return;
+    // Redraw only when something on screen changed, so focus, scroll and the dialog survive polls.
+    const ids = tabIds();
+    const key = JSON.stringify([prefs, tab, [...opened], ids.map(id => data.entities?.[id] ?? null), prefs.history ? data.history : null, data.areas, data.order,
+      data.rooms, [...pending.keys()], [...targets.values()].map(t => t.value), main.dataset.w, main.dataset.h, innerWidth, innerHeight, Math.floor(now / 60000)]);
+    if (key === drawn) { if (sheet) drawSheet(); return; }
     drawn = key;
     drawBoard();
     if (dialogId) drawDialog();
+    if (sheet) drawSheet();
   }
 
   async function retry() {
@@ -688,9 +939,10 @@
   }
 
   D.subscribe(state => {
-    const next = M.settings(state.settings);
-    document.documentElement.dataset.mode = M.mode(next, state.theme);
-    prefs = next;
+    prefs = M.settings(state.settings);
+    theme = state.theme;
+    paintTheme();
+    drawn = '';
     watch(false);
     draw();
   });
@@ -700,18 +952,27 @@
       const first = !data;
       data = next;
       offer();
+      if (first) draw();
       // A fresh connector (after a restart or reload) has forgotten what this view watches.
-      const missing = M.chosen(prefs, data).some(id => !(id in (data.entities || {})));
+      const missing = tabIds().some(id => !(id in (data.entities || {})));
       if (first || missing) watch(true);
     }
     draw();
   });
   D.settings?.onRefresh?.(() => { offered = ''; retry().then(offer); });
 
-  window.addEventListener('resize', draw);
-  $('dialogClose').addEventListener('click', closeDialog);
-  $('scrim').addEventListener('click', event => { if (event.target === $('scrim')) closeDialog(); });
-  document.addEventListener('keydown', event => { if (event.key === 'Escape' && dialogId) closeDialog(); });
+  window.addEventListener('resize', () => { drawn = ''; draw(); });
+  const closeAll = () => { closeDialog(); sheet = null; };
+  $('dialogClose').addEventListener('click', closeAll);
+  $('scrim').addEventListener('click', event => { if (event.target === $('scrim')) closeAll(); });
+  document.addEventListener('keydown', event => { if (event.key === 'Escape' && !$('scrim').hidden) closeAll(); });
+  $('railScenes').addEventListener('click', () => choose('scenes'));
+  $('compactPicker').addEventListener('click', openTabs);
+  $('compactScenes').addEventListener('click', () => choose('scenes'));
+  $('pin').addEventListener('click', async () => {
+    const name = data?.areas?.[tab];
+    if (name) await save({favorites: M.togglePin(prefs.favorites, tab, name)});
+  });
   document.addEventListener('click', event => {
     const target = event.target.closest('button');
     if (!target || target.disabled) return;
@@ -730,5 +991,6 @@
       else node.textContent = M.clock(p.position);
     }
   }, 1000);
+  paintTheme();
   draw();
 })();

@@ -49,17 +49,21 @@ test('the manifest uses a bearer token, gates service calls on a tap and asks fo
   assert.deepEqual(m.connector.commands, ['refresh', 'watch', 'call']);
   assert.deepEqual(m.connector.touchCommands, ['call'], 'every service call needs a tap');
   assert.equal(m.connector.hosts, undefined, 'no host besides the connection');
-  assert.deepEqual(m.permissions, ['settings', 'settings.choices', 'ui']);
-  const entities = m.settings.find(s => s.id === 'entities');
-  assert.equal(entities.type, 'multi');
-  assert.ok(entities.dynamic && entities.ordered);
-  assert.deepEqual(entities.default, []);
-  assert.deepEqual(m.settings.find(s => s.id === 'appearance').options.map(o => o.value), ['auto', 'light', 'dark']);
-  const look = m.settings.find(s => s.id === 'look');
-  assert.deepEqual(look.options.map(o => o.value), ['edge', 'tiles', 'entities']);
-  assert.equal(look.default, 'edge');
+  assert.deepEqual(m.permissions, ['settings', 'settings.choices', 'ui', 'images', 'keyboard']);
+  const setting = id => m.settings.find(s => s.id === id);
+  assert.equal(setting('rooms').type, 'multi');
+  assert.ok(setting('rooms').dynamic && setting('rooms').ordered);
+  assert.deepEqual(setting('rooms').default, ['*'], 'every room, including ones added later');
+  assert.equal(setting('favorites').type, 'groups');
+  assert.ok(setting('favorites').dynamic);
+  assert.deepEqual(setting('hidden').default, []);
+  assert.deepEqual(setting('appearance').options.map(o => o.value), ['auto', 'light', 'dark']);
+  assert.deepEqual(setting('accent').options.map(o => o.value), ['widget', 'dashledge']);
+  assert.equal(setting('tint').default, 'blue');
+  // Pictures come only from the connection, under the paths Home Assistant serves them at.
+  assert.deepEqual(m.images, ['local/*', 'local/*/*', 'local/*/*/*', 'api/image/serve/*/*', 'api/image_proxy/*', 'api/media_player_proxy/*']);
   assert.ok(m.description.length <= 140);
-  assert.equal(m.minAppVersion, '0.31.0', 'ordered, grouped choices arrive in 0.31.0 (touch commands shipped in 0.30.0)');
+  assert.equal(m.minAppVersion, '0.33.0', 'groups settings and settings.set arrive in 0.33.0');
 });
 
 test('the first read emits the server, the catalog with areas, and nothing watched yet', async () => {
@@ -67,16 +71,22 @@ test('the first read emits the server, the catalog with areas, and nothing watch
   await c.settle();
   const d = c.last();
   assert.equal(d.status, 'ok');
-  assert.deepEqual(d.server, {name: 'Demo Home', version: '2026.11.3'});
+  assert.deepEqual(d.server, {name: 'Demo Home', version: '2026.11.3', unit: '°C'});
   assert.equal(d.count, R('states').length);
   assert.equal(d.areas.living_room, 'Living Room');
+  assert.deepEqual(d.order, ['living_room', 'kitchen', 'bedroom', 'office', 'hallway', 'garage', 'outside'], 'Home Assistant’s own order');
   const bed = d.catalog.find(row => row[0] === 'light.bed_light');
-  assert.deepEqual(bed, ['light.bed_light', 'Bed Light', 'bedroom']);
+  assert.deepEqual(bed, ['light.bed_light', 'Bed Light', 'bedroom', '']);
+  assert.equal(d.catalog.find(row => row[0] === 'number.volume')[3], 'h', 'hidden in Home Assistant');
+  // Each room's lights and switches on, and its temperature.
+  assert.deepEqual(d.rooms.living_room, {on: 3, of: 3, temp: 22, unit: ''}, 'two lights and the decorative lights switch');
+  assert.equal(d.rooms.outside.temp, 20.9);
   assert.deepEqual(d.entities, {});
   // The template is the one that reads every area and each entity's area.
   const template = c.requests.find(r => r.url.endsWith('api/template'));
   assert.equal(template.method, 'POST');
   assert.match(JSON.parse(template.body).template, /area_id\(s\.entity_id\)/);
+  assert.match(JSON.parse(template.body).template, /device_id\(s\.entity_id\).*is_hidden_entity\(s\.entity_id\)/);
   // Nobody watches: the next read waits a minute.
   const before = c.requests.length;
   await c.advance(30 * 1000);
@@ -239,10 +249,17 @@ test('an unknown entity in a service call answers Home Assistant’s empty list 
 
 // --- the view's model ---------------------------------------------------------------
 
-test('settings default to the Edge look, areas, history and automatic appearance', () => {
+test('settings default to every room, no favorites, the blue tint and Home Assistant’s amber', () => {
   const m = model();
-  assert.deepEqual(plain(m.settings({})), {entities: [], look: 'edge', areas: true, history: true, appearance: 'auto'});
-  assert.deepEqual(plain(m.settings({entities: ['light.a', 'bad id', 7], look: 'nope', appearance: 'light'})).entities, ['light.a']);
+  assert.deepEqual(plain(m.settings({})), {rooms: ['*'], favorites: [], hidden: [], scenes: true, pictures: true, history: true,
+    tint: 'blue', accent: 'widget', appearance: 'auto'});
+  const odd = plain(m.settings({hidden: ['light.a', 'bad id', 7], favorites: [{name: 'A', items: ['light.a', 'area:den', 'nope']}, 'x'], tint: 'pink'}));
+  assert.deepEqual(odd.hidden, ['light.a']);
+  assert.deepEqual(odd.favorites, [{name: 'A', items: ['light.a', 'area:den']}]);
+  assert.equal(odd.tint, 'blue');
+  assert.equal(m.accentColor(m.settings({}), {accent: '#ff00aa'}), '#ffc107', 'Home Assistant’s amber by default');
+  assert.equal(m.accentColor(m.settings({accent: 'dashledge'}), {accent: '#ff00aa'}), '#ff00aa');
+  assert.equal(m.tintRgb(m.settings({tint: 'none'})), '');
   assert.equal(m.mode(m.settings({}), {mode: 'light'}), 'light');
   assert.equal(m.mode(m.settings({appearance: 'dark'}), {mode: 'light'}), 'dark');
 });
@@ -321,30 +338,13 @@ test('a tap on the icon toggles, runs, opens and plays; unlocking always asks fi
   assert.equal(m.stepTarget({id: 'climate.x', attributes: {temperature: 35, max_temp: 35}}, 1), 35, 'kept inside the range');
 });
 
-test('sections follow the list’s order by area, with entities without one under Other last', async () => {
-  const m = model();
-  const c = await watching();
-  const d = c.last();
-  const shape = s => plain(s).map(x => [x.title, x.items.map(i => i.id)]);
-  assert.deepEqual(shape(m.sections(PICK, d.entities, d.areas, true)), [
-    ['Bedroom', ['light.bed_light', 'climate.heatpump']],
-    ['Living Room', ['light.ceiling_lights']],
-    ['Outside', ['sensor.outside_temperature']],
-    ['Garage', ['cover.garage_door']],
-    ['Other', ['lock.front_door', 'lock.kitchen_door', 'scene.movie_night']],
-  ]);
-  // Without areas: one untitled section in the list's order.
-  assert.deepEqual(shape(m.sections(PICK, d.entities, d.areas, false)), [['', PICK]]);
-});
-
-test('sparklines skip gaps and columns pack sections into the shortest column', () => {
+test('sparklines skip gaps', () => {
   const m = model();
   assert.equal(m.sparkline([1, null, 3], 100, 40), 'M0 38M100 2', 'a gap lifts the pen');
   assert.equal(m.sparkline([1, 2, 3], 100, 40), 'M0 38L50 20L100 2');
   assert.equal(m.sparkline([5, 5], 10, 10), 'M0 5L10 5');
   assert.equal(m.sparkline([1], 10, 10), '');
-  assert.deepEqual(plain(m.columns([300, 100, 100, 100], 2)), [[0], [1, 2, 3]]);
-  assert.deepEqual(plain(m.columns([100], 4)), [[0]]);
+
 });
 
 test('screens: loading, empty, refused, unavailable and ready', () => {
@@ -357,29 +357,6 @@ test('screens: loading, empty, refused, unavailable and ready', () => {
   assert.equal(m.screen({status: 'stale', count: 5, lastOk: START}, PICK, ''), 'ready');
   assert.equal(m.freshness({status: 'stale', lastOk: START}, START + 3 * 60 * 1000), 'Updated 3 minutes ago');
   assert.equal(m.freshness({status: 'ok', lastOk: START}, START + 5000), '');
-});
-
-test('the Edge look: people and readings as badges, attention first, a hero thermostat and player, the rest by room', async () => {
-  const m = model();
-  const ids = ['person.alex', 'person.sam', 'sensor.outside_temperature', 'sensor.outside_humidity', 'climate.heatpump', 'climate.hvac',
-    'media_player.living_room', 'media_player.bedroom', 'lock.front_door', 'lock.kitchen_door', 'cover.garage_door', 'binary_sensor.basement_floor_wet', 'light.bed_light'];
-  const c = await watching({}, ids);
-  const d = c.last();
-  const plan = plain(m.edgePlan(ids, d.entities, d.areas, true));
-  assert.deepEqual(plan.people.map(p => p.id), ['person.alex', 'person.sam']);
-  assert.equal(plan.temperature.id, 'sensor.outside_temperature');
-  assert.equal(plan.humidity.id, 'sensor.outside_humidity');
-  assert.equal(plan.climate.id, 'climate.heatpump', 'the first climate that is on');
-  assert.equal(plan.media.id, 'media_player.living_room', 'the first one playing');
-  assert.deepEqual(plan.alerts, [{id: 'lock.kitchen_door', text: 'Kitchen Door unlocked'}], 'a closed garage and a dry floor need nothing');
-  const placed = plan.rooms.flatMap(r => r.items.map(i => i.id));
-  for (const id of ['person.alex', 'climate.heatpump', 'media_player.living_room']) assert.ok(!placed.includes(id), id + ' is in the hero or badges');
-  assert.ok(placed.includes('climate.hvac') && placed.includes('media_player.bedroom'), 'the others stay in their rooms');
-  // A wet floor and an open garage are attention too.
-  const wet = {...d.entities, 'binary_sensor.basement_floor_wet': {...d.entities['binary_sensor.basement_floor_wet'], state: 'on'},
-    'cover.garage_door': {...d.entities['cover.garage_door'], state: 'open'}};
-  assert.deepEqual(plain(m.edgePlan(ids, wet, d.areas).alerts).map(a => a.text),
-    ['Kitchen Door unlocked', 'Garage Door open', 'Basement Floor Wet: Wet']);
 });
 
 test('the thermostat dial: a 270° arc open at the bottom, with the range in the entity’s limits', async () => {
@@ -412,4 +389,81 @@ test('media progress runs on from the reported position, and never past the end'
   assert.equal(m.clock(3 * 3600 + 5), '3:00:05');
   assert.equal(m.initials('Anne Therese'), 'AT');
   assert.equal(m.initials(''), '?');
+});
+
+test('rooms are tabs in Home Assistant’s order, or the placement’s; each shows its things by kind', async () => {
+  const m = model();
+  const c = start({respond: hass()});
+  await c.settle();
+  const d = c.last();
+  const names = list => plain(list).map(r => r.name);
+  assert.deepEqual(names(m.tabRooms(m.settings({}), d)), ['Living Room', 'Kitchen', 'Bedroom', 'Office', 'Hallway', 'Garage', 'Outside']);
+  assert.deepEqual(names(m.tabRooms(m.settings({rooms: ['garage', 'gone', 'kitchen']}), d)), ['Garage', 'Kitchen'], 'a room deleted in Home Assistant drops out');
+  const living = plain(m.roomThings(d, m.settings({}), 'living_room'));
+  assert.deepEqual(living.ids, ['light.ceiling_lights', 'light.living_room_rgbww_lights', 'climate.hvac', 'cover.living_room_window', 'switch.decorative_lights']);
+  // Hidden here, hidden in Home Assistant, and scenes (their own tab) stay out.
+  assert.ok(!plain(m.roomThings(d, m.settings({hidden: ['climate.hvac']}), 'living_room')).ids.includes('climate.hvac'));
+  assert.deepEqual(plain(m.roomThings(d, m.settings({}), 'bedroom')).ids, ['light.bed_light', 'climate.heatpump', 'switch.ac']);
+  assert.deepEqual(plain(m.sceneGroups(d)), [{name: 'Whole home', ids: ['scene.good_morning', 'scene.movie_night']}, {name: 'Bedroom', ids: ['script.bedtime']}]);
+  assert.equal(m.roomLine(d.rooms.living_room), '3 on · 22°');
+  assert.equal(m.roomLine({on: 0, of: 3, temp: null}), 'All off');
+  assert.equal(m.roomLine({on: 0, of: 0, temp: 20.9}), '20.9°');
+});
+
+test('a device’s own switches and selects are its settings, folded away; a device with only a switch keeps it', async () => {
+  const areas = R('areas');
+  const devices = {...areas.devices, 'media_player.living_room': 'speaker', 'switch.decorative_lights': 'speaker', 'select.speed': 'speaker', 'switch.ac': 'plug'};
+  const c = start({respond: hass({template: {text: JSON.stringify({...areas, devices, entities: {...areas.entities, 'media_player.living_room': 'living_room'}})}})});
+  await c.settle();
+  const d = c.last();
+  const flag = id => d.catalog.find(r => r[0] === id)[3];
+  assert.equal(flag('switch.decorative_lights'), 's');
+  assert.equal(flag('select.speed'), 's');
+  assert.equal(flag('switch.ac'), '', 'a plug’s only switch is the thing itself');
+  assert.equal(flag('media_player.living_room'), '');
+  assert.deepEqual(d.rooms.living_room, {on: 2, of: 2, temp: 22, unit: ''}, 'settings don’t count as on');
+  const m = model();
+  const room = plain(m.roomThings(d, m.settings({}), 'living_room'));
+  assert.ok(!room.ids.includes('switch.decorative_lights'));
+  assert.equal(room.settings, 1);
+  assert.ok(plain(m.roomThings(d, m.settings({}), 'living_room', true)).ids.includes('switch.decorative_lights'), 'shown when asked');
+  assert.ok(m.hiddenOffers(d).find(o => o.value === 'switch.decorative_lights').detail.includes('device setting'));
+});
+
+test('favorites: a group of one room pins it; groups gain and lose things; the tab watches at most 64', async () => {
+  const m = model();
+  const c = start({respond: hass()});
+  await c.settle();
+  const d = c.last();
+  let favorites = [];
+  favorites = m.togglePin(favorites, 'bedroom', 'Bedroom');
+  assert.deepEqual(plain(favorites), [{name: 'Bedroom', items: ['area:bedroom']}]);
+  assert.equal(m.pinnedRoom(favorites[0]), 'bedroom');
+  favorites = m.addGroup(favorites, '  Movie night ', ['scene.movie_night']);
+  favorites = m.toggleItem(favorites, 1, 'light.ceiling_lights');
+  assert.deepEqual(plain(favorites[1]), {name: 'Movie night', items: ['scene.movie_night', 'light.ceiling_lights']});
+  favorites = m.toggleItem(favorites, 1, 'scene.movie_night');
+  assert.deepEqual(plain(favorites[1].items), ['light.ceiling_lights']);
+  const prefs = m.settings({favorites});
+  assert.deepEqual(plain(m.favoriteIds(d, prefs)), ['light.bed_light', 'climate.heatpump', 'switch.ac', 'light.ceiling_lights']);
+  assert.equal(m.pinnedIndex(prefs, 'bedroom'), 0);
+  assert.deepEqual(plain(m.togglePin(favorites, 'bedroom', 'Bedroom')).map(g => g.name), ['Movie night'], 'pinning again unpins');
+  assert.equal(m.addGroup(Array.from({length: 16}, () => ({name: '', items: []})), 'x').length, 16, 'at most 16 groups');
+  assert.deepEqual(plain(m.toggleHidden(m.settings({hidden: ['a.b']}), 'a.b')), []);
+  // The offers: rooms first for favorites, then things by area; hidden lists things in rooms.
+  const offered = plain(m.favoriteOffers(d));
+  assert.deepEqual(offered[0], {value: 'area:living_room', label: 'Living Room', detail: 'Room', group: 'Rooms'});
+  assert.ok(offered.length <= 512);
+  assert.deepEqual(plain(m.roomOffers(d)).map(o => o.value), ['living_room', 'kitchen', 'bedroom', 'office', 'hallway', 'garage', 'outside']);
+  assert.ok(plain(m.hiddenOffers(d)).every(o => o.group));
+});
+
+test('pictures load only from the paths the manifest allows', () => {
+  const m = model();
+  const pic = path => m.picture({attributes: {entity_picture: path}});
+  assert.equal(pic('/local/pinball/batman.png'), 'local/pinball/batman.png');
+  assert.equal(pic('/api/image/serve/abc123/512x512'), 'api/image/serve/abc123/512x512');
+  assert.equal(pic('/api/media_player_proxy/media_player.living_room?token=abc&cache=f2c'), 'api/media_player_proxy/media_player.living_room?token=abc&cache=f2c');
+  for (const bad of ['https://example.com/a.png', '/local/../secrets.yaml', '/local/a/b/c/d.png', '/api/states', 'local/x.png', ''])
+    assert.equal(pic(bad), '', bad);
 });

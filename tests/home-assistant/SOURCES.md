@@ -18,7 +18,17 @@ Files:
 
 - `config.json`: `GET /api/config`, trimmed to the fields the connector reads.
 - `states.json`: `GET /api/states`.
-- `areas.json`: `POST /api/template` with the connector's area template.
+- `areas.json`: `POST /api/template` with the connector's area template. Recorded again on
+  2026-12-03 from a fresh Home Assistant 2026.11.3 demo set up the same way, with the 2.0
+  template: `order` (the seven areas as `[id, name]` pairs, in Home Assistant's order),
+  `entities` (the same 23 entity → area pairs as before), `devices` (77 entities on 63
+  devices) and `hidden` (`number.volume`, hidden with `config/entity_registry/update`,
+  `hidden_by: "user"`). The demo gives most devices a single entity; the only devices with
+  several are sensor groups (Outside Temperature with its battery, Carbon dioxide with its
+  battery, Sun, Backup, the Push button and its event). No device pairs a light or media
+  player with a switch, select or number, and the media players have no device. Device IDs
+  are that container's random ones. `weather.home` (from `default_config`'s forecast) has a
+  device but isn't in `states.json`, which is from the earlier recording.
 - `history.json`: `GET /api/history/period/<24 h ago>?filter_entity_id=…&minimal_response&no_attributes`.
 - `service-light.json`, `service-climate.json`, `service-lock.json`: `POST /api/services/…`
   replies, the states each call changed.

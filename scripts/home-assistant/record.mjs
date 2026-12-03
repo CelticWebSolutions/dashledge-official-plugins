@@ -17,8 +17,9 @@ const post = async (path, body) => {
   return {status: r.status, text: await r.text()};
 };
 
-// The same template the connector sends: every area's name, and each entity's area.
-const AREAS = "{% set ns = namespace(a={}, e={}) %}{% for id in areas() %}{% set ns.a = dict(ns.a, **{id: area_name(id)}) %}{% endfor %}{% for s in states %}{% set x = area_id(s.entity_id) %}{% if x %}{% set ns.e = dict(ns.e, **{s.entity_id: x}) %}{% endif %}{% endfor %}{{ {'areas': ns.a, 'entities': ns.e} | tojson }}";
+// The same template the connector sends: the areas in order, and each entity's area, device
+// and whether it is hidden.
+const AREAS = "{% set ns = namespace(a=[], e={}, d={}, h=[]) %}{% for id in areas() %}{% set ns.a = ns.a + [[id, area_name(id)]] %}{% endfor %}{% for s in states %}{% set x = area_id(s.entity_id) %}{% if x %}{% set ns.e = dict(ns.e, **{s.entity_id: x}) %}{% endif %}{% set d = device_id(s.entity_id) %}{% if d %}{% set ns.d = dict(ns.d, **{s.entity_id: d}) %}{% endif %}{% if is_hidden_entity(s.entity_id) %}{% set ns.h = ns.h + [s.entity_id] %}{% endif %}{% endfor %}{{ {'order': ns.a, 'entities': ns.e, 'devices': ns.d, 'hidden': ns.h} | tojson }}";
 const SENSORS = ['sensor.outside_temperature', 'sensor.outside_humidity', 'sensor.power_consumption', 'sensor.carbon_dioxide'];
 
 const config = await get('api/config');

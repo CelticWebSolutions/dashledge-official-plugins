@@ -11,19 +11,38 @@
 </head>
 <body class="dl-surface">
 <main class="ha" id="main">
-  <header class="toolbar" id="toolbar">
-    <h1 class="title" id="title">Home</h1>
-    <p class="fresh" id="fresh" role="status" hidden><span class="dot" aria-hidden="true"></span><span id="freshText"></span></p>
-    <button class="icon-button" id="gear" type="button" aria-label="Choose entities" data-settings><svg viewBox="0 0 24 24" aria-hidden="true"><path id="gearPath"/></svg></button>
-  </header>
-  <div class="board" id="board" hidden></div>
+  <!-- The widget color, on its own layer so nothing drawn over it repaints it. -->
+  <div class="backdrop" aria-hidden="true"></div>
+  <div class="shell" id="shell" hidden>
+    <nav class="rail" id="rail" aria-label="Rooms">
+      <header class="rail-head">
+        <svg class="rail-logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#009ac7"/><path d="M32 12 10 31h6v20h32V31h6z" fill="#fff"/><rect x="22" y="33" width="8.5" height="7" rx="2" fill="#009ac7"/><rect x="33.5" y="33" width="8.5" height="7" rx="2" fill="#ffc107"/><rect x="22" y="42.5" width="8.5" height="5" rx="2" fill="#009ac7"/><rect x="33.5" y="42.5" width="8.5" height="5" rx="2" fill="#009ac7"/></svg>
+        <span class="rail-names"><span class="rail-title">Home Assistant</span><span class="rail-name" id="railName"></span></span>
+      </header>
+      <div class="rail-list scroller" id="railList" role="tablist" aria-orientation="vertical"></div>
+      <button class="rail-item rail-scenes" id="railScenes" type="button" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="scenesPath"/></svg><span class="rail-text"><span class="primary">Scenes</span></span></button>
+    </nav>
+    <section class="content" id="content">
+      <header class="content-head">
+        <button class="compact-picker" id="compactPicker" type="button" aria-haspopup="dialog"><span id="compactTab"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path id="pickerPath"/></svg></button>
+        <h1 class="tab-title" id="tabTitle"></h1>
+        <span class="tab-line" id="tabLine"></span>
+        <span class="head-spacer"></span>
+        <p class="fresh" id="fresh" role="status" hidden><span class="dot" aria-hidden="true"></span><span id="freshText"></span></p>
+        <button class="pill-button" id="pin" type="button" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path id="pinPath"/></svg><span id="pinText">Pin</span></button>
+        <button class="icon-button compact-scenes" id="compactScenes" type="button" aria-label="Scenes"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="compactScenesPath"/></svg></button>
+        <button class="icon-button" id="gear" type="button" aria-label="Settings" data-settings><svg viewBox="0 0 24 24" aria-hidden="true"><path id="gearPath"/></svg></button>
+      </header>
+      <div class="board scroller" id="board"></div>
+    </section>
+  </div>
 
   <div class="whole" id="loading" role="status"><p class="dl-loading">Connecting to Home Assistant…</p></div>
   <div class="whole" id="empty" hidden>
     <span class="whole-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path id="emptyPath"/></svg></span>
-    <p class="whole-title">Choose what to show</p>
-    <p class="whole-text">Pick lights, climate, locks, sensors and more from your Home Assistant, in the order you want them.</p>
-    <button class="ha-button primary" type="button" data-settings>Choose entities</button>
+    <p class="whole-title">No rooms or things yet</p>
+    <p class="whole-text">Home Assistant listed nothing this widget can show. Add rooms and devices in Home Assistant, then check again.</p>
+    <button class="ha-button primary" type="button" data-retry>Check again</button>
   </div>
   <div class="whole failure" id="refused" role="alert" hidden>
     <span class="whole-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path id="refusedPath"/></svg></span>
