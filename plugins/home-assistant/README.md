@@ -16,9 +16,10 @@ Your Home Assistant rooms as tabs, a **Favorites** tab of rooms and groups you m
 - **Pictures:** a thing with a picture set in Home Assistant (`entity_picture`, such as a
   pinball machine's plug) shows as a picture tile, with a ring in the accent when it's on.
 
-**Long-press** anything to add it to a group, start a new group (named on the touch keyboard),
-or hide it from its room. Long-press a room in the rail, or tap **Pin** on its tab, to pin it to
-Favorites.
+**Hold** anything still for about a second to add it to a group, start a new group (named on
+the touch keyboard), or hide it from its room. The same actions are in its details: tap its name,
+then **Add to group…** or **Hide from** its room. Scrolling never counts as a hold. Tap **Pin** on a
+room's tab to pin it to Favorites.
 
 - **Lights:** on and off from the icon, brightness on the bar, colour and white presets in
   the details.
@@ -115,6 +116,10 @@ top of `view/style.css`. Icons are from Material Design Icons by Pictogrammers (
 
 ## Changes
 
+- **2.0.1:** Scrolling no longer opens the Add to group sheet: on the Edge a scroll could last
+  past the hold, so any scroll now cancels it, and a hold takes about a second. Add to group
+  and Hide are also in each thing's details, by tap. Rooms in the rail no longer react to a
+  hold; pin a room with Pin on its tab.
 - **2.0.0:** Rooms as tabs in a rail, a Favorites tab of pinned rooms and your own groups, a
   Scenes tab, long-press to add to a group or hide, device settings folded away, pictures set
   in Home Assistant, the widget color and accent settings, and sizes for the Edge at desk
