@@ -116,6 +116,11 @@ top of `view/style.css`. Icons are from Material Design Icons by Pictogrammers (
 
 ## Changes
 
+- **2.0.3:** Taps and slider changes show at once. A switch or light flips the moment you tap it,
+  and a slider stays where you let go instead of jumping back while Home Assistant catches
+  up. If Home Assistant refuses the change or nothing changes within 8 seconds, the control
+  goes back to what Home Assistant reports. Scenes, scripts and buttons still pulse until
+  Home Assistant answers.
 - **2.0.2:** Light and volume sliders follow your finger on the Edge, and dragging one
   no longer swipes to another page. In a list, dragging up or down over a slider scrolls the
   list; tap a slider to set it where you tap.

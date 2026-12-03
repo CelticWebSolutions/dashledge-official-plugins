@@ -9,15 +9,18 @@
   const $ = id => document.getElementById(id);
   const main = $('main'), board = $('board'), railList = $('railList');
   const NS = 'http://www.w3.org/2000/svg';
-  const WATCH_EVERY = 60 * 1000, PENDING_FOR = 6000;
+  const WATCH_EVERY = 60 * 1000, PENDING_FOR = 8000;
 
-  let prefs = M.settings({}), theme = null, data = null, stopped = '', offered = '', watchedKey = '';
+  let prefs = M.settings({}), theme = null, data = null, raw = null, stopped = '', offered = '', watchedKey = '';
   let tab = null;                 // 'favorites', 'scenes' or a room's area ID
   const opened = new Set();       // rooms whose device settings are shown
   const pictures = new Map();     // picture path → blob: URL, '' while loading, null when refused
   let sheet = null;               // the long-press sheet: {item, name, area, kind, draft}
   let dialogId = null, confirming = null, dragging = 0, toastTimer = null;
-  const pending = new Map(); // entity → {at, state}: a tap waiting for Home Assistant to answer
+  // entity → {at, state, want}: a call Home Assistant hasn't answered yet. `want` is the entity
+  // as the call leaves it (M.expect), shown at once; without one the control pulses instead.
+  const pending = new Map();
+  const lastBright = new Map(); // light → its brightness the last time it was on
   const targets = new Map(); // climate entity → {value, at}: the target last sent, until it's reported
   let drawn = '';
 
@@ -72,13 +75,26 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { node.textContent = ''; }, 5000);
   }
+  // `data` is Home Assistant's reading (`raw`) with each pending call's result laid over it.
+  function overlay() {
+    if (!raw || typeof raw !== 'object') { data = raw; return; }
+    const entities = {...(raw.entities || {})};
+    for (const [id, p] of pending) if (p.want && entities[id]) entities[id] = p.want.entity;
+    data = {...raw, entities};
+  }
+  const waiting = id => { const p = pending.get(id); return !!p && !p.want; };
   async function call(entity, service, extra) {
-    pending.set(entity, {at: Date.now(), state: data?.entities?.[entity]?.state});
+    const was = raw?.entities?.[entity];
+    const want = M.expect(data?.entities?.[entity], service, extra, lastBright.get(entity));
+    pending.set(entity, {at: Date.now(), state: was?.state, want: want && {...want, base: was?.state}});
+    overlay();
     draw();
+    setTimeout(draw, PENDING_FOR + 100);
     try {
       await D.command('call', {entity, service, data: extra || {}});
     } catch (error) {
       pending.delete(entity);
+      overlay();
       const text = String(error?.message || error);
       if (dialogId) $('dialogNote').textContent = text; else toast(text);
       draw();
@@ -258,7 +274,7 @@
     paint(t, e);
     if (!e) t.dataset.gone = '';
     else if (!M.active(e)) t.dataset.off = '';
-    if (pending.has(id)) t.dataset.pending = '';
+    if (waiting(id)) t.dataset.pending = '';
     const top = el('div', 'tile-main');
     const name = String(e?.attributes?.friendly_name || id);
     const ic = button('tile-icon', e ? iconLabel(e, name) : name, () => e && tap(e), disc(e));
@@ -281,7 +297,7 @@
   function row({id, entity: e}) {
     const r = el('div', 'row');
     paint(r, e);
-    if (pending.has(id)) r.dataset.pending = '';
+    if (waiting(id)) r.dataset.pending = '';
     const name = String(e?.attributes?.friendly_name || id);
     const ic = button('tile-icon', e ? iconLabel(e, name) : name, () => e && tap(e), disc(e));
     ic.disabled = !e || M.control(e) === 'none';
@@ -395,7 +411,7 @@
     const on = e.state === 'on', name = String(e.attributes?.friendly_name || e.id);
     const wrap = el('div', 'light-bar');
     paint(wrap, e);
-    if (pending.has(e.id)) wrap.dataset.pending = '';
+    if (waiting(e.id)) wrap.dataset.pending = '';
     const ic = button('tile-icon', iconLabel(e, name), () => tap(e), disc(e));
     const bar = M.dimmable(e) ? slider({value: M.brightness(e), name: 'Brightness: ' + name, label: v => (v ? v + '%' : 'Off'),
       commit: v => (v ? call(e.id, 'turn_on', {brightness_pct: v}) : call(e.id, 'turn_off'))}) : null;
@@ -667,7 +683,7 @@
     const on = !!e && M.active(e);
     const t = button('picture-tile', e ? iconLabel(e, name) : name, () => e && tap(e));
     t.dataset.on = String(on);
-    if (pending.has(id)) t.dataset.pending = '';
+    if (waiting(id)) t.dataset.pending = '';
     const art = el('span', 'picture-art');
     const url = pictureOf(e);
     if (url) { const img = el('img'); img.src = url; img.alt = ''; art.append(img); } else art.append(icon(M.icon(e, has)));
@@ -832,7 +848,7 @@
   function sceneButton(id) {
     const e = shown(id), name = String(e?.attributes?.friendly_name || id), script = M.domainOf(id) === 'script';
     const b = button('scene-button' + (script ? ' script' : ''), (script ? 'Run ' : 'Activate ') + name, () => e && call(id, 'turn_on'));
-    if (pending.has(id)) b.dataset.pending = '';
+    if (waiting(id)) b.dataset.pending = '';
     const disc = el('span', 'scene-disc');
     disc.append(icon(e ? M.icon(e, has) : script ? 'script-text-play' : 'palette'));
     const text = el('span', 'sheet-text');
@@ -916,8 +932,14 @@
   function settle() {
     // A pending tap clears once Home Assistant reports a new state, or after a while.
     const now = Date.now();
-    for (const [id, p] of pending) if (now - p.at > PENDING_FOR || (data?.entities?.[id] && data.entities[id].state !== p.state)) pending.delete(id);
-    for (const [id, t] of targets) if (now - t.at > PENDING_FOR || data?.entities?.[id]?.attributes?.temperature === t.value) targets.delete(id);
+    const read = raw?.entities || {};
+    for (const [id, p] of pending) {
+      const e = read[id];
+      if (now - p.at > PENDING_FOR || (e && (p.want ? M.agrees(e, p.want) : e.state !== p.state))) pending.delete(id);
+    }
+    for (const [id, t] of targets) if (now - t.at > PENDING_FOR || read[id]?.attributes?.temperature === t.value) targets.delete(id);
+    for (const [id, e] of Object.entries(read)) if (M.domainOf(id) === 'light' && e?.state === 'on' && Number(e.attributes?.brightness) > 0) lastBright.set(id, Number(e.attributes.brightness));
+    overlay();
   }
 
   function paintTheme() {
@@ -973,8 +995,9 @@
   D.onData(({data: next, error}) => {
     stopped = error ? String(error) : '';
     if (next && typeof next === 'object' && 'status' in next) {
-      const first = !data;
-      data = next;
+      const first = !raw;
+      raw = next;
+      overlay();
       offer();
       if (first) draw();
       // A fresh connector (after a restart or reload) has forgotten what this view watches.

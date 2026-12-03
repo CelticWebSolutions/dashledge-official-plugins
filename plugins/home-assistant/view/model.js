@@ -427,7 +427,59 @@
     return '';
   }
 
-  root.HassModel = {STALE_AFTER, settings, mode, domainOf, offers, stateText, relative, active, icon, color, control, tapAction,
+
+  // --- what a tap should show at once --------------------------------------------------
+  // The view shows a call's result as soon as it's sent and keeps it until Home Assistant
+  // agrees. `expect` returns the entity as the call will leave it, and the fields that say so,
+  // or null for a call whose result can't be known (a scene, a script, a button, Next track).
+  // `last` is the light's last brightness while on (0-255): Home Assistant turns it back on there.
+  const ON_OFF = new Set(['light', 'switch', 'fan', 'input_boolean', 'automation', 'siren', 'humidifier', 'climate', 'media_player', 'remote', 'water_heater', 'vacuum']);
+  function expect(e, service, extra = {}, last) {
+    if (!e || typeof e !== 'object') return null;
+    const domain = domainOf(e.id), a = {...(e.attributes || {})};
+    let state = e.state;
+    const keys = [];
+    const set = (key, value) => { a[key] = value; keys.push(key); };
+    const turn = on => {
+      state = on ? 'on' : 'off';
+      keys.push('state');
+      if (domain === 'light') a.brightness = on ? (finite(a.brightness) && a.brightness > 0 ? a.brightness : finite(last) ? last : 255) : null;
+    };
+    if (service === 'toggle' && ON_OFF.has(domain)) turn(e.state !== 'on');
+    else if ((service === 'turn_on' || service === 'turn_off') && ON_OFF.has(domain)) {
+      if (service === 'turn_off' && domain === 'media_player') { state = 'off'; keys.push('state'); }
+      else if (domain !== 'media_player') turn(service === 'turn_on');
+      else return null;
+      if (domain === 'light' && service === 'turn_on' && finite(extra.brightness_pct)) {
+        set('brightness', Math.max(1, Math.round(Number(extra.brightness_pct) / 100 * 255)));
+      }
+      if (domain === 'light' && service === 'turn_on' && (extra.color_temp_kelvin || extra.rgb_color)) return keys.includes('state') && e.state !== 'on' ? {entity: {...e, state, attributes: a}, keys} : null;
+    } else if (service === 'set_percentage' && domain === 'fan' && finite(extra.percentage)) {
+      state = Number(extra.percentage) > 0 ? 'on' : 'off'; keys.push('state'); set('percentage', Number(extra.percentage));
+    } else if (service === 'set_cover_position' && finite(extra.position)) set('current_position', Number(extra.position));
+    else if (service === 'open_cover' || service === 'close_cover') { state = service === 'open_cover' ? 'opening' : 'closing'; keys.push('state'); }
+    else if (service === 'media_play_pause') { state = e.state === 'playing' ? 'paused' : 'playing'; keys.push('state'); }
+    else if (service === 'volume_set' && finite(extra.volume_level)) set('volume_level', Number(extra.volume_level));
+    else if (service === 'volume_mute' && typeof extra.is_volume_muted === 'boolean') set('is_volume_muted', extra.is_volume_muted);
+    else if (service === 'lock' || service === 'unlock') { state = service === 'lock' ? 'locking' : 'unlocking'; keys.push('state'); }
+    else if (service === 'set_hvac_mode' && typeof extra.hvac_mode === 'string') { state = extra.hvac_mode; keys.push('state'); }
+    else return null;
+    return {entity: {...e, state, attributes: a}, keys};
+  }
+  // Whether Home Assistant's reading `now` settles what `want` expected of `base`: every
+  // expected field arrived (numbers within a step of rounding), or the state moved somewhere
+  // else on its own (a lock goes straight to locked, a light that refused stays as it was is
+  // left to the timeout).
+  const NEAR = {brightness: 3, volume_level: 0.02, percentage: 1, current_position: 1};
+  function agrees(now, want) {
+    if (!now || !want) return true;
+    const field = (e, key) => key === 'state' ? e.state : e.attributes?.[key];
+    const same = (key, x, y) => NEAR[key] !== undefined && finite(x) && finite(y) ? Math.abs(Number(x) - Number(y)) <= NEAR[key] : x === y;
+    if (want.keys.every(key => same(key, field(now, key), field(want.entity, key)))) return true;
+    return want.keys.includes('state') && now.state !== want.base && now.state !== want.entity.state;
+  }
+
+  root.HassModel = {expect, agrees, STALE_AFTER, settings, mode, domainOf, offers, stateText, relative, active, icon, color, control, tapAction,
     brightness, dimmable, colorable, stepTarget, sparkline, dialPoint, dialArc, dial, progress, clock, initials, screen, freshness, number, withUnit, HVAC,
     tintRgb, accentColor, rowsOf, roomList, tabRooms, roomThings, sceneGroups, roomOffers, favoriteOffers, hiddenOffers, pinnedRoom, groupsWith,
     pinnedIndex, favoriteIds, toggleItem, addGroup, togglePin, toggleHidden, picture, roomLine};
