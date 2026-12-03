@@ -125,37 +125,49 @@
 
   // --- sliders ------------------------------------------------------------------------
   // A flat bar the finger drags; the service call goes out once, when it's let go.
+  // A flat bar the finger drags, as Home Assistant's own sliders. The control is a real
+  // range input marked data-edge-range, laid invisibly over the bar: on the Edge, Dashledge
+  // drives it straight from the finger (a sideways drag on it never turns the page), and in
+  // the preview it's an ordinary range for the mouse and the keyboard. The service call goes
+  // out once, when it's let go.
   function slider({value, label, name, commit}) {
-    const s = el('div', 'slider'), fill = el('span', 'fill'), text = el('span', 'label');
-    s.setAttribute('role', 'slider');
-    s.setAttribute('aria-label', name);
-    s.setAttribute('aria-valuemin', '0');
-    s.setAttribute('aria-valuemax', '100');
-    s.tabIndex = 0;
-    s.append(fill, text);
-    let current = value;
+    const s = el('div', 'slider'), fill = el('span', 'fill'), text = el('span', 'label'), range = el('input');
+    range.type = 'range';
+    range.min = '0';
+    range.max = '100';
+    range.step = '1';
+    range.dataset.edgeRange = '';
+    range.setAttribute('aria-label', name);
+    s.append(fill, text, range);
+    let current = 0, held = false, idle = null;
     const show = v => {
       current = Math.max(0, Math.min(100, Math.round(v)));
+      range.value = String(current);
       fill.style.width = current + '%';
       s.toggleAttribute('data-empty', current === 0);
       text.textContent = label(current);
-      s.setAttribute('aria-valuenow', String(current));
+      range.setAttribute('aria-valuetext', label(current));
     };
+    // While a finger or the mouse holds it, polls don't redraw it out from under the user.
+    const hold = () => {
+      if (!held) { held = true; dragging++; board.dataset.dragging = ''; }
+      clearTimeout(idle);
+      idle = setTimeout(release, 4000);
+    };
+    function release() {
+      clearTimeout(idle);
+      if (!held) return;
+      held = false;
+      dragging = Math.max(0, dragging - 1);
+      if (!dragging) delete board.dataset.dragging;
+    }
     show(value);
-    const at = event => { const r = s.getBoundingClientRect(); return (event.clientX - r.left) / r.width * 100; };
-    s.addEventListener('pointerdown', event => { event.stopPropagation(); dragging++; board.dataset.dragging = ''; s.setPointerCapture?.(event.pointerId); show(at(event)); });
-    s.addEventListener('pointermove', event => { if (s.hasPointerCapture?.(event.pointerId)) show(at(event)); });
-    const end = event => { if (!s.hasPointerCapture?.(event.pointerId)) return; s.releasePointerCapture(event.pointerId); dragging = Math.max(0, dragging - 1); if (!dragging) delete board.dataset.dragging; commit(current); };
-    s.addEventListener('pointerup', end);
-    s.addEventListener('pointercancel', event => { if (s.hasPointerCapture?.(event.pointerId)) { s.releasePointerCapture(event.pointerId); dragging = Math.max(0, dragging - 1); if (!dragging) delete board.dataset.dragging; draw(); } });
-    s.addEventListener('click', event => event.stopPropagation());
-    s.addEventListener('keydown', event => {
-      const step = {ArrowRight: 5, ArrowUp: 5, ArrowLeft: -5, ArrowDown: -5}[event.key];
-      if (!step) return;
-      event.preventDefault();
-      show(current + step);
-      commit(current);
-    });
+    range.addEventListener('input', () => { hold(); show(Number(range.value)); });
+    range.addEventListener('change', () => { show(Number(range.value)); release(); commit(current); });
+    // A press on the bar isn't a long-press on the thing around it, nor a tap on it.
+    range.addEventListener('pointerdown', event => { event.stopPropagation(); hold(); });
+    for (const type of ['pointerup', 'pointercancel', 'blur']) range.addEventListener(type, () => setTimeout(() => { if (held) { release(); draw(); } }, 0));
+    range.addEventListener('click', event => event.stopPropagation());
     return s;
   }
   const lightSlider = e => slider({value: M.brightness(e), name: 'Brightness', label: v => v ? v + '%' : 'Off',
