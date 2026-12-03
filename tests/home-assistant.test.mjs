@@ -467,3 +467,37 @@ test('pictures load only from the paths the manifest allows', () => {
   for (const bad of ['https://example.com/a.png', '/local/../secrets.yaml', '/local/a/b/c/d.png', '/api/states', 'local/x.png', ''])
     assert.equal(pic(bad), '', bad);
 });
+
+test('a tap shows its result at once: toggles flip, sliders keep the value let go, and momentary calls wait', () => {
+  const M = model();
+  const off = {id: 'light.desk', state: 'off', attributes: {brightness: null, supported_color_modes: ['brightness']}};
+  const on = {id: 'light.desk', state: 'on', attributes: {brightness: 120, supported_color_modes: ['brightness']}};
+  // Turning a light on shows it at the brightness it had last time.
+  let w = M.expect(off, 'toggle', {}, 200);
+  assert.equal(w.entity.state, 'on'); assert.equal(w.entity.attributes.brightness, 200); assert.deepEqual(plain(w.keys), ['state']);
+  assert.equal(M.brightness(w.entity), 78);
+  // A slider let go at 80% stays at 80% until Home Assistant reports it.
+  w = {...M.expect(on, 'turn_on', {brightness_pct: 80}), base: 'on'};
+  assert.equal(M.brightness(w.entity), 80);
+  assert.equal(M.agrees(on, w), false, 'the old reading does not settle it, so the bar does not jump back');
+  assert.equal(M.agrees({...on, attributes: {...on.attributes, brightness: 203}}, w), true, 'a reading within rounding settles it');
+  // A switch flips; Home Assistant reporting the new state settles it, the old one doesn't.
+  const sw = {id: 'switch.fan', state: 'on', attributes: {}};
+  w = {...M.expect(sw, 'turn_off'), base: 'on'};
+  assert.equal(w.entity.state, 'off');
+  assert.equal(M.agrees(sw, w), false);
+  assert.equal(M.agrees({...sw, state: 'off'}, w), true);
+  assert.equal(M.agrees({...sw, state: 'unavailable'}, w), true, 'a state of its own also settles it');
+  // A lock shows locking, and settles when it reports locked.
+  w = {...M.expect({id: 'lock.door', state: 'unlocked', attributes: {}}, 'lock'), base: 'unlocked'};
+  assert.equal(w.entity.state, 'locking');
+  assert.equal(M.agrees({id: 'lock.door', state: 'locked', attributes: {}}, w), true);
+  // Volume, media and covers.
+  assert.equal(M.expect({id: 'media_player.tv', state: 'playing', attributes: {}}, 'media_play_pause').entity.state, 'paused');
+  assert.equal(M.expect({id: 'media_player.tv', state: 'playing', attributes: {volume_level: 0.2}}, 'volume_set', {volume_level: 0.5}).entity.attributes.volume_level, 0.5);
+  assert.equal(M.expect({id: 'cover.blind', state: 'open', attributes: {current_position: 100}}, 'set_cover_position', {position: 40}).entity.attributes.current_position, 40);
+  // Scenes, scripts, buttons and skips can't be known ahead: they pulse until Home Assistant answers.
+  for (const [id, service] of [['scene.movie', 'turn_on'], ['script.bed', 'turn_on'], ['button.ring', 'press'], ['media_player.tv', 'media_next_track']])
+    assert.equal(M.expect({id, state: 'x', attributes: {}}, service), null, id);
+  assert.equal(M.expect(null, 'toggle'), null);
+});
