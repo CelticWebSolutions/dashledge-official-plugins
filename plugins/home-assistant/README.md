@@ -116,6 +116,9 @@ top of `view/style.css`. Icons are from Material Design Icons by Pictogrammers (
 
 ## Changes
 
+- **2.0.2:** Light and volume sliders follow your finger on the Edge, and dragging one
+  no longer swipes to another page. In a list, dragging up or down over a slider scrolls the
+  list; tap a slider to set it where you tap.
 - **2.0.1:** Scrolling no longer opens the Add to group sheet: on the Edge a scroll could last
   past the hold, so any scroll now cancels it, and a hold takes about a second. Add to group
   and Hide are also in each thing's details, by tap. Rooms in the rail no longer react to a
