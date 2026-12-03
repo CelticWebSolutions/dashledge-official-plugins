@@ -143,11 +143,11 @@
     };
     show(value);
     const at = event => { const r = s.getBoundingClientRect(); return (event.clientX - r.left) / r.width * 100; };
-    s.addEventListener('pointerdown', event => { event.stopPropagation(); dragging++; s.setPointerCapture?.(event.pointerId); show(at(event)); });
+    s.addEventListener('pointerdown', event => { event.stopPropagation(); dragging++; board.dataset.dragging = ''; s.setPointerCapture?.(event.pointerId); show(at(event)); });
     s.addEventListener('pointermove', event => { if (s.hasPointerCapture?.(event.pointerId)) show(at(event)); });
-    const end = event => { if (!s.hasPointerCapture?.(event.pointerId)) return; s.releasePointerCapture(event.pointerId); dragging = Math.max(0, dragging - 1); commit(current); };
+    const end = event => { if (!s.hasPointerCapture?.(event.pointerId)) return; s.releasePointerCapture(event.pointerId); dragging = Math.max(0, dragging - 1); if (!dragging) delete board.dataset.dragging; commit(current); };
     s.addEventListener('pointerup', end);
-    s.addEventListener('pointercancel', event => { if (s.hasPointerCapture?.(event.pointerId)) { s.releasePointerCapture(event.pointerId); dragging = Math.max(0, dragging - 1); draw(); } });
+    s.addEventListener('pointercancel', event => { if (s.hasPointerCapture?.(event.pointerId)) { s.releasePointerCapture(event.pointerId); dragging = Math.max(0, dragging - 1); if (!dragging) delete board.dataset.dragging; draw(); } });
     s.addEventListener('click', event => event.stopPropagation());
     s.addEventListener('keydown', event => {
       const step = {ArrowRight: 5, ArrowUp: 5, ArrowLeft: -5, ArrowDown: -5}[event.key];
@@ -790,7 +790,8 @@
       const ids = group.items.filter(v => !v.startsWith('area:'));
       const on = ids.filter(id => shown(id) && M.active(shown(id)) && ['light', 'switch', 'fan', 'input_boolean'].includes(M.domainOf(id)));
       const extra = [el('span', 'card-line', ids.length + (ids.length === 1 ? ' thing' : ' things') + (on.length ? ' · ' + on.length + ' on' : ''))];
-      if (on.length) extra.push(button('ha-button', '', async () => { for (const id of on) await call(id, 'turn_off'); }, document.createTextNode('All off')));
+      // All at once: the tap that allows these calls counts for a moment only.
+      if (on.length) extra.push(button('ha-button', '', () => Promise.all(on.map(id => call(id, 'turn_off'))), document.createTextNode('All off')));
       const c = card('group', group.name || 'Group ' + (index + 1), extra);
       const rooms = group.items.filter(v => v.startsWith('area:')).map(v => v.slice(5)).filter(a => data.areas?.[a]);
       if (rooms.length) {

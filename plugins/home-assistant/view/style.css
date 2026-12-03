@@ -312,6 +312,10 @@ html[data-tint=none] .backdrop{display:none}
 .scroller[data-axis=x][data-before=false][data-after=true]{-webkit-mask-image:linear-gradient(to left,transparent 0,#000 var(--fade));mask-image:linear-gradient(to left,transparent 0,#000 var(--fade))}
 .scroller[data-axis=x][data-before=true][data-after=true]{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 var(--fade),#000 calc(100% - var(--fade)),transparent 100%);mask-image:linear-gradient(to right,transparent 0,#000 var(--fade),#000 calc(100% - var(--fade)),transparent 100%)}
 
+/* A slider repaints every frame while it's dragged: no mask over it then (WebKit repaints a
+   masked layer whole). The fade comes back when the finger lifts. */
+.scroller[data-dragging]{-webkit-mask-image:none!important;mask-image:none!important}
+
 /* The tab beside the rail. */
 .content{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
 .content-head{flex:none;display:flex;align-items:center;gap:calc(12px*var(--s));min-height:calc(64px*var(--s));padding:calc(8px*var(--s)) calc(14px*var(--s)) calc(4px*var(--s)) calc(20px*var(--s))}
