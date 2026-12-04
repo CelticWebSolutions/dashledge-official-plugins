@@ -434,7 +434,13 @@ dashledge.onDevices(adopt);
 
 setInterval(() => { pollIdle(false); }, IDLE_POLL);
 
-dashledge.onCommand('refresh', async () => {
+// Every handler by what it does. Dashledge allows a connector 16 commands, so related ones
+// share a command and say which with `action` (ROUTES below); the rest keep their own.
+const handlers = new Map();
+const on = (name, fn) => handlers.set(name, fn);
+
+
+on('refresh', async () => {
   if (anchor) {
     const [, body] = await anchor.socket.send({namespace: 'groups:1', command: 'getGroups'});
     setGroups(body);
@@ -445,7 +451,7 @@ dashledge.onCommand('refresh', async () => {
 });
 
 // The view is looking at a group: keep it hot for a while and read its rooms' volumes.
-dashledge.onCommand('watch', async ({group} = {}) => {
+on('watch', async ({group} = {}) => {
   const g = state.groups.get(group);
   if (!g) return false;
   watched.set(group, Date.now() + WATCH_FOR);
@@ -490,15 +496,15 @@ async function groupCommand(id, namespace, command, body = {}, retry = true) {
 }
 const touch = () => { changed(); return true; };
 
-dashledge.onCommand('play', async ({group}) => { await groupCommand(group, 'playback:1', 'play'); return touch(); });
-dashledge.onCommand('pause', async ({group}) => { await groupCommand(group, 'playback:1', 'pause'); return touch(); });
-dashledge.onCommand('next', async ({group}) => { await groupCommand(group, 'playback:1', 'skipToNextTrack'); return true; });
-dashledge.onCommand('previous', async ({group}) => { await groupCommand(group, 'playback:1', 'skipToPreviousTrack'); return true; });
-dashledge.onCommand('seek', async ({group, position}) => {
+on('play', async ({group}) => { await groupCommand(group, 'playback:1', 'play'); return touch(); });
+on('pause', async ({group}) => { await groupCommand(group, 'playback:1', 'pause'); return touch(); });
+on('next', async ({group}) => { await groupCommand(group, 'playback:1', 'skipToNextTrack'); return true; });
+on('previous', async ({group}) => { await groupCommand(group, 'playback:1', 'skipToPreviousTrack'); return true; });
+on('seek', async ({group, position}) => {
   await groupCommand(group, 'playback:1', 'seek', {positionMillis: Math.max(0, Math.round(Number(position) || 0))});
   return true;
 });
-dashledge.onCommand('modes', async ({group, shuffle, repeat, crossfade}) => {
+on('modes', async ({group, shuffle, repeat, crossfade}) => {
   const playModes = {};
   if (shuffle !== undefined) playModes.shuffle = !!shuffle;
   if (repeat !== undefined) { playModes.repeat = repeat === 'all' || repeat === 'one'; playModes.repeatOne = repeat === 'one'; }
@@ -506,14 +512,14 @@ dashledge.onCommand('modes', async ({group, shuffle, repeat, crossfade}) => {
   await groupCommand(group, 'playback:1', 'setPlayModes', {playModes});
   return true;
 });
-dashledge.onCommand('volume', async ({group, volume}) => {
+on('volume', async ({group, volume}) => {
   const v = Math.max(0, Math.min(100, Math.round(Number(volume) || 0)));
   await groupCommand(group, 'groupVolume:1', 'setVolume', {volume: v});
   const g = groupOf(group);
   if (g) g.volume = v;
   return touch();
 });
-dashledge.onCommand('mute', async ({group, room, muted}) => {
+on('mute', async ({group, room, muted}) => {
   if (room) {
     await soap(roomHost(room), 'RenderingControl', 'SetMute', {InstanceID: 0, Channel: 'Master', DesiredMute: muted ? 1 : 0});
     const v = state.roomVolumes.get(room);
@@ -521,7 +527,7 @@ dashledge.onCommand('mute', async ({group, room, muted}) => {
   } else await groupCommand(group, 'groupVolume:1', 'setMute', {muted: !!muted});
   return touch();
 });
-dashledge.onCommand('roomVolume', async ({room, volume}) => {
+on('roomVolume', async ({room, volume}) => {
   const v = Math.max(0, Math.min(100, Math.round(Number(volume) || 0)));
   await soap(roomHost(room), 'RenderingControl', 'SetVolume', {InstanceID: 0, Channel: 'Master', DesiredVolume: v});
   state.roomVolumes.set(room, {...(state.roomVolumes.get(room) || {muted: false}), volume: v, at: Date.now()});
@@ -531,7 +537,7 @@ dashledge.onCommand('roomVolume', async ({room, volume}) => {
 });
 
 // The rooms a group should hold. The coordinator stays unless it's the only one left out.
-dashledge.onCommand('group', async ({group, rooms}) => {
+on('group', async ({group, rooms}) => {
   const g = need(group);
   const ids = [...new Set((rooms || []).filter(id => state.players.has(id)))];
   if (!ids.length) throw new Error('A group needs at least one room.');
@@ -539,17 +545,17 @@ dashledge.onCommand('group', async ({group, rooms}) => {
   return true;
 });
 
-dashledge.onCommand('favorite', async ({group, id}) => {
+on('favorite', async ({group, id}) => {
   await groupCommand(group, 'favorites:1', 'loadFavorite', {favoriteId: String(id), action: 'REPLACE', playOnCompletion: true});
   return true;
 });
-dashledge.onCommand('playlist', async ({group, id}) => {
+on('playlist', async ({group, id}) => {
   await groupCommand(group, 'playlists:1', 'loadPlaylist', {playlistId: String(id), action: 'REPLACE', playOnCompletion: true});
   return true;
 });
 
 // TV on a soundbar, or a line-in (its own, or another room's) through the group.
-dashledge.onCommand('source', async ({group, source, room}) => {
+on('source', async ({group, source, room}) => {
   const g = need(group);
   const host = coordinatorHost(g);
   if (source === 'tv') {
@@ -578,7 +584,7 @@ async function queuePage(g, start, count) {
     items: didl(tag(list, 'Result')).map((item, i) => ({index: start + i + 1, title: item.title, artist: item.artist, album: item.album, duration: item.duration, art: item.art})),
   };
 }
-dashledge.onCommand('queue', async ({group, start = 0, count = 100}) =>
+on('queue', async ({group, start = 0, count = 100}) =>
   queuePage(need(group), Math.max(0, Number(start) || 0), Math.max(1, Math.min(100, Number(count) || 100))));
 
 // Play from the queue at `index` (1-based), switching to the queue first if needed.
@@ -591,12 +597,12 @@ async function playQueue(g, index) {
   if (index) await soap(host, 'AVTransport', 'Seek', {InstanceID: 0, Unit: 'TRACK_NR', Target: index});
   await soap(host, 'AVTransport', 'Play', {InstanceID: 0, Speed: 1});
 }
-dashledge.onCommand('queueJump', async ({group, index}) => { await playQueue(need(group), Math.max(1, Number(index) || 1)); return true; });
-dashledge.onCommand('queueRemove', async ({group, index}) => {
+on('queueJump', async ({group, index}) => { await playQueue(need(group), Math.max(1, Number(index) || 1)); return true; });
+on('queueRemove', async ({group, index}) => {
   await soap(coordinatorHost(need(group)), 'AVTransport', 'RemoveTrackFromQueue', {InstanceID: 0, ObjectID: `Q:0/${Math.max(1, Number(index) || 1)}`, UpdateID: 0});
   return true;
 });
-dashledge.onCommand('queueClear', async ({group}) => {
+on('queueClear', async ({group}) => {
   await soap(coordinatorHost(need(group)), 'AVTransport', 'RemoveAllTracksFromQueue', {InstanceID: 0});
   return true;
 });
@@ -608,7 +614,7 @@ const browsed = new Map();
 const remember = (id, entry) => { browsed.delete(id); browsed.set(id, entry); if (browsed.size > 2000) browsed.delete(browsed.keys().next().value); };
 const ROOTS = {'A:': 'Music Library', 'S:': 'Music Shares', 'SQ:': 'Sonos Playlists', 'FV:2': 'Favorites', 'R:0/0': 'Radio Stations', 'R:0/1': 'Radio Shows'};
 
-dashledge.onCommand('browse', async ({id = '', start = 0, count = 100} = {}) => {
+on('browse', async ({id = '', start = 0, count = 100} = {}) => {
   if (!anchor) throw new Error('Still finding your Sonos system.');
   const host = anchor.host;
   start = Math.max(0, Number(start) || 0);
@@ -639,7 +645,7 @@ dashledge.onCommand('browse', async ({id = '', start = 0, count = 100} = {}) => 
 
 // Play a browsed item now (replacing the queue), next, or at the end. Radio and streams
 // play directly; everything else goes through the queue, as the Sonos app does.
-dashledge.onCommand('browsePlay', async ({group, id, mode = 'now'}) => {
+on('browsePlay', async ({group, id, mode = 'now'}) => {
   const g = need(group), host = coordinatorHost(g), item = browsed.get(String(id));
   if (!item) throw new Error('Browse to it again, then play it.');
   if (/^x-sonosapi-(stream|radio|hls):|^x-rincon-mp3radio:|^aac:|^hls-radio:/.test(item.uri)) {
@@ -675,10 +681,10 @@ async function readSound(room) {
   out.sleep = left ? Math.ceil(clockMs(left) / 60_000) : null;
   return out;
 }
-dashledge.onCommand('sound', async ({room}) => readSound(room));
-dashledge.onCommand('setSound', async ({room, ...values}) => setSoundValues(room, values));
+on('sound', async ({room}) => readSound(room));
+on('setSound', async ({room, ...values}) => setSoundValues(room, values));
 // Minutes from now, or null to turn it off. The speaker keeps the timer itself.
-dashledge.onCommand('sleep', async ({group, minutes}) => {
+on('sleep', async ({group, minutes}) => {
   const m = minutes == null ? 0 : Math.max(1, Math.min(24 * 60, Math.round(Number(minutes))));
   const hms = m ? `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}:00` : '';
   await soap(coordinatorHost(need(group)), 'AVTransport', 'ConfigureSleepTimer', {InstanceID: 0, NewSleepTimerDuration: hms});
@@ -698,8 +704,8 @@ async function alarmList() {
       program: program?.title || (/^x-rincon-buzzer:/.test(a('ProgramURI')) ? 'Sonos Chime' : ''), raw: m[1]};
   });
 }
-dashledge.onCommand('alarms', async () => (await alarmList()).map(({raw, ...a}) => a));
-dashledge.onCommand('setAlarm', async ({id, enabled}) => {
+on('alarms', async () => (await alarmList()).map(({raw, ...a}) => a));
+on('setAlarm', async ({id, enabled}) => {
   const alarm = (await alarmList()).find(a => a.id === String(id));
   if (!alarm) throw new Error('That alarm is gone.');
   const a = name => attr(' ' + alarm.raw, name);
@@ -715,16 +721,16 @@ const listOf = key => dashledge.storage.get(key) || [];
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const PROFILE_KEYS = ['volume', 'bass', 'treble', 'loudness', 'night', 'speech', 'sub', 'subGain', 'surround', 'surroundLevel'];
 
-dashledge.onCommand('profiles', async () => ({profiles: listOf('profiles'), presets: listOf('presets')}));
+on('profiles', async () => ({profiles: listOf('profiles'), presets: listOf('presets')}));
 // A room's sound, saved under a name: volume and every setting it has.
-dashledge.onCommand('saveProfile', async ({room, name}) => {
+on('saveProfile', async ({room, name}) => {
   const sound = await readSound(room), volume = (await readRoomVolume(room))?.volume;
   const settings = Object.fromEntries(PROFILE_KEYS.map(k => [k, k === 'volume' ? volume : sound[k]]).filter(([, v]) => v !== undefined && v !== null));
   const profiles = [...listOf('profiles').filter(p => p.name !== name), {id: newId(), name: String(name || 'Profile').slice(0, 40), settings}].slice(-24);
   dashledge.storage.set('profiles', profiles);
   return {profiles, presets: listOf('presets')};
 });
-dashledge.onCommand('applyProfile', async ({room, id}) => {
+on('applyProfile', async ({room, id}) => {
   const p = listOf('profiles').find(x => x.id === id);
   if (!p) throw new Error('That profile is gone.');
   const sound = await readSound(room);
@@ -732,12 +738,12 @@ dashledge.onCommand('applyProfile', async ({room, id}) => {
   const values = Object.fromEntries(Object.entries(p.settings).filter(([k]) => k === 'volume' || k in sound));
   return setSoundValues(room, values);
 });
-dashledge.onCommand('deleteProfile', async ({id}) => {
+on('deleteProfile', async ({id}) => {
   dashledge.storage.set('profiles', listOf('profiles').filter(p => p.id !== id));
   return {profiles: listOf('profiles'), presets: listOf('presets')};
 });
 // A preset: these rooms together, each at its volume, playing a favorite.
-dashledge.onCommand('savePreset', async ({group, name, favorite}) => {
+on('savePreset', async ({group, name, favorite}) => {
   const g = need(group);
   await Promise.all(g.playerIds.map(readRoomVolume));
   const preset = {id: newId(), name: String(name || 'Preset').slice(0, 40), coordinator: g.coordinatorId, rooms: [...g.playerIds],
@@ -746,7 +752,7 @@ dashledge.onCommand('savePreset', async ({group, name, favorite}) => {
   dashledge.storage.set('presets', presets);
   return {profiles: listOf('profiles'), presets};
 });
-dashledge.onCommand('applyPreset', async ({id}) => {
+on('applyPreset', async ({id}) => {
   const p = listOf('presets').find(x => x.id === id);
   if (!p) throw new Error('That preset is gone.');
   const home = groupOf(p.coordinator) || [...state.groups.values()].find(g => g.playerIds.includes(p.coordinator));
@@ -762,7 +768,7 @@ dashledge.onCommand('applyPreset', async ({id}) => {
   }
   return true;
 });
-dashledge.onCommand('deletePreset', async ({id}) => {
+on('deletePreset', async ({id}) => {
   dashledge.storage.set('presets', listOf('presets').filter(p => p.id !== id));
   return {profiles: listOf('profiles'), presets: listOf('presets')};
 });
@@ -801,7 +807,7 @@ setTimeout(readBatteries, 5000);
 
 // Synced lyrics from LRCLIB (lrclib.net, free and open), cached per track.
 const lyricsCache = new Map();
-dashledge.onCommand('lyrics', async ({artist, title, album, duration}) => {
+on('lyrics', async ({artist, title, album, duration}) => {
   const key = [artist, title, album].join('|');
   if (lyricsCache.has(key)) return lyricsCache.get(key);
   // No URLSearchParams in a connector: build the query by hand.
@@ -823,11 +829,32 @@ dashledge.onCommand('lyrics', async ({artist, title, album, duration}) => {
 });
 
 // The view's choice of system when there's more than one on the network.
-dashledge.onCommand('household', async ({id}) => {
+on('household', async ({id}) => {
   dashledge.storage.set('household', String(id || ''));
   adopt(devices);
   return true;
 });
 
+// The commands Dashledge sees: one per row, each `action` naming a handler above. An action
+// that isn't listed is refused, so each command does only what it says.
+const ROUTES = {
+  transport: {play: 'play', pause: 'pause', next: 'next', previous: 'previous', seek: 'seek', modes: 'modes'},
+  volume: {group: 'volume', room: 'roomVolume', mute: 'mute'},
+  play: {favorite: 'favorite', playlist: 'playlist', source: 'source', browse: 'browsePlay'},
+  queueEdit: {jump: 'queueJump', remove: 'queueRemove', clear: 'queueClear'},
+  read: {queue: 'queue', browse: 'browse', sound: 'sound', alarms: 'alarms', saved: 'profiles', lyrics: 'lyrics'},
+  apply: {profile: 'applyProfile', preset: 'applyPreset'},
+  save: {saveProfile: 'saveProfile', deleteProfile: 'deleteProfile', savePreset: 'savePreset', deletePreset: 'deletePreset', household: 'household'},
+};
+const OWN = ['refresh', 'watch', 'group', 'setSound', 'sleep', 'setAlarm'];
+for (const [command, actions] of Object.entries(ROUTES)) {
+  dashledge.onCommand(command, (args = {}) => {
+    const name = Object.hasOwn(actions, args?.action) ? actions[args.action] : null;
+    if (!name) throw new Error(`“${command}” has no action “${String(args?.action ?? '')}”.`);
+    return handlers.get(name)(args);
+  });
+}
+for (const name of OWN) dashledge.onCommand(name, args => handlers.get(name)(args ?? {}));
+
 // For tests: the parsers, without a network.
-globalThis.__sonos = {didl, tag, decode, clockMs, state};
+globalThis.__sonos = {didl, tag, decode, clockMs, state, ROUTES, OWN};

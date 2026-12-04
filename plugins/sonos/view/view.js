@@ -77,7 +77,7 @@
   function watch(g) {
     if (!g || Date.now() - (watchedAt.get(g.id) || 0) < 60_000) return;
     watchedAt.set(g.id, Date.now());
-    D.command('watch', {group: g.id}).catch(() => {});
+    call('watch', {group: g.id}).catch(() => {});
   }
 
   const rooms = () => data?.rooms || [];
@@ -145,8 +145,24 @@
     document.body.append(t);
     setTimeout(() => t.remove(), 2600);
   }
+  // The connector's commands group related actions (see ROUTES in connector.js); the view names
+  // each by what it does and `call` sends it as its command and action.
+  const ROUTE = {
+    play: ['transport', 'play'], pause: ['transport', 'pause'], next: ['transport', 'next'], previous: ['transport', 'previous'],
+    seek: ['transport', 'seek'], modes: ['transport', 'modes'],
+    volume: ['volume', 'group'], roomVolume: ['volume', 'room'], mute: ['volume', 'mute'],
+    favorite: ['play', 'favorite'], playlist: ['play', 'playlist'], source: ['play', 'source'], browsePlay: ['play', 'browse'],
+    queueJump: ['queueEdit', 'jump'], queueRemove: ['queueEdit', 'remove'], queueClear: ['queueEdit', 'clear'],
+    queue: ['read', 'queue'], browse: ['read', 'browse'], sound: ['read', 'sound'], alarms: ['read', 'alarms'], profiles: ['read', 'saved'], lyrics: ['read', 'lyrics'],
+    applyProfile: ['apply', 'profile'], applyPreset: ['apply', 'preset'],
+    saveProfile: ['save', 'saveProfile'], deleteProfile: ['save', 'deleteProfile'], savePreset: ['save', 'savePreset'], deletePreset: ['save', 'deletePreset'], household: ['save', 'household'],
+  };
+  function call(name, args = {}) {
+    const route = ROUTE[name];
+    return route ? D.command(route[0], {...args, action: route[1]}) : D.command(name, args);
+  }
   async function send(name, args) {
-    try { return await D.command(name, args); } catch (e) { toast(String(e?.message || e)); return null; }
+    try { return await call(name, args); } catch (e) { toast(String(e?.message || e)); return null; }
   }
   // The screen moves at once; the next push from the players corrects it.
   function patchGroup(id, patch) {
@@ -387,7 +403,7 @@
     const n = group.now, key = [n.artist, n.title, n.album].join('|');
     if (lyricsFor !== key) {
       lyricsFor = key; lyrics = null;
-      D.command('lyrics', {artist: n.artist, title: n.title, album: n.album, duration: n.duration}).then(l => { if (lyricsFor === key) { lyrics = l; tick(); } }).catch(() => {});
+      call('lyrics', {artist: n.artist, title: n.title, album: n.album, duration: n.duration}).then(l => { if (lyricsFor === key) { lyrics = l; tick(); } }).catch(() => {});
     }
     const line = el('p', 'lyric');
     line.dataset.lyricFor = group.id;
@@ -724,7 +740,7 @@
         if (data.households) D.settings.offer('system', data.households.map((h, i) => ({value: h.id.replace(/[^\w.:@/-]/g, '').slice(0, 128), label: `System ${i + 1} (${h.rooms} speakers)`}))).catch?.(() => {});
       }
       const wanted = prefs.system && (data.households || []).find(h => h.id.startsWith(prefs.system));
-      if (wanted && wanted.id !== data.household) D.command('household', {id: wanted.id}).catch(() => {});
+      if (wanted && wanted.id !== data.household) call('household', {id: wanted.id}).catch(() => {});
     }
     redraw();
   });

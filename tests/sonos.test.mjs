@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {loadViewScript} from './harness.mjs';
@@ -65,9 +66,28 @@ test('product families pick the room glyph', () => {
 import {loadConnector} from './harness.mjs';
 import {household} from './sonos/household.mjs';
 
+// The connector's commands as the view sends them: related actions share a command.
+const ROUTE = {
+  play: ['transport', 'play'], pause: ['transport', 'pause'], next: ['transport', 'next'], previous: ['transport', 'previous'],
+  seek: ['transport', 'seek'], modes: ['transport', 'modes'],
+  volume: ['volume', 'group'], roomVolume: ['volume', 'room'], mute: ['volume', 'mute'],
+  favorite: ['play', 'favorite'], playlist: ['play', 'playlist'], source: ['play', 'source'], browsePlay: ['play', 'browse'],
+  queueJump: ['queueEdit', 'jump'], queueRemove: ['queueEdit', 'remove'], queueClear: ['queueEdit', 'clear'],
+  queue: ['read', 'queue'], browse: ['read', 'browse'], sound: ['read', 'sound'], alarms: ['read', 'alarms'], profiles: ['read', 'saved'], lyrics: ['read', 'lyrics'],
+  applyProfile: ['apply', 'profile'], applyPreset: ['apply', 'preset'],
+  saveProfile: ['save', 'saveProfile'], deleteProfile: ['save', 'deleteProfile'], savePreset: ['save', 'savePreset'], deletePreset: ['save', 'deletePreset'], household: ['save', 'household'],
+};
+function load(options) {
+  const c = loadConnector('sonos', options);
+  const raw = c.command.bind(c);
+  c.raw = raw;
+  c.command = (name, args = {}) => ROUTE[name] ? raw(ROUTE[name][0], {...args, action: ROUTE[name][1]}) : raw(name, args);
+  return c;
+}
+
 async function start(options = {}) {
   const h = household(options);
-  const c = loadConnector('sonos', {devices: h.devices, ws: h.ws, respond: h.respond, storage: options.storage || {}});
+  const c = load({devices: h.devices, ws: h.ws, respond: h.respond, storage: options.storage || {}});
   await c.settle();
   await c.advance(200);
   return {h, c};
@@ -125,7 +145,7 @@ test('watching a room keeps it hot and reads each of its rooms’ volumes', asyn
 
 test('no speakers yet says so; they appear later', async () => {
   const h = household();
-  const c = loadConnector('sonos', {devices: [], ws: h.ws, respond: h.respond});
+  const c = load({devices: [], ws: h.ws, respond: h.respond});
   await c.settle();
   await c.advance(200);
   assert.match(c.last().error, /No Sonos speakers/);
@@ -259,7 +279,7 @@ test('lyrics come from LRCLIB, synced, and are asked for once per track', async 
     if (url.startsWith('https://lrclib.net/')) { asked++; return {json: {syncedLyrics: '[00:01.50] Hello\n[01:02.25] World', plainLyrics: 'Hello\nWorld'}}; }
     return h.respond(url, init);
   };
-  const c = loadConnector('sonos', {devices: h.devices, ws: h.ws, respond});
+  const c = load({devices: h.devices, ws: h.ws, respond});
   await c.settle();
   const one = await c.command('lyrics', {artist: 'Goose', title: 'Good2B', album: 'BIG MODERN!', duration: 421000});
   assert.deepEqual(one, {synced: true, lines: [{at: 1500, text: 'Hello'}, {at: 62250, text: 'World'}]});
@@ -334,7 +354,7 @@ test('a refused anchor is skipped for the next speaker', async () => {
   const h = household();
   let refused = null;
   const ws = socket => { if (!refused) { refused = new URL(socket.url).hostname; queueMicrotask(() => socket.refuse('connection refused')); return; } h.ws(socket); };
-  const c = loadConnector('sonos', {devices: h.devices, ws, respond: h.respond});
+  const c = load({devices: h.devices, ws, respond: h.respond});
   await c.settle();
   await c.advance(2500);
   assert.equal(c.last().rooms.length, 14);
@@ -360,7 +380,7 @@ test('TV, line-in, queue edits and alarms send what the speakers expect', async 
   const respond = (url, init = {}) => /#ListAlarms"/.test(init.headers?.SOAPACTION || '')
     ? {text: `<CurrentAlarmList>${alarm.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')}</CurrentAlarmList>`}
     : h.respond(url, init);
-  const c = loadConnector('sonos', {devices: h.devices, ws: h.ws, respond});
+  const c = load({devices: h.devices, ws: h.ws, respond});
   await c.settle();
   await c.advance(200);
   const living = h.groupOf('Living Room'), office = h.groupOf('Office'), move = h.players.find(p => p.name === 'Move');
@@ -403,7 +423,7 @@ test('DIDL text is decoded once, so escaped names and art URLs come through whol
     + '<upnp:albumArtURI>/getaa?s=1&amp;u=x-sonos-spotify%3a1</upnp:albumArtURI><res duration="0:03:05.000">x-file-cifs://nas/a&amp;b.flac</res></item></DIDL-Lite>';
   const respond = (url, init = {}) => /<ObjectID>Q:0</.test(String(init.body || ''))
     ? {text: `<Result>${esc(item)}</Result><TotalMatches>1</TotalMatches>`} : h.respond(url, init);
-  const c = loadConnector('sonos', {devices: h.devices, ws: h.ws, respond});
+  const c = load({devices: h.devices, ws: h.ws, respond});
   await c.settle();
   await c.advance(200);
   const {items: [q]} = await c.command('queue', {group: h.groupOf('Office').id});
@@ -411,4 +431,15 @@ test('DIDL text is decoded once, so escaped names and art URLs come through whol
   assert.equal(q.artist, 'AC&DC');
   assert.equal(q.art, '/getaa?s=1&u=x-sonos-spotify%3a1');
   assert.equal(q.duration, 185000);
+});
+
+test('thirteen commands, each refusing an action it doesn’t have', async () => {
+  const {c} = await start();
+  const m = JSON.parse(readFileSync(new URL('../plugins/sonos/widget.json', import.meta.url), 'utf8'));
+  assert.ok(m.connector.commands.length <= 16, 'Dashledge allows 16');
+  for (const [name, [command]] of Object.entries(ROUTE)) assert.ok(m.connector.commands.includes(command), name);
+  await assert.rejects(c.raw('transport', {action: 'reboot', group: 'x'}), /no action “reboot”/);
+  await assert.rejects(c.raw('save', {action: 'constructor'}), /no action “constructor”/);
+  await assert.rejects(c.raw('read', {}), /no action/);
+  assert.ok(!m.connector.touchCommands.includes('read') && !m.connector.touchCommands.includes('refresh'), 'reads run without a tap');
 });
