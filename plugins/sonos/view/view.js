@@ -80,7 +80,7 @@
   const pictures = new Map(), tints = new Map(), vivid = new Map(), backdrops = new Map(), asked = new Set();
   let queue = null, queueFor = '', queueKey = '', showPlayed = false, swipeOpen = -1, sound = null, soundFor = '';
   let crumbs = [{id: '', title: 'Browse'}], listing = null, listingFor = null;
-  let pressTimer = 0, longPressed = false, quickFor = '';
+  let pressTimer = 0, pressAt = 0, pressHeld = false, quickFor = '';
   let saved = null, alarms = null, lyrics = null, lyricsFor = '', lastPlaying = Date.now(), clearArmed = '';
   const watchedAt = new Map(), tvSound = new Map();
   // Tell the connector which group is on screen: it keeps that group's speaker live and
@@ -439,13 +439,19 @@
     c.setAttribute('aria-current', String(on));
     c.classList.toggle('changing', M.loading(group));
     if (on) { const t = tintOf(group); if (t) c.style.setProperty('--card-tint', t); }
-    // A long press opens the room's quick actions; the tap that ends it does nothing more.
+    // A long press opens the room's quick actions. It's decided when the click comes: the Edge
+    // sends one only for a touch that didn't move, so a scroll or a page swipe never opens them.
+    // While the finger is down the rail isn't rebuilt, so the click lands on this card.
     c.addEventListener('pointerdown', () => {
+      pressAt = Date.now();
       clearTimeout(pressTimer);
-      pressTimer = setTimeout(() => { longPressed = true; quickFor = group.coordinator; pop = 'quick'; redraw(true); }, 550);
+      pressTimer = setTimeout(() => c.classList.add('holding'), 550);
+      if (!pressHeld) { pressHeld = true; held++; }
     });
     c.addEventListener('click', () => {
-      if (longPressed) { longPressed = false; return; }
+      c.classList.remove('holding');
+      if (pressAt && Date.now() - pressAt >= 550) { pressAt = 0; quickFor = group.coordinator; pop = 'quick'; redraw(true); return; }
+      pressAt = 0;
       selected = group.coordinator; sheet?.remove(); sheet = null; redraw(true);
       // Kept with this placement, so a reload opens on the same room (or the group it's in).
       if (prefs.room !== group.coordinator) D.settings?.set?.({room: group.coordinator})?.catch?.(() => {});
@@ -763,6 +769,7 @@
   // A sideways slide on something that scrolls sideways. `settle` runs once the finger is up
   // and the scrolling has stopped. While a finger is on it, data that arrives waits, so it
   // isn't rebuilt under the finger.
+  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   function slides(track, settle) {
     let down = false, timer = 0, downs = 0;
     const done = () => { if (!down && track.isConnected) settle(); };
@@ -798,7 +805,7 @@
       const w = track.clientWidth, x = track.scrollLeft;
       const go = x > w * 1.33 && can.skip ? 'next' : x < w * 0.67 && can.skipBack ? 'previous' : '';
       if (go) { send(go, {group: group.id}); trackChange(group); }
-      if (Math.abs(x - w) > 1) track.scrollTo({left: w, behavior: go ? 'instant' : 'smooth'});
+      if (Math.abs(x - w) > 1) track.scrollTo({left: w, behavior: go || calm() ? 'instant' : 'smooth'});
     });
     return frame;
   }
@@ -814,7 +821,7 @@
       if (x > w * 0.5) { track.classList.add('gone'); return remove(); }
       const to = x > r * 0.35 ? r : 0;
       swipeOpen = to ? item.index : (swipeOpen === item.index ? -1 : swipeOpen);
-      if (Math.abs(x - to) > 1) track.scrollTo({left: to, behavior: 'smooth'});
+      if (Math.abs(x - to) > 1) track.scrollTo({left: to, behavior: calm() ? 'instant' : 'smooth'});
     });
     if (swipeOpen === item.index) queueMicrotask(() => { track.scrollLeft = Math.max(96, reveal()); });
     else if (swipeOpen !== -1) queueMicrotask(() => { track.scrollLeft = 0; });
@@ -1198,8 +1205,12 @@
   document.querySelector('[data-close-pop]').append(icon('close'));
   document.querySelector('[data-close-pop]').addEventListener('click', () => { pop = null; redraw(true); });
   // A long press ends when the finger lifts or the rail scrolls.
-  for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, () => clearTimeout(pressTimer), true);
-  $('roomList').addEventListener('scroll', () => clearTimeout(pressTimer), {passive: true});
+  const letGo = () => {
+    clearTimeout(pressTimer);
+    if (pressHeld) { pressHeld = false; held = Math.max(0, held - 1); setTimeout(() => redraw(true), 0); }
+  };
+  for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, letGo, true);
+  $('roomList').addEventListener('scroll', () => { clearTimeout(pressTimer); pressAt = 0; document.querySelector('.card.holding')?.classList.remove('holding'); }, {passive: true});
   // Drag a sheet's header down to close it. On the Edge only the down and the up arrive, so
   // where the finger lifts decides; with a mouse the sheet follows along.
   {
