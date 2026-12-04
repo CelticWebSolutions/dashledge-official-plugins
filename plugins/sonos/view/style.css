@@ -379,8 +379,8 @@ html .tool[aria-expanded=true]{background:var(--so-fill);color:var(--so-on-fill)
 @keyframes skel{50%{opacity:.07}}
 @media (prefers-reduced-motion:reduce){.skeleton::after{animation:none;opacity:.04}}
 .thumb.kind{background:var(--so-row);color:var(--so-text-2)}
-.np-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));flex-wrap:nowrap}
-.tool{justify-content:center;padding:0 calc(8px*var(--s));min-width:0;height:calc(64px*var(--s));flex-direction:column;gap:calc(3px*var(--s));border-radius:calc(18px*var(--s));font-size:calc(14px*var(--s))}
+
+
 .tool span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* Between two tracks: the last one stays, dimmed, its art pulsing, until the new one lands. */
@@ -446,7 +446,22 @@ html .tool[aria-expanded=true]{background:var(--so-fill);color:var(--so-on-fill)
 .app[data-size=edge][data-panel=off] .panel{display:none}
 .app[data-size=edge][data-panel=off] .pop{position:absolute;top:0;right:0;bottom:0;width:calc(520px*var(--s));z-index:12;box-shadow:-12px 0 40px rgba(0,0,0,.45)}
 .app[data-size=edge][data-panel=off] .np-art{width:min(calc(100vh - 68px*var(--s)), calc(480px*var(--s)))}
-.panel-toggle{width:calc(44px*var(--s));height:calc(44px*var(--s));border-color:rgba(255,255,255,.24);color:var(--so-text-2);margin-left:calc(4px*var(--s))}
-html[data-mode=light] .panel-toggle{border-color:rgba(0,0,0,.16)}
-.panel-toggle[aria-pressed=true]{color:var(--so-text)}
+.np > .panel-toggle{position:absolute;top:calc(16px*var(--s));right:calc(16px*var(--s));width:calc(56px*var(--s));height:calc(56px*var(--s));
+  border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.12);color:var(--so-text);z-index:2}
+html[data-mode=light] .np > .panel-toggle{background:rgba(0,0,0,.07)}
+.np > .panel-toggle svg.i{width:calc(26px*var(--s));height:calc(26px*var(--s))}
+.app[data-size=edge] .np-top{padding-right:calc(60px*var(--s))}
 .np-top .np-state{margin-left:auto}
+
+/* Volume across the whole width, with a thick track for a finger; the three sheets in
+   their own row below it. */
+.np-vol-row .vol{width:100%;max-width:none;margin:0}
+.np-vol-row .bar{height:calc(52px*var(--s))}
+.np-vol-row .bar .track{height:calc(16px*var(--s))}
+.np-vol-row .bar.held .track{height:calc(22px*var(--s))}
+.np-vol-row .vol .mute{width:calc(52px*var(--s));height:calc(52px*var(--s))}
+.np-vol-row .vol .mute svg.i{width:calc(28px*var(--s));height:calc(28px*var(--s))}
+.np-vol-row .vol .val{font-size:calc(18px*var(--s));min-width:calc(36px*var(--s))}
+.np-rest > .np-tools{display:flex;gap:calc(10px*var(--s));flex-wrap:nowrap}
+.np-rest > .np-tools .tool{flex-direction:row;height:calc(52px*var(--s));padding:0 calc(20px*var(--s)) 0 calc(16px*var(--s));gap:calc(8px*var(--s));border-radius:999px;font-size:calc(16px*var(--s));min-width:0}
+.np-meta{gap:calc(10px*var(--s))}

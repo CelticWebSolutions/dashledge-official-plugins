@@ -434,11 +434,7 @@
     const st = M.loading(group) ? 'Loading…' : M.stateText(group);
     const brow = [st, n.kind === 'track' || n.kind === 'radio' || n.kind === 'podcast' ? n.source : ''].filter(Boolean).join(' · ');
     if (brow) top.append(el('span', 'np-state', M.active(group) && !M.loading(group) ? eq() : '', el('span', '', brow)));
-    if (size === 'edge') {
-      const t = button('circle-btn panel-toggle press', panelShown() ? 'Hide the side panel' : 'Show the side panel', togglePanel, icon('sidebar'));
-      t.setAttribute('aria-pressed', String(panelShown()));
-      top.append(t);
-    }
+
     np.classList.toggle('changing', M.loading(group));
     const head = el('div', 'np-head', top, ...lines(group, true));
 
@@ -463,9 +459,15 @@
     const tools = el('div', 'np-tools', tool('rooms', 'Rooms', 'rooms'), tool('sound', 'Sound', 'sound'),
       tool('sleep', 'Sleep timer and alarms', 'moon', sleepLeft ? `${sleepLeft} min` : 'Sleep'));
     const vrow = volume(group, {label: `${M.groupName(group, rooms())} volume`});
-    rest.append(el('div', 'np-bottom', vrow, tools));
+    rest.append(el('div', 'np-vol-row', vrow), tools);
     const side = el('div', 'strip-side', transport(group, true), volume(group, {label: 'Volume'}));
     np.append(back, art(n.art, 'np-art', kindIcon(group)), el('div', 'np-meta', head, rest), side);
+    // The side panel's button, in the top right corner of this pane.
+    if (size === 'edge') {
+      const t = button('panel-toggle press', panelShown() ? 'Hide the side panel' : 'Show the side panel', togglePanel, icon('sidebar'));
+      t.setAttribute('aria-pressed', String(panelShown()));
+      np.append(t);
+    }
     requestAnimationFrame(marquee);
   }
   // A title longer than its line glides left and back, pausing at each end. It keeps its
