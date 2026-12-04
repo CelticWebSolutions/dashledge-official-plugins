@@ -439,3 +439,14 @@ html .tool[aria-expanded=true]{background:var(--so-fill);color:var(--so-on-fill)
 .app[data-size=wide] .np-art{width:min(calc(100vh - 68px*var(--s)), calc(340px*var(--s)))}
 .np-meta .transport{max-width:calc(540px*var(--s))}
 .app[data-size=pane] .np{grid-template-rows:auto auto;align-content:center}
+
+/* The side panel, hidden with a tap: Now Playing takes its room, and the sheets slide in
+   over the right edge instead. */
+.app[data-size=edge][data-panel=off]{grid-template-columns:calc(340px*var(--s)) minmax(0,1fr)}
+.app[data-size=edge][data-panel=off] .panel{display:none}
+.app[data-size=edge][data-panel=off] .pop{position:absolute;top:0;right:0;bottom:0;width:calc(520px*var(--s));z-index:12;box-shadow:-12px 0 40px rgba(0,0,0,.45)}
+.app[data-size=edge][data-panel=off] .np-art{width:min(calc(100vh - 68px*var(--s)), calc(480px*var(--s)))}
+.panel-toggle{width:calc(44px*var(--s));height:calc(44px*var(--s));border-color:rgba(255,255,255,.24);color:var(--so-text-2);margin-left:calc(4px*var(--s))}
+html[data-mode=light] .panel-toggle{border-color:rgba(0,0,0,.16)}
+.panel-toggle[aria-pressed=true]{color:var(--so-text)}
+.np-top .np-state{margin-left:auto}

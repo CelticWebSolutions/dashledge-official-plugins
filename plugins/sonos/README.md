@@ -17,7 +17,7 @@ Every room on your Sonos system, on the Edge: what's playing everywhere, groupin
 - **Sleep & alarms sheet:** the **sleep timer** (Off, 15 or 30 minutes, 1 hour or 90 minutes, and **+15** while it runs) and your **alarms**, which you can turn on and off.
 - **On a TV:** a home theater shows how its speakers are set up (soundbar, Sub, rears) and its Night Sound, Speech Enhancement and Sub.
 - **StandBy:** with **StandBy clock** on, after 10 minutes with nothing playing it shows a large clock, tinted from the last album art. A tap brings the controls back.
-- **Layout:** the full Edge shows the rooms, now playing and the tabs side by side. A smaller placement drops the tabs, then the room list, and the smallest is one room's card.
+- **Layout:** the full Edge shows the rooms, now playing and the side panel side by side; the panel button hides the panel to give Now Playing the room. A smaller placement drops the tabs, then the room list, and the smallest is one room's card.
 - **States:** finding your system, a network with no Sonos speakers yet, and a system that stopped answering, with **Try again**.
 
 ## Connection
@@ -33,6 +33,7 @@ Local control needs UPnP, which is on unless you turned it off. In the Sonos app
 - **Room:** the room this placement opens on. Picking a room in the widget saves it here, so a reload opens on it, or on the group it has joined. **Automatic** follows whatever is playing.
 - **Sonos system:** with more than one system on the network, the one this widget controls.
 - **Lyrics:** a Lyrics tab with the song's synced lyrics from LRCLIB, when it has some. Off by default.
+- **Side panel:** Up Next, Lyrics, Favorites and Browse beside Now Playing on the full Edge. On by default; the panel button at the top right of Now Playing hides or shows it, and the choice is kept here.
 - **StandBy clock:** the large clock after 10 minutes with nothing playing. Off by default.
 - **Appearance:** Automatic, Dark or Light.
 

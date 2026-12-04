@@ -121,6 +121,13 @@
       "help": "After 10 minutes with nothing playing, shows a large clock tinted from the last album art."
     },
     {
+      "id": "panel",
+      "label": "Side panel",
+      "type": "toggle",
+      "default": true,
+      "help": "Up Next, Lyrics, Favorites and Browse beside Now Playing on the full Edge. A tap on the panel button in the widget shows or hides it."
+    },
+    {
       "id": "appearance",
       "label": "Appearance",
       "type": "choice",

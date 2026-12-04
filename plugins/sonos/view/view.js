@@ -37,6 +37,7 @@
     folder: ['M3.5 6.5h6l2 2h9v10h-17z'],
     plus: ['M12 5v14M5 12h14'],
     close: ['M6.5 6.5l11 11M17.5 6.5l-11 11'],
+    sidebar: ['M4 5h16v14H4zM14.5 5v14'],
     lyrics: ['M4.5 5.5h15v10h-9l-4.5 3.5v-3.5h-1.5zM8 9h8M8 12h5'],
     back: ['M15 5l-7 7 7 7'],
     library: ['M5 4.5v15M9.5 4.5v15M14 5.5l4.5 14'],
@@ -433,6 +434,11 @@
     const st = M.loading(group) ? 'Loading…' : M.stateText(group);
     const brow = [st, n.kind === 'track' || n.kind === 'radio' || n.kind === 'podcast' ? n.source : ''].filter(Boolean).join(' · ');
     if (brow) top.append(el('span', 'np-state', M.active(group) && !M.loading(group) ? eq() : '', el('span', '', brow)));
+    if (size === 'edge') {
+      const t = button('circle-btn panel-toggle press', panelShown() ? 'Hide the side panel' : 'Show the side panel', togglePanel, icon('sidebar'));
+      t.setAttribute('aria-pressed', String(panelShown()));
+      top.append(t);
+    }
     np.classList.toggle('changing', M.loading(group));
     const head = el('div', 'np-head', top, ...lines(group, true));
 
@@ -831,6 +837,14 @@
     return box;
   }
 
+  // The side panel shows or hides with a tap, kept with the placement (the Side panel setting).
+  let panelPick = null;
+  const panelShown = () => panelPick ?? prefs.panel !== false;
+  function togglePanel() {
+    panelPick = !panelShown();
+    redraw(true);
+    D.settings?.set?.({panel: panelPick})?.catch?.(() => {});
+  }
   // Rooms, Sound, and Sleep & alarms: a sheet over the panel on the Edge, from the bottom
   // elsewhere. It stays open as the music changes, and closes with ✕ or its button again.
   const POPS = {rooms: 'Rooms', sound: 'Sound', sleep: 'Sleep & alarms'};
@@ -865,6 +879,8 @@
     const w = innerWidth / s, h = innerHeight / s;
     size = w >= 1500 ? 'edge' : w >= 1000 && h >= 400 ? 'wide' : h >= 400 && w >= 520 ? 'pane' : w >= 520 ? 'strip' : 'tiny';
     $('app').dataset.size = size;
+    if (panelPick !== null && prefs.panel === panelPick) panelPick = null;   // saved: the setting leads again
+    $('app').dataset.panel = panelShown() ? 'on' : 'off';
   }
   function redraw(force) {
     if (held && !force) return;
