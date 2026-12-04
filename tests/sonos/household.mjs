@@ -9,6 +9,9 @@ const read = f => readFileSync(join(here, f), 'utf8');
 const json = f => JSON.parse(read(f));
 
 export function household({change} = {}) {
+  // Spotify's search replies, written in the shape its music-service endpoint answers.
+  const spotify = ({method, args}) => method === 'getMetadata' && args.id === 'search' ? read('spotify-categories.xml')
+    : method === 'search' ? read(args.id === 'albums' ? 'spotify-search-albums.xml' : 'spotify-search.xml') : '<getMetadataResult><total>0</total></getMetadataResult>';
   const groupsReply = json('groups.json');
   const data = {
     groups: groupsReply[1],
@@ -77,6 +80,7 @@ export function household({change} = {}) {
     // TuneIn's music-service endpoint, searched anonymously.
     if (host === 'legato.radiotime.com') return action === 'search' ? {text: read('tunein-search.xml')} : {status: 500, text: '<s:Fault/>'};
     if (action === 'GetString' && /R_TrialZPSerial/.test(body)) return {text: '<StringValue>00-00-5E-00-53-00:1</StringValue>'};
+    if (action === 'GetHouseholdID') return {text: `<CurrentHouseholdID>${hh.split('.')[0]}</CurrentHouseholdID>`};
     const object = /<ObjectID>([^<]*)</.exec(body)?.[1];
     if (action === 'Browse' && object === 'Q:0') return {text: pg?.queue || ''};
     if (action === 'Browse' && browse[object]) return {text: browse[object]};
@@ -90,7 +94,7 @@ export function household({change} = {}) {
   };
 
   const players = data.groups.players;
-  return {data, devices, ws, respond, log, sockets, soapLog, hh, hostOf, players, media,
+  return {data, devices, ws, respond, spotify, log, sockets, soapLog, hh, hostOf, players, media,
     // SOAP calls of one action, as [host, body].
     calls: action => soapLog.filter(([, a]) => a === action).map(([host, , body]) => [host, body]),
     // The group a room coordinates.

@@ -21,3 +21,4 @@ Recorded on 2026-12-03 from a real S2 household (14 rooms, firmware 98.1, Contro
 
 Nothing was playing when recorded except one room paused on line-in, so tests that need a playing track change the recorded shapes (state, position) rather than invent new ones.
 | `tunein-search.xml` | TuneIn's anonymous SMAPI `search` for `search:station`, term `jazz`, 4 results (no device or household values in the reply) |
+| `spotify-categories.xml`, `spotify-search.xml`, `spotify-search-albums.xml` | Written in the shape of Spotify's music-service replies (`getMetadata` id `search`, `search` for tracks and albums), with this folder's made-up tracks: a real search needs a user's sign-in, which never goes in a test |

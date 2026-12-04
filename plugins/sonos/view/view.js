@@ -81,7 +81,7 @@
   const pictures = new Map(), tints = new Map(), vivid = new Map(), backdrops = new Map(), asked = new Set();
   let queue = null, queueFor = '', queueKey = '', showPlayed = false, swipeOpen = -1, sound = null, soundFor = '';
   let crumbs = [{id: '', title: 'Browse'}], listing = null, listingFor = null;
-  let services = null, service = 'tunein', term = '', found = null, searching = '', searchError = '';
+  let services = null, service = 'tunein', term = '', found = null, searching = '', searchError = '', opened = [], linked = {}, linking = '', linkError = '';
   let pressTimer = 0, pressAt = 0, pressHeld = false, quickFor = '';
   let saved = null, alarms = null, lyrics = null, lyricsFor = '', lastPlaying = Date.now(), clearArmed = '';
   const watchedAt = new Map(), tvSound = new Map();
@@ -257,7 +257,7 @@
     play: ['transport', 'play'], pause: ['transport', 'pause'], next: ['transport', 'next'], previous: ['transport', 'previous'],
     seek: ['transport', 'seek'], modes: ['transport', 'modes'],
     volume: ['volume', 'group'], roomVolume: ['volume', 'room'], mute: ['volume', 'mute'],
-    favorite: ['play', 'favorite'], playlist: ['play', 'playlist'], source: ['play', 'source'], browsePlay: ['play', 'browse'], searchPlay: ['play', 'search'],
+    favorite: ['play', 'favorite'], playlist: ['play', 'playlist'], source: ['play', 'source'], browsePlay: ['play', 'browse'], searchPlay: ['play', 'search'], account: ['read', 'account'], open: ['read', 'open'],
     queueJump: ['queueEdit', 'jump'], queueRemove: ['queueEdit', 'remove'], queueClear: ['queueEdit', 'clear'],
     queue: ['read', 'queue'], browse: ['read', 'browse'], search: ['read', 'search'], services: ['read', 'services'], sound: ['read', 'sound'], alarms: ['read', 'alarms'], profiles: ['read', 'saved'], lyrics: ['read', 'lyrics'],
     applyProfile: ['apply', 'profile'], applyPreset: ['apply', 'preset'],
@@ -905,53 +905,129 @@
     }
   }
   // Search: a field that opens the touch keyboard, the services to search, and what they found.
-  // A result plays through the speaker, the way a browsed station does.
+  // TuneIn needs no sign-in. Spotify needs the user's sign-in, which Dashledge keeps; until
+  // then its chip shows a Sign in card. A result plays through the speakers' own account.
   function searchPane(group) {
     const box = el('div', 'search-pane');
-    if (!services) { services = [{id: 'tunein', name: 'TuneIn', linked: true}]; send('services', {}).then(r => { if (Array.isArray(r) && r.length) { services = r; redraw(true); } }).catch(() => {}); }
+    if (!services) {
+      services = [{id: 'tunein', name: 'TuneIn', linked: true}];
+      send('services', {}).then(r => {
+        if (!Array.isArray(r) || !r.length) return;
+        // A Dashledge without music-service sign-in offers only what needs none.
+        services = r.filter(x => !x.signIn || D.musicService);
+        redraw(true);
+        if (services.some(x => x.signIn)) checkLinked();
+      }).catch(() => {});
+    }
     const current = services.find(x => x.id === service) || services[0];
-    const field = button('search-field press', term ? `Search ${current.name} for ${term}, change it` : `Search ${current.name}`, () => askTerm(current),
-      icon('search'), el('span', term ? 'term' : 'hint', term || `Stations on ${current.name}`));
-    box.append(field);
     if (services.length > 1) {
       const chips = el('div', 'chips');
       for (const x of services) {
-        const c = button('chip press', `Search ${x.name}`, () => { service = x.id; found = null; if (term) runSearch(); redraw(true); }, el('span', '', x.name));
-        c.setAttribute('aria-pressed', String(x.id === service));
+        const c = button('chip press', x.name, () => { if (service === x.id) return; service = x.id; found = null; opened = []; searchError = ''; if (term && serviceReady(x)) runSearch(); redraw(true); }, el('span', '', x.name));
+        c.setAttribute('aria-pressed', String(x.id === current.id));
         chips.append(c);
       }
       box.append(chips);
     }
+    if (!serviceReady(current)) { box.append(signInCard(current)); return box; }
+    const what = current.id === 'tunein' ? `Stations on ${current.name}` : `Songs, albums and artists on ${current.name}`;
+    const field = button('search-field press', term ? `Search ${current.name} for ${term}, change it` : `Search ${current.name}`, () => askTerm(current),
+      icon('search'), el('span', term ? 'term' : 'hint', term || what));
+    box.append(field);
     if (searchError) { box.append(el('p', 'line2 idle-line', searchError)); return box; }
-    if (!term) { box.append(el('p', 'line2 idle-line', `Find a station on ${current.name} by name, city or genre.`)); return box; }
+    if (opened.length) return openedPane(group, box);
+    if (!term) { box.append(el('p', 'line2 idle-line', current.id === 'tunein' ? `Find a station on ${current.name} by name, city or genre.` : `Find something on ${current.name} to play in ${M.groupName(group, rooms())}.`)); return box; }
     if (searching) { box.append(el('p', 'line2', 'Searching…')); return box; }
-    if (!found?.items?.length) { box.append(el('p', 'line2 idle-line', `Nothing on ${current.name} for “${term}”.`)); return box; }
-    const list = el('div', 'list');
-    for (const item of found.items) {
-      const thumb = item.art ? art(item.art, 'thumb', 'radio') : el('span', 'thumb kind', icon('radio'));
-      const text = el('span', 'lines', el('span', 'line1', item.title), el('span', 'line2', el('span', 'txt', item.detail || '')));
-      const go = () => { send('searchPlay', {group: group.id, id: item.id, mode: 'now'}); trackChange(group); };
-      list.append(el('div', 'row browse-row', button('row-main press', `Play ${item.title}`, go, thumb, text), button('t-btn press', `Play ${item.title}`, go, icon('play'))));
+    const sections = found?.groups || (found?.items ? [{title: '', items: found.items}] : []);
+    if (!sections.some(sec => sec.items.length)) { box.append(el('p', 'line2 idle-line', `Nothing on ${current.name} for “${term}”.`)); return box; }
+    for (const sec of sections) {
+      if (!sec.items.length) continue;
+      if (sec.title) box.append(el('div', 'section-head', el('h2', '', sec.title)));
+      box.append(resultList(group, sec.items));
     }
-    box.append(list);
+    return box;
+  }
+  const serviceReady = x => !x.signIn || linked[x.id] === true;
+  // Whether each sign-in service is signed in for this household.
+  async function checkLinked() {
+    try {
+      const acct = await send('account', {});
+      for (const x of services.filter(s => s.signIn)) linked[x.id] = !!(await D.musicService.linked(x.sid, {household: acct.household}));
+    } catch { /* stays unknown: the card offers to sign in */ }
+    redraw(true);
+  }
+  function signInCard(x) {
+    const card = el('div', 'sign-in');
+    card.append(el('h2', '', `Search ${x.name}`));
+    if (linking === x.id) {
+      card.append(el('p', 'line2', `Finish signing in to ${x.name} in the browser on this Mac. This page updates when you’re done.`));
+      return card;
+    }
+    card.append(el('p', 'line2', `Sign in once and search ${x.name} from here. Dashledge keeps the sign-in; songs play through your speakers’ own ${x.name}.`));
+    if (linkError) card.append(el('p', 'line2 warn-text', linkError));
+    card.append(button('pill-btn primary press', `Sign in to ${x.name}`, async () => {
+      linkError = ''; linking = x.id; redraw(true);
+      try {
+        const acct = await send('account', {});
+        await D.musicService.link(x.sid, {household: acct.household, device: acct.device});
+        linked[x.id] = true;
+        if (term) runSearch();
+      } catch (e) { linkError = String(e?.message || e || 'The sign-in didn’t finish.'); }
+      linking = ''; redraw(true);
+    }, el('span', '', `Sign in to ${x.name}`)));
+    return card;
+  }
+  function resultList(group, items) {
+    const list = el('div', 'list');
+    for (const item of items) {
+      const glyph = item.kind === 'artist' ? 'artist' : item.kind === 'album' ? 'album' : item.kind === 'playlist' ? 'playlist' : item.kind === 'track' ? 'note' : item.id.startsWith('tunein:') ? 'radio' : 'folder';
+      const thumb = item.art ? art(item.art, 'thumb' + (item.kind === 'artist' ? ' round' : ''), glyph) : el('span', 'thumb kind', icon(glyph));
+      const text = el('span', 'lines', el('span', 'line1', item.title), el('span', 'line2', el('span', 'txt', item.detail || '')));
+      const go = mode => { send('searchPlay', {group: group.id, id: item.id, mode}); if (mode === 'next') toast(`${item.title} plays next`); else trackChange(group); };
+      const open = () => { opened.push({id: item.ref, title: item.title, list: null}); redraw(true); };
+      const main = item.playable ? () => go('now') : item.container ? open : () => {};
+      const row = el('div', 'row browse-row', button('row-main press', item.playable ? `Play ${item.title}` : `Open ${item.title}`, main, thumb, text));
+      if (item.playable && item.kind && item.kind !== 'radio') row.append(button('circle-btn press', `Play ${item.title} next`, () => go('next'), icon('queue')));
+      if (item.playable) row.append(button('t-btn press', `Play ${item.title}`, () => go('now'), icon('play')));
+      else if (item.container) row.append(button('circle-btn press', `Open ${item.title}`, open, icon('chevron')));
+      list.append(row);
+    }
+    return list;
+  }
+  // An artist or folder opened from the results, with a way back.
+  function openedPane(group, box) {
+    const here = opened[opened.length - 1];
+    if (!here.list && !here.asked) {
+      here.asked = true;
+      send('open', {service, id: here.id, start: 0, count: 50}).then(r => { here.list = r || {items: []}; redraw(true); }, e => { here.list = {items: [], error: String(e?.message || e)}; redraw(true); });
+    }
+    box.append(el('div', 'crumbs', button('circle-btn press', 'Back', () => { opened.pop(); redraw(true); }, icon('back')), el('h2', '', here.title)));
+    if (!here.list) { box.append(el('p', 'line2', 'Loading…')); return box; }
+    if (here.list.error) { box.append(el('p', 'line2 idle-line', here.list.error)); return box; }
+    if (!here.list.items.length) { box.append(el('p', 'line2 idle-line', 'Nothing here.')); return box; }
+    box.append(resultList(group, here.list.items));
     return box;
   }
   async function askTerm(current) {
     let next = '';
     try { next = String(await D.keyboard.open({title: `Search ${current.name}`, value: term, action: 'Search'}) || '').trim(); } catch { return; }
     if (!next) return;
-    term = next;
+    term = next; opened = [];
     runSearch();
   }
   function runSearch() {
     const asked = `${service}|${term}`;
     searching = asked; searchError = ''; found = null;
     redraw(true);
-    send('search', {service, term, start: 0, count: 30}).then(r => {
+    send('search', {service, term, start: 0, count: service === 'tunein' ? 30 : 10}).then(r => {
       if (searching !== asked) return;
       found = r || {items: []};
-    }, e => { if (searching === asked) searchError = String(e?.message || e || 'The search failed.'); })
-      .finally(() => { if (searching === asked) { searching = ''; redraw(true); } });
+    }, e => {
+      if (searching !== asked) return;
+      const said = String(e?.message || e || 'The search failed.');
+      // The service no longer takes the sign-in: back to the Sign in card.
+      if (/^Sign in to /.test(said)) { linked[service] = false; linkError = said; } else searchError = said;
+    }).finally(() => { if (searching === asked) { searching = ''; redraw(true); } });
   }
   function grouping(group, inSheet) {
     const box = el('div', 'grouping');

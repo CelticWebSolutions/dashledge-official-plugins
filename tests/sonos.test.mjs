@@ -105,7 +105,7 @@ const ROUTE = {
   play: ['transport', 'play'], pause: ['transport', 'pause'], next: ['transport', 'next'], previous: ['transport', 'previous'],
   seek: ['transport', 'seek'], modes: ['transport', 'modes'],
   volume: ['volume', 'group'], roomVolume: ['volume', 'room'], mute: ['volume', 'mute'],
-  favorite: ['play', 'favorite'], playlist: ['play', 'playlist'], source: ['play', 'source'], browsePlay: ['play', 'browse'], searchPlay: ['play', 'search'], search: ['read', 'search'], services: ['read', 'services'],
+  favorite: ['play', 'favorite'], playlist: ['play', 'playlist'], source: ['play', 'source'], browsePlay: ['play', 'browse'], searchPlay: ['play', 'search'], search: ['read', 'search'], services: ['read', 'services'], account: ['read', 'account'], open: ['read', 'open'],
   queueJump: ['queueEdit', 'jump'], queueRemove: ['queueEdit', 'remove'], queueClear: ['queueEdit', 'clear'],
   queue: ['read', 'queue'], browse: ['read', 'browse'], sound: ['read', 'sound'], alarms: ['read', 'alarms'], profiles: ['read', 'saved'], lyrics: ['read', 'lyrics'],
   applyProfile: ['apply', 'profile'], applyPreset: ['apply', 'preset'],
@@ -121,7 +121,7 @@ function load(options) {
 
 async function start(options = {}) {
   const h = household(options);
-  const c = load({devices: h.devices, ws: h.ws, respond: h.respond, storage: options.storage || {}});
+  const c = load({devices: h.devices, ws: h.ws, respond: h.respond, storage: options.storage || {}, ...(options.signedIn ? {music: h.spotify} : {})});
   await c.settle();
   await c.advance(200);
   return {h, c};
@@ -538,7 +538,6 @@ test('between tracks the room keeps its last track, loading, instead of “nothi
 
 test('TuneIn search finds stations anonymously, and one plays through the speaker', async () => {
   const {h, c} = await start();
-  assert.deepEqual((await c.command('services')).map(x => x.id), ['tunein']);
   const r = await c.command('search', {service: 'tunein', term: 'jazz'});
   assert.equal(r.total, 92);
   assert.deepEqual(r.items.slice(0, 2).map(i => [i.id, i.title, i.detail]), [['tunein:s249973', 'Smooth Jazz', 'New Orleans, United States'], ['tunein:s328971', 'One Jazz', 'London, United Kingdom']]);
@@ -562,7 +561,44 @@ test('a search term is escaped, trimmed and capped, and other services are refus
   await c.command('search', {term: '<b>&' + 'x'.repeat(300)});
   const [, , body] = h.soapLog.filter(([host]) => host === 'legato.radiotime.com').at(-1);
   assert.match(body, /<term>&lt;b&gt;&amp;x{96}<\/term>/);
-  await assert.rejects(c.command('search', {service: 'spotify', term: 'jazz'}), /can’t be searched here yet/);
+  await assert.rejects(c.command('search', {service: 'deezer', term: 'jazz'}), /can’t be searched here yet/);
   await assert.rejects(c.command('searchPlay', {group: h.groupOf('Office').id, id: 'tunein:s1'}), /Browse to it again/);
+});
+
+test('Spotify waits for the sign-in, then searches by group and a result plays through the speakers’ account', async () => {
+  {
+    const {c} = await start();
+    assert.deepEqual((await c.command('services')).map(x => x.id), ['tunein', 'spotify']);
+    await assert.rejects(c.command('search', {service: 'spotify', term: 'jazz'}), /Sign in to Spotify first/);
+  }
+  const {h, c} = await start({signedIn: true});
+  const acct = await c.command('account');
+  assert.equal(acct.household, h.hh.split('.')[0], 'the UPnP household, as the sign-in is made for');
+  assert.equal(acct.device, '00-00-5E-00-53-00:1');
+  const r = await c.command('search', {service: 'spotify', term: 'jazz'});
+  assert.deepEqual(r.groups.map(g => [g.title, g.total]), [['Tracks', 250], ['Albums', 40]]);
+  const [track, other] = r.groups[0].items;
+  assert.deepEqual([track.title, track.detail, track.kind, track.playable, track.duration], ['Low Tide Signals', 'The Coastline Society · Harbour Lights', 'track', true, 246000]);
+  assert.equal(other.title, 'Paper & Lanterns');
+  const [album, artist] = r.groups[1].items;
+  assert.deepEqual([album.kind, album.playable, artist.kind, artist.playable, artist.container], ['album', true, 'artist', false, true]);
+  // Every call went through Dashledge's music service for the household, never the network.
+  assert.ok(c.musicCalls.every(x => x.service === 12 && x.household === acct.household));
+  assert.ok(!h.soapLog.some(([host]) => /spotify|sonos\.com/.test(host)));
+
+  const office = h.groupOf('Office');
+  await c.command('searchPlay', {group: office.id, id: track.id, mode: 'next'});
+  const [, queued] = h.calls('AddURIToQueue').at(-1);
+  assert.match(queued, /<EnqueuedURI>x-sonos-spotify:spotify%3Atrack%3A4QxDOjgpYtQDxxbWPuEJOy\?sid=12&amp;flags=8224&amp;sn=2<\/EnqueuedURI>/);
+  assert.match(queued, /00032020spotify%3Atrack%3A4QxDOjgpYtQDxxbWPuEJOy/);
+  assert.match(queued, /SA_RINCON3079_X_#Svc3079-0-Token/);
+  assert.match(queued, /<EnqueueAsNext>1<\/EnqueueAsNext>/);
+  await c.command('searchPlay', {group: office.id, id: album.id, mode: 'now'});
+  assert.match(h.calls('AddURIToQueue').at(-1)[1], /x-rincon-cpcontainer:1004206cspotify%3Aalbum%3A2\?sid=12&amp;flags=8300&amp;sn=2/);
+  assert.ok(h.calls('RemoveAllTracksFromQueue').length >= 1, 'play now replaces the queue');
+  const opened = await c.command('open', {service: 'spotify', id: artist.ref});
+  assert.equal(c.musicCalls.at(-1).method, 'getMetadata');
+  assert.equal(c.musicCalls.at(-1).args.id, 'spotify:artist:1');
+  assert.ok(Array.isArray(opened.items));
 });
 

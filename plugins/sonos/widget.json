@@ -8,7 +8,7 @@
   "icon": "icon.svg",
   "license": "MIT",
   "homepage": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/sonos",
-  "minAppVersion": "0.34.0",
+  "minAppVersion": "0.35.0",
   "view": {
     "entry": "view/index.html",
     "viewport": "native",
@@ -88,7 +88,11 @@
     "settings.choices",
     "ui",
     "images",
-    "keyboard"
+    "keyboard",
+    "music.services"
+  ],
+  "musicServices": [
+    {"id": 12, "name": "Spotify", "endpoint": "https://spotify-v5.ws.sonos.com/smapi", "link": "appLink"}
   ],
   "settings": [
     {
