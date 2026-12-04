@@ -676,6 +676,8 @@
     if (size === 'tiny' && g) { const c = card(g, 'card tiny-card'); c.id = 'tinyCard'; tiny.replaceWith(c); }
     tick();
   }
+  // A tap on the StandBy clock brings the controls back for another 10 minutes.
+  $('standby').addEventListener('pointerdown', e => { e.preventDefault(); lastPlaying = Date.now(); tick(); });
   // Once a second: positions, times and rings of what's playing, without rebuilding anything.
   function tick() {
     const now = Date.now();
