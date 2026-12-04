@@ -413,8 +413,20 @@
     const thumb = group.now?.art ? art(group.now.art, 'thumb', kindIcon(group)) : el('span', 'thumb', icon(kindIcon(group)));
     const row = el('div', 'card-row', thumb, el('div', 'lines', ...lines(group)));
     if (group.can?.play || group.can?.pause) row.append(ring(group));
-    c.append(row, volume(group, {label: `${M.groupName(group, rooms())} volume`}));
+    c.append(row, meter(group));
     return c;
+  }
+  // A card's volume, shown but not draggable: a slider in a scrolling list catches fingers
+  // meant for scrolling. Volume changes from Now Playing and the Rooms sheet.
+  function meter(group) {
+    const v = Math.max(0, Math.min(100, Number(group.volume) || 0));
+    const fill = el('span', 'm-fill');
+    fill.style.width = v + '%';
+    const m = el('div', 'card-vol' + (group.muted ? ' muted' : ''), icon(group.muted ? 'muted' : 'speaker'), el('span', 'm-track', fill), el('span', 'val num', String(v)));
+    m.setAttribute('role', 'meter');
+    m.setAttribute('aria-label', `${M.groupName(group, rooms())} volume`);
+    m.setAttribute('aria-valuenow', String(v));
+    return m;
   }
 
   // ---------------------------------------------------------- now playing ----
