@@ -521,3 +521,18 @@ html[data-mode=light] .rv-btn{background:rgba(0,0,0,.07)}
 .quick .row-main .line1{font-size:calc(19px*var(--s));font-weight:600}
 .pop-head{touch-action:none;cursor:grab}
 .qa-icon.go svg.i{transform:rotate(-90deg)}
+
+/* Motion: pictures fade in once, sheets slide in, the side panel opens and closes, and a
+   pressed control gives a little. Only transform and opacity move, besides the panel. */
+@media (prefers-reduced-motion:no-preference){
+  img.fade-in{animation:fade-in 450ms ease-out both}
+  @keyframes fade-in{from{opacity:0}}
+  .pop.enter{animation:pop-side .26s cubic-bezier(.2,.8,.2,1)}
+  .app:not([data-size=edge]):not([data-size=wide]) .pop.enter{animation-name:pop-up}
+  @keyframes pop-side{from{transform:translateX(calc(48px*var(--s)));opacity:0}}
+  @keyframes pop-up{from{transform:translateY(40%)}}
+  .panel.enter{animation:pop-side .3s cubic-bezier(.2,.8,.2,1)}
+  .press{transition:opacity .1s ease-in,transform .14s ease-out}
+  .press:active,.press.edge-pressed{transform:scale(.97);opacity:.8}
+  .q-row.swipe.gone{transition:opacity .15s}
+}

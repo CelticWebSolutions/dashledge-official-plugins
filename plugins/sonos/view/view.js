@@ -128,6 +128,8 @@
   const SLOTS = 3, RETRY = [2000, 8000, 30000];
   const waiting = [], tries = new Map(), failedArt = new Set();
   let loading = 0;
+  // When each picture arrived, so it fades in once however often the page is redrawn.
+  const arrived = new Map(), FADE = 450;
   function picture(path, box = null) {
     if (!path) return '';
     if (pictures.has(path)) return pictures.get(path);
@@ -143,6 +145,7 @@
       loading++;
       D.image(path, {keepUntil: Date.now() + 7 * 864e5}).then(url => {
         pictures.set(path, url);
+        arrived.set(path, Date.now());
         const img = new Image();
         img.onload = () => { study(path, img); redraw(true); };
         img.src = url;
@@ -249,7 +252,12 @@
   function art(path, cls, fallback) {
     const box = el('span', cls), want = M.artPath(path);
     const url = pictures.get(want);
-    if (url) { const img = el('img'); img.alt = ''; img.src = url; box.append(img); return box; }
+    if (url) {
+      const img = el('img'); img.alt = ''; img.src = url; box.append(img);
+      const age = Date.now() - (arrived.get(want) || 0);
+      if (age < FADE) { img.className = 'fade-in'; img.style.animationDelay = `-${age}ms`; }
+      return box;
+    }
     if (!want || failedArt.has(want)) { box.append(icon(fallback)); return box; }
     // A pulsing placeholder until the picture arrives.
     box.classList.add('skeleton');
@@ -974,6 +982,9 @@
   function togglePanel() {
     panelPick = !panelShown();
     redraw(true);
+    const side = $('panel');
+    side.classList.remove('enter');
+    if (panelPick) { void side.offsetWidth; side.classList.add('enter'); }
     D.settings?.set?.({panel: panelPick})?.catch?.(() => {});
   }
   // Rooms, Sound, and Sleep & alarms: a sheet over the panel on the Edge, from the bottom
@@ -986,6 +997,8 @@
     $('app').dataset.pop = pop || '';
     if (box.hidden) { box.dataset.was = ''; return; }
     const top = box.dataset.was === pop ? body.scrollTop : 0;
+    // Slides in when it opens, not when it switches from one sheet to another.
+    if (!box.dataset.was) { box.classList.remove('enter'); void box.offsetWidth; box.classList.add('enter'); }
     box.dataset.was = pop;
     if (pop === 'quick') {
       const g = groupOf(quickFor);
