@@ -1,0 +1,547 @@
+/* Sonos, as its own app looks in late 2026: a black canvas, white type, colour only from the
+   album art, circles and pills, room cards with a progress-ring play button and a chunky
+   volume bar with no thumb.
+
+   Tokens (sources, read 2026-12-03):
+   - The Sonos app's App Store screenshots (iPhone and iPad, 2026 tabs release), sampled:
+     background #000, room card #242424, slider track and art wells #3a3a3a, settings sheet
+     #212325, sheet rows #38393b, secondary text on black #8a8a8a, on cards 70% white; card
+     radius 16pt, art 8pt (tiles) and 12pt (Now Playing), 6pt thumbs; volume bar ~9pt, round
+     caps, white fill, no thumb; the play button's 1.5pt ring fills with the track position;
+     a 4-bar equaliser on the playing card; output glyph with a room-count badge.
+   - sonos.com main.css: buttons rounded-[80px] (pill), hover opacity .7, active .5, 100ms
+     ease-in; product tiles 20px radius, 1px #e0e0e0 border; greys #f4f4f4, #e0e0e0, #737373;
+     sheet easing cubic-bezier(.2,.6,.35,1); type 400/500 weights, display tracking -0.01em.
+   - Sonos's typeface is Aktiv Grotesk (Dalton Maag, commercial). We use Inter 4 (variable,
+     Latin subset), SIL Open Font License 1.1 (fonts/OFL-inter.txt), the closest open grotesk.
+
+   Every view token is prefixed --so-. Sizes are reference pixels times --dl-scale. The art
+   colour is a solid fill picked once per track; the blurred art is a still bitmap on its own
+   layer. Nothing that moves every second sits on a gradient. */
+@font-face{font-family:"Inter";font-weight:100 900;font-style:normal;font-display:block;src:url("fonts/inter-var-latin.woff2") format("woff2-variations"),url("fonts/inter-var-latin.woff2") format("woff2")}
+
+:root{
+  --s:var(--dl-scale,1);
+  --so-font:"Inter",-apple-system,"Helvetica Neue",sans-serif;
+  --so-r-card:calc(16px*var(--s));--so-r-art-l:calc(12px*var(--s));--so-r-art:calc(8px*var(--s));--so-r-thumb:calc(6px*var(--s));
+  --so-tap:calc(44px*var(--s));
+  --so-gap:calc(16px*var(--s));--so-pad:calc(20px*var(--s));--so-gutter:calc(24px*var(--s));
+  --so-ease:cubic-bezier(.2,.6,.35,1);
+  --so-tint:#2a2a2a;
+}
+html[data-mode=dark],html:not([data-mode]){
+  --so-bg:#000;--so-pane:#0e0e0e;--so-card:#242424;--so-card-hi:#2e2e2e;--so-well:#3a3a3a;
+  --so-sheet:#212325;--so-row:#38393b;--so-line:rgba(255,255,255,.1);--so-ring:#3a3d3e;
+  --so-text:#fff;--so-text-2:rgba(255,255,255,.7);--so-text-3:#8a8a8a;--so-off:rgba(255,255,255,.35);
+  --so-fill:#fff;--so-on-fill:#000;--so-scrim:rgba(0,0,0,.6);
+  color-scheme:dark;
+}
+html[data-mode=light]{
+  --so-bg:#fff;--so-pane:#f7f7f7;--so-card:#f4f4f4;--so-card-hi:#ececec;--so-well:#e0e0e0;
+  --so-sheet:#fff;--so-row:#f4f4f4;--so-line:rgba(0,0,0,.08);--so-ring:#cccccc;
+  --so-text:#000;--so-text-2:#333;--so-text-3:#737373;--so-off:rgba(0,0,0,.3);
+  --so-fill:#000;--so-on-fill:#fff;--so-scrim:rgba(0,0,0,.3);
+  color-scheme:light;
+}
+
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:var(--so-bg);color:var(--so-text);font-family:var(--so-font);font-size:calc(15px*var(--s));
+  -webkit-font-smoothing:antialiased;font-feature-settings:"cv11" 1,"ss01" 1;letter-spacing:-.005em}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--so-text);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+svg.i{width:calc(24px*var(--s));height:calc(24px*var(--s));fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg.i.solid{fill:currentColor;stroke:none}
+[hidden]{display:none !important}
+.press{transition:opacity .1s ease-in}
+.press:active{opacity:.5}
+
+/* ------------------------------------------------------------------ layout ---- */
+.app{position:absolute;inset:0;display:grid;gap:0}
+.app[data-size=edge]{grid-template-columns:calc(440px*var(--s)) minmax(0,1fr) calc(560px*var(--s))}
+.app[data-size=wide]{grid-template-columns:calc(380px*var(--s)) minmax(0,1fr)}
+.app[data-size=wide] .panel,.app[data-size=pane] .panel,.app[data-size=pane] .rooms,
+.app[data-size=strip] .panel,.app[data-size=strip] .rooms,.app[data-size=tiny] .panel,.app[data-size=tiny] .rooms{display:none}
+.app[data-size=pane],.app[data-size=strip],.app[data-size=tiny]{grid-template-columns:minmax(0,1fr)}
+
+/* ------------------------------------------------------------------- rooms ---- */
+.rooms{display:flex;flex-direction:column;min-height:0;background:var(--so-bg);padding:var(--so-gutter) 0 0 var(--so-gutter)}
+.rooms-head{display:flex;align-items:center;gap:calc(10px*var(--s));padding-right:var(--so-gutter);margin-bottom:calc(14px*var(--s))}
+.home-title{font-size:calc(30px*var(--s));font-weight:700;letter-spacing:-.02em;margin:0;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.circle-btn{width:var(--so-tap);height:var(--so-tap);border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--so-ring);flex:none}
+.scroller{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.scroller::-webkit-scrollbar{display:none}
+.room-list{flex:1;min-height:0;display:flex;flex-direction:column;gap:calc(12px*var(--s));padding:0 var(--so-gutter) var(--so-gutter) 0}
+
+.card{position:relative;background:var(--so-card);border-radius:var(--so-r-card);padding:calc(16px*var(--s)) calc(18px*var(--s));display:flex;flex-direction:column;gap:calc(12px*var(--s));
+  cursor:pointer;transition:background-color .6s var(--so-ease)}
+.card[aria-current=true]{background:var(--card-tint,var(--so-card-hi))}
+.card-names{display:flex;flex-direction:column;font-size:calc(20px*var(--s));font-weight:700;letter-spacing:-.01em;line-height:1.18;padding-right:calc(36px*var(--s))}
+.card-names span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card-names .more{font-size:calc(15px*var(--s));font-weight:500;color:var(--so-text-2)}
+.eq{position:absolute;top:calc(18px*var(--s));right:calc(18px*var(--s));display:flex;align-items:flex-end;gap:calc(2.5px*var(--s));height:calc(18px*var(--s))}
+.eq i{display:block;width:calc(3px*var(--s));background:currentColor;border-radius:2px;height:40%;animation:eq 1s ease-in-out infinite alternate}
+.eq i:nth-child(2){animation-delay:-.4s}.eq i:nth-child(3){animation-delay:-.7s}.eq i:nth-child(4){animation-delay:-.2s}
+@keyframes eq{0%{height:25%}50%{height:100%}100%{height:45%}}
+.card-row{display:flex;align-items:center;gap:calc(14px*var(--s));min-width:0}
+.thumb{width:calc(64px*var(--s));height:calc(64px*var(--s));border-radius:var(--so-r-thumb);background:var(--so-well);flex:none;object-fit:cover;display:grid;place-items:center;color:var(--so-text-2);overflow:hidden}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb svg.i{width:calc(30px*var(--s));height:calc(30px*var(--s))}
+.lines{flex:1;min-width:0;display:flex;flex-direction:column;gap:calc(3px*var(--s))}
+.line1{font-size:calc(17px*var(--s));font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.line2{font-size:calc(14px*var(--s));color:var(--so-text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:calc(6px*var(--s))}
+.line2 .src{width:calc(16px*var(--s));height:calc(16px*var(--s));border-radius:50%;background:var(--so-text-2);color:var(--so-card);display:grid;place-items:center;font-size:calc(9px*var(--s));font-weight:800;flex:none}
+.line2 .txt{overflow:hidden;text-overflow:ellipsis}
+.idle-line{color:var(--so-text-3)}
+
+.out{position:relative;width:var(--so-tap);height:var(--so-tap);display:grid;place-items:center;flex:none;color:var(--so-text-2)}
+.out b{position:absolute;top:calc(6px*var(--s));right:calc(5px*var(--s));min-width:calc(15px*var(--s));height:calc(15px*var(--s));border-radius:999px;background:var(--so-text);color:var(--so-bg);
+  font-size:calc(10px*var(--s));font-weight:700;display:grid;place-items:center;padding:0 calc(3px*var(--s))}
+
+/* The play button: a ring that fills with the track's position. */
+.ring{position:relative;width:calc(48px*var(--s));height:calc(48px*var(--s));border-radius:50%;display:grid;place-items:center;flex:none}
+.ring svg.track{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.ring svg.track circle{fill:none;stroke-width:2}
+.ring .bg{stroke:var(--so-ring)}
+.ring .fg{stroke:var(--so-text);stroke-linecap:round;transition:stroke-dashoffset 1s linear}
+.changing .ring .fg{transition:none}
+.ring svg.i{width:calc(20px*var(--s));height:calc(20px*var(--s))}
+
+/* The volume bar: chunky, white, no thumb; a range input lies over it for the finger. */
+.vol{display:flex;align-items:center;gap:calc(12px*var(--s));min-height:var(--so-tap)}
+.vol .mute{width:var(--so-tap);height:var(--so-tap);margin:calc(-10px*var(--s)) calc(-10px*var(--s)) calc(-10px*var(--s)) calc(-12px*var(--s));display:grid;place-items:center;color:var(--so-text-2)}
+.vol .mute[aria-pressed=true]{color:var(--so-text-3)}
+.bar{position:relative;flex:1;height:var(--so-tap);display:flex;align-items:center}
+.bar .track{position:relative;width:100%;height:calc(9px*var(--s));border-radius:999px;background:var(--so-well);overflow:hidden;transition:height .12s ease}
+.bar .fill{position:absolute;inset:0 auto 0 0;background:var(--so-fill);border-radius:999px}
+.bar[data-muted] .fill{opacity:.35}
+.bar input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;-webkit-appearance:none;appearance:none}
+.bar.held .track{height:calc(14px*var(--s))}
+.vol .val{min-width:calc(30px*var(--s));text-align:right;font-size:calc(15px*var(--s));font-weight:500;color:var(--so-text-2)}
+.card[aria-current=true] .bar .track,.np .bar .track{background:rgba(255,255,255,.28)}
+html[data-mode=light] .card[aria-current=true] .bar .track,html[data-mode=light] .np .bar .track{background:rgba(0,0,0,.14)}
+
+/* ------------------------------------------------------------- now playing ---- */
+.np{position:relative;min-width:0;min-height:0;overflow:hidden;background:var(--so-pane);
+  display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:calc(40px*var(--s));padding:calc(36px*var(--s)) calc(44px*var(--s))}
+.np-backdrop{position:absolute;inset:0;background-size:100% 100%;pointer-events:none}
+.np > *:not(.np-backdrop),.np-head,.np-rest,.strip-side{position:relative}
+.np-art{width:min(calc(100vh - 72px*var(--s)), calc(520px*var(--s)));aspect-ratio:1;border-radius:var(--so-r-art-l);overflow:hidden;background:var(--so-well);
+  box-shadow:0 calc(18px*var(--s)) calc(50px*var(--s)) rgba(0,0,0,.35);display:grid;place-items:center;color:var(--so-text-2)}
+.np-art img{width:100%;height:100%;object-fit:cover;display:block}
+.np-art svg.i{width:38%;height:38%;stroke-width:1.1}
+.np-meta{display:flex;flex-direction:column;min-width:0;gap:calc(14px*var(--s))}
+.np-top{display:flex;align-items:center;gap:calc(10px*var(--s))}
+.pill{display:inline-flex;align-items:center;gap:calc(8px*var(--s));height:var(--so-tap);padding:0 calc(16px*var(--s)) 0 calc(12px*var(--s));border-radius:999px;background:rgba(255,255,255,.14);
+  font-weight:600;font-size:calc(16px*var(--s));max-width:100%;min-width:0}
+html[data-mode=light] .pill{background:rgba(0,0,0,.07)}
+.pill span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill svg.i{width:calc(20px*var(--s));height:calc(20px*var(--s))}
+.np-state{font-size:calc(14px*var(--s));color:var(--so-text-2);font-weight:500;margin-left:auto}
+.np-title{font-size:calc(40px*var(--s));font-weight:650;letter-spacing:-.025em;line-height:1.08;margin:calc(6px*var(--s)) 0 0;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.np-sub{font-size:calc(19px*var(--s));color:var(--so-text-2);display:flex;align-items:center;gap:calc(8px*var(--s));min-width:0}
+.np-sub .src{width:calc(20px*var(--s));height:calc(20px*var(--s));font-size:calc(11px*var(--s));border-radius:50%;background:var(--so-text-2);color:#000;display:grid;place-items:center;font-weight:800;flex:none}
+.np-sub .txt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scrub{display:flex;flex-direction:column;gap:calc(6px*var(--s));margin-top:calc(6px*var(--s))}
+.scrub .bar{height:calc(28px*var(--s))}
+.scrub .bar .track{height:calc(4px*var(--s))}
+.scrub .bar.held .track{height:calc(8px*var(--s))}
+.times{display:flex;justify-content:space-between;font-size:calc(13px*var(--s));color:var(--so-text-2);font-weight:500}
+.transport{display:flex;align-items:center;gap:calc(22px*var(--s))}
+.t-btn{width:calc(52px*var(--s));height:calc(52px*var(--s));border-radius:50%;display:grid;place-items:center;color:var(--so-text)}
+.t-btn[aria-pressed=false]{color:var(--so-text-2)}
+.t-btn[aria-pressed=true]{position:relative}
+.t-btn[aria-pressed=true]::after{content:"";position:absolute;bottom:calc(5px*var(--s));width:calc(4px*var(--s));height:calc(4px*var(--s));border-radius:50%;background:currentColor}
+.t-btn:disabled{color:var(--so-off);cursor:default}
+.t-btn svg.i{width:calc(26px*var(--s));height:calc(26px*var(--s))}
+.t-play{width:calc(76px*var(--s));height:calc(76px*var(--s));border-radius:50%;background:var(--so-fill);color:var(--so-on-fill);display:grid;place-items:center}
+.t-play:disabled{background:var(--so-well);color:var(--so-off);cursor:default}
+.t-play svg.i{width:calc(30px*var(--s));height:calc(30px*var(--s))}
+.np .vol{margin-top:calc(4px*var(--s));max-width:calc(640px*var(--s))}
+.np .vol .mute{color:var(--so-text)}
+.np .vol .val{color:var(--so-text)}
+.np-tools{display:flex;gap:calc(8px*var(--s))}
+.np-tools .circle-btn{border-color:rgba(255,255,255,.24)}
+html[data-mode=light] .np-tools .circle-btn{border-color:rgba(0,0,0,.16)}
+.np-empty{grid-column:1/-1;justify-self:center;text-align:center;color:var(--so-text-2)}
+
+/* --------------------------------------------------------------------- panel ---- */
+.panel{display:flex;flex-direction:column;min-height:0;background:var(--so-bg);padding:var(--so-gutter) var(--so-gutter) 0}
+.tabs{display:flex;gap:calc(4px*var(--s));background:var(--so-card);border-radius:999px;padding:calc(4px*var(--s));align-self:flex-start;margin-bottom:calc(16px*var(--s))}
+.tab{height:calc(40px*var(--s));padding:0 calc(16px*var(--s));border-radius:999px;font-weight:600;font-size:calc(15px*var(--s));color:var(--so-text-2);white-space:nowrap}
+.tab[aria-selected=true]{background:var(--so-row);color:var(--so-text)}
+html[data-mode=light] .tab[aria-selected=true]{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.panel-body{flex:1;min-height:0;padding-bottom:var(--so-gutter)}
+.section-head{display:flex;align-items:baseline;justify-content:space-between;margin:0 0 calc(10px*var(--s))}
+.section-head h2{font-size:calc(20px*var(--s));font-weight:650;margin:0;letter-spacing:-.01em}
+.section-head .act{font-size:calc(15px*var(--s));color:var(--so-text-3);font-weight:500;min-height:var(--so-tap);padding:0 calc(4px*var(--s))}
+
+.fav-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(16px*var(--s)) calc(14px*var(--s))}
+.fav{display:flex;flex-direction:column;gap:calc(7px*var(--s));text-align:left;min-width:0}
+.fav .art{aspect-ratio:1;border-radius:var(--so-r-art);overflow:hidden;background:var(--so-well)}
+.fav .art img{width:100%;height:100%;object-fit:cover;display:block}
+.fav .name{font-size:calc(15px*var(--s));font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fav .detail{font-size:calc(13px*var(--s));color:var(--so-text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:calc(-4px*var(--s))}
+
+.list{display:flex;flex-direction:column}
+.row{display:flex;align-items:center;gap:calc(14px*var(--s));min-height:calc(64px*var(--s));padding:calc(6px*var(--s)) 0;text-align:left;width:100%}
+.row + .row{border-top:1px solid var(--so-line)}
+.row .thumb{width:calc(48px*var(--s));height:calc(48px*var(--s))}
+.row .dur{font-size:calc(14px*var(--s));color:var(--so-text-3)}
+.row[aria-current=true] .line1{font-weight:700}
+.row.played{opacity:.45}
+.row .now-eq{position:static;height:calc(14px*var(--s));color:var(--so-text)}
+
+/* Grouping: every room with a check and its own volume. */
+.grouping .row{min-height:calc(70px*var(--s))}
+.check{width:calc(28px*var(--s));height:calc(28px*var(--s));border-radius:50%;border:1.5px solid var(--so-ring);display:grid;place-items:center;flex:none}
+.check[aria-checked=true]{background:var(--so-fill);border-color:var(--so-fill);color:var(--so-on-fill)}
+.check svg.i{width:calc(16px*var(--s));height:calc(16px*var(--s));stroke-width:2.6}
+.room-check{display:flex;align-items:center;gap:calc(14px*var(--s));min-height:var(--so-tap);width:calc(210px*var(--s));flex:none;text-align:left}
+.room-check .lines .line1{font-weight:600}
+.grouping .vol{flex:1}
+
+/* Sound settings: grouped rows in one rounded container. */
+.group-box{background:var(--so-card);border-radius:var(--so-r-card);padding:0 calc(18px*var(--s));margin-bottom:calc(16px*var(--s))}
+.setting{display:flex;align-items:center;gap:calc(14px*var(--s));min-height:calc(60px*var(--s))}
+.setting + .setting{border-top:1px solid var(--so-line)}
+.setting .label{flex:1;font-size:calc(16px*var(--s));font-weight:500}
+.setting .label small{display:block;color:var(--so-text-3);font-size:calc(13px*var(--s));font-weight:400}
+.setting .bar{flex:none;width:calc(220px*var(--s))}
+.setting .val{min-width:calc(28px*var(--s));text-align:right;color:var(--so-text-2)}
+.switch{width:calc(52px*var(--s));height:calc(32px*var(--s));border-radius:999px;background:var(--so-well);position:relative;flex:none;transition:background-color .15s}
+.switch::after{content:"";position:absolute;top:calc(3px*var(--s));left:calc(3px*var(--s));width:calc(26px*var(--s));height:calc(26px*var(--s));border-radius:50%;background:#fff;transition:transform .15s var(--so-ease);box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.switch[aria-checked=true]{background:var(--so-fill)}
+.switch[aria-checked=true]::after{transform:translateX(calc(20px*var(--s)));background:var(--so-on-fill)}
+.chips{display:flex;gap:calc(8px*var(--s));flex-wrap:wrap}
+.chip{height:calc(40px*var(--s));padding:0 calc(14px*var(--s));border-radius:999px;background:var(--so-row);font-weight:600;font-size:calc(14px*var(--s))}
+.chip.big{height:var(--so-tap);padding:0 calc(18px*var(--s)) 0 calc(14px*var(--s));display:inline-flex;align-items:center;gap:calc(8px*var(--s));font-size:calc(15px*var(--s));background:rgba(255,255,255,.12)}
+html[data-mode=light] .chip.big{background:rgba(0,0,0,.06)}
+.chip.big svg.i{width:calc(20px*var(--s));height:calc(20px*var(--s))}
+.chip[aria-pressed=true]{background:var(--so-fill);color:var(--so-on-fill)}
+
+/* ---------------------------------------------------------- compact sizes ---- */
+.app[data-size=wide] .np{gap:calc(28px*var(--s));padding:calc(28px*var(--s)) calc(32px*var(--s))}
+.app[data-size=pane] .np{grid-template-columns:auto minmax(0,1fr);padding:calc(24px*var(--s));gap:calc(24px*var(--s))}
+.app[data-size=pane] .np-art{width:calc(200px*var(--s))}
+.app[data-size=pane] .np-meta{grid-column:1/-1}
+.app[data-size=pane] .np{grid-template-rows:auto 1fr;align-content:start}
+.app[data-size=pane] .np-meta{display:contents}
+.app[data-size=pane] .np-head{grid-column:2;align-self:end}
+.app[data-size=pane] .np-rest{grid-column:1/-1;display:flex;flex-direction:column;gap:calc(12px*var(--s))}
+.np-head{display:flex;flex-direction:column;gap:calc(10px*var(--s));min-width:0}
+.np-rest{display:flex;flex-direction:column;gap:calc(14px*var(--s));min-width:0}
+.app[data-size=pane] .np-title{font-size:calc(26px*var(--s))}
+.app[data-size=pane] .np-sub{font-size:calc(15px*var(--s))}
+.app[data-size=pane] .transport{justify-content:space-between}
+.app[data-size=pane] .np-tools,.app[data-size=strip] .np-tools,.app[data-size=tiny] .np-tools{display:none}
+
+/* Strip: one row, like the app's mini player. */
+.app[data-size=strip] .np{grid-template-columns:auto minmax(0,1fr) auto;padding:calc(16px*var(--s)) calc(20px*var(--s));gap:calc(18px*var(--s))}
+.app[data-size=strip] .np-art{width:calc(132px*var(--s))}
+.app[data-size=strip] .np-state{display:none}
+.app[data-size=strip] .pill{height:calc(36px*var(--s));font-size:calc(14px*var(--s))}
+.app[data-size=strip] .np-title{-webkit-line-clamp:1;display:block;white-space:nowrap;text-overflow:ellipsis}
+.app[data-size=strip] .np-meta{display:contents}
+.app[data-size=strip] .np-head{gap:calc(6px*var(--s))}
+.app[data-size=strip] .np-rest{grid-column:2/4;grid-row:1;align-self:end;display:none}
+.app[data-size=strip] .np-title{font-size:calc(22px*var(--s))}
+.app[data-size=strip] .np-sub{font-size:calc(14px*var(--s))}
+.app[data-size=strip] .scrub,.app[data-size=strip] .t-shuffle,.app[data-size=strip] .t-repeat{display:none}
+.app[data-size=strip] .strip-side{display:flex}
+.strip-side{display:none;flex-direction:column;align-items:flex-end;gap:calc(10px*var(--s))}
+.strip-side .transport{gap:calc(6px*var(--s))}
+.strip-side .vol{width:calc(190px*var(--s))}
+.strip-side .t-play{width:calc(60px*var(--s));height:calc(60px*var(--s))}
+
+/* Tiny: the app's room card, one group. */
+.tiny-card{display:none}
+.app[data-size=tiny] .np{display:none}
+.app[data-size=tiny] .tiny-card{display:flex;position:absolute;inset:0;border-radius:0;padding:calc(16px*var(--s))}
+.app[data-size=tiny] .tiny-card .card-names{font-size:calc(18px*var(--s))}
+
+/* ------------------------------------------------------------------- sheet ---- */
+.sheet-scrim{position:absolute;inset:0;background:var(--so-scrim);z-index:10;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--so-sheet);border-radius:var(--so-r-card) var(--so-r-card) 0 0;width:min(100%, calc(620px*var(--s)));max-height:92%;display:flex;flex-direction:column;
+  padding:calc(8px*var(--s)) var(--so-pad) 0;animation:up .24s var(--so-ease)}
+.grabber{width:calc(36px*var(--s));height:calc(5px*var(--s));border-radius:999px;background:var(--so-well);align-self:center;margin-bottom:calc(10px*var(--s))}
+.sheet .room-list{padding-right:0}
+@keyframes up{from{transform:translateY(30%);opacity:0}}
+
+/* ------------------------------------------------------------------- whole ---- */
+.whole{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(14px*var(--s));text-align:center;padding:var(--so-gutter);background:var(--so-bg)}
+.rings{position:relative;width:calc(120px*var(--s));height:calc(120px*var(--s))}
+.rings i{position:absolute;inset:0;border-radius:50%;border:1px solid var(--so-text);opacity:.12}
+.rings i:nth-child(2){inset:18%;opacity:.22}.rings i:nth-child(3){inset:36%;opacity:.4}
+.rings b{position:absolute;inset:46%;border-radius:50%;background:var(--so-text)}
+.whole.connecting .rings i{animation:pulse 2.4s var(--so-ease) infinite}
+.whole.connecting .rings i:nth-child(2){animation-delay:.3s}.whole.connecting .rings i:nth-child(3){animation-delay:.6s}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06);opacity:.05}}
+.whole p{margin:0;max-width:calc(460px*var(--s));color:var(--so-text-2);font-size:calc(16px*var(--s))}
+.whole .big{color:var(--so-text);font-size:calc(22px*var(--s));font-weight:650}
+.btn{height:var(--so-tap);padding:0 calc(22px*var(--s));border-radius:999px;background:var(--so-fill);color:var(--so-on-fill);font-weight:600}
+.toast{position:absolute;left:50%;bottom:calc(20px*var(--s));transform:translateX(-50%);background:var(--so-sheet);color:var(--so-text);padding:calc(10px*var(--s)) calc(18px*var(--s));border-radius:999px;z-index:20;font-weight:500;box-shadow:0 4px 18px rgba(0,0,0,.4)}
+
+@media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
+html .chip.big[aria-pressed=true],html[data-mode] .chip.big[aria-pressed=true]{background:var(--so-fill);color:var(--so-on-fill)}
+.check[aria-checked=false] svg{visibility:hidden}
+.np-sub{flex-wrap:wrap;row-gap:calc(2px*var(--s))}
+.np-sub .album{flex-basis:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--so-text-2);padding-left:calc(28px*var(--s))}
+.app[data-size=strip] .np-sub .album{display:none}
+.app[data-size=edge] .fav-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+
+/* ------------------------------------------------------------- t12 pieces ---- */
+.battery{display:inline-flex;align-items:center;gap:calc(4px*var(--s));font-size:calc(13px*var(--s));font-weight:500;color:var(--so-text-2)}
+.battery svg.i{width:calc(18px*var(--s));height:calc(18px*var(--s))}
+.battery.low{color:#ff5a4a}
+.card-names span.battery{white-space:nowrap}
+.tv-setup{width:calc(240px*var(--s));height:auto;fill:none;stroke:var(--so-text);stroke-width:2}
+.tv-setup .on{fill:rgba(255,255,255,.14)}
+.tv-setup .off{opacity:.3;stroke-dasharray:4 4}
+html[data-mode=light] .tv-setup .on{fill:rgba(0,0,0,.08)}
+.tv-box{display:flex;flex-direction:column;gap:calc(10px*var(--s))}
+.tv-levels{display:flex;flex-direction:column;max-width:calc(560px*var(--s))}
+.tv-levels .setting{min-height:var(--so-tap)}
+.tv-levels .bar{width:calc(260px*var(--s))}
+.app[data-size=pane] .tv-setup,.app[data-size=strip] .tv-setup,.app[data-size=strip] .tv-box,.app[data-size=wide] .tv-setup{display:none}
+.crumbs{display:flex;align-items:center;gap:calc(10px*var(--s));margin-bottom:calc(10px*var(--s))}
+.crumbs h2{font-size:calc(20px*var(--s));font-weight:650;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.browse-row{gap:calc(8px*var(--s))}
+.row-main{display:flex;align-items:center;gap:calc(14px*var(--s));flex:1;min-width:0;min-height:var(--so-tap);text-align:left}
+.preset-box{margin-bottom:calc(18px*var(--s))}
+.standby{position:absolute;inset:0;z-index:15;background:var(--so-bg);display:flex;align-items:center;justify-content:center}
+.standby-time{font-size:min(60vh, calc(300px*var(--s)));font-weight:700;letter-spacing:-.04em;color:var(--standby-tint,var(--so-text));line-height:1}
+
+/* ------------------------------------------------------------- touch panel ---- */
+/* The panel holds things to play; Rooms, Sound and Sleep open as sheets. Every target is at
+   least 52 reference pixels (≥ 44 on the Edge at any scale), rows 80, tabs 56. */
+.app[data-size=edge] .panel,.app[data-size=edge] .pop{grid-column:3;grid-row:1}
+.tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:calc(4px*var(--s));align-self:stretch;border-radius:calc(18px*var(--s));padding:calc(4px*var(--s));margin-bottom:calc(18px*var(--s))}
+.tab{height:calc(56px*var(--s));padding:0 calc(8px*var(--s));border-radius:calc(14px*var(--s));display:flex;align-items:center;justify-content:center;gap:calc(8px*var(--s));font-size:calc(16px*var(--s))}
+.tab svg.i{width:calc(22px*var(--s));height:calc(22px*var(--s))}
+.section-head{align-items:center;min-height:calc(52px*var(--s))}
+.section-head h2{font-size:calc(22px*var(--s))}
+.pane-note{font-size:calc(17px*var(--s));color:var(--so-text-3);margin:calc(12px*var(--s)) 0;line-height:1.4}
+
+.row{min-height:calc(80px*var(--s));gap:calc(16px*var(--s))}
+.row .thumb{width:calc(60px*var(--s));height:calc(60px*var(--s))}
+.row .line1{font-size:calc(18px*var(--s))}
+.row .line2{font-size:calc(15px*var(--s))}
+.row .dur{font-size:calc(15px*var(--s))}
+.q-row{padding:0}
+.q-row .row-main{min-height:calc(80px*var(--s))}
+.row-main.played{opacity:.45}
+.row-main[aria-current=true] .line1{font-weight:700}
+.x-btn{width:calc(56px*var(--s));height:calc(56px*var(--s));border-radius:50%;display:grid;place-items:center;color:var(--so-text-3);flex:none}
+.x-btn svg.i{width:calc(22px*var(--s));height:calc(22px*var(--s))}
+.pill-btn{min-height:calc(48px*var(--s));padding:0 calc(20px*var(--s));border-radius:999px;background:var(--so-row);font-weight:600;font-size:calc(15px*var(--s));display:inline-flex;align-items:center;gap:calc(8px*var(--s));transition:background-color .2s ease}
+.pill-btn.warn{background:#e5484d;color:#fff}
+.browse-row .circle-btn,.browse-row .t-btn{width:calc(56px*var(--s));height:calc(56px*var(--s))}
+.chip{height:calc(52px*var(--s));padding:0 calc(20px*var(--s));font-size:calc(16px*var(--s));display:inline-flex;align-items:center}
+.chip.big{height:calc(56px*var(--s));font-size:calc(16px*var(--s))}
+.chips{gap:calc(10px*var(--s))}
+.setting{min-height:calc(72px*var(--s))}
+.switch{width:calc(60px*var(--s));height:calc(36px*var(--s))}
+.switch::after{width:calc(30px*var(--s));height:calc(30px*var(--s))}
+.switch[aria-checked=true]::after{transform:translateX(calc(24px*var(--s)))}
+
+/* Sheet buttons under the volume: labelled pills, lit while their sheet is open. */
+.np-tools{gap:calc(10px*var(--s));flex-wrap:wrap}
+.tool{height:calc(52px*var(--s));padding:0 calc(20px*var(--s)) 0 calc(16px*var(--s));border-radius:999px;display:inline-flex;align-items:center;gap:calc(8px*var(--s));
+  font-weight:600;font-size:calc(16px*var(--s));background:rgba(255,255,255,.12)}
+html[data-mode=light] .tool{background:rgba(0,0,0,.07)}
+.tool svg.i{width:calc(22px*var(--s));height:calc(22px*var(--s))}
+html .tool[aria-expanded=true]{background:var(--so-fill);color:var(--so-on-fill)}
+
+/* The sheet: over the panel on the Edge, from the bottom at other sizes. */
+.pop{display:flex;flex-direction:column;min-height:0;background:var(--so-sheet);z-index:5;padding:var(--so-gutter) var(--so-gutter) 0}
+.app:not([data-size=edge]) .pop{position:absolute;left:0;right:0;bottom:0;max-height:92%;z-index:12;border-radius:var(--so-r-card) var(--so-r-card) 0 0;box-shadow:0 -8px 32px rgba(0,0,0,.45)}
+.app[data-size=wide] .pop{left:auto;top:0;max-height:none;width:calc(560px*var(--s));border-radius:0}
+.pop-head{display:flex;align-items:center;gap:calc(12px*var(--s));min-height:calc(56px*var(--s));margin-bottom:calc(12px*var(--s))}
+.pop-title{flex:1;min-width:0;margin:0;font-size:calc(24px*var(--s));font-weight:700;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pop-close{width:calc(56px*var(--s));height:calc(56px*var(--s));border-radius:50%;display:grid;place-items:center;background:var(--so-row);flex:none}
+.pop-body{flex:1;min-height:0;padding-bottom:var(--so-gutter)}
+
+/* Lyrics: big lines, the one playing bright, the rest dim; a tap plays from a line. */
+.lyrics{padding:calc(6px*var(--s)) 0 45%}
+.ly-list{display:flex;flex-direction:column;gap:calc(14px*var(--s))}
+.ly-line{display:block;margin:0;width:100%;text-align:left;font-size:calc(30px*var(--s));font-weight:700;line-height:1.22;letter-spacing:-.015em;color:var(--so-text);opacity:.3;transition:opacity .35s ease;min-height:var(--so-tap)}
+.ly-list:not(.synced) .ly-line{opacity:.9;font-size:calc(24px*var(--s));font-weight:600}
+.ly-line[aria-current=true]{opacity:1}
+.ly-credit{margin:calc(28px*var(--s)) 0 0;font-size:calc(13px*var(--s));color:var(--so-text-3)}
+
+/* Art loading: the box pulses (opacity only, so nothing is repainted) until the picture
+   arrives; with no picture it shows what the item is. */
+.skeleton{position:relative;overflow:hidden;background:var(--so-well)}
+.skeleton::after{content:"";position:absolute;inset:0;background:var(--so-text);opacity:0;animation:skel 1.4s ease-in-out infinite}
+@keyframes skel{50%{opacity:.07}}
+@media (prefers-reduced-motion:reduce){.skeleton::after{animation:none;opacity:.04}}
+.thumb.kind{background:var(--so-row);color:var(--so-text-2)}
+
+
+.tool span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Between two tracks: the last one stays, dimmed, its art pulsing, until the new one lands. */
+.np-title,.np-sub,.np-art,.card .line1,.card .line2,.card .thumb{transition:opacity .3s ease}
+.np.changing .np-title,.np.changing .np-sub,.card.changing .line1,.card.changing .line2{opacity:.5}
+.np.changing .np-art,.card.changing .card-row .thumb{position:relative;opacity:.75}
+.np.changing .np-art::after,.card.changing .card-row .thumb::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--so-text);opacity:0;animation:skel 1.4s ease-in-out infinite;pointer-events:none}
+.skel-line{display:block;width:60%;height:.8em;border-radius:6px;background:var(--so-well);animation:skelb 1.4s ease-in-out infinite}
+@keyframes skelb{50%{opacity:.5}}
+@media (prefers-reduced-motion:reduce){.np.changing .np-art::after,.card.changing .card-row .thumb::after,.skel-line{animation:none}}
+.np .scrub{transition:opacity .3s ease}.np.changing .scrub{opacity:.3}
+/* Never squeezed by a tight row: always a circle. */
+.t-btn,.t-play,.ring,.circle-btn,.x-btn,.pop-close{flex:none;aspect-ratio:1}
+.np-meta .transport{justify-content:space-between;gap:calc(8px*var(--s))}
+
+/* ------------------------------------------------------------------ polish ---- */
+/* The Edge: a slimmer room column so the track has room; art sized by the height. */
+.app[data-size=edge]{grid-template-columns:calc(340px*var(--s)) minmax(0,1fr) calc(520px*var(--s))}
+.np{gap:calc(36px*var(--s));padding:calc(34px*var(--s)) calc(40px*var(--s))}
+.np-art{width:min(calc(100vh - 68px*var(--s)), calc(440px*var(--s)))}
+.np-meta{gap:calc(12px*var(--s));justify-content:center}
+.np-head{display:flex;flex-direction:column;gap:calc(6px*var(--s));min-width:0}
+.np-top{margin-bottom:calc(6px*var(--s))}
+.np-state{display:inline-flex;align-items:center;gap:calc(8px*var(--s));font-size:calc(12px*var(--s));font-weight:650;letter-spacing:.14em;text-transform:uppercase;color:var(--so-text-2);white-space:nowrap;overflow:hidden;min-width:0}
+.np-state span{overflow:hidden;text-overflow:ellipsis}
+.np-state .eq{position:static;height:calc(12px*var(--s));gap:calc(2px*var(--s))}
+.np-state .eq i{width:calc(2.5px*var(--s))}
+.np-title{display:block;font-size:calc(46px*var(--s));font-weight:700;letter-spacing:-.03em;line-height:1.12;margin:0;white-space:nowrap;overflow:hidden;-webkit-line-clamp:unset}
+.np-title .mq{display:inline-block;will-change:transform}
+.np-title .mq.run{animation:mq linear infinite}
+@keyframes mq{0%,15%{transform:translateX(0)}50%,65%{transform:translateX(var(--mq-dist))}100%{transform:translateX(0)}}
+@media (prefers-reduced-motion:reduce){.np-title .mq.run{animation:none}.np-title{text-overflow:ellipsis}}
+.np-sub{font-size:calc(22px*var(--s));font-weight:500;color:var(--so-text);opacity:.82}
+.np-album{margin:0;font-size:calc(16px*var(--s));color:var(--so-text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scrub{margin-top:calc(10px*var(--s))}
+.t-play{width:calc(84px*var(--s));height:calc(84px*var(--s))}
+.t-play svg.i{width:calc(34px*var(--s));height:calc(34px*var(--s))}
+/* Volume and the three sheets share the last row. */
+.np-bottom{display:flex;align-items:center;gap:calc(18px*var(--s));min-width:0}
+.np-bottom .vol{flex:1;min-width:calc(160px*var(--s));margin:0;max-width:none}
+.np-bottom .np-tools{display:flex;gap:calc(8px*var(--s));flex:none}
+.np-bottom .tool{width:calc(72px*var(--s));height:calc(64px*var(--s))}
+
+/* Room cards: the group in one line, the rooms with it in a quiet line below. */
+.room-list{gap:calc(10px*var(--s))}
+.card{padding:calc(14px*var(--s)) calc(16px*var(--s));gap:calc(10px*var(--s))}
+.card-names{gap:calc(2px*var(--s));padding-right:calc(30px*var(--s))}
+.card-names .lead{font-size:calc(19px*var(--s));font-weight:700;letter-spacing:-.01em}
+.card-names .with{font-size:calc(14px*var(--s));font-weight:500;color:var(--so-text-2)}
+.card .thumb{width:calc(54px*var(--s));height:calc(54px*var(--s))}
+.card-row{gap:calc(12px*var(--s))}
+.card .line1{font-size:calc(16px*var(--s))}
+.card .line2{font-size:calc(13px*var(--s))}
+.home-title{font-size:calc(26px*var(--s))}
+.app[data-size=wide]{grid-template-columns:calc(300px*var(--s)) minmax(0,1fr)}
+.app[data-size=wide] .np-art{width:min(calc(100vh - 68px*var(--s)), calc(340px*var(--s)))}
+.np-meta .transport{max-width:calc(540px*var(--s))}
+.app[data-size=pane] .np{grid-template-rows:auto auto;align-content:center}
+
+/* The side panel, hidden with a tap: Now Playing takes its room, and the sheets slide in
+   over the right edge instead. */
+.app[data-size=edge][data-panel=off]{grid-template-columns:calc(340px*var(--s)) minmax(0,1fr)}
+.app[data-size=edge][data-panel=off] .panel{display:none}
+.app[data-size=edge][data-panel=off] .pop{position:absolute;top:0;right:0;bottom:0;width:calc(520px*var(--s));z-index:12;box-shadow:-12px 0 40px rgba(0,0,0,.45)}
+.app[data-size=edge][data-panel=off] .np-art{width:min(calc(100vh - 68px*var(--s)), calc(480px*var(--s)))}
+.np > .panel-toggle{position:absolute;top:calc(16px*var(--s));right:calc(16px*var(--s));width:calc(56px*var(--s));height:calc(56px*var(--s));
+  border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.12);color:var(--so-text);z-index:2}
+html[data-mode=light] .np > .panel-toggle{background:rgba(0,0,0,.07)}
+.np > .panel-toggle svg.i{width:calc(26px*var(--s));height:calc(26px*var(--s))}
+.app[data-size=edge] .np-top{padding-right:calc(60px*var(--s))}
+.np-top .np-state{margin-left:auto}
+
+/* Volume across the whole width, with a thick track for a finger; the three sheets in
+   their own row below it. */
+.np-vol-row .vol{width:100%;max-width:none;margin:0}
+.np-vol-row .bar{height:calc(52px*var(--s))}
+.np-vol-row .bar .track{height:calc(16px*var(--s))}
+.np-vol-row .bar.held .track{height:calc(22px*var(--s))}
+.np-vol-row .vol .mute{width:calc(52px*var(--s));height:calc(52px*var(--s))}
+.np-vol-row .vol .mute svg.i{width:calc(28px*var(--s));height:calc(28px*var(--s))}
+.np-vol-row .vol .val{font-size:calc(18px*var(--s));min-width:calc(36px*var(--s))}
+.np-rest > .np-tools{display:flex;gap:calc(10px*var(--s));flex-wrap:nowrap}
+.np-rest > .np-tools .tool{flex-direction:row;height:calc(52px*var(--s));padding:0 calc(20px*var(--s)) 0 calc(16px*var(--s));gap:calc(8px*var(--s));border-radius:999px;font-size:calc(16px*var(--s));min-width:0}
+.np-meta{gap:calc(10px*var(--s))}
+.np-rest > .np-tools{margin-top:calc(14px*var(--s))}
+
+/* A card's volume: a meter, not a slider. */
+.card-vol{display:flex;align-items:center;gap:calc(12px*var(--s));color:var(--so-text-2);min-height:calc(24px*var(--s))}
+.card-vol svg.i{width:calc(20px*var(--s));height:calc(20px*var(--s))}
+.m-track{position:relative;flex:1;height:calc(6px*var(--s));border-radius:999px;background:var(--so-well);overflow:hidden}
+.card[aria-current=true] .m-track{background:rgba(255,255,255,.22)}
+html[data-mode=light] .card[aria-current=true] .m-track{background:rgba(0,0,0,.12)}
+.m-fill{position:absolute;inset:0 auto 0 0;background:var(--so-text);border-radius:999px;transition:width .3s var(--so-ease)}
+.card-vol.muted .m-fill{opacity:.35}
+.card-vol .val{min-width:calc(26px*var(--s));text-align:right;font-size:calc(14px*var(--s));font-weight:500}
+
+/* The selected card, compact; each room's volume under the group's. */
+.card.compact{gap:calc(8px*var(--s))}
+.np-vol-row{position:relative}
+.rv-btn{display:inline-flex;align-items:center;gap:calc(6px*var(--s));height:calc(52px*var(--s));padding:0 calc(14px*var(--s));border-radius:999px;background:rgba(255,255,255,.12);font-weight:600;font-size:calc(16px*var(--s));flex:none;margin-left:calc(6px*var(--s))}
+html[data-mode=light] .rv-btn{background:rgba(0,0,0,.07)}
+.rv-btn svg.i{width:calc(20px*var(--s));height:calc(20px*var(--s))}
+.rv-btn svg.i:last-child{transform:rotate(180deg)}
+.rv-btn[aria-expanded=true] svg.i:last-child{transform:none}
+.rv-pop{position:absolute;left:0;right:0;bottom:calc(100% + 8px*var(--s));z-index:6;background:var(--so-sheet);border-radius:var(--so-r-card);padding:calc(8px*var(--s)) calc(18px*var(--s));
+  box-shadow:0 calc(16px*var(--s)) calc(40px*var(--s)) rgba(0,0,0,.5);max-height:min(60vh, calc(330px*var(--s)));overflow-y:auto}
+.rv-row{display:flex;align-items:center;gap:calc(14px*var(--s));min-height:calc(64px*var(--s))}
+.rv-row + .rv-row{border-top:1px solid var(--so-line)}
+.rv-name{width:calc(140px*var(--s));flex:none;font-weight:600;font-size:calc(17px*var(--s));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rv-row .vol{flex:1}
+.rv-row .bar .track{height:calc(12px*var(--s))}
+
+/* Up Next: played tracks fold away; a row slides left over its Remove panel. */
+.played-toggle{display:flex;align-items:center;gap:calc(10px*var(--s));min-height:var(--so-tap);padding:0 calc(16px*var(--s));color:var(--so-text-2);font-size:calc(17px*var(--s));font-weight:600;border-radius:var(--so-r-row)}
+.played-toggle svg.i{width:calc(20px*var(--s));height:calc(20px*var(--s));transform:rotate(-90deg);transition:transform .2s}
+.played-toggle[aria-expanded=true] svg.i{transform:none}
+.q-row.swipe{display:flex;gap:0;align-items:stretch;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:none;touch-action:pan-x pan-y}
+.q-row.swipe::-webkit-scrollbar{display:none}
+.q-row.swipe>.row-main{flex:0 0 100%;background:inherit}
+.q-del{flex:0 0 100%;margin-left:2px;display:flex;align-items:stretch;justify-content:flex-start;background:#d8343f;color:#fff;border-radius:0 var(--so-r-row) var(--so-r-row) 0}
+.q-del-face{display:flex;align-items:center;gap:calc(10px*var(--s));padding:0 calc(28px*var(--s));font-size:calc(17px*var(--s));font-weight:700}
+.q-del-face svg.i{width:calc(22px*var(--s));height:calc(22px*var(--s))}
+.q-row.swipe.gone{opacity:0;transition:opacity .15s}
+
+/* The cover slides between the previous and next track. */
+.np-frame{position:relative}
+.art-swipe{display:flex;width:100%;height:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x pan-y}
+.art-swipe::-webkit-scrollbar{display:none}
+.art-swipe>*{flex:0 0 100%;width:100%;height:100%}
+.art-face{display:grid;place-items:center}
+.np-art .ghost{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(12px*var(--s));color:var(--so-text-2);font-size:calc(18px*var(--s));font-weight:600;background:var(--so-well)}
+.np-art .ghost svg.i{width:calc(44px*var(--s));height:calc(44px*var(--s))}
+
+/* A room's quick actions, from a long press on its card. */
+.quick .row-main{min-height:calc(72px*var(--s))}
+.qa-icon{width:calc(48px*var(--s));height:calc(48px*var(--s));border-radius:50%;display:grid;place-items:center;background:var(--so-row);flex:none}
+.qa-icon svg.i{width:calc(22px*var(--s));height:calc(22px*var(--s))}
+.quick .row-main .line1{font-size:calc(19px*var(--s));font-weight:600}
+.pop-head{touch-action:none;cursor:grab}
+.qa-icon.go svg.i{transform:rotate(-90deg)}
+
+/* Motion: pictures fade in once, sheets slide in, the side panel opens and closes, and a
+   pressed control gives a little. Only transform and opacity move, besides the panel. */
+@media (prefers-reduced-motion:no-preference){
+  img.fade-in{animation:fade-in 450ms ease-out both}
+  @keyframes fade-in{from{opacity:0}}
+  .pop.enter{animation:pop-side .26s cubic-bezier(.2,.8,.2,1)}
+  .app:not([data-size=edge]):not([data-size=wide]) .pop.enter{animation-name:pop-up}
+  @keyframes pop-side{from{transform:translateX(calc(48px*var(--s)));opacity:0}}
+  @keyframes pop-up{from{transform:translateY(40%)}}
+  .panel.enter{animation:pop-side .3s cubic-bezier(.2,.8,.2,1)}
+  .press{transition:opacity .1s ease-in,transform .14s ease-out}
+  .press:active,.press.edge-pressed{transform:scale(.97);opacity:.8}
+  .q-row.swipe.gone{transition:opacity .15s}
+}
+
+/* The playing cover's colour on what moves: progress, volume, meters and the open tab. */
+.np .bar .fill,.pop .bar .fill,.card[aria-current=true] .m-fill{background:var(--so-accent,var(--so-fill))}
+.np-state .eq,.now-eq,.card[aria-current=true] .eq{color:var(--so-accent,currentColor)}
+.tab[aria-selected=true] svg.i{color:var(--so-accent,currentColor)}
+/* The cover fills its square inside the sliding track; a held card shows it's about to open. */
+.art-face{position:relative;overflow:hidden;width:100%;height:100%}
+.art-face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.card.holding{transform:scale(.97);opacity:.85;transition:transform .15s,opacity .15s}

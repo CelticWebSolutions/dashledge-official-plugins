@@ -1,0 +1,16 @@
+[
+ {
+  "namespace": "playlists:1",
+  "householdId": "Sonos_TESTHOUSEHOLD00000000000.TESTSUFFIX",
+  "locationId": "lc_00000000000000000000000000000000",
+  "response": "getPlaylists",
+  "success": true,
+  "type": "playlistsList",
+  "cmdId": "4"
+ },
+ {
+  "_objectType": "playlistsList",
+  "version": "RINCON_00000000000D01400:100",
+  "playlists": []
+ }
+]
