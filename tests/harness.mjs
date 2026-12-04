@@ -195,18 +195,77 @@ export const recordedLeap = replies => (type, url) => replies[type + ' ' + url];
  * - `snmp(index)`: the values SNMP connection `index` reports now, or throws to fail.
  * - `leap`: `{respond, refuse}` for a "lutron-leap" connector; see fakeLeap.
  * - `dir`: load from this folder instead of plugins/<name> (the harness's own tests).
+ * - `devices`: for a manifest with `discover`, the devices found on the network, as
+ *   Dashledge 0.34.0+ hands them over: [{id, name, host, port, household, txt}] (`port`
+ *   defaults to the declared one). `c.devices(list)` changes them later.
+ * - `ws(socket)`: plays the server for each WebSocket the connector opens. `socket.url`,
+ *   `socket.received` (texts the connector sent), `socket.onmessage = text => …`,
+ *   `socket.send(text)`, `socket.close(code)`, `socket.refuse(message)`. Sockets open on
+ *   the next settle unless refused. `c.sockets` lists every one.
  */
-export function loadConnector(name, {respond = () => ({status: 404}), connections = [], storage = {}, start = Date.UTC(2026, 10, 27, 19), random, snmp, leap, dir} = {}) {
+export function loadConnector(name, {respond = () => ({status: 404}), connections = [], storage = {}, start = Date.UTC(2026, 10, 27, 19), random, snmp, leap, dir, devices = [], ws = () => {}} = {}) {
   const base = dir || pluginDir(name);
   const m = dir ? JSON.parse(readFileSync(join(dir, 'widget.json'), 'utf8')) : manifest(name);
   const hosts = m.connector?.hosts || [];
   const storageLimit = m.connector?.storage ?? 64 * 1024;
-  const allowed = url => hosts.some(h => url === h || url.startsWith(h + '/')) || connections.some(c => url.startsWith(c.address));
+  // Like Dashledge's check_reach: a declared host or a connection, else (with `discover`)
+  // a device found right now, at its address, on the declared port and schemes only.
+  const discover = m.discover;
+  let found = [];
+  const setDevices = list => { found = (list || []).map(d => Object.freeze({name: d.id?.split('@')[1] ?? d.id, port: discover?.port, household: null, txt: {}, addresses: [d.host], announcedPort: d.port ?? discover?.port, ...d, ...(discover ? {port: discover.port} : {})})); };
+  setDevices(devices);
+  const onDevice = url => {
+    if (!discover) return false;
+    let u;
+    try { u = new URL(url); } catch { return false; }
+    const scheme = u.protocol.slice(0, -1);
+    const port = Number(u.port || (scheme === 'http' || scheme === 'ws' ? 80 : 443));
+    return (discover.schemes || ['http']).includes(scheme) && port === discover.port && !u.username && found.some(d => d.host === u.hostname);
+  };
+  const asHttp = url => url.replace(/^ws(s?):/, 'http$1:');
+  const allowed = url => hosts.some(h => asHttp(url) === h || asHttp(url).startsWith(h + '/')) || connections.some(c => asHttp(url).startsWith(c.address)) || onDevice(url);
+  const deviceHandlers = [];
+  const sockets = [];
+  let nextSocket = 1;
   const clock = fakeClock(start);
   const emitted = [], requests = [], logs = [], commands = new Map(), snmpRequests = [];
   const settle = async () => { for (let i = 0; i < 20; i++) await new Promise(r => setImmediate(r)); };
   let audioHandler = null;
   const bridge = fakeLeap(leap, connections, m.sources?.auth, settle);
+
+  // The connector's WebSocket, as Dashledge's prelude gives it; the test plays the server.
+  class FakeSocket {
+    constructor(url) {
+      url = String(url);
+      this.url = url;
+      this.readyState = 0;
+      this.onopen = this.onmessage = this.onclose = this.onerror = null;
+      if (!allowed(url)) throw new Error('Dashledge refuses ' + url + ': not a connector host, the connection or a device found');
+      if (sockets.filter(s => s.client.readyState < 2).length >= 8) throw new Error('A connector may keep at most 8 sockets open.');
+      const client = this;
+      const server = {
+        id: nextSocket++, url, received: [], onmessage: null, refused: false, client,
+        send: text => { if (client.readyState === 1) client.onmessage?.({type: 'message', data: String(text)}); },
+        close: (code = 1000) => { if (client.readyState < 3) { client.readyState = 3; client.onclose?.({type: 'close', code}); } },
+        refuse: message => { server.refused = true; client.readyState = 3; client.onerror?.({type: 'error', message}); client.onclose?.({type: 'close', code: 1006}); },
+      };
+      this.server = server;
+      sockets.push(server);
+      ws(server);
+      queueMicrotask(() => { if (!server.refused && client.readyState === 0) { client.readyState = 1; client.onopen?.({type: 'open'}); } });
+    }
+    send(data) {
+      if (this.readyState !== 1) throw new Error('WebSocket is not open');
+      this.server.received.push(String(data));
+      this.server.onmessage?.(String(data));
+    }
+    close() {
+      if (this.readyState >= 2) return;
+      this.readyState = 3;
+      Promise.resolve().then(() => this.onclose?.({type: 'close', code: 1000}));
+    }
+  }
+  Object.assign(FakeSocket, {CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3});
 
   class FakeDate extends Date {
     constructor(...args) { super(...(args.length ? args : [clock.now])); }
@@ -238,7 +297,10 @@ export function loadConnector(name, {respond = () => ({status: 404}), connection
         },
       },
       ...(snmp ? {snmp: snmpHost(m, connections, snmp, snmpRequests)} : {}),
+      devices: () => found,
+      onDevices: handler => { if (typeof handler !== 'function') throw new Error('onDevices needs a function'); deviceHandlers.push(handler); },
     },
+    WebSocket: FakeSocket,
     async fetch(url, init = {}) {
       url = String(url);
       requests.push({url, method: init.method || 'GET', body: init.body});
@@ -252,9 +314,13 @@ export function loadConnector(name, {respond = () => ({status: 404}), connection
     ...(random ? {Math: Object.assign(Object.create(Math), {random})} : {}),
   });
   vm.runInContext(readFileSync(join(base, m.connector.entry), 'utf8'), context, {filename: m.connector.entry});
+  // Dashledge hands the first device list over just after the connector starts.
+  if (discover) queueMicrotask(() => { for (const h of deviceHandlers) h(found); });
 
   return {
-    emitted, requests, snmpRequests, logs, storage, clock, leap: bridge,
+    emitted, requests, snmpRequests, logs, storage, clock, leap: bridge, sockets,
+    // Devices appear, move or go away: the connector hears the new list.
+    async devices(list) { setDevices(list); for (const h of deviceHandlers) h(found); await settle(); },
     last: () => emitted[emitted.length - 1],
     settle,
     advance: ms => clock.advance(ms, settle),

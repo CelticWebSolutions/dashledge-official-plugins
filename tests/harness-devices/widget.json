@@ -1,0 +1,9 @@
+{
+  "apiVersion": 2,
+  "id": "plugin.dashledge.harness-devices",
+  "title": "Harness devices",
+  "icon": "icon.svg",
+  "view": {"entry": "index.html"},
+  "discover": {"bonjour": "_sonos._tcp", "port": 1400, "schemes": ["http", "ws"], "household": "hhid"},
+  "connector": {"entry": "connector.js", "hosts": ["https://lrclib.net"], "commands": ["reach"]}
+}
