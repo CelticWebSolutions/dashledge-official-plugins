@@ -78,7 +78,7 @@
   let data = null, error = null, prefs = {}, theme = null, size = 'edge';
   let selected = '', tab = 'next', held = 0, drawnKey = '', sheet = null, pop = null;
   const pictures = new Map(), tints = new Map(), backdrops = new Map(), asked = new Set();
-  let queue = null, queueFor = '', sound = null, soundFor = '';
+  let queue = null, queueFor = '', queueKey = '', showPlayed = false, swipeOpen = -1, sound = null, soundFor = '';
   let crumbs = [{id: '', title: 'Browse'}], listing = null, listingFor = null;
   let saved = null, alarms = null, lyrics = null, lyricsFor = '', lastPlaying = Date.now(), clearArmed = '';
   const watchedAt = new Map(), tvSound = new Map();
@@ -641,15 +641,28 @@
     else if (tab === 'lyrics') body.append(lyricsPane(group));
     else body.append(upNext(group));
   }
+  // Up Next opens at what's playing: played tracks fold behind a button above it. A row
+  // slides left to show Remove, and a long slide removes it. The slide rides on sideways
+  // scrolling, because the Edge replays a touch as down and up with no moves between, and a
+  // sideways swipe over anything that can't scroll turns the page.
   function upNext(group) {
     const box = el('div');
     if (group.now?.kind === 'tv' || group.now?.kind === 'linein') {
       box.append(el('div', 'section-head', el('h2', '', 'Up Next')), el('p', 'line2 idle-line', group.now.kind === 'tv' ? 'The source is the TV, which has no queue.' : 'The source is Line-In, which has no queue.'));
       return box;
     }
-    if (queueFor !== group.id) {
-      queueFor = group.id; queue = null;
-      send('queue', {group: group.id, start: 0, count: 100}).then(q => { if (queueFor === group.id) { queue = q; redraw(true); } });
+    // Fetched again when the track changes, so the playing row follows the music.
+    const key = group.id + '|' + M.trackKey(group.now);
+    if (queueFor !== group.id || (queueKey !== key && !M.loading(group))) {
+      if (queueFor !== group.id) { queue = null; showPlayed = false; swipeOpen = -1; }
+      queueFor = group.id; queueKey = key;
+      const load = start => send('queue', {group: group.id, start, count: 100}).then(q => {
+        if (queueFor !== group.id || !q) return;
+        // A long queue: the page with the playing track and twenty before it.
+        if (start === 0 && q.position > 0 && !(q.items || []).some(i => i.index === q.position)) return load(Math.max(0, q.position - 21));
+        queue = q; redraw(true);
+      }).catch(() => {});
+      load(0);
     }
     const head = el('div', 'section-head', el('h2', '', 'Up Next'));
     if (queue?.total) {
@@ -666,26 +679,73 @@
     }
     box.append(head);
     if (!queue) { box.append(el('p', 'line2', 'Loading the queue…')); return box; }
-    if (!queue.items?.length) { box.append(el('p', 'line2 idle-line', group.now?.kind === 'tv' ? 'The TV is playing; there’s no queue.' : 'The queue is empty.')); return box; }
+    if (!queue.items?.length) { box.append(el('p', 'line2 idle-line', 'The queue is empty.')); return box; }
     const list = el('div', 'list');
+    const played = queue.position > 0 ? queue.items.filter(i => i.index < queue.position) : [];
+    const before = queue.items[0]?.index > 1 ? queue.items[0].index - 1 : 0;
+    if (played.length || before) {
+      const n = played.length + before;
+      const t = button('played-toggle press', showPlayed ? 'Hide played tracks' : `Show ${n} played`, () => { showPlayed = !showPlayed; redraw(true); },
+        icon('chevron'), el('span', '', showPlayed ? 'Hide played' : `${n} played`));
+      t.setAttribute('aria-expanded', String(showPlayed));
+      list.append(t);
+    }
     for (const item of queue.items) {
-      const on = item.index === queue.position;
-      const row = button('row-main press' + (item.index < queue.position ? ' played' : ''), `Play ${item.title}`, () => { send('queueJump', {group: group.id, index: item.index}); trackChange(group); },
-        art(item.art, 'thumb', 'note'), el('span', 'lines', el('span', 'line1', item.title), el('span', 'line2', el('span', 'txt', item.artist || ''))));
+      const on = item.index === queue.position, past = item.index < queue.position;
+      if (past && !showPlayed) continue;
+      const row = button('row-main press' + (past ? ' played' : ''), `Play ${item.title}`, () => {
+        if (swipeOpen === item.index) { swipeOpen = -1; redraw(true); return; }
+        send('queueJump', {group: group.id, index: item.index}); trackChange(group);
+      }, art(item.art, 'thumb', 'note'), el('span', 'lines', el('span', 'line1', item.title), el('span', 'line2', el('span', 'txt', item.artist || ''))));
       row.setAttribute('aria-current', String(on));
       row.append(on && M.active(group) ? Object.assign(eq(), {className: 'eq now-eq'}) : el('span', 'dur num', M.clockText(item.duration)));
-      const line = el('div', 'row q-row', row);
-      if (!on) line.append(button('x-btn press', `Remove ${item.title}`, () => {
-        send('queueRemove', {group: group.id, index: item.index});
-        queue = {...queue, total: queue.total - 1, position: queue.position > item.index ? queue.position - 1 : queue.position,
-          items: queue.items.filter(i => i !== item).map(i => i.index > item.index ? {...i, index: i.index - 1} : i)};
-        redraw(true);
-      }, icon('close')));
-      list.append(line);
+      list.append(on ? el('div', 'row q-row', row) : swipeRow(row, item, () => removeQueued(group, item)));
     }
     box.append(list);
-    if (queue.total > queue.items.length) box.append(el('p', 'line2 idle-line', `${queue.total - queue.items.length} more`));
+    if (queue.total > queue.items[queue.items.length - 1].index) box.append(el('p', 'line2 idle-line', `${queue.total - queue.items[queue.items.length - 1].index} more`));
     return box;
+  }
+  function removeQueued(group, item) {
+    send('queueRemove', {group: group.id, index: item.index});
+    swipeOpen = -1;
+    queue = {...queue, total: queue.total - 1, position: queue.position > item.index ? queue.position - 1 : queue.position,
+      items: queue.items.filter(i => i !== item).map(i => i.index > item.index ? {...i, index: i.index - 1} : i)};
+    redraw(true);
+  }
+  // A queue row over a Remove panel as wide as the row. Let go past halfway and the row is
+  // removed; past a quarter of the button it stays open on Remove; otherwise it slides back.
+  function swipeRow(row, item, remove) {
+    const face = el('span', 'q-del-face', icon('close'), el('span', '', 'Remove'));
+    const del = button('q-del', `Remove ${item.title}`, remove, face);
+    const track = el('div', 'row q-row swipe', row, del);
+    const reveal = () => face.offsetWidth;
+    let down = false, timer = 0;
+    const settle = () => {
+      if (down || !track.isConnected) return;
+      const x = track.scrollLeft, w = track.clientWidth, r = Math.max(96, reveal());
+      if (x > w * 0.5) { track.classList.add('gone'); return remove(); }
+      const to = x > r * 0.35 ? r : 0;
+      swipeOpen = to ? item.index : (swipeOpen === item.index ? -1 : swipeOpen);
+      if (Math.abs(x - to) > 1) track.scrollTo({left: to, behavior: 'smooth'});
+    };
+    const release = () => {
+      if (!down) return;
+      down = false; held = Math.max(0, held - 1);
+      document.removeEventListener('pointerup', release, true);
+      document.removeEventListener('pointercancel', release, true);
+      clearTimeout(timer); timer = setTimeout(settle, 60);
+    };
+    // While a finger is on the row, data that arrives waits, so the row isn't rebuilt under it.
+    track.addEventListener('pointerdown', () => {
+      if (down) return;
+      down = true; held++;
+      document.addEventListener('pointerup', release, true);
+      document.addEventListener('pointercancel', release, true);
+    });
+    track.addEventListener('scroll', () => { clearTimeout(timer); timer = setTimeout(settle, 160); }, {passive: true});
+    if (swipeOpen === item.index) queueMicrotask(() => { track.scrollLeft = Math.max(96, reveal()); });
+    else if (swipeOpen !== -1) queueMicrotask(() => { track.scrollLeft = 0; });
+    return track;
   }
   function favorites(group) {
     const box = el('div');

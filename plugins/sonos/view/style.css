@@ -492,3 +492,15 @@ html[data-mode=light] .rv-btn{background:rgba(0,0,0,.07)}
 .rv-name{width:calc(140px*var(--s));flex:none;font-weight:600;font-size:calc(17px*var(--s));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rv-row .vol{flex:1}
 .rv-row .bar .track{height:calc(12px*var(--s))}
+
+/* Up Next: played tracks fold away; a row slides left over its Remove panel. */
+.played-toggle{display:flex;align-items:center;gap:calc(10px*var(--s));min-height:var(--so-tap);padding:0 calc(16px*var(--s));color:var(--so-text-2);font-size:calc(17px*var(--s));font-weight:600;border-radius:var(--so-r-row)}
+.played-toggle svg.i{width:calc(20px*var(--s));height:calc(20px*var(--s));transform:rotate(-90deg);transition:transform .2s}
+.played-toggle[aria-expanded=true] svg.i{transform:none}
+.q-row.swipe{display:flex;gap:0;align-items:stretch;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:none;touch-action:pan-x pan-y}
+.q-row.swipe::-webkit-scrollbar{display:none}
+.q-row.swipe>.row-main{flex:0 0 100%;background:inherit}
+.q-del{flex:0 0 100%;margin-left:2px;display:flex;align-items:stretch;justify-content:flex-start;background:#d8343f;color:#fff;border-radius:0 var(--so-r-row) var(--so-r-row) 0}
+.q-del-face{display:flex;align-items:center;gap:calc(10px*var(--s));padding:0 calc(28px*var(--s));font-size:calc(17px*var(--s));font-weight:700}
+.q-del-face svg.i{width:calc(22px*var(--s));height:calc(22px*var(--s))}
+.q-row.swipe.gone{opacity:0;transition:opacity .15s}
