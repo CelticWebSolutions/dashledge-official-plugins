@@ -28,6 +28,9 @@
   ],
   "connector": {
     "entry": "connector.js",
+    "hosts": [
+      "https://lrclib.net"
+    ],
     "commands": [
       "refresh",
       "watch",
@@ -38,21 +41,32 @@
       "seek",
       "modes",
       "volume",
-      "roomVolume",
       "mute",
+      "roomVolume",
       "group",
       "favorite",
       "playlist",
+      "source",
       "queue",
       "queueJump",
       "queueRemove",
       "queueClear",
+      "browse",
+      "browsePlay",
       "sound",
       "setSound",
       "sleep",
       "alarms",
       "setAlarm",
-      "source"
+      "profiles",
+      "saveProfile",
+      "applyProfile",
+      "deleteProfile",
+      "savePreset",
+      "applyPreset",
+      "deletePreset",
+      "lyrics",
+      "household"
     ],
     "touchCommands": [
       "play",
@@ -66,13 +80,16 @@
       "group",
       "favorite",
       "playlist",
+      "source",
       "queueJump",
       "queueRemove",
       "queueClear",
+      "browsePlay",
       "setSound",
       "sleep",
       "setAlarm",
-      "source"
+      "applyProfile",
+      "applyPreset"
     ]
   },
   "permissions": [

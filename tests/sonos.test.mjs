@@ -140,3 +140,129 @@ test('the groups push carries no playback state; the first poll finds the paused
   assert.equal(porch.state, 'paused');
   assert.equal(porch.live, true, 'promoted to a socket once the poll saw it paused');
 });
+
+// ---------------------------------------------------------------- commands ----
+
+const sent = (h, ns, cmd) => h.log.filter(([, n, c]) => n === ns && c === cmd);
+
+test('transport, modes, seek and group volume go to the coordinator’s socket', async () => {
+  const {h, c} = await start();
+  const office = h.groupOf('Office'), host = h.hostOf(office.coordinatorId);
+  await c.command('play', {group: office.id});
+  await c.command('modes', {group: office.id, shuffle: true, repeat: 'one'});
+  await c.command('seek', {group: office.id, position: 61234.4});
+  await c.command('volume', {group: office.id, volume: 140});
+  const [play] = sent(h, 'playback:1', 'play');
+  assert.equal(play[0], host, 'on the coordinator, which a socket was opened for');
+  assert.deepEqual(sent(h, 'playback:1', 'setPlayModes')[0][4], {playModes: {shuffle: true, repeat: true, repeatOne: true}});
+  assert.deepEqual(sent(h, 'playback:1', 'seek')[0][4], {positionMillis: 61234});
+  assert.deepEqual(sent(h, 'groupVolume:1', 'setVolume')[0][4], {volume: 100}, 'clamped');
+});
+
+test('a room’s own volume and mute go to that speaker over UPnP', async () => {
+  const {h, c} = await start();
+  const kitchen = h.players.find(p => p.name === 'Kitchen');
+  await c.command('roomVolume', {room: kitchen.id, volume: 33});
+  await c.command('mute', {room: kitchen.id, muted: true});
+  const [[host, body]] = h.calls('SetVolume');
+  assert.equal(host, h.hostOf(kitchen.id));
+  assert.match(body, /<Channel>Master<\/Channel><DesiredVolume>33<\/DesiredVolume>/);
+  assert.match(h.calls('SetMute')[0][1], /<DesiredMute>1</);
+});
+
+test('grouping, favorites and playlists use the Control API', async () => {
+  const {h, c} = await start();
+  const office = h.groupOf('Office'), kitchen = h.players.find(p => p.name === 'Kitchen');
+  await c.command('group', {group: office.id, rooms: [office.coordinatorId, kitchen.id, 'RINCON_NOT_A_PLAYER']});
+  assert.deepEqual(sent(h, 'groups:1', 'setGroupMembers')[0][4], {playerIds: [office.coordinatorId, kitchen.id]}, 'unknown rooms dropped');
+  await assert.rejects(c.command('group', {group: office.id, rooms: []}), /at least one room/);
+  const fav = c.last().favorites[0];
+  await c.command('favorite', {group: office.id, id: fav.id});
+  assert.deepEqual(sent(h, 'favorites:1', 'loadFavorite')[0][4], {favoriteId: fav.id, action: 'REPLACE', playOnCompletion: true});
+});
+
+test('the queue reads in pages and plays from where you tap', async () => {
+  const {h, c} = await start();
+  const den = h.groupOf('Den');
+  const q = await c.command('queue', {group: den.id});
+  assert.equal(q.total, 1);
+  assert.deepEqual([q.items[0].index, q.items[0].title, q.items[0].artist, q.items[0].duration], [1, 'Good2B', 'Goose', 421000]);
+  h.media[h.hostOf(den.coordinatorId)] = 'x-rincon-stream:RINCON_X';   // playing line-in, not the queue
+  await c.command('queueJump', {group: den.id, index: 1});
+  assert.match(h.calls('SetAVTransportURI')[0][1], /x-rincon-queue:RINCON_\w+#0/, 'back to the queue first');
+  assert.match(h.calls('Seek')[0][1], /<Unit>TRACK_NR<\/Unit><Target>1</);
+  assert.equal(h.calls('Play').length, 1);
+});
+
+test('browsing lists only the sources this household has, and plays a favorite through the queue', async () => {
+  const {h, c} = await start();
+  const root = await c.command('browse', {});
+  assert.deepEqual(root.items.map(i => i.id).sort(), ['A:', 'FV:2', 'R:0/0']);
+  const favs = await c.command('browse', {id: 'FV:2'});
+  assert.equal(favs.total, 4);
+  const spotify = favs.items.find(i => i.playable && i.title === 'Brown Noise for Sleep');
+  assert.ok(spotify, favs.items.map(i => i.title).join(', '));
+  const office = h.groupOf('Office');
+  await c.command('browsePlay', {group: office.id, id: spotify.id, mode: 'now'});
+  assert.equal(h.calls('RemoveAllTracksFromQueue').length, 1);
+  const [[, add]] = h.calls('AddURIToQueue');
+  assert.match(add, /<EnqueuedURI>x-rincon-cpcontainer:/);
+  assert.match(add, /<EnqueuedURIMetaData>&lt;DIDL-Lite/, 'the favorite’s own metadata, escaped once more for SOAP');
+  await assert.rejects(c.command('browsePlay', {group: office.id, id: 'nope'}), /Browse to it again/);
+});
+
+test('sound settings show only what a speaker has, and set what you change', async () => {
+  const {h, c} = await start();
+  const office = h.players.find(p => p.name === 'Office'), living = h.players.find(p => p.name === 'Living Room');
+  const plain = await c.command('sound', {room: office.id});
+  assert.deepEqual([plain.bass, plain.treble, plain.loudness], [0, 6, true]);
+  assert.equal(plain.night, undefined, 'no Night Sound on a One');
+  const ht = await c.command('sound', {room: living.id});
+  assert.deepEqual([ht.night, ht.speech, ht.subGain, ht.surround, ht.surroundLevel], [false, true, 3, true, 3]);
+  await c.command('setSound', {room: living.id, night: true, subGain: 99, bass: -4});
+  const eq = h.calls('SetEQ').map(([, b]) => b);
+  assert.ok(eq.some(b => /<EQType>NightMode<\/EQType><DesiredValue>1</.test(b)));
+  assert.ok(eq.some(b => /<EQType>SubGain<\/EQType><DesiredValue>15</.test(b)), 'clamped to ±15');
+  assert.match(h.calls('SetBass')[0][1], /<DesiredBass>-4</);
+});
+
+test('the sleep timer is the speaker’s own', async () => {
+  const {h, c} = await start();
+  const office = h.groupOf('Office');
+  assert.deepEqual(await c.command('sleep', {group: office.id, minutes: 90}), {sleep: 90});
+  assert.match(h.calls('ConfigureSleepTimer')[0][1], /<NewSleepTimerDuration>01:30:00</);
+  await c.command('sleep', {group: office.id, minutes: null});
+  assert.match(h.calls('ConfigureSleepTimer')[1][1], /<NewSleepTimerDuration><\/NewSleepTimerDuration>/);
+});
+
+test('profiles save a room’s sound and apply only what another speaker has', async () => {
+  const storage = {};
+  const {h, c} = await start({storage});
+  const living = h.players.find(p => p.name === 'Living Room'), office = h.players.find(p => p.name === 'Office');
+  const saved = await c.command('saveProfile', {room: living.id, name: 'Movie Night'});
+  const p = saved.profiles[0];
+  assert.equal(p.name, 'Movie Night');
+  assert.deepEqual(Object.keys(p.settings).sort(), ['bass', 'loudness', 'night', 'speech', 'sub', 'subGain', 'surround', 'surroundLevel', 'treble', 'volume'].sort());
+  await c.command('applyProfile', {room: office.id, id: p.id});
+  assert.ok(!h.calls('SetEQ').some(([host, b]) => host === h.hostOf(office.id) && /NightMode/.test(b)), 'no Night Sound sent to a One');
+  assert.ok(h.calls('SetVolume').some(([host]) => host === h.hostOf(office.id)));
+  // It survives a restart.
+  const again = await start({storage});
+  assert.equal((await again.c.command('profiles', {})).profiles[0].name, 'Movie Night');
+});
+
+test('lyrics come from LRCLIB, synced, and are asked for once per track', async () => {
+  const h = household();
+  let asked = 0;
+  const respond = (url, init) => {
+    if (url.startsWith('https://lrclib.net/')) { asked++; return {json: {syncedLyrics: '[00:01.50] Hello\n[01:02.25] World', plainLyrics: 'Hello\nWorld'}}; }
+    return h.respond(url, init);
+  };
+  const c = loadConnector('sonos', {devices: h.devices, ws: h.ws, respond});
+  await c.settle();
+  const one = await c.command('lyrics', {artist: 'Goose', title: 'Good2B', album: 'BIG MODERN!', duration: 421000});
+  assert.deepEqual(one, {synced: true, lines: [{at: 1500, text: 'Hello'}, {at: 62250, text: 'World'}]});
+  await c.command('lyrics', {artist: 'Goose', title: 'Good2B', album: 'BIG MODERN!', duration: 421000});
+  assert.equal(asked, 1);
+  assert.match(c.requests.find(r => r.url.startsWith('https://lrclib')).url, /duration=421/);
+});

@@ -30,8 +30,8 @@ export function household({change} = {}) {
     sockets.push(socket);
     const host = new URL(socket.url).hostname;
     socket.onmessage = text => {
-      const [h] = JSON.parse(text);
-      log.push([host, h.namespace, h.command, h.groupId || h.playerId || '']);
+      const [h, sent] = JSON.parse(text);
+      log.push([host, h.namespace, h.command, h.groupId || h.playerId || '', sent]);
       const reply = (body, extra = {}) => socket.send(JSON.stringify([{namespace: h.namespace, householdId: hh, groupId: h.groupId, response: h.command, success: true, type: body?._objectType || 'none', cmdId: h.cmdId, ...extra}, body]));
       const event = body => socket.send(JSON.stringify([{namespace: h.namespace, householdId: hh, groupId: h.groupId, name: body._objectType, type: body._objectType}, body]));
       const group = h.groupId && data.perGroup[h.groupId];
@@ -49,6 +49,7 @@ export function household({change} = {}) {
         if (body && h.namespace !== 'favorites:1' && h.namespace !== 'playlists:1') event(body);
         return;
       }
+      if (!/^get/.test(h.command)) return reply({});   // play, setVolume, loadFavorite…: accepted
       const body = own?.();
       if (body) reply(body);
       else reply({_objectType: 'globalError', errorCode: 'ERROR_INVALID_OBJECT_ID'}, {success: false, type: 'globalError'});
@@ -56,6 +57,9 @@ export function household({change} = {}) {
   };
 
   const soapLog = [];
+  const browse = {'A:': read('library-root.xml'), 'FV:2': read('favorites-upnp.xml'), 'SQ:': read('playlists-upnp.xml'), 'R:0/0': read('radio-root.xml')};
+  const media = {};   // host → the URI GetMediaInfo reports, when not the queue
+  const alarms = read('alarms.xml');
   const respond = (url, init = {}) => {
     const u = new URL(url), host = u.hostname;
     const action = /#(\w+)"/.exec(init.headers?.SOAPACTION || '')?.[1];
@@ -70,13 +74,22 @@ export function household({change} = {}) {
       GetVolume: pp?.volume, GetMute: '<CurrentMute>0</CurrentMute>', GetBass: pp?.bass, GetTreble: pp?.treble, GetLoudness: pp?.loudness,
       GetEQ: eq && pp?.[eq],
     }[action];
-    if (action === 'Browse' && /<ObjectID>Q:0</.test(body)) return {text: pg?.queue || ''};
+    const object = /<ObjectID>([^<]*)</.exec(body)?.[1];
+    if (action === 'Browse' && object === 'Q:0') return {text: pg?.queue || ''};
+    if (action === 'Browse' && browse[object]) return {text: browse[object]};
+    if (action === 'Browse') return {text: '<TotalMatches>0</TotalMatches><Result></Result>'};
+    if (action === 'GetMediaInfo') return {text: `<CurrentURI>${media[host] ?? `x-rincon-queue:${player?.id}#0`}</CurrentURI>`};
+    if (action === 'AddURIToQueue') return {text: '<FirstTrackNumberEnqueued>1</FirstTrackNumberEnqueued>'};
+    if (action === 'ListAlarms') return {text: alarms};
+    if (/^(Set|Play|Pause|Seek|Remove|Configure|Update)/.test(action)) return {text: '<ok/>'};
     if (text === undefined || text === null) return {status: 500, text: '<errorCode>401</errorCode>'};
     return /<errorCode>/.test(text) ? {status: 500, text} : {text};
   };
 
   const players = data.groups.players;
-  return {data, devices, ws, respond, log, sockets, soapLog, hh, hostOf, players,
+  return {data, devices, ws, respond, log, sockets, soapLog, hh, hostOf, players, media,
+    // SOAP calls of one action, as [host, body].
+    calls: action => soapLog.filter(([, a]) => a === action).map(([host, , body]) => [host, body]),
     // The group a room coordinates.
     groupOf: name => data.groups.groups.find(g => g.coordinatorId === players.find(p => p.name === name).id),
   };
