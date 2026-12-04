@@ -1,0 +1,60 @@
+# Sonos
+
+Every room on your Sonos system, on the Edge: what's playing everywhere, grouping, each room's volume, the queue, favorites and playlists, your music library and shares, the TV and line-in sources, sound settings, the sleep timer and alarms. It finds your speakers on its own and talks to them on your network, with no Sonos account, no cloud and nothing to type. It needs Dashledge 0.34.0 or later, the first that lets a plugin find devices over Bonjour.
+
+## What it shows
+
+- **Rooms:** every room and group, playing first, then paused, then idle. Each card shows the room or the rooms grouped together, the album art or a glyph for TV and line-in, the track and artist, a play button with a ring that fills as the track plays, and the group's volume. A portable speaker shows its battery. Tap a card to control that group.
+- **Now playing:** the album art large, the title, artist and album, a progress bar with times, previous, play or pause, next, shuffle and repeat (off, all, one), and the group's volume. The page takes one solid tint from the art, chosen once per track, so nothing moves behind the music. With **Lyrics** on, the current line of synced lyrics shows under the track.
+- **The group chip:** "Kitchen + 2" opens the rooms in the group.
+- **Up Next:** the queue, in pages, with the track that's playing marked. Tap a track to play from there, remove one, or **Clear** them all. TV and line-in have no queue, and it says so.
+- **Favorites:** your Sonos Favorites and Sonos Playlists. One tap plays one on the group.
+- **Browse:** your Music Library, music shares, Sonos Playlists, Favorites and radio. Only the sources your system has are listed. Play an album or track now, or next after the current track.
+- **Rooms:** check the rooms to group with this one, and set each room's own volume. A home theater shows how its speakers are set up (soundbar, Sub, rears), and switches to the TV or a line-in.
+- **Sound:** the room's bass, treble and loudness, and on a soundbar Night Sound, Speech Enhancement, the Sub and its level, and the surrounds and their level. Only the settings that speaker has are shown. **Sound profiles** save a room's sound and volume under a name to apply to any room; settings another speaker doesn't have are skipped. **Presets** save a group of rooms, each room's volume and a favorite to bring back with one tap. Then the **sleep timer** (Off, 15 or 30 minutes, 1 hour or 90 minutes, and **+15** while it runs) and your **alarms**, which you can turn on and off.
+- **StandBy:** with **StandBy clock** on, after 10 minutes with nothing playing it shows a large clock, tinted from the last album art. A tap brings the controls back.
+- **Layout:** the full Edge shows the rooms, now playing and the tabs side by side. A smaller placement drops the tabs, then the room list, and the smallest is one room's card.
+- **States:** finding your system, a network with no Sonos speakers yet, and a system that stopped answering, with **Try again**.
+
+## Connection
+
+There isn't one. Your Sonos speakers announce themselves on your network over Bonjour (`_sonos._tcp`), and Dashledge tells the plugin where they are. The first time, macOS asks to let Dashledge find devices on your local network. Allow it.
+
+With more than one Sonos system on the network, the widget controls the largest one, or the one you choose under **Sonos system**.
+
+Local control needs UPnP, which is on unless you turned it off. In the Sonos app, check Settings › System › Network › UPnP. If **Authentication** is on there for local control, Sonos asks other apps for a code, and this plugin can't control your speakers.
+
+## Settings (per placement)
+
+- **Room:** the room this placement opens on. **Automatic** follows whatever is playing. Picking a room in the widget makes it the room you're controlling either way.
+- **Sonos system:** with more than one system on the network, the one this widget controls.
+- **Lyrics:** the current line of synced lyrics from LRCLIB under the track, when it has some. Off by default.
+- **StandBy clock:** the large clock after 10 minutes with nothing playing. Off by default.
+- **Appearance:** Automatic, Dark or Light.
+
+## What it may do
+
+| Grant | Why |
+|---|---|
+| Finds Sonos devices on your network (`_sonos._tcp`), on port 1400 over `http` and `ws` | Dashledge gives the plugin the speakers it finds over Bonjour, and lets it reach only those, only on port 1400. The connector keeps one Control API WebSocket to a speaker that stays put (never a portable one) for the rooms, groups, favorites and playlists, and up to seven more, one per group that's playing, paused or that you're using, for its playback, track and volume. Rooms without one are asked over UPnP every 10 seconds. Room volume, sound settings, the queue, browsing, the sleep timer, TV and line-in and alarms are UPnP calls to the speaker itself. No credential is involved: Sonos local control has none. |
+| Images: `getaa` on a speaker | Album art for a track, which every speaker serves at `/getaa`. |
+| Images and connector hosts: `https://i.scdn.co`, `https://is1-ssl.mzstatic.com`, `https://is2-ssl.mzstatic.com`, `https://is3-ssl.mzstatic.com`, `https://is4-ssl.mzstatic.com`, `https://is5-ssl.mzstatic.com`, `https://m.media-amazon.com`, `https://resources.tidal.com`, `https://lh3.googleusercontent.com`, `https://cdn-profiles.tunein.com`, `https://cdn-radiotime-logos.tunein.com`, `https://e-cdns-images.dzcdn.net` | Art for favorites and radio stations, which music services keep on their own image servers (Spotify, Apple Music, Amazon Music, TIDAL, YouTube Music, TuneIn and Deezer). Dashledge fetches the picture for the view, and an image at a full URL must be on a connector host. The connector itself never contacts them. |
+| Connector host `https://lrclib.net` | Only with **Lyrics** on: the track's title, artist, album and length, asked once per track, to find its synced lyrics. |
+| Connector commands | Your taps, each only after a tap in the widget: `transport` (play, pause, next, previous, seek, shuffle and repeat), `volume` (a group's, a room's, mute), `group`, `play` (a favorite, a playlist, the TV or a line-in, something you browsed), `queueEdit` (play from a track, remove one, clear), `setSound`, `sleep`, `setAlarm` and `apply` (a sound profile or preset). Reading, which the view does as you open a tab: `refresh`, `watch` (keeps the group on screen live) and `read` (the queue, a browse folder, a room's sound, alarms, your profiles and presets, lyrics). Saving on this Mac: `save` (a profile or preset, deleting one, the Sonos system you chose). Each command takes an `action` and refuses any it doesn't list. A group command goes to that group's coordinator, and when the group has moved, it reads the groups again and sends it once more. |
+| Connector storage | Your sound profiles and presets, and the Sonos system you chose. They stay on this Mac. |
+| `settings`, `settings.choices` | Each placement keeps its settings. The view offers your rooms and systems as the Room and Sonos system choices. |
+| `ui` | Dashledge's type and state styles. The black canvas, the art tint and the controls are the plugin's own. |
+| `images` | Album art, on the speaker and on the music services' image servers above. |
+| `keyboard` | The touch keyboard, to name a sound profile or preset. |
+
+## What needs the Sonos app
+
+Searching a music service's catalog, signing in to a service, Trueplay tuning, adding or naming rooms and system updates all happen in the Sonos app. The plugin plays what your system already has: favorites, playlists, your library, radio and what's in the queue.
+
+## Credits
+
+The Control API commands and events follow Sonos's documentation for developers. The UPnP calls follow the community's work in [SoCo](https://github.com/SoCo/SoCo) and [node-sonos-ts](https://github.com/svrooij/node-sonos-ts). Lyrics come from [LRCLIB](https://lrclib.net). The type is Inter, under the SIL Open Font License. Sonos is a trademark of Sonos, Inc. This plugin isn't made or endorsed by Sonos, and it uses no Sonos logo.
+
+## Changes
+
+- **1.0.0:** first release. Every room and group on your Sonos system, found on its own: now playing, grouping, room volumes, the queue, favorites, playlists, browsing, TV and line-in, sound settings with profiles and presets, the sleep timer, alarms, lyrics and a StandBy clock.
