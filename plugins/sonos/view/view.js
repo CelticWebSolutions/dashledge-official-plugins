@@ -36,7 +36,16 @@
     battery: ['M3.5 8h15v8h-15zM20.5 10.5v3'],
     folder: ['M3.5 6.5h6l2 2h9v10h-17z'],
     plus: ['M12 5v14M5 12h14'],
+    close: ['M6.5 6.5l11 11M17.5 6.5l-11 11'],
+    lyrics: ['M4.5 5.5h15v10h-9l-4.5 3.5v-3.5h-1.5zM8 9h8M8 12h5'],
     back: ['M15 5l-7 7 7 7'],
+    library: ['M5 4.5v15M9.5 4.5v15M14 5.5l4.5 14'],
+    server: ['M4 5h16v5.5H4zM4 13.5h16V19H4zM7.5 7.75h.01M7.5 16.25h.01'],
+    playlist: ['M4 6h11M4 10.5h11M4 15h6M17 17V7.5l3.5-1.5M17 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z'],
+    artist: ['M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5a7.5 7.5 0 0 1 15 0'],
+    album: ['M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17zM12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4z'],
+    genre: ['M3.5 12.5v-8h8l9 9-8 8zM8 8.5h.01'],
+    composer: ['M4 6.5h16M4 10.5h16M4 14.5h9M17 18.5V9.5M17 18.5a2 2 0 1 1-4 0 2 2 0 0 1 4 0z'],
     alarm: ['M12 20.5a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15zM12 9v4l2.5 1.5M4 5.5 6.5 3M20 5.5 17.5 3'],
   };
   function icon(name, cls = '') {
@@ -66,11 +75,11 @@
 
   // ---------------------------------------------------------------- state ----
   let data = null, error = null, prefs = {}, theme = null, size = 'edge';
-  let selected = '', tab = 'next', held = 0, drawnKey = '', sheet = null;
+  let selected = '', tab = 'next', held = 0, drawnKey = '', sheet = null, pop = null;
   const pictures = new Map(), tints = new Map(), backdrops = new Map(), asked = new Set();
   let queue = null, queueFor = '', sound = null, soundFor = '';
   let crumbs = [{id: '', title: 'Browse'}], listing = null, listingFor = null;
-  let saved = null, alarms = null, lyrics = null, lyricsFor = '', lastPlaying = Date.now();
+  let saved = null, alarms = null, lyrics = null, lyricsFor = '', lastPlaying = Date.now(), clearArmed = '';
   const watchedAt = new Map(), tvSound = new Map();
   // Tell the connector which group is on screen: it keeps that group's speaker live and
   // reads its rooms' volumes. Once a minute is enough.
@@ -115,7 +124,7 @@
   // queues the rest. So pictures load a few at a time in the order they came on screen, and
   // one that fails is asked for again after 2, 8 and 30 s.
   const SLOTS = 3, RETRY = [2000, 8000, 30000];
-  const waiting = [], tries = new Map();
+  const waiting = [], tries = new Map(), failedArt = new Set();
   let loading = 0;
   function picture(path, box = null) {
     if (!path) return '';
@@ -139,6 +148,7 @@
         const n = tries.get(path) || 0;
         tries.set(path, n + 1);
         if (n < RETRY.length) setTimeout(() => { asked.delete(path); redraw(true); }, RETRY[n]);
+        else { failedArt.add(path); redraw(true); }   // no picture: the item's icon instead
       }).finally(() => { loading--; pump(); });
     }
   }
@@ -238,8 +248,9 @@
     const box = el('span', cls), want = M.artPath(path);
     const url = pictures.get(want);
     if (url) { const img = el('img'); img.alt = ''; img.src = url; box.append(img); return box; }
-    box.append(icon(fallback));
-    if (!want) return box;
+    if (!want || failedArt.has(want)) { box.append(icon(fallback)); return box; }
+    // A pulsing placeholder until the picture arrives.
+    box.classList.add('skeleton');
     box.dataset.art = want;
     // Watched once it's in the page, by the list it scrolls in.
     requestAnimationFrame(() => {
@@ -361,7 +372,11 @@
     const on = group.id === current()?.id;
     c.setAttribute('aria-current', String(on));
     if (on) { const t = tintOf(group); if (t) c.style.setProperty('--card-tint', t); }
-    c.addEventListener('click', () => { selected = group.coordinator; sheet?.remove(); sheet = null; redraw(true); });
+    c.addEventListener('click', () => {
+      selected = group.coordinator; sheet?.remove(); sheet = null; redraw(true);
+      // Kept with this placement, so a reload opens on the same room (or the group it's in).
+      if (prefs.room !== group.coordinator) D.settings?.set?.({room: group.coordinator})?.catch?.(() => {});
+    });
     c.append(names(group));
     const portable = (group.rooms || []).map(id => rooms().find(r => r.id === id)).find(r => r?.battery);
     if (portable) {
@@ -392,13 +407,12 @@
     if (lit) back.style.backgroundImage = `url("${lit}")`;
     else back.hidden = true;
     const n = group.now || {};
-    const roomsPill = button('pill press', 'Rooms', () => openRooms(group), icon('output'), el('span', '', M.groupName(group, rooms())), icon('chevron'));
+    const roomsPill = button('pill press', 'Rooms', () => (size === 'edge' || size === 'wide') ? openPop('rooms') : openRooms(group), icon('output'), el('span', '', M.groupName(group, rooms())), icon('chevron'));
     const top = el('div', 'np-top', roomsPill);
     const st = M.stateText(group);
     if (st) top.append(el('span', 'np-state', st));
     const [title, sub] = lines(group, true);
     const head = el('div', 'np-head', top, title, sub);
-    if (prefs.lyrics && n.kind === 'track' && n.title) head.append(lyricLine(group));
 
     const rest = el('div', 'np-rest');
     if (group.can?.seek && n.duration > 0) {
@@ -412,9 +426,14 @@
     }
     if (n.kind === 'tv') rest.append(tvSetup(group), tvControls(group));
     else rest.append(transport(group));
-    const tools = el('div', 'np-tools',
-      button('circle-btn press', 'Up next', () => { tab = 'next'; redraw(true); }, icon('queue')),
-      button('circle-btn press', 'Sleep timer', () => { tab = 'sound'; redraw(true); }, icon('moon')));
+    const sleepLeft = sound && soundFor === group.coordinator && sound.sleep;
+    const tool = (id, label, glyph, text = label) => {
+      const b = button('tool press', label, () => openPop(id), icon(glyph), el('span', '', text));
+      b.setAttribute('aria-expanded', String(pop === id));
+      return b;
+    };
+    const tools = el('div', 'np-tools', tool('rooms', 'Rooms', 'rooms'), tool('sound', 'Sound', 'sound'),
+      tool('sleep', 'Sleep timer and alarms', 'moon', sleepLeft ? `${sleepLeft} min` : 'Sleep'));
     const vrow = volume(group, {label: `${M.groupName(group, rooms())} volume`});
     rest.append(el('div', 'np-vol-row', vrow));
     rest.append(tools);
@@ -468,17 +487,44 @@
     if (has('LR')) { shape('rect', {x: 18, y: 96, width: 18, height: 22, rx: 5}); shape('rect', {x: 204, y: 96, width: 18, height: 22, rx: 5}); }
     return svg;
   }
-  // The lyric line for the moment the track is at, updated by tick().
-  function lyricLine(group) {
-    const n = group.now, key = [n.artist, n.title, n.album].join('|');
+  // Lyrics for the track a group is playing, asked for once per track.
+  function lyricsOf(group) {
+    const n = group.now || {}, key = [n.artist, n.title, n.album].join('|');
+    if (n.kind !== 'track' || !n.title) return {key: '', state: 'none'};
     if (lyricsFor !== key) {
-      lyricsFor = key; lyrics = null;
-      call('lyrics', {artist: n.artist, title: n.title, album: n.album, duration: n.duration}).then(l => { if (lyricsFor === key) { lyrics = l; tick(); } }).catch(() => {});
+      lyricsFor = key; lyrics = undefined;
+      call('lyrics', {artist: n.artist, title: n.title, album: n.album, duration: n.duration})
+        .then(l => { if (lyricsFor === key) { lyrics = l || null; redraw(true); } }, () => { if (lyricsFor === key) { lyrics = null; redraw(true); } });
     }
-    const line = el('p', 'lyric');
-    line.dataset.lyricFor = group.id;
-    line.setAttribute('aria-live', 'off');
-    return line;
+    return {key, state: lyrics === undefined ? 'loading' : lyrics?.lines?.length ? 'ready' : 'none'};
+  }
+  // The Lyrics tab: big lines; synced ones light up as the song reaches them and scroll on
+  // their own (tick), and a tap on one plays from there.
+  let lyricHold = 0;
+  function lyricsPane(group) {
+    const box = el('div', 'lyrics');
+    const {state} = lyricsOf(group);
+    if (state === 'none') { box.append(el('p', 'pane-note', group.now?.kind === 'track' ? 'No lyrics for this song.' : 'Lyrics show here when a song plays.')); return box; }
+    if (state === 'loading') { box.append(el('p', 'pane-note', 'Finding the lyrics…')); return box; }
+    const synced = lyrics.synced && lyrics.lines.some(l => l.at !== null);
+    const list = el('div', 'ly-list' + (synced ? ' synced' : ''));
+    list.dataset.for = group.id;
+    for (const l of lyrics.lines) {
+      const text = l.text || '♪';
+      if (synced && l.at !== null && group.can?.seek) {
+        const b = button('ly-line press', `Play from “${text}”`, () => { send('seek', {group: group.id, position: l.at}); expect({kind: 'position', room: group.coordinator, value: l.at}); }, text);
+        b.dataset.at = l.at;
+        list.append(b);
+      } else {
+        const p = el('p', 'ly-line', text);
+        if (l.at !== null) p.dataset.at = l.at;
+        list.append(p);
+      }
+    }
+    // A finger on the lyrics pauses the automatic scrolling for a few seconds.
+    list.addEventListener('pointerdown', () => { lyricHold = Date.now() + 6000; });
+    box.append(list, el('p', 'ly-credit', 'Lyrics from LRCLIB'));
+    return box;
   }
   function transport(group, slim) {
     const can = group.can || {}, modes = group.modes || {}, playing = M.active(group);
@@ -505,11 +551,15 @@
   }
 
   // ---------------------------------------------------------------- panel ----
-  const TABS = [['next', 'Up Next'], ['favorites', 'Favorites'], ['browse', 'Browse'], ['rooms', 'Rooms'], ['sound', 'Sound']];
+  // Things to play only; Rooms, Sound and Sleep open as sheets from Now Playing.
+  function tabsNow() {
+    return [['next', 'Up Next', 'queue'], ...(prefs.lyrics ? [['lyrics', 'Lyrics', 'lyrics']] : []), ['favorites', 'Favorites', 'star'], ['browse', 'Browse', 'folder']];
+  }
   function panel(group) {
-    const tabs = $('tabs');
-    tabs.replaceChildren(...TABS.map(([id, label]) => {
-      const t = button('tab press', '', () => { tab = id; redraw(true); }, label);
+    const tabs = $('tabs'), TABS = tabsNow();
+    if (!TABS.some(([id]) => id === tab)) tab = 'next';
+    tabs.replaceChildren(...TABS.map(([id, label, glyph]) => {
+      const t = button('tab press', '', () => { tab = id; redraw(true); }, icon(glyph), el('span', '', label));
       t.setAttribute('role', 'tab');
       t.setAttribute('aria-selected', String(tab === id));
       return t;
@@ -518,9 +568,8 @@
     body.replaceChildren();
     if (!group) return;
     if (tab === 'favorites') body.append(favorites(group));
-    else if (tab === 'rooms') body.append(grouping(group));
     else if (tab === 'browse') body.append(browsePane(group));
-    else if (tab === 'sound') body.append(soundPane(group));
+    else if (tab === 'lyrics') body.append(lyricsPane(group));
     else body.append(upNext(group));
   }
   function upNext(group) {
@@ -534,18 +583,36 @@
       send('queue', {group: group.id, start: 0, count: 100}).then(q => { if (queueFor === group.id) { queue = q; redraw(true); } });
     }
     const head = el('div', 'section-head', el('h2', '', 'Up Next'));
-    if (queue?.total) head.append(button('act press', '', () => send('queueClear', {group: group.id}), 'Clear'));
+    if (queue?.total) {
+      // Clearing takes a second tap, so a brushed button can't empty the queue.
+      const sure = clearArmed === group.id;
+      const clear = button('pill-btn press' + (sure ? ' warn' : ''), sure ? 'Tap again to clear the queue' : 'Clear the queue', () => {
+        if (!sure) { clearArmed = group.id; setTimeout(() => { if (clearArmed === group.id) { clearArmed = ''; redraw(true); } }, 3000); redraw(true); return; }
+        clearArmed = '';
+        send('queueClear', {group: group.id});
+        queue = {...queue, items: [], total: 0};
+        redraw(true);
+      }, el('span', '', sure ? 'Tap again to clear' : 'Clear queue'));
+      head.append(clear);
+    }
     box.append(head);
     if (!queue) { box.append(el('p', 'line2', 'Loading the queue…')); return box; }
     if (!queue.items?.length) { box.append(el('p', 'line2 idle-line', group.now?.kind === 'tv' ? 'The TV is playing; there’s no queue.' : 'The queue is empty.')); return box; }
     const list = el('div', 'list');
     for (const item of queue.items) {
       const on = item.index === queue.position;
-      const row = button('row press' + (item.index < queue.position ? ' played' : ''), `Play ${item.title}`, () => send('queueJump', {group: group.id, index: item.index}),
+      const row = button('row-main press' + (item.index < queue.position ? ' played' : ''), `Play ${item.title}`, () => send('queueJump', {group: group.id, index: item.index}),
         art(item.art, 'thumb', 'note'), el('span', 'lines', el('span', 'line1', item.title), el('span', 'line2', el('span', 'txt', item.artist || ''))));
       row.setAttribute('aria-current', String(on));
       row.append(on && M.active(group) ? Object.assign(eq(), {className: 'eq now-eq'}) : el('span', 'dur num', M.clockText(item.duration)));
-      list.append(row);
+      const line = el('div', 'row q-row', row);
+      if (!on) line.append(button('x-btn press', `Remove ${item.title}`, () => {
+        send('queueRemove', {group: group.id, index: item.index});
+        queue = {...queue, total: queue.total - 1, position: queue.position > item.index ? queue.position - 1 : queue.position,
+          items: queue.items.filter(i => i !== item).map(i => i.index > item.index ? {...i, index: i.index - 1} : i)};
+        redraw(true);
+      }, icon('close')));
+      list.append(line);
     }
     box.append(list);
     if (queue.total > queue.items.length) box.append(el('p', 'line2 idle-line', `${queue.total - queue.items.length} more`));
@@ -608,7 +675,8 @@
     if (!listing.items.length) { box.append(el('p', 'line2 idle-line', 'Nothing here.')); return box; }
     const list = el('div', 'list');
     for (const item of listing.items) {
-      const thumb = item.art ? art(item.art, 'thumb', item.container ? 'folder' : 'note') : el('span', 'thumb', icon(item.container ? 'folder' : 'note'));
+      const glyph = M.browseGlyph(item);
+      const thumb = item.art ? art(item.art, 'thumb', glyph) : el('span', 'thumb kind', icon(glyph));
       const text = el('span', 'lines', el('span', 'line1', item.title), el('span', 'line2', el('span', 'txt', [item.artist, item.album || item.detail].filter(Boolean).join(' · '))));
       const open = () => { if (item.container) { crumbs.push({id: item.id, title: item.title}); redraw(true); } else if (item.playable) play(item, 'now'); };
       const row = el('div', 'row browse-row', button('row-main press', item.container ? `Open ${item.title}` : `Play ${item.title}`, open, thumb, text));
@@ -620,9 +688,9 @@
     return box;
     function play(item, mode) { send('browsePlay', {group: group.id, id: item.id, mode}); toast(mode === 'next' ? `${item.title} plays next` : `Playing ${item.title}`); }
   }
-  function grouping(group) {
+  function grouping(group, inSheet) {
     const box = el('div', 'grouping');
-    box.append(el('div', 'section-head', el('h2', '', `Playing in ${M.groupName(group, rooms())}`)));
+    if (!inSheet) box.append(el('div', 'section-head', el('h2', '', `Playing in ${M.groupName(group, rooms())}`)));
     const list = el('div', 'list');
     // By name only: a row never moves when you check or uncheck it.
     const sorted = [...rooms()].sort((a, b) => a.name.localeCompare(b.name));
@@ -645,15 +713,15 @@
     box.append(list);
     return box;
   }
-  function soundPane(group) {
+  function soundPane(group, part = 'sound') {
     const box = el('div');
     const room = rooms().find(r => r.id === group.coordinator);
     if (soundFor !== room?.id) {
       soundFor = room?.id; sound = null;
       send('sound', {room: room?.id}).then(s => { if (soundFor === room?.id) { sound = s; redraw(true); } });
     }
-    box.append(el('div', 'section-head', el('h2', '', `${room?.name || ''} sound`)));
-    if (!sound) { box.append(el('p', 'line2', 'Loading…')); return box; }
+    if (!sound) { box.append(el('p', 'pane-note', 'Loading…')); return box; }
+    if (part === 'sleep') return sleepPane(group, box);
     const set = (key, v) => { sound[key] = v; send('setSound', {room: room.id, [key]: v}); redraw(true); };
     const slider = (key, label) => {
       const val = el('span', 'val num', fmt(sound[key]));
@@ -690,6 +758,9 @@
       if (r) { saved = r; redraw(true); toast(`Saved ${name}`); }
     }, '+ Save'));
     box.append(el('div', 'section-head', el('h2', '', 'Sound profiles')), prow);
+    return box;
+  }
+  function sleepPane(group, box) {
     const chips = el('div', 'chips');
     const setSleep = m => { sound.sleep = m; send('sleep', {group: group.id, minutes: m}); redraw(true); };
     for (const [m, label] of [[null, 'Off'], [15, '15 min'], [30, '30 min'], [60, '1 hour'], [90, '90 min']]) {
@@ -720,6 +791,22 @@
     return box;
   }
 
+  // Rooms, Sound, and Sleep & alarms: a sheet over the panel on the Edge, from the bottom
+  // elsewhere. It stays open as the music changes, and closes with ✕ or its button again.
+  const POPS = {rooms: 'Rooms', sound: 'Sound', sleep: 'Sleep & alarms'};
+  function openPop(id) { pop = pop === id ? null : id; redraw(true); }
+  function drawPop(group) {
+    const box = $('pop'), body = box.querySelector('.pop-body');
+    box.hidden = !pop || !group;
+    $('app').dataset.pop = pop || '';
+    if (box.hidden) { box.dataset.was = ''; return; }
+    const top = box.dataset.was === pop ? body.scrollTop : 0;
+    box.dataset.was = pop;
+    const title = pop === 'rooms' ? `Playing in ${M.groupName(group, rooms())}` : pop === 'sound' ? `${rooms().find(r => r.id === group.coordinator)?.name || ''} sound` : POPS.sleep;
+    box.querySelector('.pop-title').textContent = title;
+    body.replaceChildren(pop === 'rooms' ? grouping(group, true) : soundPane(group, pop));
+    body.scrollTop = top;
+  }
   // A sheet of room cards, for sizes without the rooms column.
   function openRooms() {
     if (size === 'edge' || size === 'wide') { tab = 'rooms'; redraw(true); return; }
@@ -758,6 +845,7 @@
     list.scrollTop = top;
     nowPlaying(g);
     if (size === 'edge') { const pt = $('panelBody').scrollTop; panel(g); $('panelBody').scrollTop = pt; }
+    drawPop(g);
     const tiny = $('tinyCard');
     if (size === 'tiny' && g) { const c = card(g, 'card tiny-card'); c.id = 'tinyCard'; tiny.replaceWith(c); }
     tick();
@@ -771,10 +859,7 @@
     const idle = prefs.standby && data && now - lastPlaying > 10 * 60_000;
     $('standby').hidden = !idle;
     if (idle) { const d = new Date(now); $('standbyTime').textContent = d.toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}).replace(/\s?[AP]M$/i, ''); }
-    for (const line of document.querySelectorAll('[data-lyric-for]')) {
-      const g = (data?.groups || []).find(x => x.id === line.dataset.lyricFor);
-      line.textContent = lyrics?.synced && g?.now ? M.lyricAt(lyrics.lines, M.position(g.now, now)) : '';
-    }
+    lyricTick(now);
     for (const g of data?.groups || []) {
       const n = g.now;
       if (!n || !(n.duration > 0)) continue;
@@ -787,6 +872,28 @@
     }
   }
   setInterval(tick, 1000);
+  // The synced line lights up as the song reaches it, and the list scrolls to keep it a third
+  // of the way down, unless a finger was just on the lyrics. Four times a second while shown.
+  function lyricTick(now = Date.now()) {
+    const list = document.querySelector('.ly-list.synced');
+    if (!list) return;
+    const g = (data?.groups || []).find(x => x.id === list.dataset.for);
+    if (!g?.now) return;
+    const at = M.position(g.now, now);
+    let current = null;
+    for (const line of list.querySelectorAll('[data-at]')) { if (Number(line.dataset.at) <= at) current = line; else break; }
+    if (current?.getAttribute('aria-current') === 'true') return;
+    for (const line of list.querySelectorAll('[aria-current="true"]')) line.setAttribute('aria-current', 'false');
+    for (const line of list.querySelectorAll('.past')) line.classList.remove('past');
+    if (!current) return;
+    current.setAttribute('aria-current', 'true');
+    for (let e = current.previousElementSibling; e; e = e.previousElementSibling) e.classList.add('past');
+    if (Date.now() < lyricHold) return;
+    const body = list.closest('.scroller');
+    if (body) body.scrollTo({top: Math.max(0, current.offsetTop - body.offsetTop - body.clientHeight / 3),
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+  }
+  setInterval(() => lyricTick(), 250);
   addEventListener('resize', () => redraw(true));
 
   function applyTheme() {
@@ -822,4 +929,6 @@
     else send('refresh', {});
   });
   $('gearBtn').append(icon('gear'));
+  document.querySelector('[data-close-pop]').append(icon('close'));
+  document.querySelector('[data-close-pop]').addEventListener('click', () => { pop = null; redraw(true); });
 })();

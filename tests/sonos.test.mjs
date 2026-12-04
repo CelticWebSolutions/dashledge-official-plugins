@@ -322,6 +322,18 @@ test('lyrics come from LRCLIB, synced, and are asked for once per track', async 
   assert.match(c.requests.find(r => r.url.startsWith('https://lrclib')).url, /duration=421/);
 });
 
+test('browse entries without art get the icon of what they are', () => {
+  assert.equal(M.browseKind({id: 'A:'}), 'library');
+  assert.equal(M.browseKind({id: 'A:ALBUMARTIST'}), 'artists');
+  assert.equal(M.browseKind({id: 'A:GENRE'}), 'genres');
+  assert.equal(M.browseKind({id: 'R:0/0'}), 'radio');
+  assert.equal(M.browseKind({id: 'A:ALBUMARTIST/2Pac', cls: 'object.container.person.musicArtist', container: true}), 'artist');
+  assert.equal(M.browseKind({cls: 'object.container.playlistContainer', container: true}), 'playlist');
+  assert.equal(M.browseKind({cls: 'object.item.audioItem.musicTrack'}), 'track');
+  assert.equal(M.browseKind({id: 'S://NAS/Music', cls: 'object.container', container: true}), 'folder');
+  assert.equal(M.browseGlyph({id: 'S:'}), 'server');
+});
+
 test('alarm days and the lyric at a moment read as people say them', () => {
   assert.equal(M.recurrence('WEEKDAYS'), 'Weekdays');
   assert.equal(M.recurrence('ON_06'), 'Sun, Sat');

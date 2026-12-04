@@ -186,7 +186,30 @@
     return waiting;
   }
 
-  const api = {overlay, groupWith, groupName, artPath, position, clockText, subtitle, stateText, active, orderGroups, nextRepeat, throttle, averageVolume, family, recurrence, lyricAt};
+  // What a browse entry is, for its icon when it has no art: the sources and library
+  // indexes by their id, everything else by its UPnP class.
+  const BY_ID = {'A:': 'library', 'S:': 'shares', 'SQ:': 'playlists', 'FV:2': 'favorites', 'R:0/0': 'radio', 'R:0/1': 'shows',
+    'A:ARTIST': 'artists', 'A:ALBUMARTIST': 'artists', 'A:ALBUM': 'albums', 'A:GENRE': 'genres', 'A:COMPOSER': 'composers',
+    'A:TRACKS': 'songs', 'A:PLAYLISTS': 'playlists'};
+  const GLYPH = {library: 'library', shares: 'server', playlists: 'playlist', favorites: 'star', radio: 'radio', shows: 'podcast',
+    artists: 'artist', albums: 'album', genres: 'genre', composers: 'composer', songs: 'note',
+    artist: 'artist', album: 'album', genre: 'genre', composer: 'composer', playlist: 'playlist', track: 'note', station: 'radio', folder: 'folder'};
+  function browseKind(item) {
+    const byId = BY_ID[item?.id];
+    if (byId) return byId;
+    const c = String(item?.cls || '');
+    if (/musicArtist|person\.artist/.test(c)) return 'artist';
+    if (/composer/i.test(c)) return 'composer';
+    if (/album/i.test(c)) return 'album';
+    if (/genre/i.test(c)) return 'genre';
+    if (/playlist/i.test(c)) return 'playlist';
+    if (/audioBroadcast|radio/i.test(c)) return 'station';
+    if (/^object\.item/.test(c)) return 'track';
+    return item?.container ? 'folder' : 'track';
+  }
+  const browseGlyph = item => GLYPH[browseKind(item)] || 'folder';
+
+  const api = {browseKind, browseGlyph, overlay, groupWith, groupName, artPath, position, clockText, subtitle, stateText, active, orderGroups, nextRepeat, throttle, averageVolume, family, recurrence, lyricAt};
   if (typeof module === 'object' && module.exports) module.exports = api;
   root.SonosModel = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -4,14 +4,18 @@ Every room on your Sonos system, on the Edge: what's playing everywhere, groupin
 
 ## What it shows
 
-- **Rooms:** every room and group, playing first, then paused, then idle. Each card shows the room or the rooms grouped together, the album art or a glyph for TV and line-in, the track and artist, a play button with a ring that fills as the track plays, and the group's volume. A portable speaker shows its battery. Tap a card to control that group.
-- **Now playing:** the album art large, the title, artist and album, a progress bar with times, previous, play or pause, next, shuffle and repeat (off, all, one), and the group's volume. The page takes one solid tint from the art, chosen once per track, so nothing moves behind the music. With **Lyrics** on, the current line of synced lyrics shows under the track.
-- **The group chip:** "Kitchen + 2" opens the rooms in the group.
-- **Up Next:** the queue, in pages, with the track that's playing marked. Tap a track to play from there, remove one, or **Clear** them all. TV and line-in have no queue, and it says so.
-- **Favorites:** your Sonos Favorites and Sonos Playlists. One tap plays one on the group.
-- **Browse:** your Music Library, music shares, Sonos Playlists, Favorites and radio. Only the sources your system has are listed. Play an album or track now, or next after the current track.
-- **Rooms:** check the rooms to group with this one, and set each room's own volume. A home theater shows how its speakers are set up (soundbar, Sub, rears), and switches to the TV or a line-in.
-- **Sound:** the room's bass, treble and loudness, and on a soundbar Night Sound, Speech Enhancement, the Sub and its level, and the surrounds and their level. Only the settings that speaker has are shown. **Sound profiles** save a room's sound and volume under a name to apply to any room; settings another speaker doesn't have are skipped. **Presets** save a group of rooms, each room's volume and a favorite to bring back with one tap. Then the **sleep timer** (Off, 15 or 30 minutes, 1 hour or 90 minutes, and **+15** while it runs) and your **alarms**, which you can turn on and off.
+- **Rooms:** every room and group, playing first, then paused, then idle; the list keeps its order while you're using it. Each card shows the room or the rooms grouped together, the album art or a glyph for TV and line-in, the track and artist, a play button with a ring that fills as the track plays, and the group's volume. A portable speaker shows its battery. Tap a card to control that group.
+- **Now playing:** the album art large, the title, artist and album, a progress bar with times, previous, play or pause, next, shuffle and repeat (off, all, one), and the group's volume. The page glows with the cover's most vivid colour, chosen once per track. Under the volume, **Rooms**, **Sound** and **Sleep** open their sheets; Sleep shows the minutes left while a timer runs.
+- **The group chip:** "Kitchen + 2" opens the Rooms sheet.
+- **The panel** holds things to play, under four tabs: **Up Next**, **Lyrics** (with the Lyrics setting on), **Favorites** and **Browse**.
+- **Up Next:** the queue, with the track that's playing marked. Tap a track to play from there, ✕ to remove one, and **Clear queue** (tap twice) to empty it. TV and line-in have no queue, and it says so.
+- **Lyrics:** the song's synced lyrics from LRCLIB, large; the line playing lights up and the list scrolls with the song, and a tap on a line plays from there. A finger on the lyrics pauses the scrolling for a few seconds.
+- **Favorites:** your presets, Sonos Favorites and Sonos Playlists. One tap plays one on the group.
+- **Browse:** your Music Library, music shares, Sonos Playlists, Favorites and radio. Only the sources your system has are listed. Play an album or track now, or next after the current track. Art loads as rows come on screen, with a pulsing placeholder; folders and entries without art show what they are: library, shares, artists, albums, genres, songs, playlists or radio.
+- **Rooms sheet:** check the rooms to group with this one, and set each room's own volume.
+- **Sound sheet:** the room's bass, treble and loudness, and on a soundbar Night Sound, Speech Enhancement, the Sub and its level, and the surrounds and their level. Only the settings that speaker has are shown. **Sound profiles** save a room's sound and volume under a name to apply to any room; settings another speaker doesn't have are skipped.
+- **Sleep & alarms sheet:** the **sleep timer** (Off, 15 or 30 minutes, 1 hour or 90 minutes, and **+15** while it runs) and your **alarms**, which you can turn on and off.
+- **On a TV:** a home theater shows how its speakers are set up (soundbar, Sub, rears) and its Night Sound, Speech Enhancement and Sub.
 - **StandBy:** with **StandBy clock** on, after 10 minutes with nothing playing it shows a large clock, tinted from the last album art. A tap brings the controls back.
 - **Layout:** the full Edge shows the rooms, now playing and the tabs side by side. A smaller placement drops the tabs, then the room list, and the smallest is one room's card.
 - **States:** finding your system, a network with no Sonos speakers yet, and a system that stopped answering, with **Try again**.
@@ -26,9 +30,9 @@ Local control needs UPnP, which is on unless you turned it off. In the Sonos app
 
 ## Settings (per placement)
 
-- **Room:** the room this placement opens on. **Automatic** follows whatever is playing. Picking a room in the widget makes it the room you're controlling either way.
+- **Room:** the room this placement opens on. Picking a room in the widget saves it here, so a reload opens on it, or on the group it has joined. **Automatic** follows whatever is playing.
 - **Sonos system:** with more than one system on the network, the one this widget controls.
-- **Lyrics:** the current line of synced lyrics from LRCLIB under the track, when it has some. Off by default.
+- **Lyrics:** a Lyrics tab with the song's synced lyrics from LRCLIB, when it has some. Off by default.
 - **StandBy clock:** the large clock after 10 minutes with nothing playing. Off by default.
 - **Appearance:** Automatic, Dark or Light.
 

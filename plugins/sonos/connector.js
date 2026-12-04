@@ -638,7 +638,7 @@ on('browse', async ({id = '', start = 0, count = 100} = {}) => {
     const playable = !!item.uri;
     if (playable) remember(item.id, {uri: item.uri, meta, title: item.title});
     return {id: item.id, title: item.title, artist: item.artist, album: item.album, art: item.art, duration: item.duration,
-      detail: item.description, container: item.kind === 'container' && !/^x-sonosapi-(stream|radio):|^x-rincon-mp3radio:/.test(item.uri), playable};
+      detail: item.description, cls: item.cls, container: item.kind === 'container' && !/^x-sonosapi-(stream|radio):|^x-rincon-mp3radio:/.test(item.uri), playable};
   });
   return {id, title: ROOTS[id] || '', total: Number(tag(xml, 'TotalMatches')) || items.length, start, items};
 });

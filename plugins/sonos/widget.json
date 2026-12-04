@@ -96,7 +96,7 @@
       "type": "choice",
       "dynamic": true,
       "default": "",
-      "help": "The room this placement opens on. Automatic follows whatever is playing."
+      "help": "The room this placement opens on. Picking a room in the widget saves it here. Automatic follows whatever is playing."
     },
     {
       "id": "system",
@@ -111,7 +111,7 @@
       "label": "Lyrics",
       "type": "toggle",
       "default": false,
-      "help": "Shows the current line of synced lyrics from LRCLIB under the track, when there are some."
+      "help": "Adds a Lyrics tab with the song's synced lyrics from LRCLIB, when there are some."
     },
     {
       "id": "standby",

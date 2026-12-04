@@ -297,8 +297,6 @@ html .chip.big[aria-pressed=true],html[data-mode] .chip.big[aria-pressed=true]{b
 .battery svg.i{width:calc(18px*var(--s));height:calc(18px*var(--s))}
 .battery.low{color:#ff5a4a}
 .card-names span.battery{white-space:nowrap}
-.lyric{margin:calc(4px*var(--s)) 0 0;min-height:1.3em;font-size:calc(20px*var(--s));font-weight:600;color:var(--so-text);opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.app[data-size=strip] .lyric,.app[data-size=pane] .lyric{display:none}
 .tv-setup{width:calc(240px*var(--s));height:auto;fill:none;stroke:var(--so-text);stroke-width:2}
 .tv-setup .on{fill:rgba(255,255,255,.14)}
 .tv-setup .off{opacity:.3;stroke-dasharray:4 4}
@@ -315,3 +313,72 @@ html[data-mode=light] .tv-setup .on{fill:rgba(0,0,0,.08)}
 .preset-box{margin-bottom:calc(18px*var(--s))}
 .standby{position:absolute;inset:0;z-index:15;background:var(--so-bg);display:flex;align-items:center;justify-content:center}
 .standby-time{font-size:min(60vh, calc(300px*var(--s)));font-weight:700;letter-spacing:-.04em;color:var(--standby-tint,var(--so-text));line-height:1}
+
+/* ------------------------------------------------------------- touch panel ---- */
+/* The panel holds things to play; Rooms, Sound and Sleep open as sheets. Every target is at
+   least 52 reference pixels (≥ 44 on the Edge at any scale), rows 80, tabs 56. */
+.app[data-size=edge] .panel,.app[data-size=edge] .pop{grid-column:3;grid-row:1}
+.tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:calc(4px*var(--s));align-self:stretch;border-radius:calc(18px*var(--s));padding:calc(4px*var(--s));margin-bottom:calc(18px*var(--s))}
+.tab{height:calc(56px*var(--s));padding:0 calc(8px*var(--s));border-radius:calc(14px*var(--s));display:flex;align-items:center;justify-content:center;gap:calc(8px*var(--s));font-size:calc(16px*var(--s))}
+.tab svg.i{width:calc(22px*var(--s));height:calc(22px*var(--s))}
+.section-head{align-items:center;min-height:calc(52px*var(--s))}
+.section-head h2{font-size:calc(22px*var(--s))}
+.pane-note{font-size:calc(17px*var(--s));color:var(--so-text-3);margin:calc(12px*var(--s)) 0;line-height:1.4}
+
+.row{min-height:calc(80px*var(--s));gap:calc(16px*var(--s))}
+.row .thumb{width:calc(60px*var(--s));height:calc(60px*var(--s))}
+.row .line1{font-size:calc(18px*var(--s))}
+.row .line2{font-size:calc(15px*var(--s))}
+.row .dur{font-size:calc(15px*var(--s))}
+.q-row{padding:0}
+.q-row .row-main{min-height:calc(80px*var(--s))}
+.row-main.played{opacity:.45}
+.row-main[aria-current=true] .line1{font-weight:700}
+.x-btn{width:calc(56px*var(--s));height:calc(56px*var(--s));border-radius:50%;display:grid;place-items:center;color:var(--so-text-3);flex:none}
+.x-btn svg.i{width:calc(22px*var(--s));height:calc(22px*var(--s))}
+.pill-btn{min-height:calc(48px*var(--s));padding:0 calc(20px*var(--s));border-radius:999px;background:var(--so-row);font-weight:600;font-size:calc(15px*var(--s));display:inline-flex;align-items:center;gap:calc(8px*var(--s));transition:background-color .2s ease}
+.pill-btn.warn{background:#e5484d;color:#fff}
+.browse-row .circle-btn,.browse-row .t-btn{width:calc(56px*var(--s));height:calc(56px*var(--s))}
+.chip{height:calc(52px*var(--s));padding:0 calc(20px*var(--s));font-size:calc(16px*var(--s));display:inline-flex;align-items:center}
+.chip.big{height:calc(56px*var(--s));font-size:calc(16px*var(--s))}
+.chips{gap:calc(10px*var(--s))}
+.setting{min-height:calc(72px*var(--s))}
+.switch{width:calc(60px*var(--s));height:calc(36px*var(--s))}
+.switch::after{width:calc(30px*var(--s));height:calc(30px*var(--s))}
+.switch[aria-checked=true]::after{transform:translateX(calc(24px*var(--s)))}
+
+/* Sheet buttons under the volume: labelled pills, lit while their sheet is open. */
+.np-tools{gap:calc(10px*var(--s));flex-wrap:wrap}
+.tool{height:calc(52px*var(--s));padding:0 calc(20px*var(--s)) 0 calc(16px*var(--s));border-radius:999px;display:inline-flex;align-items:center;gap:calc(8px*var(--s));
+  font-weight:600;font-size:calc(16px*var(--s));background:rgba(255,255,255,.12)}
+html[data-mode=light] .tool{background:rgba(0,0,0,.07)}
+.tool svg.i{width:calc(22px*var(--s));height:calc(22px*var(--s))}
+html .tool[aria-expanded=true]{background:var(--so-fill);color:var(--so-on-fill)}
+
+/* The sheet: over the panel on the Edge, from the bottom at other sizes. */
+.pop{display:flex;flex-direction:column;min-height:0;background:var(--so-sheet);z-index:5;padding:var(--so-gutter) var(--so-gutter) 0}
+.app:not([data-size=edge]) .pop{position:absolute;left:0;right:0;bottom:0;max-height:92%;z-index:12;border-radius:var(--so-r-card) var(--so-r-card) 0 0;box-shadow:0 -8px 32px rgba(0,0,0,.45)}
+.app[data-size=wide] .pop{left:auto;top:0;max-height:none;width:calc(560px*var(--s));border-radius:0}
+.pop-head{display:flex;align-items:center;gap:calc(12px*var(--s));min-height:calc(56px*var(--s));margin-bottom:calc(12px*var(--s))}
+.pop-title{flex:1;min-width:0;margin:0;font-size:calc(24px*var(--s));font-weight:700;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pop-close{width:calc(56px*var(--s));height:calc(56px*var(--s));border-radius:50%;display:grid;place-items:center;background:var(--so-row);flex:none}
+.pop-body{flex:1;min-height:0;padding-bottom:var(--so-gutter)}
+
+/* Lyrics: big lines, the one playing bright, the rest dim; a tap plays from a line. */
+.lyrics{padding:calc(6px*var(--s)) 0 45%}
+.ly-list{display:flex;flex-direction:column;gap:calc(14px*var(--s))}
+.ly-line{display:block;margin:0;width:100%;text-align:left;font-size:calc(30px*var(--s));font-weight:700;line-height:1.22;letter-spacing:-.015em;color:var(--so-text);opacity:.3;transition:opacity .35s ease;min-height:var(--so-tap)}
+.ly-list:not(.synced) .ly-line{opacity:.9;font-size:calc(24px*var(--s));font-weight:600}
+.ly-line[aria-current=true]{opacity:1}
+.ly-credit{margin:calc(28px*var(--s)) 0 0;font-size:calc(13px*var(--s));color:var(--so-text-3)}
+
+/* Art loading: the box pulses (opacity only, so nothing is repainted) until the picture
+   arrives; with no picture it shows what the item is. */
+.skeleton{position:relative;overflow:hidden;background:var(--so-well)}
+.skeleton::after{content:"";position:absolute;inset:0;background:var(--so-text);opacity:0;animation:skel 1.4s ease-in-out infinite}
+@keyframes skel{50%{opacity:.07}}
+@media (prefers-reduced-motion:reduce){.skeleton::after{animation:none;opacity:.04}}
+.thumb.kind{background:var(--so-row);color:var(--so-text-2)}
+.np-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));flex-wrap:nowrap}
+.tool{justify-content:center;padding:0 calc(8px*var(--s));min-width:0;height:calc(64px*var(--s));flex-direction:column;gap:calc(3px*var(--s));border-radius:calc(18px*var(--s));font-size:calc(14px*var(--s))}
+.tool span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
