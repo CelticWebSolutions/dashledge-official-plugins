@@ -59,3 +59,84 @@ test('product families pick the room glyph', () => {
   assert.equal(M.family('Era 300'), 'era300');
   assert.equal(M.family('One SL'), 'speaker');
 });
+
+// ------------------------------------------------------------- the connector ----
+import {loadConnector} from './harness.mjs';
+import {household} from './sonos/household.mjs';
+
+async function start(options = {}) {
+  const h = household(options);
+  const c = loadConnector('sonos', {devices: h.devices, ws: h.ws, respond: h.respond, storage: options.storage || {}});
+  await c.settle();
+  await c.advance(200);
+  return {h, c};
+}
+
+test('the household reads from one anchor speaker, with every room and bonded set', async () => {
+  const {h, c} = await start();
+  const s = c.last();
+  assert.equal(s.rooms.length, 14);
+  assert.equal(s.groups.length, 14);
+  assert.equal(s.household, h.hh);
+  const living = s.rooms.find(r => r.name === 'Living Room');
+  assert.equal(living.ht, true);
+  assert.deepEqual(living.members.map(m => m.channels.join('/')), ['LF/RF', 'SW', 'LR/LTR', 'RR/RTR'], 'Arc, Sub and two rears');
+  assert.ok(s.favorites.length >= 1);
+  // The anchor is never the portable Move.
+  const anchorHost = c.sockets[0].url.split('/')[2].split(':')[0];
+  assert.notEqual(h.players.find(p => h.hostOf(p.id) === anchorHost).name, 'Move');
+  assert.match(c.sockets[0].url, /^ws:\/\/10\.20\.0\.\d+:1400\/websocket\/api\?key=/);
+});
+
+test('a paused room gets its own socket and pushes its state; idle rooms are polled', async () => {
+  const {h, c} = await start();
+  const porch = h.groupOf('Porch');
+  const g = c.last().groups.find(x => x.id === porch.id);
+  assert.equal(g.state, 'paused');
+  assert.equal(g.live, true);
+  assert.equal(g.now.kind, 'linein');
+  assert.equal(g.volume, 90);
+  assert.ok(h.log.some(([host, ns, cmd]) => host === h.hostOf(porch.coordinatorId) && ns === 'playback:1' && cmd === 'subscribe'), 'subscribed on the coordinator itself');
+  const office = c.last().groups.find(x => x.id === h.groupOf('Office').id);
+  assert.equal(office.live, false);
+  assert.equal(office.state, 'idle');
+  assert.ok(h.soapLog.some(([host, action]) => host === h.hostOf(h.groupOf('Office').coordinatorId) && action === 'GetTransportInfo'));
+});
+
+test('an idle room shows its last track, read over UPnP, with art on the speaker', async () => {
+  const {h, c} = await start();
+  const den = c.last().groups.find(x => x.id === h.groupOf('Den').id);
+  assert.equal(den.now.title, 'Good2B');
+  assert.equal(den.now.artist, 'Goose');
+  assert.match(den.now.art, /^\/getaa\?s=1&u=x-sonos-spotify/);
+  assert.equal(den.now.duration, 421000);
+});
+
+test('watching a room keeps it hot and reads each of its rooms’ volumes', async () => {
+  const {h, c} = await start();
+  const office = h.groupOf('Office');
+  assert.equal(await c.command('watch', {group: office.id}), true);
+  await c.advance(200);
+  const g = c.last().groups.find(x => x.id === office.id);
+  assert.equal(g.live, true);
+  assert.equal(c.last().rooms.find(r => r.name === 'Office').volume, 12);
+});
+
+test('no speakers yet says so; they appear later', async () => {
+  const h = household();
+  const c = loadConnector('sonos', {devices: [], ws: h.ws, respond: h.respond});
+  await c.settle();
+  await c.advance(200);
+  assert.match(c.last().error, /No Sonos speakers/);
+  await c.devices(h.devices);
+  await c.advance(200);
+  assert.equal(c.last().rooms.length, 14);
+  assert.equal(c.last().error, undefined);
+});
+
+test('the groups push carries no playback state; the first poll finds the paused room', async () => {
+  const {h, c} = await start({change: data => { for (const g of data.groups.groups) delete g.playbackState; }});
+  const porch = c.last().groups.find(x => x.id === h.groupOf('Porch').id);
+  assert.equal(porch.state, 'paused');
+  assert.equal(porch.live, true, 'promoted to a socket once the poll saw it paused');
+});
