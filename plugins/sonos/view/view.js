@@ -77,7 +77,7 @@
   // ---------------------------------------------------------------- state ----
   let data = null, error = null, prefs = {}, theme = null, size = 'edge';
   let selected = '', tab = 'next', held = 0, drawnKey = '', sheet = null, pop = null;
-  const pictures = new Map(), tints = new Map(), backdrops = new Map(), asked = new Set();
+  const pictures = new Map(), tints = new Map(), vivid = new Map(), backdrops = new Map(), asked = new Set();
   let queue = null, queueFor = '', queueKey = '', showPlayed = false, swipeOpen = -1, sound = null, soundFor = '';
   let crumbs = [{id: '', title: 'Browse'}], listing = null, listingFor = null;
   let pressTimer = 0, longPressed = false, quickFor = '';
@@ -172,8 +172,13 @@
         k.w += chroma; k.r += r * chroma; k.g += g * chroma; k.b += b * chroma;
         buckets.set(key, k);
       }
-      const top = [...buckets.values()].sort((a, b) => b.w - a.w)[0];
-      if (top) tints.set(path, [top.r, top.g, top.b].map(v => Math.round(v / top.w)));
+      const all = [...buckets.values()].sort((a, b) => b.w - a.w), top = all[0];
+      if (!top) return;
+      const mean = k => [k.r, k.g, k.b].map(v => Math.round(v / k.w));
+      tints.set(path, mean(top));
+      // For the bars: the most vivid colour that still covers a fair part of the cover.
+      const chroma = k => { const c = mean(k); return Math.max(...c) - Math.min(...c); };
+      vivid.set(path, mean(all.filter(k => k.w >= top.w * .15).sort((a, b) => chroma(b) - chroma(a))[0]));
     } catch { /* a picture we can't read keeps the plain pane */ }
   }
   // The now-playing pane's background: Spotify's two soft glows of that colour over the
@@ -198,12 +203,40 @@
       x.fillRect(-W, -H * 2, W * 2, H * 4);
       x.restore();
     };
-    const strong = mode === 'light' ? .32 : .43, soft = mode === 'light' ? .16 : .19;
+    const strong = mode === 'light' ? .40 : .55, soft = mode === 'light' ? .20 : .26;
     blob(W * .02, H * .87, W * .47, H * .47 * 1.4, strong);
     blob(W * .9, H * -.35, W * .57, H * .57 * 1.4, soft);
     const url = c.toDataURL('image/png');
     backdrops.set(key, url);
     return url;
+  }
+  // The cover's colour for the bars and meters, lightened on dark or darkened on light until
+  // it stands out from the page at least 3 : 1.
+  function accentOf(group) {
+    const rgb = vivid.get(M.artPath(group?.now?.art));
+    if (!rgb) return '';
+    const light = root.dataset.mode === 'light', lum = c => {
+      const [r, g, b] = c.map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; });
+      return .2126 * r + .7152 * g + .0722 * b;
+    };
+    // Only the lightness moves, so the hue and its strength stay the cover's.
+    const [h, sat, l0] = hsl(rgb);
+    let l = l0;
+    for (let i = 0; i < 20 && (light ? lum(rgbOf(h, sat, l)) > .2 : lum(rgbOf(h, sat, l)) < .22); i++) l += light ? -.03 : .03;
+    return `rgb(${rgbOf(h, sat, Math.max(0, Math.min(1, l))).join(' ')})`;
+  }
+  function hsl([r, g, b]) {
+    r /= 255; g /= 255; b /= 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min;
+    if (!d) return [0, 0, l];
+    const sat = d / (1 - Math.abs(2 * l - 1));
+    const h = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return [h * 60, sat, l];
+  }
+  function rgbOf(h, sat, l) {
+    const c = (1 - Math.abs(2 * l - 1)) * sat, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = l - c / 2;
+    const [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+    return [r, g, b].map(v => Math.round((v + m) * 255));
   }
   function tintOf(group) {
     const rgb = tints.get(M.artPath(group?.now?.art));
@@ -1071,6 +1104,8 @@
     $('homeTitle').textContent = D.displayName?.() || 'Home';
     const g = current();
     watch(g);
+    const accent = accentOf(g);
+    if (accent) $('app').style.setProperty('--so-accent', accent); else $('app').style.removeProperty('--so-accent');
     const list = $('roomList'), top = list.scrollTop;
     list.replaceChildren(...railGroups().map(x => card(x)));
     list.scrollTop = top;

@@ -536,3 +536,8 @@ html[data-mode=light] .rv-btn{background:rgba(0,0,0,.07)}
   .press:active,.press.edge-pressed{transform:scale(.97);opacity:.8}
   .q-row.swipe.gone{transition:opacity .15s}
 }
+
+/* The playing cover's colour on what moves: progress, volume, meters and the open tab. */
+.np .bar .fill,.pop .bar .fill,.card[aria-current=true] .m-fill{background:var(--so-accent,var(--so-fill))}
+.np-state .eq,.now-eq,.card[aria-current=true] .eq{color:var(--so-accent,currentColor)}
+.tab[aria-selected=true] svg.i{color:var(--so-accent,currentColor)}
