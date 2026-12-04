@@ -1,0 +1,1337 @@
+{
+ "RINCON_00000000000201400:4073453866": {
+  "playback": [
+   {
+    "namespace": "playback:1",
+    "householdId": "Sonos_TESTHOUSEHOLD00000000000.TESTSUFFIX",
+    "locationId": "lc_00000000000000000000000000000000",
+    "groupId": "RINCON_00000000000201400:4073453866",
+    "response": "getPlaybackStatus",
+    "success": true,
+    "type": "playbackStatus",
+    "cmdId": "1"
+   },
+   {
+    "_objectType": "playbackStatus",
+    "playbackState": "PLAYBACK_STATE_IDLE",
+    "isDucking": false,
+    "positionMillis": 0,
+    "previousPositionMillis": 0,
+    "playModes": {
+     "_objectType": "playMode",
+     "repeat": false,
+     "repeatOne": false,
+     "shuffle": false,
+     "crossfade": false
+    },
+    "availablePlaybackActions": {
+     "_objectType": "playbackAction",
+     "canPlay": false,
+     "canSkip": false,
+     "canSkipBack": false,
+     "canSkipToPrevious": false,
+     "canSeek": false,
+     "canPause": false,
+     "canStop": false,
+     "canRepeat": true,
+     "canRepeatOne": true,
+     "canCrossfade": true,
+     "canShuffle": true
+    },
+    "sourceIsLanSwappable": false
+   }
+  ],
+  "metadata": [
+   {
+    "namespace": "playbackMetadata:1",
+    "householdId": "Sonos_TESTHOUSEHOLD00000000000.TESTSUFFIX",
+    "locationId": "lc_00000000000000000000000000000000",
+    "groupId": "RINCON_00000000000201400:4073453866",
+    "response": "getMetadataStatus",
+    "success": true,
+    "type": "metadataStatus",
+    "cmdId": "2"
+   },
+   {
+    "_objectType": "metadataStatus",
+    "container": {
+     "_objectType": "container",
+     "images": []
+    }
+   }
+  ],
+  "volume": [
+   {
+    "namespace": "groupVolume:1",
+    "householdId": "Sonos_TESTHOUSEHOLD00000000000.TESTSUFFIX",
+    "locationId": "lc_00000000000000000000000000000000",
+    "groupId": "RINCON_00000000000201400:4073453866",
+    "response": "getVolume",
+    "success": true,
+    "type": "groupVolume",
+    "cmdId": "3"
+   },
+   {
+    "_objectType": "groupVolume",
+    "volume": 12,
+    "muted": false,
+    "fixed": false
+   }
+  ],
+  "transport": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:GetTransportInfoResponse xmlns:u=\"urn:schemas-upnp-org:service:AVTransport:1\"><CurrentTransportState>STOPPED</CurrentTransportState><CurrentTransportStatus>OK</CurrentTransportStatus><CurrentSpeed>1</CurrentSpeed></u:GetTransportInfoResponse></s:Body></s:Envelope>",
+  "position": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:GetPositionInfoResponse xmlns:u=\"urn:schemas-upnp-org:service:AVTransport:1\"><Track>0</Track><TrackDuration>0:00:00</TrackDuration><TrackMetaData></TrackMetaData><TrackURI></TrackURI><RelTime>0:00:00</RelTime><AbsTime>NOT_IMPLEMENTED</AbsTime><RelCount>2147483647</RelCount><AbsCount>2147483647</AbsCount></u:GetPositionInfoResponse></s:Body></s:Envelope>",
+  "sleep": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:GetRemainingSleepTimerDurationResponse xmlns:u=\"urn:schemas-upnp-org:service:AVTransport:1\"><RemainingSleepTimerDuration></RemainingSleepTimerDuration><CurrentSleepTimerGeneration>0</CurrentSleepTimerGeneration></u:GetRemainingSleepTimerDurationResponse></s:Body></s:Envelope>",
+  "queue": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:BrowseResponse xmlns:u=\"urn:schemas-upnp-org:service:ContentDirectory:1\"><Result>&lt;DIDL-Lite xmlns:dc=&quot;http://purl.org/dc/elements/1.1/&quot; xmlns:upnp=&quot;urn:schemas-upnp-org:metadata-1-0/upnp/&quot; xmlns:r=&quot;urn:schemas-rinconnetworks-com:metadata-1-0/&quot; xmlns=&quot;urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/&quot;&gt;&lt;/DIDL-Lite&gt;</Result><NumberReturned>0</NumberReturned><TotalMatches>0</TotalMatches><UpdateID>0</UpdateID></u:BrowseResponse></s:Body></s:Envelope>"
+ },
+ "RINCON_00000000000401400:2055346050": {
+  "playback": [
+   {
+    "namespace": "playback:1",
+    "householdId": "Sonos_TESTHOUSEHOLD00000000000.TESTSUFFIX",
+    "locationId": "lc_00000000000000000000000000000000",
+    "groupId": "RINCON_00000000000401400:2055346050",
+    "response": "getPlaybackStatus",
+    "success": true,
+    "type": "playbackStatus",
+    "cmdId": "1"
+   },
+   {
+    "_objectType": "playbackStatus",
+    "playbackState": "PLAYBACK_STATE_IDLE",
+    "isDucking": false,
+    "positionMillis": 0,
+    "previousPositionMillis": 0,
+    "playModes": {
+     "_objectType": "playMode",
+     "repeat": false,
+     "repeatOne": false,
+     "shuffle": false,
+     "crossfade": false
+    },
+    "availablePlaybackActions": {
+     "_objectType": "playbackAction",
+     "canPlay": false,
+     "canSkip": false,
+     "canSkipBack": false,
+     "canSkipToPrevious": false,
+     "canSeek": false,
+     "canPause": false,
+     "canStop": false,
+     "canRepeat": true,
+     "canRepeatOne": true,
+     "canCrossfade": true,
+     "canShuffle": true
+    },
+    "sourceIsLanSwappable": false
+   }
+  ],
+  "metadata": [
+   {
+    "namespace": "playbackMetadata:1",
+    "householdId": "Sonos_TESTHOUSEHOLD00000000000.TESTSUFFIX",
+    "locationId": "lc_00000000000000000000000000000000",
+    "groupId": "RINCON_00000000000401400:2055346050",
+    "response": "getMetadataStatus",
+    "success": true,
+    "type": "metadataStatus",
+    "cmdId": "2"
+   },
+   {
+    "_objectType": "metadataStatus",
+    "container": {
+     "_objectType": "container",
+     "images": []
+    }
+   }
+  ],
+  "volume": [
+   {
+    "namespace": "groupVolume:1",
+    "householdId": "Sonos_TESTHOUSEHOLD00000000000.TESTSUFFIX",
+    "locationId": "lc_00000000000000000000000000000000",
+    "groupId": "RINCON_00000000000401400:2055346050",
+    "response": "getVolume",
+    "success": true,
+    "type": "groupVolume",
+    "cmdId": "3"
+   },
+   {
+    "_objectType": "groupVolume",
+    "volume": 5,
+    "muted": false,
+    "fixed": false
+   }
+  ],
+  "transport": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:GetTransportInfoResponse xmlns:u=\"urn:schemas-upnp-org:service:AVTransport:1\"><CurrentTransportState>STOPPED</CurrentTransportState><CurrentTransportStatus>OK</CurrentTransportStatus><CurrentSpeed>1</CurrentSpeed></u:GetTransportInfoResponse></s:Body></s:Envelope>",
+  "position": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:GetPositionInfoResponse xmlns:u=\"urn:schemas-upnp-org:service:AVTransport:1\"><Track>0</Track><TrackDuration>0:00:00</TrackDuration><TrackMetaData></TrackMetaData><TrackURI></TrackURI><RelTime>0:00:00</RelTime><AbsTime>NOT_IMPLEMENTED</AbsTime><RelCount>2147483647</RelCount><AbsCount>2147483647</AbsCount></u:GetPositionInfoResponse></s:Body></s:Envelope>",
+  "sleep": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:GetRemainingSleepTimerDurationResponse xmlns:u=\"urn:schemas-upnp-org:service:AVTransport:1\"><RemainingSleepTimerDuration></RemainingSleepTimerDuration><CurrentSleepTimerGeneration>0</CurrentSleepTimerGeneration></u:GetRemainingSleepTimerDurationResponse></s:Body></s:Envelope>",
+  "queue": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:BrowseResponse xmlns:u=\"urn:schemas-upnp-org:service:ContentDirectory:1\"><Result>&lt;DIDL-Lite xmlns:dc=&quot;http://purl.org/dc/elements/1.1/&quot; xmlns:upnp=&quot;urn:schemas-upnp-org:metadata-1-0/upnp/&quot; xmlns:r=&quot;urn:schemas-rinconnetworks-com:metadata-1-0/&quot; xmlns=&quot;urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/&quot;&gt;&lt;/DIDL-Lite&gt;</Result><NumberReturned>0</NumberReturned><TotalMatches>0</TotalMatches><UpdateID>0</UpdateID></u:BrowseResponse></s:Body></s:Envelope>"
+ },
+ "RINCON_00000000000501400:2520010125": {
+  "playback": [
+   {
+    "namespace": "playback:1",
+    "householdId": "Sonos_TESTHOUSEHOLD00000000000.TESTSUFFIX",
+    "locationId": "lc_00000000000000000000000000000000",
+    "groupId": "RINCON_00000000000501400:2520010125",
+    "response": "getPlaybackStatus",
+    "success": true,
+    "type": "playbackStatus",
+    "cmdId": "1"
+   },
+   {
+    "_objectType": "playbackStatus",
+    "playbackState": "PLAYBACK_STATE_IDLE",
+    "isDucking": false,
+    "positionMillis": 0,
+    "previousPositionMillis": 0,
+    "playModes": {
+     "_objectType": "playMode",
+     "repeat": false,
+     "repeatOne": false,
+     "shuffle": false,
+     "crossfade": false
+    },
+    "availablePlaybackActions": {
+     "_objectType": "playbackAction",
+     "canPlay": false,
+     "canSkip": false,
+     "canSkipBack": false,
+     "canSkipToPrevious": false,
+     "canSeek": false,
+     "canPause": false,
+     "canStop": false,
+     "canRepeat": true,
+     "canRepeatOne": true,
+     "canCrossfade": true,
+     "canShuffle": true
+    },
+    "sourceIsLanSwappable": false
+   }
+  ],
+  "metadata": [
+   {
+    "namespace": "playbackMetadata:1",
+    "householdId": "Sonos_TESTHOUSEHOLD00000000000.TESTSUFFIX",
+    "locationId": "lc_00000000000000000000000000000000",
+    "groupId": "RINCON_00000000000501400:2520010125",
+    "response": "getMetadataStatus",
+    "success": true,
+    "type": "metadataStatus",
+    "cmdId": "2"
+   },
+   {
+    "_objectType": "metadataStatus",
+    "container": {
+     "_objectType": "container",
+     "images": []
+    }
+   }
+  ],
+  "volume": [
+   {
+    "namespace": "groupVolume:1",
+    "householdId": "Sonos_TESTHOUSEHOLD00000000000.TESTSUFFIX",
+    "locationId": "lc_00000000000000000000000000000000",
+    "groupId": "RINCON_00000000000501400:2520010125",
+    "response": "getVolume",
+    "success": true,
+    "type": "groupVolume",
+    "cmdId": "3"
+   },
+   {
+    "_objectType": "groupVolume",
+    "volume": 44,
+    "muted": false,
+    "fixed": false
+   }
+  ],
+  "transport": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:GetTransportInfoResponse xmlns:u=\"urn:schemas-upnp-org:service:AVTransport:1\"><CurrentTransportState>STOPPED</CurrentTransportState><CurrentTransportStatus>OK</CurrentTransportStatus><CurrentSpeed>1</CurrentSpeed></u:GetTransportInfoResponse></s:Body></s:Envelope>",
+  "position": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:GetPositionInfoResponse xmlns:u=\"urn:schemas-upnp-org:service:AVTransport:1\"><Track>0</Track><TrackDuration>0:00:00</TrackDuration><TrackMetaData></TrackMetaData><TrackURI></TrackURI><RelTime>0:00:00</RelTime><AbsTime>NOT_IMPLEMENTED</AbsTime><RelCount>2147483647</RelCount><AbsCount>2147483647</AbsCount></u:GetPositionInfoResponse></s:Body></s:Envelope>",
+  "sleep": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:GetRemainingSleepTimerDurationResponse xmlns:u=\"urn:schemas-upnp-org:service:AVTransport:1\"><RemainingSleepTimerDuration></RemainingSleepTimerDuration><CurrentSleepTimerGeneration>0</CurrentSleepTimerGeneration></u:GetRemainingSleepTimerDurationResponse></s:Body></s:Envelope>",
+  "queue": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:BrowseResponse xmlns:u=\"urn:schemas-upnp-org:service:ContentDirectory:1\"><Result>&lt;DIDL-Lite xmlns:dc=&quot;http://purl.org/dc/elements/1.1/&quot; xmlns:upnp=&quot;urn:schemas-upnp-org:metadata-1-0/upnp/&quot; xmlns:r=&quot;urn:schemas-rinconnetworks-com:metadata-1-0/&quot; xmlns=&quot;urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/&quot;&gt;&lt;/DIDL-Lite&gt;</Result><NumberReturned>0</NumberReturned><TotalMatches>0</TotalMatches><UpdateID>0</UpdateID></u:BrowseResponse></s:Body></s:Envelope>"
+ },
+ "RINCON_00000000000601400:3546169025": {
+  "playback": [
+   {
+    "namespace": "playback:1",
+    "householdId": "Sonos_TESTHOUSEHOLD00000000000.TESTSUFFIX",
+    "locationId": "lc_00000000000000000000000000000000",
+    "groupId": "RINCON_00000000000601400:3546169025",
+    "response": "getPlaybackStatus",
+    "success": true,
+    "type": "playbackStatus",
+    "cmdId": "1"
+   },
+   {
+    "_objectType": "playbackStatus",
+    "playbackState": "PLAYBACK_STATE_IDLE",
+    "isDucking": false,
+    "positionMillis": 0,
+    "previousPositionMillis": 0,
+    "playModes": {
+     "_objectType": "playMode",
+     "repeat": false,
+     "repeatOne": false,
+     "shuffle": false,
+     "crossfade": false
+    },
+    "availablePlaybackActions": {
+     "_objectType": "playbackAction",
+     "canPlay": false,
+     "canSkip": false,
+     "canSkipBack": false,
+     "canSkipToPrevious": false,
+     "canSeek": false,
+     "canPause": false,
+     "canStop": false,
+     "canRepeat": true,
+     "canRepeatOne": true,
+     "canCrossfade": true,
+     "canShuffle": true
+    },
+    "sourceIsLanSwappable": false
+   }
+  ],
+  "metadata": [
+   {
+    "namespace": "playbackMetadata:1",
+    "householdId": "Sonos_TESTHOUSEHOLD00000000000.TESTSUFFIX",
+    "locationId": "lc_00000000000000000000000000000000",
+    "groupId": "RINCON_00000000000601400:3546169025",
+    "response": "getMetadataStatus",
+    "success": true,
+    "type": "metadataStatus",
+    "cmdId": "2"
+   },
+   {
+    "_objectType": "metadataStatus",
+    "container": {
+     "_objectType": "container",
+     "images": []
+    }
+   }
+  ],
+  "volume": [
+   {
+    "namespace": "groupVolume:1",
+    "householdId": "Sonos_TESTHOUSEHOLD00000000000.TESTSUFFIX",
+    "locationId": "lc_00000000000000000000000000000000",
+    "groupId": "RINCON_00000000000601400:3546169025",
+    "response": "getVolume",
+    "success": true,
+    "type": "groupVolume",
+    "cmdId": "3"
+   },
+   {
+    "_objectType": "groupVolume",
+    "volume": 38,
+    "muted": false,
+    "fixed": false
+   }
+  ],
+  "transport": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:GetTransportInfoResponse xmlns:u=\"urn:schemas-upnp-org:service:AVTransport:1\"><CurrentTransportState>STOPPED</CurrentTransportState><CurrentTransportStatus>OK</CurrentTransportStatus><CurrentSpeed>1</CurrentSpeed></u:GetTransportInfoResponse></s:Body></s:Envelope>",
+  "position": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:GetPositionInfoResponse xmlns:u=\"urn:schemas-upnp-org:service:AVTransport:1\"><Track>0</Track><TrackDuration>0:00:00</TrackDuration><TrackMetaData></TrackMetaData><TrackURI></TrackURI><RelTime>0:00:00</RelTime><AbsTime>NOT_IMPLEMENTED</AbsTime><RelCount>2147483647</RelCount><AbsCount>2147483647</AbsCount></u:GetPositionInfoResponse></s:Body></s:Envelope>",
+  "sleep": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:GetRemainingSleepTimerDurationResponse xmlns:u=\"urn:schemas-upnp-org:service:AVTransport:1\"><RemainingSleepTimerDuration></RemainingSleepTimerDuration><CurrentSleepTimerGeneration>0</CurrentSleepTimerGeneration></u:GetRemainingSleepTimerDurationResponse></s:Body></s:Envelope>",
+  "queue": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:BrowseResponse xmlns:u=\"urn:schemas-upnp-org:service:ContentDirectory:1\"><Result>&lt;DIDL-Lite xmlns:dc=&quot;http://purl.org/dc/elements/1.1/&quot; xmlns:upnp=&quot;urn:schemas-upnp-org:metadata-1-0/upnp/&quot; xmlns:r=&quot;urn:schemas-rinconnetworks-com:metadata-1-0/&quot; xmlns=&quot;urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/&quot;&gt;&lt;/DIDL-Lite&gt;</Result><NumberReturned>0</NumberReturned><TotalMatches>0</TotalMatches><UpdateID>0</UpdateID></u:BrowseResponse></s:Body></s:Envelope>"
+ },
+ "RINCON_00000000000701400:928635729": {
+  "playback": [
+   {
+    "namespace": "playback:1",
+    "householdId": "Sonos_TESTHOUSEHOLD00000000000.TESTSUFFIX",
+    "locationId": "lc_00000000000000000000000000000000",
+    "groupId": "RINCON_00000000000701400:928635729",
+    "response": "getPlaybackStatus",
+    "success": true,
+    "type": "playbackStatus",
+    "cmdId": "1"
+   },
+   {
+    "_objectType": "playbackStatus",
+    "playbackState": "PLAYBACK_STATE_IDLE",
+    "isDucking": false,
+    "positionMillis": 0,
+    "previousPositionMillis": 0,
+    "playModes": {
+     "_objectType": "playMode",
+     "repeat": false,
+     "repeatOne": false,
+     "shuffle": false,
+     "crossfade": false
+    },
+    "availablePlaybackActions": {
+     "_objectType": "playbackAction",
+     "canPlay": false,
+     "canSkip": false,
+     "canSkipBack": false,
+     "canSkipToPrevious": false,
+     "canSeek": false,
+     "canPause": false,
+     "canStop": false,
+     "canRepeat": true,
+     "canRepeatOne": true,
+     "canCrossfade": true,
+     "canShuffle": true
+    },
+    "sourceIsLanSwappable": false
+   }
+  ],
+  "metadata": [
+   {
+    "namespace": "playbackMetadata:1",
+    "householdId": "Sonos_TESTHOUSEHOLD00000000000.TESTSUFFIX",
+    "locationId": "lc_00000000000000000000000000000000",
+    "groupId": "RINCON_00000000000701400:928635729",
+    "response": "getMetadataStatus",
+    "success": true,
+    "type": "metadataStatus",
+    "cmdId": "2"
+   },
+   {
+    "_objectType": "metadataStatus",
+    "container": {
+     "_objectType": "container",
+     "images": []
+    }
+   }
+  ],
+  "volume": [
+   {
+    "namespace": "groupVolume:1",
+    "householdId": "Sonos_TESTHOUSEHOLD00000000000.TESTSUFFIX",
+    "locationId": "lc_00000000000000000000000000000000",
+    "groupId": "RINCON_00000000000701400:928635729",
+    "response": "getVolume",
+    "success": true,
+    "type": "groupVolume",
+    "cmdId": "3"
+   },
+   {
+    "_objectType": "groupVolume",
+    "volume": 11,
+    "muted": false,
+    "fixed": false
+   }
+  ],
+  "transport": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:GetTransportInfoResponse xmlns:u=\"urn:schemas-upnp-org:service:AVTransport:1\"><CurrentTransportState>STOPPED</CurrentTransportState><CurrentTransportStatus>OK</CurrentTransportStatus><CurrentSpeed>1</CurrentSpeed></u:GetTransportInfoResponse></s:Body></s:Envelope>",
+  "position": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:GetPositionInfoResponse xmlns:u=\"urn:schemas-upnp-org:service:AVTransport:1\"><Track>0</Track><TrackDuration>0:00:00</TrackDuration><TrackMetaData></TrackMetaData><TrackURI></TrackURI><RelTime>0:00:00</RelTime><AbsTime>NOT_IMPLEMENTED</AbsTime><RelCount>2147483647</RelCount><AbsCount>2147483647</AbsCount></u:GetPositionInfoResponse></s:Body></s:Envelope>",
+  "sleep": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:GetRemainingSleepTimerDurationResponse xmlns:u=\"urn:schemas-upnp-org:service:AVTransport:1\"><RemainingSleepTimerDuration></RemainingSleepTimerDuration><CurrentSleepTimerGeneration>0</CurrentSleepTimerGeneration></u:GetRemainingSleepTimerDurationResponse></s:Body></s:Envelope>",
+  "queue": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:BrowseResponse xmlns:u=\"urn:schemas-upnp-org:service:ContentDirectory:1\"><Result>&lt;DIDL-Lite xmlns:dc=&quot;http://purl.org/dc/elements/1.1/&quot; xmlns:upnp=&quot;urn:schemas-upnp-org:metadata-1-0/upnp/&quot; xmlns:r=&quot;urn:schemas-rinconnetworks-com:metadata-1-0/&quot; xmlns=&quot;urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/&quot;&gt;&lt;/DIDL-Lite&gt;</Result><NumberReturned>0</NumberReturned><TotalMatches>0</TotalMatches><UpdateID>0</UpdateID></u:BrowseResponse></s:Body></s:Envelope>"
+ },
+ "RINCON_00000000000801400:1937714654": {
+  "playback": [
+   {
+    "namespace": "playback:1",
+    "householdId": "Sonos_TESTHOUSEHOLD00000000000.TESTSUFFIX",
+    "locationId": "lc_00000000000000000000000000000000",
+    "groupId": "RINCON_00000000000801400:1937714654",
+    "response": "getPlaybackStatus",
+    "success": true,
+    "type": "playbackStatus",
+    "cmdId": "1"
+   },
+   {
+    "_objectType": "playbackStatus",
+    "playbackState": "PLAYBACK_STATE_IDLE",
+    "isDucking": false,
+    "positionMillis": 0,
+    "previousPositionMillis": 0,
+    "playModes": {
+     "_objectType": "playMode",
+     "repeat": false,
+     "repeatOne": false,
+     "shuffle": false,
+     "crossfade": false
+    },
+    "availablePlaybackActions": {
+     "_objectType": "playbackAction",
+     "canPlay": false,
+     "canSkip": false,
+     "canSkipBack": false,
+     "canSkipToPrevious": false,
+     "canSeek": false,
+     "canPause": false,
+     "canStop": false,
+     "canRepeat": true,
+     "canRepeatOne": true,
+     "canCrossfade": true,
+     "canShuffle": true
+    },
+    "sourceIsLanSwappable": false
+   }
+  ],
+  "metadata": [
+   {
+    "namespace": "playbackMetadata:1",
+    "householdId": "Sonos_TESTHOUSEHOLD00000000000.TESTSUFFIX",
+    "locationId": "lc_00000000000000000000000000000000",
+    "groupId": "RINCON_00000000000801400:1937714654",
+    "response": "getMetadataStatus",
+    "success": true,
+    "type": "metadataStatus",
+    "cmdId": "2"
+   },
+   {
+    "_objectType": "metadataStatus",
+    "container": {
+     "_objectType": "container",
+     "images": []
+    }
+   }
+  ],
+  "volume": [
+   {
+    "namespace": "groupVolume:1",
+    "householdId": "Sonos_TESTHOUSEHOLD00000000000.TESTSUFFIX",
+    "locationId": "lc_00000000000000000000000000000000",
+    "groupId": "RINCON_00000000000801400:1937714654",
+    "response": "getVolume",
+    "success": true,
+    "type": "groupVolume",
+    "cmdId": "3"
+   },
+   {
+    "_objectType": "groupVolume",
+    "volume": 52,
+    "muted": false,
+    "fixed": false
+   }
+  ],
+  "homeTheater": [
+   {
+    "namespace": "homeTheater:1",
+    "householdId": "Sonos_TESTHOUSEHOLD00000000000.TESTSUFFIX",
+    "locationId": "lc_00000000000000000000000000000000",
+    "playerId": "RINCON_00000000000801400",
+    "response": "getOptions",
+    "success": true,
+    "type": "homeTheaterOptions",
+    "cmdId": "4"
+   },
+   {
+    "_objectType": "homeTheaterOptions",
+    "nightMode": false,
+    "enhanceDialog": true,
+    "enhanceDialogLevel": 1,
+    "groupingLatency": 75,
+    "enableTrueRoom": false,
+    "enableVirtualHeight": false
+   }
+  ],
+  "transport": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:GetTransportInfoResponse xmlns:u=\"urn:schemas-upnp-org:service:AVTransport:1\"><CurrentTransportState>STOPPED</CurrentTransportState><CurrentTransportStatus>OK</CurrentTransportStatus><CurrentSpeed>1</CurrentSpeed></u:GetTransportInfoResponse></s:Body></s:Envelope>",
+  "position": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:GetPositionInfoResponse xmlns:u=\"urn:schemas-upnp-org:service:AVTransport:1\"><Track>0</Track><TrackDuration>0:00:00</TrackDuration><TrackMetaData></TrackMetaData><TrackURI></TrackURI><RelTime>0:00:00</RelTime><AbsTime>NOT_IMPLEMENTED</AbsTime><RelCount>2147483647</RelCount><AbsCount>2147483647</AbsCount></u:GetPositionInfoResponse></s:Body></s:Envelope>",
+  "sleep": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:GetRemainingSleepTimerDurationResponse xmlns:u=\"urn:schemas-upnp-org:service:AVTransport:1\"><RemainingSleepTimerDuration></RemainingSleepTimerDuration><CurrentSleepTimerGeneration>0</CurrentSleepTimerGeneration></u:GetRemainingSleepTimerDurationResponse></s:Body></s:Envelope>",
+  "queue": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:BrowseResponse xmlns:u=\"urn:schemas-upnp-org:service:ContentDirectory:1\"><Result>&lt;DIDL-Lite xmlns:dc=&quot;http://purl.org/dc/elements/1.1/&quot; xmlns:upnp=&quot;urn:schemas-upnp-org:metadata-1-0/upnp/&quot; xmlns:r=&quot;urn:schemas-rinconnetworks-com:metadata-1-0/&quot; xmlns=&quot;urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/&quot;&gt;&lt;/DIDL-Lite&gt;</Result><NumberReturned>0</NumberReturned><TotalMatches>0</TotalMatches><UpdateID>0</UpdateID></u:BrowseResponse></s:Body></s:Envelope>"
+ },
+ "RINCON_00000000000901400:1177380482": {
+  "playback": [
+   {
+    "namespace": "playback:1",
+    "householdId": "Sonos_TESTHOUSEHOLD00000000000.TESTSUFFIX",
+    "locationId": "lc_00000000000000000000000000000000",
+    "groupId": "RINCON_00000000000901400:1177380482",
+    "response": "getPlaybackStatus",
+    "success": true,
+    "type": "playbackStatus",
+    "cmdId": "1"
+   },
+   {
+    "_objectType": "playbackStatus",
+    "playbackState": "PLAYBACK_STATE_IDLE",
+    "isDucking": false,
+    "positionMillis": 0,
+    "previousPositionMillis": 0,
+    "playModes": {
+     "_objectType": "playMode",
+     "repeat": false,
+     "repeatOne": false,
+     "shuffle": false,
+     "crossfade": false
+    },
+    "availablePlaybackActions": {
+     "_objectType": "playbackAction",
+     "canPlay": false,
+     "canSkip": false,
+     "canSkipBack": false,
+     "canSkipToPrevious": false,
+     "canSeek": false,
+     "canPause": false,
+     "canStop": false,
+     "canRepeat": true,
+     "canRepeatOne": true,
+     "canCrossfade": true,
+     "canShuffle": true
+    },
+    "sourceIsLanSwappable": false
+   }
+  ],
+  "metadata": [
+   {
+    "namespace": "playbackMetadata:1",
+    "householdId": "Sonos_TESTHOUSEHOLD00000000000.TESTSUFFIX",
+    "locationId": "lc_00000000000000000000000000000000",
+    "groupId": "RINCON_00000000000901400:1177380482",
+    "response": "getMetadataStatus",
+    "success": true,
+    "type": "metadataStatus",
+    "cmdId": "2"
+   },
+   {
+    "_objectType": "metadataStatus",
+    "container": {
+     "_objectType": "container",
+     "images": []
+    }
+   }
+  ],
+  "volume": [
+   {
+    "namespace": "groupVolume:1",
+    "householdId": "Sonos_TESTHOUSEHOLD00000000000.TESTSUFFIX",
+    "locationId": "lc_00000000000000000000000000000000",
+    "groupId": "RINCON_00000000000901400:1177380482",
+    "response": "getVolume",
+    "success": true,
+    "type": "groupVolume",
+    "cmdId": "3"
+   },
+   {
+    "_objectType": "groupVolume",
+    "volume": 12,
+    "muted": false,
+    "fixed": false
+   }
+  ],
+  "transport": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:GetTransportInfoResponse xmlns:u=\"urn:schemas-upnp-org:service:AVTransport:1\"><CurrentTransportState>STOPPED</CurrentTransportState><CurrentTransportStatus>OK</CurrentTransportStatus><CurrentSpeed>1</CurrentSpeed></u:GetTransportInfoResponse></s:Body></s:Envelope>",
+  "position": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:GetPositionInfoResponse xmlns:u=\"urn:schemas-upnp-org:service:AVTransport:1\"><Track>0</Track><TrackDuration>0:00:00</TrackDuration><TrackMetaData></TrackMetaData><TrackURI></TrackURI><RelTime>0:00:00</RelTime><AbsTime>NOT_IMPLEMENTED</AbsTime><RelCount>2147483647</RelCount><AbsCount>2147483647</AbsCount></u:GetPositionInfoResponse></s:Body></s:Envelope>",
+  "sleep": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:GetRemainingSleepTimerDurationResponse xmlns:u=\"urn:schemas-upnp-org:service:AVTransport:1\"><RemainingSleepTimerDuration></RemainingSleepTimerDuration><CurrentSleepTimerGeneration>0</CurrentSleepTimerGeneration></u:GetRemainingSleepTimerDurationResponse></s:Body></s:Envelope>",
+  "queue": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:BrowseResponse xmlns:u=\"urn:schemas-upnp-org:service:ContentDirectory:1\"><Result>&lt;DIDL-Lite xmlns:dc=&quot;http://purl.org/dc/elements/1.1/&quot; xmlns:upnp=&quot;urn:schemas-upnp-org:metadata-1-0/upnp/&quot; xmlns:r=&quot;urn:schemas-rinconnetworks-com:metadata-1-0/&quot; xmlns=&quot;urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/&quot;&gt;&lt;/DIDL-Lite&gt;</Result><NumberReturned>0</NumberReturned><TotalMatches>0</TotalMatches><UpdateID>0</UpdateID></u:BrowseResponse></s:Body></s:Envelope>"
+ },
+ "RINCON_00000000000301400:568668858": {
+  "playback": [
+   {
+    "namespace": "playback:1",
+    "householdId": "Sonos_TESTHOUSEHOLD00000000000.TESTSUFFIX",
+    "locationId": "lc_00000000000000000000000000000000",
+    "groupId": "RINCON_00000000000301400:568668858",
+    "response": "getPlaybackStatus",
+    "success": true,
+    "type": "playbackStatus",
+    "cmdId": "1"
+   },
+   {
+    "_objectType": "playbackStatus",
+    "playbackState": "PLAYBACK_STATE_IDLE",
+    "isDucking": false,
+    "positionMillis": 0,
+    "previousPositionMillis": 0,
+    "playModes": {
+     "_objectType": "playMode",
+     "repeat": false,
+     "repeatOne": false,
+     "shuffle": false,
+     "crossfade": false
+    },
+    "availablePlaybackActions": {
+     "_objectType": "playbackAction",
+     "canPlay": false,
+     "canSkip": false,
+     "canSkipBack": false,
+     "canSkipToPrevious": false,
+     "canSeek": false,
+     "canPause": false,
+     "canStop": false,
+     "canRepeat": true,
+     "canRepeatOne": true,
+     "canCrossfade": true,
+     "canShuffle": true
+    },
+    "sourceIsLanSwappable": false
+   }
+  ],
+  "metadata": [
+   {
+    "namespace": "playbackMetadata:1",
+    "householdId": "Sonos_TESTHOUSEHOLD00000000000.TESTSUFFIX",
+    "locationId": "lc_00000000000000000000000000000000",
+    "groupId": "RINCON_00000000000301400:568668858",
+    "response": "getMetadataStatus",
+    "success": true,
+    "type": "metadataStatus",
+    "cmdId": "2"
+   },
+   {
+    "_objectType": "metadataStatus",
+    "container": {
+     "_objectType": "container",
+     "images": []
+    }
+   }
+  ],
+  "volume": [
+   {
+    "namespace": "groupVolume:1",
+    "householdId": "Sonos_TESTHOUSEHOLD00000000000.TESTSUFFIX",
+    "locationId": "lc_00000000000000000000000000000000",
+    "groupId": "RINCON_00000000000301400:568668858",
+    "response": "getVolume",
+    "success": true,
+    "type": "groupVolume",
+    "cmdId": "3"
+   },
+   {
+    "_objectType": "groupVolume",
+    "volume": 64,
+    "muted": false,
+    "fixed": false
+   }
+  ],
+  "transport": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:GetTransportInfoResponse xmlns:u=\"urn:schemas-upnp-org:service:AVTransport:1\"><CurrentTransportState>STOPPED</CurrentTransportState><CurrentTransportStatus>OK</CurrentTransportStatus><CurrentSpeed>1</CurrentSpeed></u:GetTransportInfoResponse></s:Body></s:Envelope>",
+  "position": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:GetPositionInfoResponse xmlns:u=\"urn:schemas-upnp-org:service:AVTransport:1\"><Track>0</Track><TrackDuration>0:00:00</TrackDuration><TrackMetaData></TrackMetaData><TrackURI></TrackURI><RelTime>0:00:00</RelTime><AbsTime>NOT_IMPLEMENTED</AbsTime><RelCount>2147483647</RelCount><AbsCount>2147483647</AbsCount></u:GetPositionInfoResponse></s:Body></s:Envelope>",
+  "sleep": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:GetRemainingSleepTimerDurationResponse xmlns:u=\"urn:schemas-upnp-org:service:AVTransport:1\"><RemainingSleepTimerDuration></RemainingSleepTimerDuration><CurrentSleepTimerGeneration>0</CurrentSleepTimerGeneration></u:GetRemainingSleepTimerDurationResponse></s:Body></s:Envelope>",
+  "queue": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:BrowseResponse xmlns:u=\"urn:schemas-upnp-org:service:ContentDirectory:1\"><Result>&lt;DIDL-Lite xmlns:dc=&quot;http://purl.org/dc/elements/1.1/&quot; xmlns:upnp=&quot;urn:schemas-upnp-org:metadata-1-0/upnp/&quot; xmlns:r=&quot;urn:schemas-rinconnetworks-com:metadata-1-0/&quot; xmlns=&quot;urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/&quot;&gt;&lt;/DIDL-Lite&gt;</Result><NumberReturned>0</NumberReturned><TotalMatches>0</TotalMatches><UpdateID>0</UpdateID></u:BrowseResponse></s:Body></s:Envelope>"
+ },
+ "RINCON_00000000000A01400:2992847354": {
+  "playback": [
+   {
+    "namespace": "playback:1",
+    "householdId": "Sonos_TESTHOUSEHOLD00000000000.TESTSUFFIX",
+    "locationId": "lc_00000000000000000000000000000000",
+    "groupId": "RINCON_00000000000A01400:2992847354",
+    "response": "getPlaybackStatus",
+    "success": true,
+    "type": "playbackStatus",
+    "cmdId": "1"
+   },
+   {
+    "_objectType": "playbackStatus",
+    "playbackState": "PLAYBACK_STATE_IDLE",
+    "isDucking": false,
+    "positionMillis": 0,
+    "previousPositionMillis": 0,
+    "playModes": {
+     "_objectType": "playMode",
+     "repeat": false,
+     "repeatOne": false,
+     "shuffle": false,
+     "crossfade": false
+    },
+    "availablePlaybackActions": {
+     "_objectType": "playbackAction",
+     "canPlay": false,
+     "canSkip": false,
+     "canSkipBack": false,
+     "canSkipToPrevious": false,
+     "canSeek": false,
+     "canPause": false,
+     "canStop": false,
+     "canRepeat": true,
+     "canRepeatOne": true,
+     "canCrossfade": true,
+     "canShuffle": true
+    },
+    "sourceIsLanSwappable": false
+   }
+  ],
+  "metadata": [
+   {
+    "namespace": "playbackMetadata:1",
+    "householdId": "Sonos_TESTHOUSEHOLD00000000000.TESTSUFFIX",
+    "locationId": "lc_00000000000000000000000000000000",
+    "groupId": "RINCON_00000000000A01400:2992847354",
+    "response": "getMetadataStatus",
+    "success": true,
+    "type": "metadataStatus",
+    "cmdId": "2"
+   },
+   {
+    "_objectType": "metadataStatus",
+    "container": {
+     "_objectType": "container",
+     "images": []
+    }
+   }
+  ],
+  "volume": [
+   {
+    "namespace": "groupVolume:1",
+    "householdId": "Sonos_TESTHOUSEHOLD00000000000.TESTSUFFIX",
+    "locationId": "lc_00000000000000000000000000000000",
+    "groupId": "RINCON_00000000000A01400:2992847354",
+    "response": "getVolume",
+    "success": true,
+    "type": "groupVolume",
+    "cmdId": "3"
+   },
+   {
+    "_objectType": "groupVolume",
+    "volume": 43,
+    "muted": false,
+    "fixed": false
+   }
+  ],
+  "transport": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:GetTransportInfoResponse xmlns:u=\"urn:schemas-upnp-org:service:AVTransport:1\"><CurrentTransportState>STOPPED</CurrentTransportState><CurrentTransportStatus>OK</CurrentTransportStatus><CurrentSpeed>1</CurrentSpeed></u:GetTransportInfoResponse></s:Body></s:Envelope>",
+  "position": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:GetPositionInfoResponse xmlns:u=\"urn:schemas-upnp-org:service:AVTransport:1\"><Track>0</Track><TrackDuration>0:00:00</TrackDuration><TrackMetaData></TrackMetaData><TrackURI></TrackURI><RelTime>0:00:00</RelTime><AbsTime>NOT_IMPLEMENTED</AbsTime><RelCount>2147483647</RelCount><AbsCount>2147483647</AbsCount></u:GetPositionInfoResponse></s:Body></s:Envelope>",
+  "sleep": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:GetRemainingSleepTimerDurationResponse xmlns:u=\"urn:schemas-upnp-org:service:AVTransport:1\"><RemainingSleepTimerDuration></RemainingSleepTimerDuration><CurrentSleepTimerGeneration>0</CurrentSleepTimerGeneration></u:GetRemainingSleepTimerDurationResponse></s:Body></s:Envelope>",
+  "queue": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:BrowseResponse xmlns:u=\"urn:schemas-upnp-org:service:ContentDirectory:1\"><Result>&lt;DIDL-Lite xmlns:dc=&quot;http://purl.org/dc/elements/1.1/&quot; xmlns:upnp=&quot;urn:schemas-upnp-org:metadata-1-0/upnp/&quot; xmlns:r=&quot;urn:schemas-rinconnetworks-com:metadata-1-0/&quot; xmlns=&quot;urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/&quot;&gt;&lt;/DIDL-Lite&gt;</Result><NumberReturned>0</NumberReturned><TotalMatches>0</TotalMatches><UpdateID>0</UpdateID></u:BrowseResponse></s:Body></s:Envelope>"
+ },
+ "RINCON_00000000000B01400:595835576": {
+  "playback": [
+   {
+    "namespace": "playback:1",
+    "householdId": "Sonos_TESTHOUSEHOLD00000000000.TESTSUFFIX",
+    "locationId": "lc_00000000000000000000000000000000",
+    "groupId": "RINCON_00000000000B01400:595835576",
+    "response": "getPlaybackStatus",
+    "success": true,
+    "type": "playbackStatus",
+    "cmdId": "1"
+   },
+   {
+    "_objectType": "playbackStatus",
+    "playbackState": "PLAYBACK_STATE_IDLE",
+    "isDucking": false,
+    "positionMillis": 0,
+    "previousPositionMillis": 0,
+    "playModes": {
+     "_objectType": "playMode",
+     "repeat": false,
+     "repeatOne": false,
+     "shuffle": false,
+     "crossfade": false
+    },
+    "availablePlaybackActions": {
+     "_objectType": "playbackAction",
+     "canPlay": false,
+     "canSkip": false,
+     "canSkipBack": false,
+     "canSkipToPrevious": false,
+     "canSeek": false,
+     "canPause": false,
+     "canStop": false,
+     "canRepeat": true,
+     "canRepeatOne": true,
+     "canCrossfade": true,
+     "canShuffle": true
+    },
+    "sourceIsLanSwappable": false
+   }
+  ],
+  "metadata": [
+   {
+    "namespace": "playbackMetadata:1",
+    "householdId": "Sonos_TESTHOUSEHOLD00000000000.TESTSUFFIX",
+    "locationId": "lc_00000000000000000000000000000000",
+    "groupId": "RINCON_00000000000B01400:595835576",
+    "response": "getMetadataStatus",
+    "success": true,
+    "type": "metadataStatus",
+    "cmdId": "2"
+   },
+   {
+    "_objectType": "metadataStatus",
+    "container": {
+     "_objectType": "container",
+     "images": []
+    }
+   }
+  ],
+  "volume": [
+   {
+    "namespace": "groupVolume:1",
+    "householdId": "Sonos_TESTHOUSEHOLD00000000000.TESTSUFFIX",
+    "locationId": "lc_00000000000000000000000000000000",
+    "groupId": "RINCON_00000000000B01400:595835576",
+    "response": "getVolume",
+    "success": true,
+    "type": "groupVolume",
+    "cmdId": "3"
+   },
+   {
+    "_objectType": "groupVolume",
+    "volume": 19,
+    "muted": false,
+    "fixed": false
+   }
+  ],
+  "homeTheater": [
+   {
+    "namespace": "homeTheater:1",
+    "householdId": "Sonos_TESTHOUSEHOLD00000000000.TESTSUFFIX",
+    "locationId": "lc_00000000000000000000000000000000",
+    "playerId": "RINCON_00000000000B01400",
+    "response": "getOptions",
+    "success": true,
+    "type": "homeTheaterOptions",
+    "cmdId": "4"
+   },
+   {
+    "_objectType": "homeTheaterOptions",
+    "nightMode": false,
+    "enhanceDialog": true,
+    "enhanceDialogLevel": 1,
+    "groupingLatency": 75,
+    "enableTrueRoom": false,
+    "enableVirtualHeight": false
+   }
+  ],
+  "transport": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:GetTransportInfoResponse xmlns:u=\"urn:schemas-upnp-org:service:AVTransport:1\"><CurrentTransportState>STOPPED</CurrentTransportState><CurrentTransportStatus>OK</CurrentTransportStatus><CurrentSpeed>1</CurrentSpeed></u:GetTransportInfoResponse></s:Body></s:Envelope>",
+  "position": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:GetPositionInfoResponse xmlns:u=\"urn:schemas-upnp-org:service:AVTransport:1\"><Track>0</Track><TrackDuration>0:00:00</TrackDuration><TrackMetaData></TrackMetaData><TrackURI></TrackURI><RelTime>0:00:00</RelTime><AbsTime>NOT_IMPLEMENTED</AbsTime><RelCount>2147483647</RelCount><AbsCount>2147483647</AbsCount></u:GetPositionInfoResponse></s:Body></s:Envelope>",
+  "sleep": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:GetRemainingSleepTimerDurationResponse xmlns:u=\"urn:schemas-upnp-org:service:AVTransport:1\"><RemainingSleepTimerDuration></RemainingSleepTimerDuration><CurrentSleepTimerGeneration>0</CurrentSleepTimerGeneration></u:GetRemainingSleepTimerDurationResponse></s:Body></s:Envelope>",
+  "queue": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:BrowseResponse xmlns:u=\"urn:schemas-upnp-org:service:ContentDirectory:1\"><Result>&lt;DIDL-Lite xmlns:dc=&quot;http://purl.org/dc/elements/1.1/&quot; xmlns:upnp=&quot;urn:schemas-upnp-org:metadata-1-0/upnp/&quot; xmlns:r=&quot;urn:schemas-rinconnetworks-com:metadata-1-0/&quot; xmlns=&quot;urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/&quot;&gt;&lt;/DIDL-Lite&gt;</Result><NumberReturned>0</NumberReturned><TotalMatches>0</TotalMatches><UpdateID>0</UpdateID></u:BrowseResponse></s:Body></s:Envelope>"
+ },
+ "RINCON_00000000000C01400:62497743": {
+  "playback": [
+   {
+    "namespace": "playback:1",
+    "householdId": "Sonos_TESTHOUSEHOLD00000000000.TESTSUFFIX",
+    "locationId": "lc_00000000000000000000000000000000",
+    "groupId": "RINCON_00000000000C01400:62497743",
+    "response": "getPlaybackStatus",
+    "success": true,
+    "type": "playbackStatus",
+    "cmdId": "1"
+   },
+   {
+    "_objectType": "playbackStatus",
+    "playbackState": "PLAYBACK_STATE_IDLE",
+    "isDucking": false,
+    "positionMillis": 0,
+    "previousPositionMillis": 0,
+    "playModes": {
+     "_objectType": "playMode",
+     "repeat": false,
+     "repeatOne": false,
+     "shuffle": false,
+     "crossfade": false
+    },
+    "availablePlaybackActions": {
+     "_objectType": "playbackAction",
+     "canPlay": false,
+     "canSkip": false,
+     "canSkipBack": false,
+     "canSkipToPrevious": false,
+     "canSeek": false,
+     "canPause": false,
+     "canStop": false,
+     "canRepeat": true,
+     "canRepeatOne": true,
+     "canCrossfade": true,
+     "canShuffle": true
+    },
+    "sourceIsLanSwappable": false
+   }
+  ],
+  "metadata": [
+   {
+    "namespace": "playbackMetadata:1",
+    "householdId": "Sonos_TESTHOUSEHOLD00000000000.TESTSUFFIX",
+    "locationId": "lc_00000000000000000000000000000000",
+    "groupId": "RINCON_00000000000C01400:62497743",
+    "response": "getMetadataStatus",
+    "success": true,
+    "type": "metadataStatus",
+    "cmdId": "2"
+   },
+   {
+    "_objectType": "metadataStatus",
+    "container": {
+     "_objectType": "container",
+     "images": []
+    }
+   }
+  ],
+  "volume": [
+   {
+    "namespace": "groupVolume:1",
+    "householdId": "Sonos_TESTHOUSEHOLD00000000000.TESTSUFFIX",
+    "locationId": "lc_00000000000000000000000000000000",
+    "groupId": "RINCON_00000000000C01400:62497743",
+    "response": "getVolume",
+    "success": true,
+    "type": "groupVolume",
+    "cmdId": "3"
+   },
+   {
+    "_objectType": "groupVolume",
+    "volume": 12,
+    "muted": false,
+    "fixed": false
+   }
+  ],
+  "homeTheater": [
+   {
+    "namespace": "homeTheater:1",
+    "householdId": "Sonos_TESTHOUSEHOLD00000000000.TESTSUFFIX",
+    "locationId": "lc_00000000000000000000000000000000",
+    "playerId": "RINCON_00000000000C01400",
+    "response": "getOptions",
+    "success": true,
+    "type": "homeTheaterOptions",
+    "cmdId": "4"
+   },
+   {
+    "_objectType": "homeTheaterOptions",
+    "nightMode": true,
+    "enhanceDialog": true,
+    "enhanceDialogLevel": 1,
+    "groupingLatency": 75,
+    "enableTrueRoom": false,
+    "enableVirtualHeight": false
+   }
+  ],
+  "transport": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:GetTransportInfoResponse xmlns:u=\"urn:schemas-upnp-org:service:AVTransport:1\"><CurrentTransportState>STOPPED</CurrentTransportState><CurrentTransportStatus>OK</CurrentTransportStatus><CurrentSpeed>1</CurrentSpeed></u:GetTransportInfoResponse></s:Body></s:Envelope>",
+  "position": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:GetPositionInfoResponse xmlns:u=\"urn:schemas-upnp-org:service:AVTransport:1\"><Track>0</Track><TrackDuration>0:00:00</TrackDuration><TrackMetaData></TrackMetaData><TrackURI></TrackURI><RelTime>0:00:00</RelTime><AbsTime>NOT_IMPLEMENTED</AbsTime><RelCount>2147483647</RelCount><AbsCount>2147483647</AbsCount></u:GetPositionInfoResponse></s:Body></s:Envelope>",
+  "sleep": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:GetRemainingSleepTimerDurationResponse xmlns:u=\"urn:schemas-upnp-org:service:AVTransport:1\"><RemainingSleepTimerDuration></RemainingSleepTimerDuration><CurrentSleepTimerGeneration>0</CurrentSleepTimerGeneration></u:GetRemainingSleepTimerDurationResponse></s:Body></s:Envelope>",
+  "queue": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:BrowseResponse xmlns:u=\"urn:schemas-upnp-org:service:ContentDirectory:1\"><Result>&lt;DIDL-Lite xmlns:dc=&quot;http://purl.org/dc/elements/1.1/&quot; xmlns:upnp=&quot;urn:schemas-upnp-org:metadata-1-0/upnp/&quot; xmlns:r=&quot;urn:schemas-rinconnetworks-com:metadata-1-0/&quot; xmlns=&quot;urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/&quot;&gt;&lt;/DIDL-Lite&gt;</Result><NumberReturned>0</NumberReturned><TotalMatches>0</TotalMatches><UpdateID>0</UpdateID></u:BrowseResponse></s:Body></s:Envelope>"
+ },
+ "RINCON_00000000000D01400:3985711113": {
+  "playback": [
+   {
+    "namespace": "playback:1",
+    "householdId": "Sonos_TESTHOUSEHOLD00000000000.TESTSUFFIX",
+    "locationId": "lc_00000000000000000000000000000000",
+    "groupId": "RINCON_00000000000D01400:3985711113",
+    "response": "getPlaybackStatus",
+    "success": true,
+    "type": "playbackStatus",
+    "cmdId": "1"
+   },
+   {
+    "_objectType": "playbackStatus",
+    "playbackState": "PLAYBACK_STATE_IDLE",
+    "isDucking": false,
+    "queueVersion": "1",
+    "queueId": "b475750d-3c90-49fb-a326-abb89c0679a9",
+    "itemId": "1",
+    "positionMillis": 0,
+    "previousPositionMillis": 0,
+    "playModes": {
+     "_objectType": "playMode",
+     "repeat": false,
+     "repeatOne": false,
+     "shuffle": false,
+     "crossfade": false
+    },
+    "availablePlaybackActions": {
+     "_objectType": "playbackAction",
+     "canPlay": true,
+     "canSkip": false,
+     "canSkipBack": false,
+     "canSkipToPrevious": false,
+     "canSeek": true,
+     "canPause": true,
+     "canStop": true,
+     "canRepeat": true,
+     "canRepeatOne": true,
+     "canCrossfade": true,
+     "canShuffle": true
+    },
+    "sourceIsLanSwappable": true
+   }
+  ],
+  "metadata": [
+   {
+    "namespace": "playbackMetadata:1",
+    "householdId": "Sonos_TESTHOUSEHOLD00000000000.TESTSUFFIX",
+    "locationId": "lc_00000000000000000000000000000000",
+    "groupId": "RINCON_00000000000D01400:3985711113",
+    "response": "getMetadataStatus",
+    "success": true,
+    "type": "metadataStatus",
+    "cmdId": "2"
+   },
+   {
+    "_objectType": "metadataStatus",
+    "container": {
+     "_objectType": "container",
+     "images": []
+    },
+    "currentItem": {
+     "_objectType": "queueItem",
+     "track": {
+      "_objectType": "track",
+      "type": "track",
+      "name": "Good2B",
+      "imageUrl": "http://0.0.0.0:1400/getaa?s=1&u=x-sonos-spotify%3aspotify%253atrack%253a2TeatZqJulgMSp60upmhpQ%3fsid%3d12%26flags%3d0%26sn%3d2",
+      "images": [
+       {
+        "_objectType": "image",
+        "url": "http://0.0.0.0:1400/getaa?s=1&u=x-sonos-spotify%3aspotify%253atrack%253a2TeatZqJulgMSp60upmhpQ%3fsid%3d12%26flags%3d0%26sn%3d2"
+       }
+      ],
+      "album": {
+       "_objectType": "album",
+       "name": "BIG MODERN!"
+      },
+      "artist": {
+       "_objectType": "artist",
+       "name": "Goose"
+      },
+      "id": {
+       "_objectType": "universalMusicObjectId",
+       "serviceId": "12",
+       "objectId": "spotify:track:2TeatZqJulgMSp60upmhpQ",
+       "accountId": "sn_2"
+      },
+      "service": {
+       "_objectType": "service",
+       "name": "Spotify",
+       "id": "12",
+       "images": []
+      },
+      "durationMillis": 421000,
+      "quality": {
+       "_objectType": "trackQuality"
+      }
+     },
+     "policies": {
+      "_objectType": "playbackPolicy"
+     }
+    }
+   }
+  ],
+  "volume": [
+   {
+    "namespace": "groupVolume:1",
+    "householdId": "Sonos_TESTHOUSEHOLD00000000000.TESTSUFFIX",
+    "locationId": "lc_00000000000000000000000000000000",
+    "groupId": "RINCON_00000000000D01400:3985711113",
+    "response": "getVolume",
+    "success": true,
+    "type": "groupVolume",
+    "cmdId": "3"
+   },
+   {
+    "_objectType": "groupVolume",
+    "volume": 33,
+    "muted": false,
+    "fixed": false
+   }
+  ],
+  "homeTheater": [
+   {
+    "namespace": "homeTheater:1",
+    "householdId": "Sonos_TESTHOUSEHOLD00000000000.TESTSUFFIX",
+    "locationId": "lc_00000000000000000000000000000000",
+    "playerId": "RINCON_00000000000D01400",
+    "response": "getOptions",
+    "success": true,
+    "type": "homeTheaterOptions",
+    "cmdId": "4"
+   },
+   {
+    "_objectType": "homeTheaterOptions",
+    "nightMode": true,
+    "enhanceDialog": true,
+    "enhanceDialogLevel": 1,
+    "groupingLatency": 75,
+    "enableTrueRoom": false,
+    "enableVirtualHeight": false
+   }
+  ],
+  "transport": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:GetTransportInfoResponse xmlns:u=\"urn:schemas-upnp-org:service:AVTransport:1\"><CurrentTransportState>STOPPED</CurrentTransportState><CurrentTransportStatus>OK</CurrentTransportStatus><CurrentSpeed>1</CurrentSpeed></u:GetTransportInfoResponse></s:Body></s:Envelope>",
+  "position": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:GetPositionInfoResponse xmlns:u=\"urn:schemas-upnp-org:service:AVTransport:1\"><Track>1</Track><TrackDuration>0:07:01</TrackDuration><TrackMetaData>&lt;DIDL-Lite xmlns:dc=&quot;http://purl.org/dc/elements/1.1/&quot; xmlns:upnp=&quot;urn:schemas-upnp-org:metadata-1-0/upnp/&quot; xmlns:r=&quot;urn:schemas-rinconnetworks-com:metadata-1-0/&quot; xmlns=&quot;urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/&quot;&gt;&lt;item id=&quot;-1&quot; parentID=&quot;-1&quot; restricted=&quot;true&quot;&gt;&lt;res protocolInfo=&quot;sonos.com-spotify:*:audio/x-spotify:*&quot; duration=&quot;0:07:01&quot;&gt;x-sonos-spotify:spotify%3atrack%3a2TeatZqJulgMSp60upmhpQ?sid=12&amp;amp;flags=0&amp;amp;sn=2&lt;/res&gt;&lt;r:streamContent&gt;&lt;/r:streamContent&gt;&lt;upnp:albumArtURI&gt;/getaa?s=1&amp;amp;u=x-sonos-spotify%3aspotify%253atrack%253a2TeatZqJulgMSp60upmhpQ%3fsid%3d12%26flags%3d0%26sn%3d2&lt;/upnp:albumArtURI&gt;&lt;dc:title&gt;Good2B&lt;/dc:title&gt;&lt;upnp:class&gt;object.item.audioItem.musicTrack&lt;/upnp:class&gt;&lt;dc:creator&gt;Goose&lt;/dc:creator&gt;&lt;upnp:album&gt;BIG MODERN!&lt;/upnp:album&gt;&lt;/item&gt;&lt;/DIDL-Lite&gt;</TrackMetaData><TrackURI>x-sonos-spotify:spotify%3atrack%3a2TeatZqJulgMSp60upmhpQ?sid=12&amp;flags=0&amp;sn=2</TrackURI><RelTime>0:00:00</RelTime><AbsTime>NOT_IMPLEMENTED</AbsTime><RelCount>2147483647</RelCount><AbsCount>2147483647</AbsCount></u:GetPositionInfoResponse></s:Body></s:Envelope>",
+  "sleep": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:GetRemainingSleepTimerDurationResponse xmlns:u=\"urn:schemas-upnp-org:service:AVTransport:1\"><RemainingSleepTimerDuration></RemainingSleepTimerDuration><CurrentSleepTimerGeneration>0</CurrentSleepTimerGeneration></u:GetRemainingSleepTimerDurationResponse></s:Body></s:Envelope>",
+  "queue": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:BrowseResponse xmlns:u=\"urn:schemas-upnp-org:service:ContentDirectory:1\"><Result>&lt;DIDL-Lite xmlns:dc=&quot;http://purl.org/dc/elements/1.1/&quot; xmlns:upnp=&quot;urn:schemas-upnp-org:metadata-1-0/upnp/&quot; xmlns:r=&quot;urn:schemas-rinconnetworks-com:metadata-1-0/&quot; xmlns=&quot;urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/&quot;&gt;&lt;item id=&quot;Q:0/1&quot; parentID=&quot;Q:0&quot; restricted=&quot;true&quot;&gt;&lt;res protocolInfo=&quot;sonos.com-spotify:*:audio/x-spotify:*&quot; duration=&quot;0:07:01&quot;&gt;x-sonos-spotify:spotify%3atrack%3a2TeatZqJulgMSp60upmhpQ?sid=12&amp;amp;flags=0&amp;amp;sn=2&lt;/res&gt;&lt;upnp:albumArtURI&gt;/getaa?s=1&amp;amp;u=x-sonos-spotify%3aspotify%253atrack%253a2TeatZqJulgMSp60upmhpQ%3fsid%3d12%26flags%3d0%26sn%3d2&lt;/upnp:albumArtURI&gt;&lt;dc:title&gt;Good2B&lt;/dc:title&gt;&lt;upnp:class&gt;object.item.audioItem.musicTrack&lt;/upnp:class&gt;&lt;dc:creator&gt;Goose&lt;/dc:creator&gt;&lt;upnp:album&gt;BIG MODERN!&lt;/upnp:album&gt;&lt;/item&gt;&lt;/DIDL-Lite&gt;</Result><NumberReturned>1</NumberReturned><TotalMatches>1</TotalMatches><UpdateID>1</UpdateID></u:BrowseResponse></s:Body></s:Envelope>"
+ },
+ "RINCON_00000000000E01400:2057547153": {
+  "playback": [
+   {
+    "namespace": "playback:1",
+    "householdId": "Sonos_TESTHOUSEHOLD00000000000.TESTSUFFIX",
+    "locationId": "lc_00000000000000000000000000000000",
+    "groupId": "RINCON_00000000000E01400:2057547153",
+    "response": "getPlaybackStatus",
+    "success": true,
+    "type": "playbackStatus",
+    "cmdId": "1"
+   },
+   {
+    "_objectType": "playbackStatus",
+    "playbackState": "PLAYBACK_STATE_IDLE",
+    "isDucking": false,
+    "positionMillis": 0,
+    "previousPositionMillis": 0,
+    "playModes": {
+     "_objectType": "playMode",
+     "repeat": false,
+     "repeatOne": false,
+     "shuffle": false,
+     "crossfade": false
+    },
+    "availablePlaybackActions": {
+     "_objectType": "playbackAction",
+     "canPlay": false,
+     "canSkip": false,
+     "canSkipBack": false,
+     "canSkipToPrevious": false,
+     "canSeek": false,
+     "canPause": false,
+     "canStop": false,
+     "canRepeat": true,
+     "canRepeatOne": true,
+     "canCrossfade": true,
+     "canShuffle": true
+    },
+    "sourceIsLanSwappable": false
+   }
+  ],
+  "metadata": [
+   {
+    "namespace": "playbackMetadata:1",
+    "householdId": "Sonos_TESTHOUSEHOLD00000000000.TESTSUFFIX",
+    "locationId": "lc_00000000000000000000000000000000",
+    "groupId": "RINCON_00000000000E01400:2057547153",
+    "response": "getMetadataStatus",
+    "success": true,
+    "type": "metadataStatus",
+    "cmdId": "2"
+   },
+   {
+    "_objectType": "metadataStatus",
+    "container": {
+     "_objectType": "container",
+     "images": []
+    }
+   }
+  ],
+  "volume": [
+   {
+    "namespace": "groupVolume:1",
+    "householdId": "Sonos_TESTHOUSEHOLD00000000000.TESTSUFFIX",
+    "locationId": "lc_00000000000000000000000000000000",
+    "groupId": "RINCON_00000000000E01400:2057547153",
+    "response": "getVolume",
+    "success": true,
+    "type": "groupVolume",
+    "cmdId": "3"
+   },
+   {
+    "_objectType": "groupVolume",
+    "volume": 12,
+    "muted": false,
+    "fixed": false
+   }
+  ],
+  "homeTheater": [
+   {
+    "namespace": "homeTheater:1",
+    "householdId": "Sonos_TESTHOUSEHOLD00000000000.TESTSUFFIX",
+    "locationId": "lc_00000000000000000000000000000000",
+    "playerId": "RINCON_00000000000E01400",
+    "response": "getOptions",
+    "success": true,
+    "type": "homeTheaterOptions",
+    "cmdId": "4"
+   },
+   {
+    "_objectType": "homeTheaterOptions",
+    "nightMode": true,
+    "enhanceDialog": true,
+    "enhanceDialogLevel": 1,
+    "groupingLatency": 75,
+    "enableTrueRoom": false,
+    "enableVirtualHeight": false
+   }
+  ],
+  "transport": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:GetTransportInfoResponse xmlns:u=\"urn:schemas-upnp-org:service:AVTransport:1\"><CurrentTransportState>STOPPED</CurrentTransportState><CurrentTransportStatus>OK</CurrentTransportStatus><CurrentSpeed>1</CurrentSpeed></u:GetTransportInfoResponse></s:Body></s:Envelope>",
+  "position": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:GetPositionInfoResponse xmlns:u=\"urn:schemas-upnp-org:service:AVTransport:1\"><Track>0</Track><TrackDuration>0:00:00</TrackDuration><TrackMetaData></TrackMetaData><TrackURI></TrackURI><RelTime>0:00:00</RelTime><AbsTime>NOT_IMPLEMENTED</AbsTime><RelCount>2147483647</RelCount><AbsCount>2147483647</AbsCount></u:GetPositionInfoResponse></s:Body></s:Envelope>",
+  "sleep": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:GetRemainingSleepTimerDurationResponse xmlns:u=\"urn:schemas-upnp-org:service:AVTransport:1\"><RemainingSleepTimerDuration></RemainingSleepTimerDuration><CurrentSleepTimerGeneration>0</CurrentSleepTimerGeneration></u:GetRemainingSleepTimerDurationResponse></s:Body></s:Envelope>",
+  "queue": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:BrowseResponse xmlns:u=\"urn:schemas-upnp-org:service:ContentDirectory:1\"><Result>&lt;DIDL-Lite xmlns:dc=&quot;http://purl.org/dc/elements/1.1/&quot; xmlns:upnp=&quot;urn:schemas-upnp-org:metadata-1-0/upnp/&quot; xmlns:r=&quot;urn:schemas-rinconnetworks-com:metadata-1-0/&quot; xmlns=&quot;urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/&quot;&gt;&lt;/DIDL-Lite&gt;</Result><NumberReturned>0</NumberReturned><TotalMatches>0</TotalMatches><UpdateID>0</UpdateID></u:BrowseResponse></s:Body></s:Envelope>"
+ },
+ "RINCON_00000000000F01400:2249189331": {
+  "playback": [
+   {
+    "namespace": "playback:1",
+    "householdId": "Sonos_TESTHOUSEHOLD00000000000.TESTSUFFIX",
+    "locationId": "lc_00000000000000000000000000000000",
+    "groupId": "RINCON_00000000000F01400:2249189331",
+    "response": "getPlaybackStatus",
+    "success": true,
+    "type": "playbackStatus",
+    "cmdId": "1"
+   },
+   {
+    "_objectType": "playbackStatus",
+    "playbackState": "PLAYBACK_STATE_PAUSED",
+    "isDucking": false,
+    "positionMillis": 0,
+    "previousPositionMillis": 0,
+    "playModes": {
+     "_objectType": "playMode",
+     "repeat": false,
+     "repeatOne": false,
+     "shuffle": false,
+     "crossfade": false
+    },
+    "availablePlaybackActions": {
+     "_objectType": "playbackAction",
+     "canPlay": true,
+     "canSkip": false,
+     "canSkipBack": false,
+     "canSkipToPrevious": false,
+     "canSeek": false,
+     "canPause": false,
+     "canStop": true,
+     "canRepeat": false,
+     "canRepeatOne": false,
+     "canCrossfade": false,
+     "canShuffle": false
+    },
+    "sourceIsLanSwappable": true
+   }
+  ],
+  "metadata": [
+   {
+    "namespace": "playbackMetadata:1",
+    "householdId": "Sonos_TESTHOUSEHOLD00000000000.TESTSUFFIX",
+    "locationId": "lc_00000000000000000000000000000000",
+    "groupId": "RINCON_00000000000F01400:2249189331",
+    "response": "getMetadataStatus",
+    "success": true,
+    "type": "metadataStatus",
+    "cmdId": "2"
+   },
+   {
+    "_objectType": "metadataStatus",
+    "container": {
+     "_objectType": "container",
+     "name": "Line-In",
+     "type": "linein",
+     "id": {
+      "_objectType": "universalMusicObjectId",
+      "objectId": "lineinput"
+     },
+     "images": [],
+     "lineInSource": "RINCON_00000000001901400",
+     "audioInputName": "Porch TV",
+     "audioInputIcon": "AudioComponent"
+    }
+   }
+  ],
+  "volume": [
+   {
+    "namespace": "groupVolume:1",
+    "householdId": "Sonos_TESTHOUSEHOLD00000000000.TESTSUFFIX",
+    "locationId": "lc_00000000000000000000000000000000",
+    "groupId": "RINCON_00000000000F01400:2249189331",
+    "response": "getVolume",
+    "success": true,
+    "type": "groupVolume",
+    "cmdId": "3"
+   },
+   {
+    "_objectType": "groupVolume",
+    "volume": 90,
+    "muted": false,
+    "fixed": false
+   }
+  ],
+  "transport": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:GetTransportInfoResponse xmlns:u=\"urn:schemas-upnp-org:service:AVTransport:1\"><CurrentTransportState>PAUSED_PLAYBACK</CurrentTransportState><CurrentTransportStatus>OK</CurrentTransportStatus><CurrentSpeed>1</CurrentSpeed></u:GetTransportInfoResponse></s:Body></s:Envelope>",
+  "position": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:GetPositionInfoResponse xmlns:u=\"urn:schemas-upnp-org:service:AVTransport:1\"><Track>1</Track><TrackDuration>NOT_IMPLEMENTED</TrackDuration><TrackMetaData>NOT_IMPLEMENTED</TrackMetaData><TrackURI>x-rincon-stream:RINCON_00000000001901400:0</TrackURI><RelTime>NOT_IMPLEMENTED</RelTime><AbsTime>NOT_IMPLEMENTED</AbsTime><RelCount>2147483647</RelCount><AbsCount>2147483647</AbsCount></u:GetPositionInfoResponse></s:Body></s:Envelope>",
+  "sleep": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:GetRemainingSleepTimerDurationResponse xmlns:u=\"urn:schemas-upnp-org:service:AVTransport:1\"><RemainingSleepTimerDuration></RemainingSleepTimerDuration><CurrentSleepTimerGeneration>0</CurrentSleepTimerGeneration></u:GetRemainingSleepTimerDurationResponse></s:Body></s:Envelope>",
+  "queue": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:BrowseResponse xmlns:u=\"urn:schemas-upnp-org:service:ContentDirectory:1\"><Result>&lt;DIDL-Lite xmlns:dc=&quot;http://purl.org/dc/elements/1.1/&quot; xmlns:upnp=&quot;urn:schemas-upnp-org:metadata-1-0/upnp/&quot; xmlns:r=&quot;urn:schemas-rinconnetworks-com:metadata-1-0/&quot; xmlns=&quot;urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/&quot;&gt;&lt;/DIDL-Lite&gt;</Result><NumberReturned>0</NumberReturned><TotalMatches>0</TotalMatches><UpdateID>0</UpdateID></u:BrowseResponse></s:Body></s:Envelope>"
+ }
+}

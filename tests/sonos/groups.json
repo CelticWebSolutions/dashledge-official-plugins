@@ -1,0 +1,1845 @@
+[
+ {
+  "namespace": "groups:1",
+  "householdId": "Sonos_TESTHOUSEHOLD00000000000.TESTSUFFIX",
+  "locationId": "lc_00000000000000000000000000000000",
+  "response": "getGroups",
+  "success": true,
+  "type": "groups",
+  "cmdId": "2"
+ },
+ {
+  "_objectType": "groups",
+  "groups": [
+   {
+    "_objectType": "group",
+    "id": "RINCON_00000000000201400:4073453866",
+    "name": "Office",
+    "coordinatorId": "RINCON_00000000000201400",
+    "playbackState": "PLAYBACK_STATE_IDLE",
+    "playerIds": [
+     "RINCON_00000000000201400"
+    ]
+   },
+   {
+    "_objectType": "group",
+    "id": "RINCON_00000000000401400:2055346050",
+    "name": "Guest Room",
+    "coordinatorId": "RINCON_00000000000401400",
+    "playbackState": "PLAYBACK_STATE_IDLE",
+    "playerIds": [
+     "RINCON_00000000000401400"
+    ]
+   },
+   {
+    "_objectType": "group",
+    "id": "RINCON_00000000000501400:2520010125",
+    "name": "Studio",
+    "coordinatorId": "RINCON_00000000000501400",
+    "playbackState": "PLAYBACK_STATE_IDLE",
+    "playerIds": [
+     "RINCON_00000000000501400"
+    ]
+   },
+   {
+    "_objectType": "group",
+    "id": "RINCON_00000000000601400:3546169025",
+    "name": "Kitchen",
+    "coordinatorId": "RINCON_00000000000601400",
+    "playbackState": "PLAYBACK_STATE_IDLE",
+    "playerIds": [
+     "RINCON_00000000000601400"
+    ]
+   },
+   {
+    "_objectType": "group",
+    "id": "RINCON_00000000000701400:928635729",
+    "name": "Move",
+    "coordinatorId": "RINCON_00000000000701400",
+    "playbackState": "PLAYBACK_STATE_IDLE",
+    "playerIds": [
+     "RINCON_00000000000701400"
+    ]
+   },
+   {
+    "_objectType": "group",
+    "id": "RINCON_00000000000801400:1937714654",
+    "name": "Living Room",
+    "coordinatorId": "RINCON_00000000000801400",
+    "playbackState": "PLAYBACK_STATE_IDLE",
+    "playerIds": [
+     "RINCON_00000000000801400"
+    ]
+   },
+   {
+    "_objectType": "group",
+    "id": "RINCON_00000000000901400:1177380482",
+    "name": "Bathroom",
+    "coordinatorId": "RINCON_00000000000901400",
+    "playbackState": "PLAYBACK_STATE_IDLE",
+    "playerIds": [
+     "RINCON_00000000000901400"
+    ]
+   },
+   {
+    "_objectType": "group",
+    "id": "RINCON_00000000000301400:568668858",
+    "name": "Game Room",
+    "coordinatorId": "RINCON_00000000000301400",
+    "playbackState": "PLAYBACK_STATE_IDLE",
+    "playerIds": [
+     "RINCON_00000000000301400"
+    ]
+   },
+   {
+    "_objectType": "group",
+    "id": "RINCON_00000000000A01400:2992847354",
+    "name": "Playroom",
+    "coordinatorId": "RINCON_00000000000A01400",
+    "playbackState": "PLAYBACK_STATE_IDLE",
+    "playerIds": [
+     "RINCON_00000000000A01400"
+    ]
+   },
+   {
+    "_objectType": "group",
+    "id": "RINCON_00000000000B01400:595835576",
+    "name": "Media Room",
+    "coordinatorId": "RINCON_00000000000B01400",
+    "playbackState": "PLAYBACK_STATE_IDLE",
+    "playerIds": [
+     "RINCON_00000000000B01400"
+    ]
+   },
+   {
+    "_objectType": "group",
+    "id": "RINCON_00000000000C01400:62497743",
+    "name": "Primary Bedroom",
+    "coordinatorId": "RINCON_00000000000C01400",
+    "playbackState": "PLAYBACK_STATE_IDLE",
+    "playerIds": [
+     "RINCON_00000000000C01400"
+    ]
+   },
+   {
+    "_objectType": "group",
+    "id": "RINCON_00000000000D01400:3985711113",
+    "name": "Den",
+    "coordinatorId": "RINCON_00000000000D01400",
+    "playbackState": "PLAYBACK_STATE_IDLE",
+    "playerIds": [
+     "RINCON_00000000000D01400"
+    ]
+   },
+   {
+    "_objectType": "group",
+    "id": "RINCON_00000000000E01400:2057547153",
+    "name": "Patio",
+    "coordinatorId": "RINCON_00000000000E01400",
+    "playbackState": "PLAYBACK_STATE_IDLE",
+    "playerIds": [
+     "RINCON_00000000000E01400"
+    ]
+   },
+   {
+    "_objectType": "group",
+    "id": "RINCON_00000000000F01400:2249189331",
+    "name": "Porch",
+    "coordinatorId": "RINCON_00000000000F01400",
+    "playbackState": "PLAYBACK_STATE_PAUSED",
+    "playerIds": [
+     "RINCON_00000000000F01400"
+    ]
+   }
+  ],
+  "players": [
+   {
+    "_objectType": "player",
+    "id": "RINCON_00000000000201400",
+    "name": "Office",
+    "websocketUrl": "wss://10.20.0.225:1443/websocket/api",
+    "softwareVersion": "98.1-83231",
+    "apiVersion": "1.55.0",
+    "minApiVersion": "1.1.0",
+    "isUnregistered": false,
+    "capabilities": [
+     "PLAYBACK",
+     "CLOUD",
+     "AIRPLAY",
+     "AUDIO_CLIP",
+     "VOICE"
+    ],
+    "zoneInfo": {
+     "_objectType": "activeZone",
+     "name": "Office",
+     "members": [
+      {
+       "_objectType": "activeZoneMember",
+       "id": "RINCON_00000000000201400",
+       "channelMap": [],
+       "state": {
+        "_objectType": "zoneMemberState",
+        "disconnected": false
+       }
+      }
+     ]
+    },
+    "deviceIds": [
+     "RINCON_00000000000201400"
+    ],
+    "devices": [
+     {
+      "_objectType": "deviceInfo",
+      "id": "RINCON_00000000000201400",
+      "serialNumber": "00-00-00-00-00-02:B",
+      "deviceId": "000000000002",
+      "model": "S13",
+      "modelDisplayName": "One",
+      "color": "White",
+      "capabilities": [
+       "PLAYBACK",
+       "CLOUD",
+       "AIRPLAY",
+       "AUDIO_CLIP",
+       "VOICE"
+      ],
+      "apiVersion": "1.55.0",
+      "minApiVersion": "1.1.0",
+      "name": "Office",
+      "websocketUrl": "wss://10.20.0.225:1443/websocket/api",
+      "softwareVersion": "98.1-83231",
+      "hwVersion": "1.21.1.8-1.1",
+      "swGen": 2,
+      "versions": {
+       "_objectType": "sdkVersions",
+       "controlAPI": [
+        "3.8.0",
+        "1.55.0"
+       ],
+       "trueplaySDK": [
+        "6"
+       ],
+       "audioTxProtocol": [
+        3
+       ],
+       "htAudioTxProtocol": [
+        7
+       ]
+      },
+      "quarantineReasons": []
+     }
+    ]
+   },
+   {
+    "_objectType": "player",
+    "id": "RINCON_00000000000401400",
+    "name": "Guest Room",
+    "websocketUrl": "wss://10.20.0.63:1443/websocket/api",
+    "softwareVersion": "98.1-83231",
+    "apiVersion": "1.55.0",
+    "minApiVersion": "1.1.0",
+    "isUnregistered": false,
+    "capabilities": [
+     "PLAYBACK",
+     "CLOUD",
+     "AIRPLAY",
+     "AUDIO_CLIP",
+     "VOICE"
+    ],
+    "zoneInfo": {
+     "_objectType": "activeZone",
+     "name": "Guest Room",
+     "members": [
+      {
+       "_objectType": "activeZoneMember",
+       "id": "RINCON_00000000000401400",
+       "channelMap": [],
+       "state": {
+        "_objectType": "zoneMemberState",
+        "disconnected": false
+       }
+      }
+     ]
+    },
+    "deviceIds": [
+     "RINCON_00000000000401400"
+    ],
+    "devices": [
+     {
+      "_objectType": "deviceInfo",
+      "id": "RINCON_00000000000401400",
+      "serialNumber": "00-00-00-00-00-04:A",
+      "deviceId": "000000000004",
+      "model": "S13",
+      "modelDisplayName": "One",
+      "color": "Black",
+      "capabilities": [
+       "PLAYBACK",
+       "CLOUD",
+       "AIRPLAY",
+       "AUDIO_CLIP",
+       "VOICE"
+      ],
+      "apiVersion": "1.55.0",
+      "minApiVersion": "1.1.0",
+      "name": "Guest Room",
+      "websocketUrl": "wss://10.20.0.63:1443/websocket/api",
+      "softwareVersion": "98.1-83231",
+      "hwVersion": "1.21.1.8-1.2",
+      "swGen": 2,
+      "versions": {
+       "_objectType": "sdkVersions",
+       "controlAPI": [
+        "1.55.0",
+        "3.8.0"
+       ],
+       "trueplaySDK": [
+        "6"
+       ],
+       "audioTxProtocol": [
+        3
+       ],
+       "htAudioTxProtocol": [
+        7
+       ]
+      },
+      "quarantineReasons": []
+     }
+    ]
+   },
+   {
+    "_objectType": "player",
+    "id": "RINCON_00000000000501400",
+    "name": "Studio",
+    "websocketUrl": "wss://10.20.0.81:1443/websocket/api",
+    "softwareVersion": "98.1-83231",
+    "apiVersion": "1.55.0",
+    "minApiVersion": "1.1.0",
+    "isUnregistered": false,
+    "capabilities": [
+     "PLAYBACK",
+     "CLOUD",
+     "AIRPLAY",
+     "AUDIO_CLIP",
+     "VOICE"
+    ],
+    "zoneInfo": {
+     "_objectType": "activeZone",
+     "name": "Studio",
+     "members": [
+      {
+       "_objectType": "activeZoneMember",
+       "id": "RINCON_00000000000501400",
+       "channelMap": [],
+       "state": {
+        "_objectType": "zoneMemberState",
+        "disconnected": false
+       }
+      }
+     ]
+    },
+    "deviceIds": [
+     "RINCON_00000000000501400"
+    ],
+    "devices": [
+     {
+      "_objectType": "deviceInfo",
+      "id": "RINCON_00000000000501400",
+      "serialNumber": "00-00-00-00-00-05:8",
+      "deviceId": "000000000005",
+      "model": "S13",
+      "modelDisplayName": "One",
+      "color": "Black",
+      "capabilities": [
+       "PLAYBACK",
+       "CLOUD",
+       "AIRPLAY",
+       "AUDIO_CLIP",
+       "VOICE"
+      ],
+      "apiVersion": "1.55.0",
+      "minApiVersion": "1.1.0",
+      "name": "Studio",
+      "websocketUrl": "wss://10.20.0.81:1443/websocket/api",
+      "softwareVersion": "98.1-83231",
+      "hwVersion": "1.21.1.8-1.2",
+      "swGen": 2,
+      "versions": {
+       "_objectType": "sdkVersions",
+       "controlAPI": [
+        "1.55.0",
+        "3.8.0"
+       ],
+       "trueplaySDK": [
+        "6"
+       ],
+       "audioTxProtocol": [
+        3
+       ],
+       "htAudioTxProtocol": [
+        7
+       ]
+      },
+      "quarantineReasons": []
+     }
+    ]
+   },
+   {
+    "_objectType": "player",
+    "id": "RINCON_00000000000601400",
+    "name": "Kitchen",
+    "websocketUrl": "wss://10.20.0.97:1443/websocket/api",
+    "softwareVersion": "98.1-83231",
+    "apiVersion": "1.55.0",
+    "minApiVersion": "1.1.0",
+    "isUnregistered": false,
+    "capabilities": [
+     "PLAYBACK",
+     "CLOUD",
+     "AIRPLAY",
+     "AUDIO_CLIP",
+     "VOICE"
+    ],
+    "zoneInfo": {
+     "_objectType": "activeZone",
+     "name": "Kitchen",
+     "members": [
+      {
+       "_objectType": "activeZoneMember",
+       "id": "RINCON_00000000000601400",
+       "channelMap": [],
+       "state": {
+        "_objectType": "zoneMemberState",
+        "disconnected": false
+       }
+      }
+     ]
+    },
+    "deviceIds": [
+     "RINCON_00000000000601400"
+    ],
+    "devices": [
+     {
+      "_objectType": "deviceInfo",
+      "id": "RINCON_00000000000601400",
+      "serialNumber": "00-00-00-00-00-06:2",
+      "deviceId": "000000000006",
+      "model": "S18",
+      "modelDisplayName": "One",
+      "color": "Black",
+      "capabilities": [
+       "PLAYBACK",
+       "CLOUD",
+       "AIRPLAY",
+       "AUDIO_CLIP",
+       "VOICE"
+      ],
+      "apiVersion": "1.55.0",
+      "minApiVersion": "1.1.0",
+      "name": "Kitchen",
+      "websocketUrl": "wss://10.20.0.97:1443/websocket/api",
+      "softwareVersion": "98.1-83231",
+      "hwVersion": "1.26.1.6-1.2",
+      "swGen": 2,
+      "versions": {
+       "_objectType": "sdkVersions",
+       "controlAPI": [
+        "1.55.0",
+        "3.8.0"
+       ],
+       "trueplaySDK": [
+        "6"
+       ],
+       "audioTxProtocol": [
+        3
+       ],
+       "htAudioTxProtocol": [
+        7
+       ]
+      },
+      "quarantineReasons": []
+     }
+    ]
+   },
+   {
+    "_objectType": "player",
+    "id": "RINCON_00000000000701400",
+    "name": "Move",
+    "websocketUrl": "wss://10.20.0.166:1443/websocket/api",
+    "softwareVersion": "98.1-83231",
+    "apiVersion": "1.55.0",
+    "minApiVersion": "1.1.0",
+    "isUnregistered": false,
+    "capabilities": [
+     "PLAYBACK",
+     "CLOUD",
+     "AIRPLAY",
+     "LINE_IN",
+     "AUDIO_CLIP",
+     "VOICE"
+    ],
+    "zoneInfo": {
+     "_objectType": "activeZone",
+     "name": "Move",
+     "members": [
+      {
+       "_objectType": "activeZoneMember",
+       "id": "RINCON_00000000000701400",
+       "channelMap": [],
+       "state": {
+        "_objectType": "zoneMemberState",
+        "disconnected": false
+       }
+      }
+     ]
+    },
+    "deviceIds": [
+     "RINCON_00000000000701400"
+    ],
+    "devices": [
+     {
+      "_objectType": "deviceInfo",
+      "id": "RINCON_00000000000701400",
+      "serialNumber": "00-00-00-00-00-07:0",
+      "deviceId": "000000000007",
+      "model": "S17",
+      "modelDisplayName": "Move",
+      "color": "Black",
+      "capabilities": [
+       "PLAYBACK",
+       "CLOUD",
+       "AIRPLAY",
+       "LINE_IN",
+       "AUDIO_CLIP",
+       "VOICE"
+      ],
+      "apiVersion": "1.55.0",
+      "minApiVersion": "1.1.0",
+      "name": "Move",
+      "websocketUrl": "wss://10.20.0.166:1443/websocket/api",
+      "softwareVersion": "98.1-83231",
+      "hwVersion": "1.25.1.8-1.2",
+      "swGen": 2,
+      "versions": {
+       "_objectType": "sdkVersions",
+       "controlAPI": [
+        "1.55.0",
+        "3.8.0"
+       ],
+       "trueplaySDK": [
+        "6"
+       ],
+       "audioTxProtocol": [
+        3
+       ],
+       "htAudioTxProtocol": [
+        7
+       ]
+      },
+      "quarantineReasons": []
+     }
+    ]
+   },
+   {
+    "_objectType": "player",
+    "id": "RINCON_00000000000801400",
+    "name": "Living Room",
+    "websocketUrl": "wss://10.20.0.240:1443/websocket/api",
+    "softwareVersion": "98.1-83231",
+    "apiVersion": "1.55.0",
+    "minApiVersion": "1.1.0",
+    "isUnregistered": false,
+    "capabilities": [
+     "PLAYBACK",
+     "CLOUD",
+     "HT_PLAYBACK",
+     "HT_POWER_STATE",
+     "AIRPLAY",
+     "AUDIO_CLIP",
+     "VOICE",
+     "HDMI",
+     "IR_CONTROL"
+    ],
+    "zoneInfo": {
+     "_objectType": "activeZone",
+     "zoneId": "fb7ccf6a-9e91-4368-b634-d10fb629642b",
+     "name": "Living Room",
+     "members": [
+      {
+       "_objectType": "activeZoneMember",
+       "id": "RINCON_00000000000801400",
+       "channelMap": [
+        "LF",
+        "RF"
+       ],
+       "state": {
+        "_objectType": "zoneMemberState",
+        "disconnected": false
+       }
+      },
+      {
+       "_objectType": "activeZoneMember",
+       "id": "RINCON_00000000001001400",
+       "channelMap": [
+        "SW"
+       ],
+       "state": {
+        "_objectType": "zoneMemberState",
+        "disconnected": false
+       }
+      },
+      {
+       "_objectType": "activeZoneMember",
+       "id": "RINCON_00000000001101400",
+       "channelMap": [
+        "LR",
+        "LTR"
+       ],
+       "state": {
+        "_objectType": "zoneMemberState",
+        "disconnected": false
+       }
+      },
+      {
+       "_objectType": "activeZoneMember",
+       "id": "RINCON_00000000001201400",
+       "channelMap": [
+        "RR",
+        "RTR"
+       ],
+       "state": {
+        "_objectType": "zoneMemberState",
+        "disconnected": false
+       }
+      }
+     ]
+    },
+    "deviceIds": [
+     "RINCON_00000000000801400",
+     "RINCON_00000000001001400",
+     "RINCON_00000000001101400",
+     "RINCON_00000000001201400"
+    ],
+    "devices": [
+     {
+      "_objectType": "deviceInfo",
+      "id": "RINCON_00000000000801400",
+      "serialNumber": "00-00-00-00-00-08:3",
+      "deviceId": "000000000008",
+      "model": "S19",
+      "modelDisplayName": "Arc",
+      "color": "Black",
+      "capabilities": [
+       "PLAYBACK",
+       "CLOUD",
+       "HT_PLAYBACK",
+       "HT_POWER_STATE",
+       "AIRPLAY",
+       "AUDIO_CLIP",
+       "VOICE",
+       "HDMI",
+       "IR_CONTROL"
+      ],
+      "apiVersion": "1.55.0",
+      "minApiVersion": "1.1.0",
+      "name": "Living Room",
+      "websocketUrl": "wss://10.20.0.240:1443/websocket/api",
+      "softwareVersion": "98.1-83231",
+      "hwVersion": "1.27.1.11-1.2",
+      "swGen": 2,
+      "versions": {
+       "_objectType": "sdkVersions",
+       "controlAPI": [
+        "1.55.0",
+        "3.8.0"
+       ],
+       "trueplaySDK": [
+        "6"
+       ],
+       "audioTxProtocol": [
+        3
+       ],
+       "htAudioTxProtocol": [
+        7
+       ]
+      },
+      "quarantineReasons": []
+     },
+     {
+      "_objectType": "deviceInfo",
+      "id": "RINCON_00000000001001400",
+      "primaryDeviceId": "RINCON_00000000000801400",
+      "serialNumber": "00-00-00-00-00-10:4",
+      "deviceId": "000000000010",
+      "model": "Sub",
+      "modelDisplayName": "Sub",
+      "color": "Black",
+      "capabilities": [
+       "CLOUD"
+      ],
+      "apiVersion": "1.55.0",
+      "minApiVersion": "1.1.0",
+      "name": "Sub",
+      "websocketUrl": "wss://10.20.0.236:1443/websocket/api",
+      "softwareVersion": "86.12-83150",
+      "hwVersion": "1.8.6.6-1.2",
+      "swGen": 2,
+      "versions": {
+       "_objectType": "sdkVersions",
+       "controlAPI": [
+        "1.55.0"
+       ],
+       "trueplaySDK": [
+        "6"
+       ],
+       "audioTxProtocol": [
+        3
+       ],
+       "htAudioTxProtocol": [
+        7
+       ]
+      },
+      "quarantineReasons": []
+     },
+     {
+      "_objectType": "deviceInfo",
+      "id": "RINCON_00000000001101400",
+      "primaryDeviceId": "RINCON_00000000000801400",
+      "serialNumber": "00-00-00-00-00-11:6",
+      "deviceId": "000000000011",
+      "model": "S39",
+      "modelDisplayName": "Era 100",
+      "color": "Black",
+      "capabilities": [
+       "CLOUD",
+       "LINE_IN",
+       "AUDIO_CLIP",
+       "VOICE",
+       "MICROPHONE_SWITCH"
+      ],
+      "apiVersion": "1.55.0",
+      "minApiVersion": "1.1.0",
+      "name": "Living Room",
+      "websocketUrl": "wss://10.20.0.175:1443/websocket/api",
+      "softwareVersion": "98.1-83231",
+      "hwVersion": "1.38.1.10-1.2",
+      "swGen": 2,
+      "versions": {
+       "_objectType": "sdkVersions",
+       "controlAPI": [
+        "1.55.0",
+        "3.8.0"
+       ],
+       "trueplaySDK": [
+        "6"
+       ],
+       "audioTxProtocol": [
+        3
+       ],
+       "htAudioTxProtocol": [
+        7
+       ]
+      },
+      "quarantineReasons": []
+     },
+     {
+      "_objectType": "deviceInfo",
+      "id": "RINCON_00000000001201400",
+      "primaryDeviceId": "RINCON_00000000000801400",
+      "serialNumber": "00-00-00-00-00-12:6",
+      "deviceId": "000000000012",
+      "model": "S39",
+      "modelDisplayName": "Era 100",
+      "color": "Black",
+      "capabilities": [
+       "CLOUD",
+       "LINE_IN",
+       "AUDIO_CLIP",
+       "VOICE",
+       "MICROPHONE_SWITCH"
+      ],
+      "apiVersion": "1.55.0",
+      "minApiVersion": "1.1.0",
+      "name": "Living Room",
+      "websocketUrl": "wss://10.20.0.33:1443/websocket/api",
+      "softwareVersion": "98.1-83231",
+      "hwVersion": "1.38.1.10-1.2",
+      "swGen": 2,
+      "versions": {
+       "_objectType": "sdkVersions",
+       "controlAPI": [
+        "1.55.0",
+        "3.8.0"
+       ],
+       "trueplaySDK": [
+        "6"
+       ],
+       "audioTxProtocol": [
+        3
+       ],
+       "htAudioTxProtocol": [
+        7
+       ]
+      },
+      "quarantineReasons": []
+     }
+    ]
+   },
+   {
+    "_objectType": "player",
+    "id": "RINCON_00000000000901400",
+    "name": "Bathroom",
+    "websocketUrl": "wss://10.20.0.161:1443/websocket/api",
+    "softwareVersion": "86.12-83150",
+    "apiVersion": "1.55.0",
+    "minApiVersion": "1.1.0",
+    "isUnregistered": false,
+    "capabilities": [
+     "PLAYBACK",
+     "CLOUD",
+     "AIRPLAY",
+     "AUDIO_CLIP"
+    ],
+    "zoneInfo": {
+     "_objectType": "activeZone",
+     "zoneId": "feb9a90c-57dc-4133-89f6-d95c2a09e00a",
+     "name": "Bathroom",
+     "members": [
+      {
+       "_objectType": "activeZoneMember",
+       "id": "RINCON_00000000000901400",
+       "channelMap": [
+        "LF",
+        "LF"
+       ],
+       "state": {
+        "_objectType": "zoneMemberState",
+        "disconnected": false
+       }
+      },
+      {
+       "_objectType": "activeZoneMember",
+       "id": "RINCON_00000000001301400",
+       "channelMap": [
+        "RF",
+        "RF"
+       ],
+       "state": {
+        "_objectType": "zoneMemberState",
+        "disconnected": false
+       }
+      }
+     ]
+    },
+    "deviceIds": [
+     "RINCON_00000000000901400",
+     "RINCON_00000000001301400"
+    ],
+    "devices": [
+     {
+      "_objectType": "deviceInfo",
+      "id": "RINCON_00000000000901400",
+      "serialNumber": "00-00-00-00-00-09:F",
+      "deviceId": "000000000009",
+      "model": "S21",
+      "modelDisplayName": "Bookshelf",
+      "capabilities": [
+       "PLAYBACK",
+       "CLOUD",
+       "AIRPLAY",
+       "AUDIO_CLIP"
+      ],
+      "apiVersion": "1.55.0",
+      "minApiVersion": "1.1.0",
+      "name": "Bathroom",
+      "websocketUrl": "wss://10.20.0.161:1443/websocket/api",
+      "softwareVersion": "86.12-83150",
+      "hwVersion": "1.20.3.3-1.0",
+      "swGen": 2,
+      "versions": {
+       "_objectType": "sdkVersions",
+       "controlAPI": [
+        "1.55.0"
+       ],
+       "trueplaySDK": [
+        "6"
+       ],
+       "audioTxProtocol": [
+        3
+       ],
+       "htAudioTxProtocol": [
+        7
+       ]
+      },
+      "quarantineReasons": []
+     },
+     {
+      "_objectType": "deviceInfo",
+      "id": "RINCON_00000000001301400",
+      "primaryDeviceId": "RINCON_00000000000901400",
+      "serialNumber": "00-00-00-00-00-13:8",
+      "deviceId": "000000000013",
+      "model": "S21",
+      "modelDisplayName": "Bookshelf",
+      "capabilities": [
+       "CLOUD",
+       "AUDIO_CLIP"
+      ],
+      "apiVersion": "1.55.0",
+      "minApiVersion": "1.1.0",
+      "name": "Bathroom",
+      "websocketUrl": "wss://10.20.0.238:1443/websocket/api",
+      "softwareVersion": "86.12-83150",
+      "hwVersion": "1.20.3.3-1.0",
+      "swGen": 2,
+      "versions": {
+       "_objectType": "sdkVersions",
+       "controlAPI": [
+        "1.55.0"
+       ],
+       "trueplaySDK": [
+        "6"
+       ],
+       "audioTxProtocol": [
+        3
+       ],
+       "htAudioTxProtocol": [
+        7
+       ]
+      },
+      "quarantineReasons": []
+     }
+    ]
+   },
+   {
+    "_objectType": "player",
+    "id": "RINCON_00000000000301400",
+    "name": "Game Room",
+    "websocketUrl": "wss://10.20.0.70:1443/websocket/api",
+    "softwareVersion": "86.12-83150",
+    "apiVersion": "1.55.0",
+    "minApiVersion": "1.1.0",
+    "isUnregistered": false,
+    "capabilities": [
+     "PLAYBACK",
+     "CLOUD",
+     "AUDIO_CLIP"
+    ],
+    "zoneInfo": {
+     "_objectType": "activeZone",
+     "name": "Game Room",
+     "members": [
+      {
+       "_objectType": "activeZoneMember",
+       "id": "RINCON_00000000000301400",
+       "channelMap": [],
+       "state": {
+        "_objectType": "zoneMemberState",
+        "disconnected": false
+       }
+      }
+     ]
+    },
+    "deviceIds": [
+     "RINCON_00000000000301400"
+    ],
+    "devices": [
+     {
+      "_objectType": "deviceInfo",
+      "id": "RINCON_00000000000301400",
+      "serialNumber": "00-00-00-00-00-03:B",
+      "deviceId": "000000000003",
+      "model": "S3",
+      "modelDisplayName": "Play:3",
+      "capabilities": [
+       "PLAYBACK",
+       "CLOUD",
+       "AUDIO_CLIP"
+      ],
+      "apiVersion": "1.55.0",
+      "minApiVersion": "1.1.0",
+      "name": "Game Room",
+      "websocketUrl": "wss://10.20.0.70:1443/websocket/api",
+      "softwareVersion": "86.12-83150",
+      "hwVersion": "1.8.1.2-1.0",
+      "swGen": 2,
+      "versions": {
+       "_objectType": "sdkVersions",
+       "controlAPI": [
+        "1.55.0"
+       ],
+       "trueplaySDK": [
+        "6"
+       ],
+       "audioTxProtocol": [
+        3
+       ],
+       "htAudioTxProtocol": [
+        7
+       ]
+      },
+      "quarantineReasons": []
+     }
+    ]
+   },
+   {
+    "_objectType": "player",
+    "id": "RINCON_00000000000A01400",
+    "name": "Playroom",
+    "websocketUrl": "wss://10.20.0.190:1443/websocket/api",
+    "softwareVersion": "86.12-83150",
+    "apiVersion": "1.55.0",
+    "minApiVersion": "1.1.0",
+    "isUnregistered": false,
+    "capabilities": [
+     "PLAYBACK",
+     "CLOUD",
+     "AUDIO_CLIP"
+    ],
+    "zoneInfo": {
+     "_objectType": "activeZone",
+     "name": "Playroom",
+     "members": [
+      {
+       "_objectType": "activeZoneMember",
+       "id": "RINCON_00000000000A01400",
+       "channelMap": [],
+       "state": {
+        "_objectType": "zoneMemberState",
+        "disconnected": false
+       }
+      }
+     ]
+    },
+    "deviceIds": [
+     "RINCON_00000000000A01400"
+    ],
+    "devices": [
+     {
+      "_objectType": "deviceInfo",
+      "id": "RINCON_00000000000A01400",
+      "serialNumber": "00-00-00-00-00-0A:B",
+      "deviceId": "00000000000A",
+      "model": "S3",
+      "modelDisplayName": "Play:3",
+      "capabilities": [
+       "PLAYBACK",
+       "CLOUD",
+       "AUDIO_CLIP"
+      ],
+      "apiVersion": "1.55.0",
+      "minApiVersion": "1.1.0",
+      "name": "Playroom",
+      "websocketUrl": "wss://10.20.0.190:1443/websocket/api",
+      "softwareVersion": "86.12-83150",
+      "hwVersion": "1.8.1.3-1.0",
+      "swGen": 2,
+      "versions": {
+       "_objectType": "sdkVersions",
+       "controlAPI": [
+        "1.55.0"
+       ],
+       "trueplaySDK": [
+        "6"
+       ],
+       "audioTxProtocol": [
+        3
+       ],
+       "htAudioTxProtocol": [
+        7
+       ]
+      },
+      "quarantineReasons": []
+     }
+    ]
+   },
+   {
+    "_objectType": "player",
+    "id": "RINCON_00000000000B01400",
+    "name": "Media Room",
+    "websocketUrl": "wss://10.20.0.129:1443/websocket/api",
+    "softwareVersion": "98.1-83231",
+    "apiVersion": "1.55.0",
+    "minApiVersion": "1.1.0",
+    "isUnregistered": false,
+    "capabilities": [
+     "PLAYBACK",
+     "CLOUD",
+     "HT_PLAYBACK",
+     "HT_POWER_STATE",
+     "AIRPLAY",
+     "AUDIO_CLIP",
+     "VOICE",
+     "HDMI",
+     "IR_CONTROL"
+    ],
+    "zoneInfo": {
+     "_objectType": "activeZone",
+     "name": "Media Room",
+     "members": [
+      {
+       "_objectType": "activeZoneMember",
+       "id": "RINCON_00000000000B01400",
+       "channelMap": [],
+       "state": {
+        "_objectType": "zoneMemberState",
+        "disconnected": false
+       }
+      }
+     ]
+    },
+    "deviceIds": [
+     "RINCON_00000000000B01400"
+    ],
+    "devices": [
+     {
+      "_objectType": "deviceInfo",
+      "id": "RINCON_00000000000B01400",
+      "serialNumber": "00-00-00-00-00-0B:7",
+      "deviceId": "00000000000B",
+      "model": "S14",
+      "modelDisplayName": "Beam",
+      "color": "Black",
+      "capabilities": [
+       "PLAYBACK",
+       "CLOUD",
+       "HT_PLAYBACK",
+       "HT_POWER_STATE",
+       "AIRPLAY",
+       "AUDIO_CLIP",
+       "VOICE",
+       "HDMI",
+       "IR_CONTROL"
+      ],
+      "apiVersion": "1.55.0",
+      "minApiVersion": "1.1.0",
+      "name": "Media Room",
+      "websocketUrl": "wss://10.20.0.129:1443/websocket/api",
+      "softwareVersion": "98.1-83231",
+      "hwVersion": "1.23.1.10-1.2",
+      "swGen": 2,
+      "versions": {
+       "_objectType": "sdkVersions",
+       "controlAPI": [
+        "1.55.0",
+        "3.8.0"
+       ],
+       "trueplaySDK": [
+        "6"
+       ],
+       "audioTxProtocol": [
+        3
+       ],
+       "htAudioTxProtocol": [
+        7
+       ]
+      },
+      "quarantineReasons": []
+     }
+    ]
+   },
+   {
+    "_objectType": "player",
+    "id": "RINCON_00000000000C01400",
+    "name": "Primary Bedroom",
+    "websocketUrl": "wss://10.20.0.44:1443/websocket/api",
+    "softwareVersion": "98.1-83231",
+    "apiVersion": "1.55.0",
+    "minApiVersion": "1.1.0",
+    "isUnregistered": false,
+    "capabilities": [
+     "PLAYBACK",
+     "CLOUD",
+     "HT_PLAYBACK",
+     "HT_POWER_STATE",
+     "AIRPLAY",
+     "AUDIO_CLIP",
+     "VOICE",
+     "HDMI",
+     "IR_CONTROL"
+    ],
+    "zoneInfo": {
+     "_objectType": "activeZone",
+     "zoneId": "a4fe519b-c3a7-4e1d-a1bc-2e5e5e422163",
+     "name": "Primary Bedroom",
+     "members": [
+      {
+       "_objectType": "activeZoneMember",
+       "id": "RINCON_00000000000C01400",
+       "channelMap": [
+        "LF",
+        "RF"
+       ],
+       "state": {
+        "_objectType": "zoneMemberState",
+        "disconnected": false
+       }
+      },
+      {
+       "_objectType": "activeZoneMember",
+       "id": "RINCON_00000000001401400",
+       "channelMap": [
+        "LR"
+       ],
+       "state": {
+        "_objectType": "zoneMemberState",
+        "disconnected": false
+       }
+      },
+      {
+       "_objectType": "activeZoneMember",
+       "id": "RINCON_00000000001501400",
+       "channelMap": [
+        "RR"
+       ],
+       "state": {
+        "_objectType": "zoneMemberState",
+        "disconnected": false
+       }
+      }
+     ]
+    },
+    "deviceIds": [
+     "RINCON_00000000000C01400",
+     "RINCON_00000000001401400",
+     "RINCON_00000000001501400"
+    ],
+    "devices": [
+     {
+      "_objectType": "deviceInfo",
+      "id": "RINCON_00000000000C01400",
+      "serialNumber": "00-00-00-00-00-0C:1",
+      "deviceId": "00000000000C",
+      "model": "S19",
+      "modelDisplayName": "Arc",
+      "color": "Black",
+      "capabilities": [
+       "PLAYBACK",
+       "CLOUD",
+       "HT_PLAYBACK",
+       "HT_POWER_STATE",
+       "AIRPLAY",
+       "AUDIO_CLIP",
+       "VOICE",
+       "HDMI",
+       "IR_CONTROL"
+      ],
+      "apiVersion": "1.55.0",
+      "minApiVersion": "1.1.0",
+      "name": "Primary Bedroom",
+      "websocketUrl": "wss://10.20.0.44:1443/websocket/api",
+      "softwareVersion": "98.1-83231",
+      "hwVersion": "1.27.1.13-1.2",
+      "swGen": 2,
+      "versions": {
+       "_objectType": "sdkVersions",
+       "controlAPI": [
+        "1.55.0",
+        "3.8.0"
+       ],
+       "trueplaySDK": [
+        "6"
+       ],
+       "audioTxProtocol": [
+        3
+       ],
+       "htAudioTxProtocol": [
+        7
+       ]
+      },
+      "quarantineReasons": []
+     },
+     {
+      "_objectType": "deviceInfo",
+      "id": "RINCON_00000000001401400",
+      "primaryDeviceId": "RINCON_00000000000C01400",
+      "serialNumber": "00-00-00-00-00-14:G",
+      "deviceId": "000000000014",
+      "model": "S18",
+      "modelDisplayName": "One",
+      "color": "White",
+      "capabilities": [
+       "CLOUD",
+       "AUDIO_CLIP",
+       "VOICE"
+      ],
+      "apiVersion": "1.55.0",
+      "minApiVersion": "1.1.0",
+      "name": "Primary Bedroom",
+      "websocketUrl": "wss://10.20.0.226:1443/websocket/api",
+      "softwareVersion": "98.1-83231",
+      "hwVersion": "1.26.1.6-1.1",
+      "swGen": 2,
+      "versions": {
+       "_objectType": "sdkVersions",
+       "controlAPI": [
+        "1.55.0",
+        "3.8.0"
+       ],
+       "trueplaySDK": [
+        "6"
+       ],
+       "audioTxProtocol": [
+        3
+       ],
+       "htAudioTxProtocol": [
+        7
+       ]
+      },
+      "quarantineReasons": []
+     },
+     {
+      "_objectType": "deviceInfo",
+      "id": "RINCON_00000000001501400",
+      "primaryDeviceId": "RINCON_00000000000C01400",
+      "serialNumber": "00-00-00-00-00-15:2",
+      "deviceId": "000000000015",
+      "model": "S18",
+      "modelDisplayName": "One",
+      "color": "White",
+      "capabilities": [
+       "CLOUD",
+       "AUDIO_CLIP",
+       "VOICE"
+      ],
+      "apiVersion": "1.55.0",
+      "minApiVersion": "1.1.0",
+      "name": "Primary Bedroom",
+      "websocketUrl": "wss://10.20.0.138:1443/websocket/api",
+      "softwareVersion": "98.1-83231",
+      "hwVersion": "1.26.1.7-1.1",
+      "swGen": 2,
+      "versions": {
+       "_objectType": "sdkVersions",
+       "controlAPI": [
+        "1.55.0",
+        "3.8.0"
+       ],
+       "trueplaySDK": [
+        "6"
+       ],
+       "audioTxProtocol": [
+        3
+       ],
+       "htAudioTxProtocol": [
+        7
+       ]
+      },
+      "quarantineReasons": []
+     }
+    ]
+   },
+   {
+    "_objectType": "player",
+    "id": "RINCON_00000000000D01400",
+    "name": "Den",
+    "websocketUrl": "wss://10.20.0.40:1443/websocket/api",
+    "softwareVersion": "98.1-83231",
+    "apiVersion": "1.55.0",
+    "minApiVersion": "1.1.0",
+    "isUnregistered": false,
+    "capabilities": [
+     "PLAYBACK",
+     "CLOUD",
+     "HT_PLAYBACK",
+     "HT_POWER_STATE",
+     "AIRPLAY",
+     "AUDIO_CLIP",
+     "VOICE",
+     "HDMI",
+     "IR_CONTROL"
+    ],
+    "zoneInfo": {
+     "_objectType": "activeZone",
+     "zoneId": "bb76d36d-56f3-4b17-a8ee-a2870d7aeae2",
+     "name": "Den",
+     "members": [
+      {
+       "_objectType": "activeZoneMember",
+       "id": "RINCON_00000000000D01400",
+       "channelMap": [
+        "LF",
+        "RF"
+       ],
+       "state": {
+        "_objectType": "zoneMemberState",
+        "disconnected": false
+       }
+      },
+      {
+       "_objectType": "activeZoneMember",
+       "id": "RINCON_00000000001601400",
+       "channelMap": [
+        "LR",
+        "LTR"
+       ],
+       "state": {
+        "_objectType": "zoneMemberState",
+        "disconnected": false
+       }
+      },
+      {
+       "_objectType": "activeZoneMember",
+       "id": "RINCON_00000000001701400",
+       "channelMap": [
+        "RR",
+        "RTR"
+       ],
+       "state": {
+        "_objectType": "zoneMemberState",
+        "disconnected": false
+       }
+      },
+      {
+       "_objectType": "activeZoneMember",
+       "id": "RINCON_00000000001801400",
+       "channelMap": [
+        "SW"
+       ],
+       "state": {
+        "_objectType": "zoneMemberState",
+        "disconnected": false
+       }
+      }
+     ]
+    },
+    "deviceIds": [
+     "RINCON_00000000000D01400",
+     "RINCON_00000000001601400",
+     "RINCON_00000000001701400",
+     "RINCON_00000000001801400"
+    ],
+    "devices": [
+     {
+      "_objectType": "deviceInfo",
+      "id": "RINCON_00000000000D01400",
+      "serialNumber": "00-00-00-00-00-0D:E",
+      "deviceId": "00000000000D",
+      "model": "S19",
+      "modelDisplayName": "Arc",
+      "color": "Black",
+      "capabilities": [
+       "PLAYBACK",
+       "CLOUD",
+       "HT_PLAYBACK",
+       "HT_POWER_STATE",
+       "AIRPLAY",
+       "AUDIO_CLIP",
+       "VOICE",
+       "HDMI",
+       "IR_CONTROL"
+      ],
+      "apiVersion": "1.55.0",
+      "minApiVersion": "1.1.0",
+      "name": "Den",
+      "websocketUrl": "wss://10.20.0.40:1443/websocket/api",
+      "softwareVersion": "98.1-83231",
+      "hwVersion": "1.27.1.8-1.2",
+      "swGen": 2,
+      "versions": {
+       "_objectType": "sdkVersions",
+       "controlAPI": [
+        "1.55.0",
+        "3.8.0"
+       ],
+       "trueplaySDK": [
+        "6"
+       ],
+       "audioTxProtocol": [
+        3
+       ],
+       "htAudioTxProtocol": [
+        7
+       ]
+      },
+      "quarantineReasons": []
+     },
+     {
+      "_objectType": "deviceInfo",
+      "id": "RINCON_00000000001601400",
+      "primaryDeviceId": "RINCON_00000000000D01400",
+      "serialNumber": "00-00-00-00-00-16:6",
+      "deviceId": "000000000016",
+      "model": "S39",
+      "modelDisplayName": "Era 100",
+      "color": "Black",
+      "capabilities": [
+       "CLOUD",
+       "LINE_IN",
+       "AUDIO_CLIP",
+       "VOICE",
+       "MICROPHONE_SWITCH"
+      ],
+      "apiVersion": "1.55.0",
+      "minApiVersion": "1.1.0",
+      "name": "Den",
+      "websocketUrl": "wss://10.20.0.34:1443/websocket/api",
+      "softwareVersion": "98.1-83231",
+      "hwVersion": "1.38.1.10-1.2",
+      "swGen": 2,
+      "versions": {
+       "_objectType": "sdkVersions",
+       "controlAPI": [
+        "1.55.0",
+        "3.8.0"
+       ],
+       "trueplaySDK": [
+        "6"
+       ],
+       "audioTxProtocol": [
+        3
+       ],
+       "htAudioTxProtocol": [
+        7
+       ]
+      },
+      "quarantineReasons": []
+     },
+     {
+      "_objectType": "deviceInfo",
+      "id": "RINCON_00000000001701400",
+      "primaryDeviceId": "RINCON_00000000000D01400",
+      "serialNumber": "00-00-00-00-00-17:2",
+      "deviceId": "000000000017",
+      "model": "S39",
+      "modelDisplayName": "Era 100",
+      "color": "Black",
+      "capabilities": [
+       "CLOUD",
+       "LINE_IN",
+       "AUDIO_CLIP",
+       "VOICE",
+       "MICROPHONE_SWITCH"
+      ],
+      "apiVersion": "1.55.0",
+      "minApiVersion": "1.1.0",
+      "name": "Den",
+      "websocketUrl": "wss://10.20.0.239:1443/websocket/api",
+      "softwareVersion": "98.1-83231",
+      "hwVersion": "1.38.1.10-1.2",
+      "swGen": 2,
+      "versions": {
+       "_objectType": "sdkVersions",
+       "controlAPI": [
+        "1.55.0",
+        "3.8.0"
+       ],
+       "trueplaySDK": [
+        "6"
+       ],
+       "audioTxProtocol": [
+        3
+       ],
+       "htAudioTxProtocol": [
+        7
+       ]
+      },
+      "quarantineReasons": []
+     },
+     {
+      "_objectType": "deviceInfo",
+      "id": "RINCON_00000000001801400",
+      "primaryDeviceId": "RINCON_00000000000D01400",
+      "serialNumber": "00-00-00-00-00-18:9",
+      "deviceId": "000000000018",
+      "model": "Sub",
+      "modelDisplayName": "Sub",
+      "color": "Black",
+      "capabilities": [
+       "CLOUD"
+      ],
+      "apiVersion": "1.55.0",
+      "minApiVersion": "1.1.0",
+      "name": "Sub",
+      "websocketUrl": "wss://10.20.0.234:1443/websocket/api",
+      "softwareVersion": "86.12-83150",
+      "hwVersion": "1.8.6.6-1.2",
+      "swGen": 2,
+      "versions": {
+       "_objectType": "sdkVersions",
+       "controlAPI": [
+        "1.55.0"
+       ],
+       "trueplaySDK": [
+        "6"
+       ],
+       "audioTxProtocol": [
+        3
+       ],
+       "htAudioTxProtocol": [
+        7
+       ]
+      },
+      "quarantineReasons": []
+     }
+    ]
+   },
+   {
+    "_objectType": "player",
+    "id": "RINCON_00000000000E01400",
+    "name": "Patio",
+    "websocketUrl": "wss://10.20.0.107:1443/websocket/api",
+    "softwareVersion": "98.1-83231",
+    "apiVersion": "1.55.0",
+    "minApiVersion": "1.1.0",
+    "isUnregistered": false,
+    "capabilities": [
+     "PLAYBACK",
+     "CLOUD",
+     "HT_PLAYBACK",
+     "HT_POWER_STATE",
+     "AIRPLAY",
+     "AUDIO_CLIP",
+     "VOICE",
+     "HDMI",
+     "IR_CONTROL"
+    ],
+    "zoneInfo": {
+     "_objectType": "activeZone",
+     "name": "Patio",
+     "members": [
+      {
+       "_objectType": "activeZoneMember",
+       "id": "RINCON_00000000000E01400",
+       "channelMap": [],
+       "state": {
+        "_objectType": "zoneMemberState",
+        "disconnected": false
+       }
+      }
+     ]
+    },
+    "deviceIds": [
+     "RINCON_00000000000E01400"
+    ],
+    "devices": [
+     {
+      "_objectType": "deviceInfo",
+      "id": "RINCON_00000000000E01400",
+      "serialNumber": "00-00-00-00-00-0E:7",
+      "deviceId": "00000000000E",
+      "model": "S14",
+      "modelDisplayName": "Beam",
+      "color": "Black",
+      "capabilities": [
+       "PLAYBACK",
+       "CLOUD",
+       "HT_PLAYBACK",
+       "HT_POWER_STATE",
+       "AIRPLAY",
+       "AUDIO_CLIP",
+       "VOICE",
+       "HDMI",
+       "IR_CONTROL"
+      ],
+      "apiVersion": "1.55.0",
+      "minApiVersion": "1.1.0",
+      "name": "Patio",
+      "websocketUrl": "wss://10.20.0.107:1443/websocket/api",
+      "softwareVersion": "98.1-83231",
+      "hwVersion": "1.23.1.10-1.2",
+      "swGen": 2,
+      "versions": {
+       "_objectType": "sdkVersions",
+       "controlAPI": [
+        "1.55.0",
+        "3.8.0"
+       ],
+       "trueplaySDK": [
+        "6"
+       ],
+       "audioTxProtocol": [
+        3
+       ],
+       "htAudioTxProtocol": [
+        7
+       ]
+      },
+      "quarantineReasons": []
+     }
+    ]
+   },
+   {
+    "_objectType": "player",
+    "id": "RINCON_00000000000F01400",
+    "name": "Porch",
+    "websocketUrl": "wss://10.20.0.104:1443/websocket/api",
+    "softwareVersion": "86.12-83150",
+    "apiVersion": "1.55.0",
+    "minApiVersion": "1.1.0",
+    "isUnregistered": false,
+    "capabilities": [
+     "PLAYBACK",
+     "CLOUD",
+     "AIRPLAY",
+     "LINE_IN",
+     "AUDIO_CLIP"
+    ],
+    "zoneInfo": {
+     "_objectType": "activeZone",
+     "zoneId": "6a5568a5-aa33-4d2f-8dc9-aa23ae39c058",
+     "name": "Porch",
+     "members": [
+      {
+       "_objectType": "activeZoneMember",
+       "id": "RINCON_00000000000F01400",
+       "channelMap": [
+        "LF",
+        "LF"
+       ],
+       "state": {
+        "_objectType": "zoneMemberState",
+        "disconnected": false
+       }
+      },
+      {
+       "_objectType": "activeZoneMember",
+       "id": "RINCON_00000000001901400",
+       "channelMap": [
+        "RF",
+        "RF"
+       ],
+       "state": {
+        "_objectType": "zoneMemberState",
+        "disconnected": false
+       }
+      },
+      {
+       "_objectType": "activeZoneMember",
+       "id": "RINCON_00000000001A01400",
+       "channelMap": [
+        "SW",
+        "SW"
+       ],
+       "state": {
+        "_objectType": "zoneMemberState",
+        "disconnected": false
+       }
+      }
+     ]
+    },
+    "deviceIds": [
+     "RINCON_00000000000F01400",
+     "RINCON_00000000001901400",
+     "RINCON_00000000001A01400"
+    ],
+    "devices": [
+     {
+      "_objectType": "deviceInfo",
+      "id": "RINCON_00000000000F01400",
+      "serialNumber": "00-00-00-00-00-0F:4",
+      "deviceId": "00000000000F",
+      "model": "S6",
+      "modelDisplayName": "Play:5",
+      "color": "White",
+      "capabilities": [
+       "PLAYBACK",
+       "CLOUD",
+       "AIRPLAY",
+       "LINE_IN",
+       "AUDIO_CLIP"
+      ],
+      "apiVersion": "1.55.0",
+      "minApiVersion": "1.1.0",
+      "name": "Porch",
+      "websocketUrl": "wss://10.20.0.104:1443/websocket/api",
+      "softwareVersion": "86.12-83150",
+      "hwVersion": "1.13.1.7-1.1",
+      "swGen": 2,
+      "versions": {
+       "_objectType": "sdkVersions",
+       "controlAPI": [
+        "1.55.0"
+       ],
+       "trueplaySDK": [
+        "6"
+       ],
+       "audioTxProtocol": [
+        3
+       ],
+       "htAudioTxProtocol": [
+        7
+       ]
+      },
+      "quarantineReasons": []
+     },
+     {
+      "_objectType": "deviceInfo",
+      "id": "RINCON_00000000001901400",
+      "primaryDeviceId": "RINCON_00000000000F01400",
+      "serialNumber": "00-00-00-00-00-19:7",
+      "deviceId": "000000000019",
+      "model": "S6",
+      "modelDisplayName": "Play:5",
+      "color": "White",
+      "capabilities": [
+       "CLOUD",
+       "LINE_IN",
+       "AUDIO_CLIP"
+      ],
+      "apiVersion": "1.55.0",
+      "minApiVersion": "1.1.0",
+      "name": "Porch",
+      "websocketUrl": "wss://10.20.0.36:1443/websocket/api",
+      "softwareVersion": "86.12-83150",
+      "hwVersion": "1.13.1.7-1.1",
+      "swGen": 2,
+      "versions": {
+       "_objectType": "sdkVersions",
+       "controlAPI": [
+        "1.55.0"
+       ],
+       "trueplaySDK": [
+        "6"
+       ],
+       "audioTxProtocol": [
+        3
+       ],
+       "htAudioTxProtocol": [
+        7
+       ]
+      },
+      "quarantineReasons": []
+     },
+     {
+      "_objectType": "deviceInfo",
+      "id": "RINCON_00000000001A01400",
+      "primaryDeviceId": "RINCON_00000000000F01400",
+      "serialNumber": "00-00-00-00-00-1A:7",
+      "deviceId": "00000000001A",
+      "model": "Sub",
+      "modelDisplayName": "Sub",
+      "color": "Black",
+      "capabilities": [
+       "CLOUD"
+      ],
+      "apiVersion": "1.55.0",
+      "minApiVersion": "1.1.0",
+      "name": "Sub",
+      "websocketUrl": "wss://10.20.0.233:1443/websocket/api",
+      "softwareVersion": "86.12-83150",
+      "hwVersion": "1.8.2.5-1.2",
+      "swGen": 2,
+      "versions": {
+       "_objectType": "sdkVersions",
+       "controlAPI": [
+        "1.55.0"
+       ],
+       "trueplaySDK": [
+        "6"
+       ],
+       "audioTxProtocol": [
+        3
+       ],
+       "htAudioTxProtocol": [
+        7
+       ]
+      },
+      "quarantineReasons": []
+     }
+    ]
+   }
+  ],
+  "partial": false
+ }
+]

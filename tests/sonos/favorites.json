@@ -1,0 +1,60 @@
+[
+ {
+  "namespace": "favorites:1",
+  "householdId": "Sonos_TESTHOUSEHOLD00000000000.TESTSUFFIX",
+  "locationId": "lc_00000000000000000000000000000000",
+  "response": "getFavorites",
+  "success": true,
+  "type": "favoritesList",
+  "cmdId": "3"
+ },
+ {
+  "_objectType": "favoritesList",
+  "version": "RINCON_00000000000301400:104",
+  "items": [
+   {
+    "_objectType": "favorite",
+    "id": "29",
+    "name": "Brown Noise for Sleep",
+    "description": "Spotify",
+    "imageUrl": "https://i.scdn.co/image/ab67706f00000002afc408513ec1c089dea08b37",
+    "images": [
+     {
+      "_objectType": "image",
+      "url": "https://i.scdn.co/image/ab67706f00000002afc408513ec1c089dea08b37"
+     }
+    ],
+    "service": {
+     "_objectType": "service",
+     "name": "Spotify",
+     "id": "12",
+     "images": []
+    },
+    "resource": {
+     "_objectType": "contentResource",
+     "type": "PLAYLIST",
+     "id": {
+      "_objectType": "universalMusicObjectId",
+      "serviceId": "12",
+      "objectId": "1006206cspotify:playlist:37i9dQZF1DXc1Etiiw8agT",
+      "accountId": "sn_2"
+     },
+     "name": "Brown Noise for Sleep",
+     "explicit": false,
+     "playable": true,
+     "metadata": {
+      "_objectType": "contentMetadataBlob"
+     },
+     "images": []
+    }
+   },
+   {
+    "_objectType": "favorite",
+    "id": "26",
+    "name": "Road Trip Mix",
+    "description": "From Music Library",
+    "images": []
+   }
+  ]
+ }
+]
