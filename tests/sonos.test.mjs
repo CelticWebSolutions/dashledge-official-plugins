@@ -334,6 +334,19 @@ test('browse entries without art get the icon of what they are', () => {
   assert.equal(M.browseGlyph({id: 'S:'}), 'server');
 });
 
+test('a tap that changes track shows the old one loading until a different one arrives', () => {
+  const s = snap();
+  const p = {kind: 'changing', room: 'A', value: M.trackKey(s.groups[0].now), sent: 0};
+  assert.equal(M.overlay(s, [p], 100).length, 1);
+  assert.equal(s.groups[0].now.changing, true);
+  assert.ok(M.loading(s.groups[0]));
+  const landed = snap(); landed.groups[0].now = {title: 'Next one', position: 0, at: 0};
+  assert.equal(M.overlay(landed, [p], 200).length, 0, 'a different track ends it');
+  const fromNothing = snap();
+  M.overlay(fromNothing, [{kind: 'changing', room: 'B', value: '', sent: 0}], 100);
+  assert.equal(fromNothing.groups[1].now.changing, true, 'a stopped room shows a loading placeholder');
+});
+
 test('alarm days and the lyric at a moment read as people say them', () => {
   assert.equal(M.recurrence('WEEKDAYS'), 'Weekdays');
   assert.equal(M.recurrence('ON_06'), 'Sun, Sat');
@@ -488,4 +501,30 @@ test('thirteen commands, each refusing an action it doesn’t have', async () =>
   await assert.rejects(c.raw('save', {action: 'constructor'}), /no action “constructor”/);
   await assert.rejects(c.raw('read', {}), /no action/);
   assert.ok(!m.connector.touchCommands.includes('read') && !m.connector.touchCommands.includes('refresh'), 'reads run without a tap');
+});
+
+test('between tracks the room keeps its last track, loading, instead of “nothing playing”', async () => {
+  const {h, c} = await start();
+  const office = h.groupOf('Office');
+  await c.command('watch', {group: office.id});
+  await c.advance(300);
+  const sock = c.sockets.filter(x => new URL(x.url).hostname === h.hostOf(office.coordinatorId)).at(-1);
+  const meta = body => sock.send(JSON.stringify([{namespace: 'playbackMetadata:1', groupId: office.id, name: 'metadataStatus', type: 'metadataStatus'}, {_objectType: 'metadataStatus', ...body}]));
+  const now = () => c.last().groups.find(g => g.id === office.id).now;
+  meta({container: {type: 'playlist'}, currentItem: {track: {name: 'First', artist: {name: 'Band'}}}});
+  await c.advance(300);
+  assert.deepEqual([now().title, !!now().changing], ['First', false]);
+  await c.command('next', {group: office.id});
+  await c.advance(300);
+  assert.deepEqual([now().title, now().changing], ['First', true], 'loading at once');
+  meta({});                                   // the speaker's empty moment
+  await c.advance(300);
+  assert.deepEqual([now()?.title, now()?.changing], ['First', true], 'still the last track, loading');
+  meta({container: {type: 'playlist'}, currentItem: {track: {name: 'Second', artist: {name: 'Band'}}}});
+  await c.advance(300);
+  assert.deepEqual([now().title, !!now().changing], ['Second', false]);
+  await c.advance(16_000);
+  meta({});                                   // stopped for real, long after any change
+  await c.advance(300);
+  assert.equal(now(), null);
 });

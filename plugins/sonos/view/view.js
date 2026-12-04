@@ -270,6 +270,11 @@
     const n = group.now;
     const one = el(big ? 'h2' : 'span', big ? 'np-title' : 'line1');
     const two = el('span', big ? 'np-sub' : 'line2');
+    if (n?.changing && !n.title) {
+      one.textContent = 'Loading…';
+      two.append(el('span', 'skel-line'));
+      return [one, two];
+    }
     if (!n || group.state === 'idle' && !n.title) {
       one.textContent = 'Nothing playing';
       two.classList.add('idle-line');
@@ -347,6 +352,10 @@
   }
   function sendCmd(name, args) { return send(name, args); }
 
+  // A tap that starts another track shows it loading at once, until the new one arrives.
+  function trackChange(group) {
+    if (group) expect({kind: 'changing', room: group.coordinator, value: M.trackKey(group.now)});
+  }
   function toggle(group) {
     const playing = M.active(group);
     if (playing) { if (group.now) { group.now.position = M.position(group.now, Date.now()); group.now.playing = false; } }
@@ -371,6 +380,7 @@
     c.setAttribute('role', 'button');
     const on = group.id === current()?.id;
     c.setAttribute('aria-current', String(on));
+    c.classList.toggle('changing', M.loading(group));
     if (on) { const t = tintOf(group); if (t) c.style.setProperty('--card-tint', t); }
     c.addEventListener('click', () => {
       selected = group.coordinator; sheet?.remove(); sheet = null; redraw(true);
@@ -409,8 +419,9 @@
     const n = group.now || {};
     const roomsPill = button('pill press', 'Rooms', () => (size === 'edge' || size === 'wide') ? openPop('rooms') : openRooms(group), icon('output'), el('span', '', M.groupName(group, rooms())), icon('chevron'));
     const top = el('div', 'np-top', roomsPill);
-    const st = M.stateText(group);
+    const st = M.loading(group) ? 'Loading…' : M.stateText(group);
     if (st) top.append(el('span', 'np-state', st));
+    np.classList.toggle('changing', M.loading(group));
     const [title, sub] = lines(group, true);
     const head = el('div', 'np-head', top, title, sub);
 
@@ -536,11 +547,11 @@
       return b;
     };
     if (!slim) row.append(tb('t-shuffle', 'Shuffle', 'shuffle', can.shuffle, () => { send('modes', {group: group.id, shuffle: !modes.shuffle}); expect({kind: 'shuffle', room: group.coordinator, value: !modes.shuffle}); }, !!modes.shuffle));
-    row.append(tb('', 'Previous', 'prev', can.skipBack, () => send('previous', {group: group.id})));
+    row.append(tb('', 'Previous', 'prev', can.skipBack, () => { send('previous', {group: group.id}); trackChange(group); }));
     const play = button('t-play press', playing ? 'Pause' : 'Play', () => toggle(group), icon(playing ? 'pause' : 'play'));
     play.disabled = !(can.play || can.pause);
     row.append(play);
-    row.append(tb('', 'Next', 'next', can.skip, () => send('next', {group: group.id})));
+    row.append(tb('', 'Next', 'next', can.skip, () => { send('next', {group: group.id}); trackChange(group); }));
     if (!slim) {
       const rep = modes.repeat || 'off';
       row.append(tb('t-repeat', rep === 'one' ? 'Repeat one' : 'Repeat', rep === 'one' ? 'repeatOne' : 'repeat', can.repeat, () => {
@@ -601,7 +612,7 @@
     const list = el('div', 'list');
     for (const item of queue.items) {
       const on = item.index === queue.position;
-      const row = button('row-main press' + (item.index < queue.position ? ' played' : ''), `Play ${item.title}`, () => send('queueJump', {group: group.id, index: item.index}),
+      const row = button('row-main press' + (item.index < queue.position ? ' played' : ''), `Play ${item.title}`, () => { send('queueJump', {group: group.id, index: item.index}); trackChange(group); },
         art(item.art, 'thumb', 'note'), el('span', 'lines', el('span', 'line1', item.title), el('span', 'line2', el('span', 'txt', item.artist || ''))));
       row.setAttribute('aria-current', String(on));
       row.append(on && M.active(group) ? Object.assign(eq(), {className: 'eq now-eq'}) : el('span', 'dur num', M.clockText(item.duration)));
@@ -624,14 +635,14 @@
     box.append(el('div', 'section-head', el('h2', '', 'Sonos Favorites')));
     const grid = el('div', 'fav-grid');
     for (const f of data.favorites || []) {
-      grid.append(button('fav press', `Play ${f.name} in ${M.groupName(group, rooms())}`, () => { send('favorite', {group: group.id, id: f.id}); toast(`Playing ${f.name}`); },
+      grid.append(button('fav press', `Play ${f.name} in ${M.groupName(group, rooms())}`, () => { send('favorite', {group: group.id, id: f.id}); trackChange(group); },
         art(f.art, 'art', 'star'), el('span', 'name', f.name), el('span', 'detail', [f.service, f.detail].filter(Boolean).join(' · '))));
     }
     box.append(grid);
     if (data.playlists?.length) {
       box.append(el('div', 'section-head', el('h2', '', 'Sonos Playlists')));
       const list = el('div', 'list');
-      for (const p of data.playlists) list.append(button('row press', `Play ${p.name}`, () => send('playlist', {group: group.id, id: p.id}),
+      for (const p of data.playlists) list.append(button('row press', `Play ${p.name}`, () => { send('playlist', {group: group.id, id: p.id}); trackChange(group); },
         el('span', 'thumb', icon('queue')), el('span', 'lines', el('span', 'line1', p.name), el('span', 'line2', el('span', 'txt', `${p.count} tracks`)))));
       box.append(list);
     }
@@ -686,7 +697,10 @@
     box.append(list);
     if (listing.total > listing.items.length) box.append(el('p', 'line2 idle-line', `${listing.total - listing.items.length} more`));
     return box;
-    function play(item, mode) { send('browsePlay', {group: group.id, id: item.id, mode}); toast(mode === 'next' ? `${item.title} plays next` : `Playing ${item.title}`); }
+    function play(item, mode) {
+      send('browsePlay', {group: group.id, id: item.id, mode});
+      if (mode === 'next') toast(`${item.title} plays next`); else trackChange(group);
+    }
   }
   function grouping(group, inSheet) {
     const box = el('div', 'grouping');

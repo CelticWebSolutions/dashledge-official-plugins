@@ -382,3 +382,13 @@ html .tool[aria-expanded=true]{background:var(--so-fill);color:var(--so-on-fill)
 .np-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));flex-wrap:nowrap}
 .tool{justify-content:center;padding:0 calc(8px*var(--s));min-width:0;height:calc(64px*var(--s));flex-direction:column;gap:calc(3px*var(--s));border-radius:calc(18px*var(--s));font-size:calc(14px*var(--s))}
 .tool span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Between two tracks: the last one stays, dimmed, its art pulsing, until the new one lands. */
+.np-title,.np-sub,.np-art,.card .line1,.card .line2,.card .thumb{transition:opacity .3s ease}
+.np.changing .np-title,.np.changing .np-sub,.card.changing .line1,.card.changing .line2{opacity:.5}
+.np.changing .np-art,.card.changing .card-row .thumb{position:relative;opacity:.75}
+.np.changing .np-art::after,.card.changing .card-row .thumb::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--so-text);opacity:0;animation:skel 1.4s ease-in-out infinite;pointer-events:none}
+.skel-line{display:block;width:60%;height:.8em;border-radius:6px;background:var(--so-well);animation:skelb 1.4s ease-in-out infinite}
+@keyframes skelb{50%{opacity:.5}}
+@media (prefers-reduced-motion:reduce){.np.changing .np-art::after,.card.changing .card-row .thumb::after,.skel-line{animation:none}}
+.np .scrub{transition:opacity .3s ease}.np.changing .scrub{opacity:.3}

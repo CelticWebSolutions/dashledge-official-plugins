@@ -126,6 +126,10 @@
   // (roomVolume, roomMute).
   const groupWith = (snap, room) => (snap?.groups || []).find(g => g.coordinator === room) || (snap?.groups || []).find(g => (g.rooms || []).includes(room));
   const roomOf = (snap, id) => (snap?.rooms || []).find(r => r.id === id);
+  // Which track a group shows, to tell when a change has landed.
+  const trackKey = n => n ? [n.title, n.artist, n.art].join('|') : '';
+  // A group between two tracks, or catching up: it shows its last track, loading.
+  const loading = g => !!g?.now?.changing || g?.state === 'buffering';
   const sameSet = (a, b) => a.length === b.length && a.every(x => b.includes(x));
   function holds(snap, p) {
     const g = groupWith(snap, p.room), r = roomOf(snap, p.room);
@@ -138,6 +142,7 @@
       case 'shuffle': return !g || !!g.modes?.shuffle === p.value;
       case 'repeat': return !g || (g.modes?.repeat || 'off') === p.value;
       case 'members': return !g || sameSet(g.rooms || [], p.value);
+      case 'changing': return !g || (!!g.now && !g.now.changing && trackKey(g.now) !== p.value);
       case 'position': return !g?.now || Math.abs(position(g.now, p.sent) - p.value) < 3000;
       default: return true;
     }
@@ -148,6 +153,8 @@
     if (p.kind === 'roomMute' && r) r.muted = p.value;
     if (!g) return;
     if (p.kind === 'state') { g.state = p.value; if (g.now) { g.now.position = position(g.now, now); g.now.at = now; g.now.playing = p.value === 'playing'; } }
+    if (p.kind === 'changing') g.now = g.now ? {...g.now, changing: true}
+      : {title: '', artist: '', album: '', art: '', source: '', kind: 'track', duration: 0, position: 0, at: now, playing: false, changing: true};
     if (p.kind === 'volume') g.volume = p.value;
     if (p.kind === 'mute') g.muted = p.value;
     if (p.kind === 'shuffle') g.modes = {...g.modes, shuffle: p.value};
@@ -209,7 +216,7 @@
   }
   const browseGlyph = item => GLYPH[browseKind(item)] || 'folder';
 
-  const api = {browseKind, browseGlyph, overlay, groupWith, groupName, artPath, position, clockText, subtitle, stateText, active, orderGroups, nextRepeat, throttle, averageVolume, family, recurrence, lyricAt};
+  const api = {trackKey, loading, browseKind, browseGlyph, overlay, groupWith, groupName, artPath, position, clockText, subtitle, stateText, active, orderGroups, nextRepeat, throttle, averageVolume, family, recurrence, lyricAt};
   if (typeof module === 'object' && module.exports) module.exports = api;
   root.SonosModel = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

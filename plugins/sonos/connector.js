@@ -288,7 +288,37 @@ function applyPlayback(g, b) {
   g.position = Number(b.positionMillis) || 0;
   g.at = Date.now();
   if (g.now) Object.assign(g.now, {position: g.position, at: g.at, playing: g.state === 'playing'});
+  if (g.state === 'buffering' && g.now && !g.now.changing) { g.now.changing = true; g.changeAt = g.changeAt || Date.now(); }
+  // Playing again: the change is over (the same track restarted, or no new details came).
+  if (g.state === 'playing' && g.now?.changing && g.now.title && Date.now() - (g.changeAt || 0) > 1500) { g.now.changing = false; g.changeAt = 0; }
   if (before !== g.state) schedule(rebalance, 0);
+}
+
+// Changing track takes the speakers a moment, and they say "no item" in between. Until the
+// new track's details arrive, the last track stays, marked `changing`, so a view can show
+// it loading instead of "Nothing playing". After CHANGE_GRACE the empty report stands.
+const CHANGE_GRACE = 15_000;
+function changing(g) {
+  if (!g) return;
+  g.changeAt = Date.now();
+  g.now = g.now ? {...g.now, changing: true}
+    : {title: '', artist: '', album: '', art: '', source: '', kind: 'track', duration: 0, position: 0, at: Date.now(), playing: false, changing: true};
+  changed();
+}
+const sameTrack = (a, b) => !!a && !!b && a.title === b.title && a.artist === b.artist && a.art === b.art;
+function settle(g, fresh) {
+  const waiting = g.state === 'buffering' || Date.now() - (g.changeAt || 0) < CHANGE_GRACE;
+  if (!fresh) {
+    if (g.now && waiting && (g.now.title || g.now.changing)) { g.now = {...g.now, changing: true}; return; }
+    g.now = null; g.changeAt = 0;
+    return;
+  }
+  // The old track repeated right after a skip is still the old one: keep waiting for the new.
+  if (g.now?.changing && sameTrack(g.now, fresh) && Date.now() - (g.changeAt || 0) < CHANGE_GRACE && g.state !== 'playing') {
+    g.now = {...fresh, changing: true};
+    return;
+  }
+  g.now = fresh; g.changeAt = 0;
 }
 
 function applyMetadata(g, m) {
@@ -298,7 +328,7 @@ function applyMetadata(g, m) {
   const linein = !tv && /linein/i.test(c.type || '');
   const radio = /station|radio/i.test(c.type || '') || item.type === 'stream';
   const art = item.imageUrl || item.images?.[0]?.url || c.imageUrl || c.images?.[0]?.url || '';
-  g.now = {
+  const fresh = {
     title: tv ? 'TV' : linein ? (c.audioInputName || c.name || 'Line-In') : radio ? (stream || show?.name || item.name || c.name || '') : (item.name || c.name || ''),
     artist: tv || linein ? '' : radio ? (c.name || item.artist?.name || '') : (item.artist?.name || ''),
     album: item.album?.name || '',
@@ -307,7 +337,7 @@ function applyMetadata(g, m) {
     duration: Number(item.durationMillis) || 0,
     position: g.position || 0, at: g.at || Date.now(), playing: g.state === 'playing',
   };
-  if (!g.now.kind) g.now = null;
+  settle(g, fresh.kind ? fresh : null);
   g.next = next?.name ? {title: next.name, artist: next.artist?.name || ''} : null;
 }
 
@@ -342,16 +372,16 @@ async function readTrack(g, host) {
   const xml = await soap(host, 'AVTransport', 'GetPositionInfo', {InstanceID: 0});
   const [item] = didl(tag(xml, 'TrackMetaData'));
   const uri = tag(xml, 'TrackURI');
-  if (!item && !uri) { g.now = null; return; }
+  if (!item && !uri) { settle(g, null); return; }
   const tv = /^x-sonos-htastream:/.test(uri), linein = /^x-rincon-stream:/.test(uri), radio = /^x-sonosapi-(stream|radio|hls):|^x-rincon-mp3radio:/.test(uri);
-  g.now = {
+  const fresh = {
     title: tv ? 'TV' : linein ? 'Line-In' : radio ? (item?.title || '').replace(/^x-sonosapi.*$/, '') : (item?.title || ''),
     artist: tv || linein ? '' : item?.artist || '', album: item?.album || '',
     art: item?.art || '', source: tv ? 'TV' : linein ? 'Line-In' : '',
     kind: tv ? 'tv' : linein ? 'linein' : radio ? 'radio' : 'track',
     duration: clockMs(tag(xml, 'TrackDuration')), position: clockMs(tag(xml, 'RelTime')), at: Date.now(), playing: g.state === 'playing',
   };
-  if (!g.now.title && g.now.kind === 'track') g.now = null;
+  settle(g, !fresh.title && fresh.kind === 'track' ? null : fresh);
 }
 
 // The Sonos group volume is the rooms' average; read each room's own.
@@ -847,11 +877,15 @@ const ROUTES = {
   save: {saveProfile: 'saveProfile', deleteProfile: 'deleteProfile', savePreset: 'savePreset', deletePreset: 'deletePreset', household: 'household'},
 };
 const OWN = ['refresh', 'watch', 'group', 'setSound', 'sleep', 'setAlarm'];
+// Handlers that start another track: the group shows it loading until the new one arrives.
+const CHANGES_TRACK = new Set(['next', 'previous', 'favorite', 'playlist', 'source', 'queueJump', 'browsePlay']);
 for (const [command, actions] of Object.entries(ROUTES)) {
-  dashledge.onCommand(command, (args = {}) => {
+  dashledge.onCommand(command, async (args = {}) => {
     const name = Object.hasOwn(actions, args?.action) ? actions[args.action] : null;
     if (!name) throw new Error(`“${command}” has no action “${String(args?.action ?? '')}”.`);
-    return handlers.get(name)(args);
+    const result = await handlers.get(name)(args);
+    if (CHANGES_TRACK.has(name) && !(name === 'browsePlay' && args.mode && args.mode !== 'now')) changing(groupOf(args.group));
+    return result;
   });
 }
 for (const name of OWN) dashledge.onCommand(name, args => handlers.get(name)(args ?? {}));
