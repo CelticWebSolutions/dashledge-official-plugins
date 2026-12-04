@@ -476,3 +476,19 @@ html[data-mode=light] .card[aria-current=true] .m-track{background:rgba(0,0,0,.1
 .m-fill{position:absolute;inset:0 auto 0 0;background:var(--so-text);border-radius:999px;transition:width .3s var(--so-ease)}
 .card-vol.muted .m-fill{opacity:.35}
 .card-vol .val{min-width:calc(26px*var(--s));text-align:right;font-size:calc(14px*var(--s));font-weight:500}
+
+/* The selected card, compact; each room's volume under the group's. */
+.card.compact{gap:calc(8px*var(--s))}
+.np-vol-row{position:relative}
+.rv-btn{display:inline-flex;align-items:center;gap:calc(6px*var(--s));height:calc(52px*var(--s));padding:0 calc(14px*var(--s));border-radius:999px;background:rgba(255,255,255,.12);font-weight:600;font-size:calc(16px*var(--s));flex:none;margin-left:calc(6px*var(--s))}
+html[data-mode=light] .rv-btn{background:rgba(0,0,0,.07)}
+.rv-btn svg.i{width:calc(20px*var(--s));height:calc(20px*var(--s))}
+.rv-btn svg.i:last-child{transform:rotate(180deg)}
+.rv-btn[aria-expanded=true] svg.i:last-child{transform:none}
+.rv-pop{position:absolute;left:0;right:0;bottom:calc(100% + 8px*var(--s));z-index:6;background:var(--so-sheet);border-radius:var(--so-r-card);padding:calc(8px*var(--s)) calc(18px*var(--s));
+  box-shadow:0 calc(16px*var(--s)) calc(40px*var(--s)) rgba(0,0,0,.5);max-height:min(60vh, calc(330px*var(--s)));overflow-y:auto}
+.rv-row{display:flex;align-items:center;gap:calc(14px*var(--s));min-height:calc(64px*var(--s))}
+.rv-row + .rv-row{border-top:1px solid var(--so-line)}
+.rv-name{width:calc(140px*var(--s));flex:none;font-weight:600;font-size:calc(17px*var(--s));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rv-row .vol{flex:1}
+.rv-row .bar .track{height:calc(12px*var(--s))}

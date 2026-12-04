@@ -413,6 +413,9 @@
     const thumb = group.now?.art ? art(group.now.art, 'thumb', kindIcon(group)) : el('span', 'thumb', icon(kindIcon(group)));
     const row = el('div', 'card-row', thumb, el('div', 'lines', ...lines(group)));
     if (group.can?.play || group.can?.pause) row.append(ring(group));
+    // The selected group's track is already large beside the rail: its card keeps only the
+    // rooms and their volume.
+    if (on && (size === 'edge' || size === 'wide')) { c.classList.add('compact'); c.append(meter(group)); return c; }
     c.append(row, meter(group));
     return c;
   }
@@ -471,7 +474,16 @@
     const tools = el('div', 'np-tools', tool('rooms', 'Rooms', 'rooms'), tool('sound', 'Sound', 'sound'),
       tool('sleep', 'Sleep timer and alarms', 'moon', sleepLeft ? `${sleepLeft} min` : 'Sleep'));
     const vrow = volume(group, {label: `${M.groupName(group, rooms())} volume`});
-    rest.append(el('div', 'np-vol-row', vrow), tools);
+    const volBox = el('div', 'np-vol-row', vrow);
+    if ((group.rooms || []).length > 1) {
+      const open = roomVolFor === group.id;
+      const b = button('rv-btn press', open ? 'Hide each room’s volume' : 'Each room’s volume', () => { roomVolFor = open ? '' : group.id; redraw(true); },
+        icon('rooms'), el('span', 'num', String(group.rooms.length)), icon('chevron'));
+      b.setAttribute('aria-expanded', String(open));
+      vrow.append(b);
+      if (open) volBox.append(roomVolumes(group));
+    }
+    rest.append(volBox, tools);
     const side = el('div', 'strip-side', transport(group, true), volume(group, {label: 'Volume'}));
     np.append(back, art(n.art, 'np-art', kindIcon(group)), el('div', 'np-meta', head, rest), side);
     // The side panel's button, in the top right corner of this pane.
@@ -851,6 +863,19 @@
     return box;
   }
 
+  // Each room's own volume, in a popover under the group's: what a Sonos controller is for.
+  let roomVolFor = '';
+  function roomVolumes(group) {
+    const box = el('div', 'rv-pop');
+    for (const id of group.rooms) {
+      const r = rooms().find(x => x.id === id);
+      if (r) box.append(el('div', 'rv-row', el('span', 'rv-name', r.name), volume(r, {label: `${r.name} volume`, room: true})));
+    }
+    return box;
+  }
+  document.addEventListener('pointerdown', e => {
+    if (roomVolFor && !e.target.closest('.rv-pop,.rv-btn')) { roomVolFor = ''; redraw(true); }
+  }, true);
   // The side panel shows or hides with a tap, kept with the placement (the Side panel setting).
   let panelPick = null;
   const panelShown = () => panelPick ?? prefs.panel !== false;
