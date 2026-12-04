@@ -337,6 +337,9 @@ function applyMetadata(g, m) {
     duration: Number(item.durationMillis) || 0,
     position: g.position || 0, at: g.at || Date.now(), playing: g.state === 'playing',
   };
+  // A different track starts from 0: the position we hold is the last track's, until the
+  // speaker's next playback event says otherwise.
+  if (g.now?.title && fresh.title && !sameTrack(g.now, fresh) && fresh.kind === 'track') { fresh.position = 0; fresh.at = Date.now(); }
   settle(g, fresh.kind ? fresh : null);
   g.next = next?.name ? {title: next.name, artist: next.artist?.name || ''} : null;
 }
@@ -463,6 +466,16 @@ function adopt(list) {
 dashledge.onDevices(adopt);
 
 setInterval(() => { pollIdle(false); }, IDLE_POLL);
+// The speakers send a group's position only when something changes; a playing group with a
+// socket has it read again every 30 s, so its progress never drifts.
+setInterval(() => {
+  for (const [id, entry] of hot) {
+    const g = groupOfCoordinator(id);
+    if (!g || g.state !== 'playing') continue;
+    entry.socket.send({namespace: 'playback:1', command: 'getPlaybackStatus', groupId: g.id})
+      .then(([, body]) => { if (body?._objectType === 'playbackStatus') { applyPlayback(g, body); changed(); } }, () => {});
+  }
+}, 30_000);
 
 // Every handler by what it does. Dashledge allows a connector 16 commands, so related ones
 // share a command and say which with `action` (ROUTES below); the rest keep their own.

@@ -520,9 +520,16 @@ test('between tracks the room keeps its last track, loading, instead of “nothi
   meta({});                                   // the speaker's empty moment
   await c.advance(300);
   assert.deepEqual([now()?.title, now()?.changing], ['First', true], 'still the last track, loading');
+  sock.send(JSON.stringify([{namespace: 'playback:1', groupId: office.id, name: 'playbackStatus', type: 'playbackStatus'},
+    {_objectType: 'playbackStatus', playbackState: 'PLAYBACK_STATE_PLAYING', positionMillis: 200000}]));
+  await c.advance(300);
   meta({container: {type: 'playlist'}, currentItem: {track: {name: 'Second', artist: {name: 'Band'}}}});
   await c.advance(300);
   assert.deepEqual([now().title, !!now().changing], ['Second', false]);
+  assert.ok(now().position < 1000, `a new track starts at 0, not the last one's ${now().position}`);
+  const before = sent(h, 'playback:1', 'getPlaybackStatus').length;
+  await c.advance(31_000);
+  assert.ok(sent(h, 'playback:1', 'getPlaybackStatus').length > before, 'a playing group’s position is read again');
   await c.advance(16_000);
   meta({});                                   // stopped for real, long after any change
   await c.advance(300);

@@ -105,6 +105,7 @@ svg.i.solid{fill:currentColor;stroke:none}
 .ring svg.track circle{fill:none;stroke-width:2}
 .ring .bg{stroke:var(--so-ring)}
 .ring .fg{stroke:var(--so-text);stroke-linecap:round;transition:stroke-dashoffset 1s linear}
+.changing .ring .fg{transition:none}
 .ring svg.i{width:calc(20px*var(--s));height:calc(20px*var(--s))}
 
 /* The volume bar: chunky, white, no thumb; a range input lies over it for the finger. */

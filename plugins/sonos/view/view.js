@@ -299,11 +299,19 @@
     for (const cls of ['bg', 'fg']) {
       const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
       c.setAttribute('cx', '24'); c.setAttribute('cy', '24'); c.setAttribute('r', String(R)); c.setAttribute('class', cls);
-      if (cls === 'fg') { c.setAttribute('stroke-dasharray', String(C)); c.dataset.ringFor = group.id; }
+      // Drawn at the track's position from the start: a ring rebuilt by a redraw must not
+      // sweep from full back to where it was.
+      if (cls === 'fg') { c.setAttribute('stroke-dasharray', String(C)); c.setAttribute('stroke-dashoffset', String(ringOffset(group, Date.now()))); c.dataset.ringFor = group.id; }
       svg.append(c);
     }
     b.append(svg, icon(playing ? 'pause' : 'play'));
     return b;
+  }
+  const RING = 2 * Math.PI * 22.5;
+  function ringOffset(group, now) {
+    const n = group.now;
+    if (!n || !(n.duration > 0)) return RING;
+    return RING * (1 - Math.min(1, M.position(n, now) / n.duration));
   }
   function eq() { const e = el('span', 'eq'); e.setAttribute('aria-hidden', 'true'); for (let i = 0; i < 4; i++) e.append(el('i')); return e; }
 
@@ -877,8 +885,8 @@
     for (const g of data?.groups || []) {
       const n = g.now;
       if (!n || !(n.duration > 0)) continue;
-      const pos = M.position(n, now), frac = Math.min(1, pos / n.duration);
-      for (const c of document.querySelectorAll(`[data-ring-for="${g.id}"]`)) c.setAttribute('stroke-dashoffset', String(2 * Math.PI * 22.5 * (1 - frac)));
+      const pos = M.position(n, now);
+      for (const c of document.querySelectorAll(`[data-ring-for="${g.id}"]`)) c.setAttribute('stroke-dashoffset', String(ringOffset(g, now)));
       if (held) continue;
       for (const e of document.querySelectorAll(`[data-elapsed="${g.id}"]`)) e.textContent = M.clockText(pos);
       for (const e of document.querySelectorAll(`[data-remain="${g.id}"]`)) e.textContent = '-' + M.clockText(n.duration - pos);
