@@ -283,10 +283,15 @@
     }
     if (n.kind === 'tv') { one.textContent = 'TV'; two.append(el('span', 'txt', 'From the TV’s input')); return [one, two]; }
     if (n.kind === 'linein') { one.textContent = n.title || 'Line-In'; two.append(el('span', 'txt', n.source || '')); return [one, two]; }
+    if (big) {
+      // The title scrolls when it's longer than the pane (see marquee()).
+      one.append(el('span', 'mq', n.title || n.source || ''));
+      two.append(el('span', 'txt', n.artist || n.source || ''));
+      return n.album && n.album !== n.artist ? [one, two, el('p', 'np-album', n.album)] : [one, two];
+    }
     one.textContent = n.title || n.source || '';
     if (n.source) two.append(sourceBadge(n.source));
     two.append(el('span', 'txt', n.artist || n.source || ''));
-    if (big && n.album && n.album !== n.artist) two.append(el('span', 'album', n.album));
     return [one, two];
   }
   function ring(group) {
@@ -373,13 +378,14 @@
   }
 
   // ---------------------------------------------------------------- rooms ----
-  function names(group, max = 3) {
+  // A group's name as one line, the lead room first; the rooms with it in a quiet line below.
+  function names(group) {
     const box = el('div', 'card-names');
     const list = (group.rooms || []).map(id => rooms().find(r => r.id === id)?.name).filter(Boolean);
-    const first = rooms().find(r => r.id === group.coordinator)?.name;
-    const ordered = first ? [first, ...list.filter(n => n !== first)] : list;
-    for (const n of ordered.slice(0, ordered.length > max ? max - 1 : max)) box.append(el('span', '', n));
-    if (ordered.length > max) box.append(el('span', 'more', `+ ${ordered.length - max + 1} more`));
+    const first = rooms().find(r => r.id === group.coordinator)?.name || list[0] || group.name || '';
+    const others = list.filter(n => n !== first);
+    box.append(el('span', 'lead', first));
+    if (others.length) box.append(el('span', 'with', `with ${others.join(', ')}`));
     return box;
   }
   function card(group, cls = 'card press') {
@@ -403,11 +409,8 @@
       c.querySelector('.card-names').append(b);
     }
     if (M.active(group)) c.append(eq());
-    const out = el('span', 'out', icon('output'));
-    if ((group.rooms || []).length > 1) out.append(el('b', 'num', String(group.rooms.length)));
-    out.setAttribute('aria-label', `${(group.rooms || []).length} rooms`);
     const thumb = group.now?.art ? art(group.now.art, 'thumb', kindIcon(group)) : el('span', 'thumb', icon(kindIcon(group)));
-    const row = el('div', 'card-row', thumb, el('div', 'lines', ...lines(group)), out);
+    const row = el('div', 'card-row', thumb, el('div', 'lines', ...lines(group)));
     if (group.can?.play || group.can?.pause) row.append(ring(group));
     c.append(row, volume(group, {label: `${M.groupName(group, rooms())} volume`}));
     return c;
@@ -428,10 +431,10 @@
     const roomsPill = button('pill press', 'Rooms', () => (size === 'edge' || size === 'wide') ? openPop('rooms') : openRooms(group), icon('output'), el('span', '', M.groupName(group, rooms())), icon('chevron'));
     const top = el('div', 'np-top', roomsPill);
     const st = M.loading(group) ? 'Loading…' : M.stateText(group);
-    if (st) top.append(el('span', 'np-state', st));
+    const brow = [st, n.kind === 'track' || n.kind === 'radio' || n.kind === 'podcast' ? n.source : ''].filter(Boolean).join(' · ');
+    if (brow) top.append(el('span', 'np-state', M.active(group) && !M.loading(group) ? eq() : '', el('span', '', brow)));
     np.classList.toggle('changing', M.loading(group));
-    const [title, sub] = lines(group, true);
-    const head = el('div', 'np-head', top, title, sub);
+    const head = el('div', 'np-head', top, ...lines(group, true));
 
     const rest = el('div', 'np-rest');
     if (group.can?.seek && n.duration > 0) {
@@ -454,10 +457,25 @@
     const tools = el('div', 'np-tools', tool('rooms', 'Rooms', 'rooms'), tool('sound', 'Sound', 'sound'),
       tool('sleep', 'Sleep timer and alarms', 'moon', sleepLeft ? `${sleepLeft} min` : 'Sleep'));
     const vrow = volume(group, {label: `${M.groupName(group, rooms())} volume`});
-    rest.append(el('div', 'np-vol-row', vrow));
-    rest.append(tools);
+    rest.append(el('div', 'np-bottom', vrow, tools));
     const side = el('div', 'strip-side', transport(group, true), volume(group, {label: 'Volume'}));
     np.append(back, art(n.art, 'np-art', kindIcon(group)), el('div', 'np-meta', head, rest), side);
+    requestAnimationFrame(marquee);
+  }
+  // A title longer than its line glides left and back, pausing at each end. It keeps its
+  // place through redraws: the animation is offset by how long this title has been shown.
+  let mqTitle = '', mqSince = 0;
+  function marquee() {
+    const box = document.querySelector('.np-title'), text = box?.querySelector('.mq');
+    if (!text) return;
+    const over = text.scrollWidth - box.clientWidth;
+    if (over <= 2) { text.classList.remove('run'); return; }
+    if (mqTitle !== text.textContent) { mqTitle = text.textContent; mqSince = Date.now(); }
+    const dur = 4000 + over / 40 * 1000 * 2;       // 40 px a second each way, plus pauses
+    text.style.setProperty('--mq-dist', `${-over - 8}px`);
+    text.style.animationDuration = `${dur}ms`;
+    text.style.animationDelay = `${-((Date.now() - mqSince) % dur)}ms`;
+    text.classList.add('run');
   }
   // On TV, the app's Now Playing offers the home theater's own settings instead of transport,
   // read from the soundbar itself.

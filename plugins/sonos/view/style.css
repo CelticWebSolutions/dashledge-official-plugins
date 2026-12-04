@@ -223,8 +223,7 @@ html[data-mode=light] .chip.big{background:rgba(0,0,0,.06)}
 .chip[aria-pressed=true]{background:var(--so-fill);color:var(--so-on-fill)}
 
 /* ---------------------------------------------------------- compact sizes ---- */
-.app[data-size=wide] .np{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;align-content:center;gap:calc(20px*var(--s))}
-.app[data-size=wide] .np-art{display:none}
+.app[data-size=wide] .np{gap:calc(28px*var(--s));padding:calc(28px*var(--s)) calc(32px*var(--s))}
 .app[data-size=pane] .np{grid-template-columns:auto minmax(0,1fr);padding:calc(24px*var(--s));gap:calc(24px*var(--s))}
 .app[data-size=pane] .np-art{width:calc(200px*var(--s))}
 .app[data-size=pane] .np-meta{grid-column:1/-1}
@@ -393,3 +392,50 @@ html .tool[aria-expanded=true]{background:var(--so-fill);color:var(--so-on-fill)
 @keyframes skelb{50%{opacity:.5}}
 @media (prefers-reduced-motion:reduce){.np.changing .np-art::after,.card.changing .card-row .thumb::after,.skel-line{animation:none}}
 .np .scrub{transition:opacity .3s ease}.np.changing .scrub{opacity:.3}
+/* Never squeezed by a tight row: always a circle. */
+.t-btn,.t-play,.ring,.circle-btn,.x-btn,.pop-close{flex:none;aspect-ratio:1}
+.np-meta .transport{justify-content:space-between;gap:calc(8px*var(--s))}
+
+/* ------------------------------------------------------------------ polish ---- */
+/* The Edge: a slimmer room column so the track has room; art sized by the height. */
+.app[data-size=edge]{grid-template-columns:calc(340px*var(--s)) minmax(0,1fr) calc(520px*var(--s))}
+.np{gap:calc(36px*var(--s));padding:calc(34px*var(--s)) calc(40px*var(--s))}
+.np-art{width:min(calc(100vh - 68px*var(--s)), calc(440px*var(--s)))}
+.np-meta{gap:calc(12px*var(--s));justify-content:center}
+.np-head{display:flex;flex-direction:column;gap:calc(6px*var(--s));min-width:0}
+.np-top{margin-bottom:calc(6px*var(--s))}
+.np-state{display:inline-flex;align-items:center;gap:calc(8px*var(--s));font-size:calc(12px*var(--s));font-weight:650;letter-spacing:.14em;text-transform:uppercase;color:var(--so-text-2);white-space:nowrap;overflow:hidden;min-width:0}
+.np-state span{overflow:hidden;text-overflow:ellipsis}
+.np-state .eq{position:static;height:calc(12px*var(--s));gap:calc(2px*var(--s))}
+.np-state .eq i{width:calc(2.5px*var(--s))}
+.np-title{display:block;font-size:calc(46px*var(--s));font-weight:700;letter-spacing:-.03em;line-height:1.12;margin:0;white-space:nowrap;overflow:hidden;-webkit-line-clamp:unset}
+.np-title .mq{display:inline-block;will-change:transform}
+.np-title .mq.run{animation:mq linear infinite}
+@keyframes mq{0%,15%{transform:translateX(0)}50%,65%{transform:translateX(var(--mq-dist))}100%{transform:translateX(0)}}
+@media (prefers-reduced-motion:reduce){.np-title .mq.run{animation:none}.np-title{text-overflow:ellipsis}}
+.np-sub{font-size:calc(22px*var(--s));font-weight:500;color:var(--so-text);opacity:.82}
+.np-album{margin:0;font-size:calc(16px*var(--s));color:var(--so-text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scrub{margin-top:calc(10px*var(--s))}
+.t-play{width:calc(84px*var(--s));height:calc(84px*var(--s))}
+.t-play svg.i{width:calc(34px*var(--s));height:calc(34px*var(--s))}
+/* Volume and the three sheets share the last row. */
+.np-bottom{display:flex;align-items:center;gap:calc(18px*var(--s));min-width:0}
+.np-bottom .vol{flex:1;min-width:calc(160px*var(--s));margin:0;max-width:none}
+.np-bottom .np-tools{display:flex;gap:calc(8px*var(--s));flex:none}
+.np-bottom .tool{width:calc(72px*var(--s));height:calc(64px*var(--s))}
+
+/* Room cards: the group in one line, the rooms with it in a quiet line below. */
+.room-list{gap:calc(10px*var(--s))}
+.card{padding:calc(14px*var(--s)) calc(16px*var(--s));gap:calc(10px*var(--s))}
+.card-names{gap:calc(2px*var(--s));padding-right:calc(30px*var(--s))}
+.card-names .lead{font-size:calc(19px*var(--s));font-weight:700;letter-spacing:-.01em}
+.card-names .with{font-size:calc(14px*var(--s));font-weight:500;color:var(--so-text-2)}
+.card .thumb{width:calc(54px*var(--s));height:calc(54px*var(--s))}
+.card-row{gap:calc(12px*var(--s))}
+.card .line1{font-size:calc(16px*var(--s))}
+.card .line2{font-size:calc(13px*var(--s))}
+.home-title{font-size:calc(26px*var(--s))}
+.app[data-size=wide]{grid-template-columns:calc(300px*var(--s)) minmax(0,1fr)}
+.app[data-size=wide] .np-art{width:min(calc(100vh - 68px*var(--s)), calc(340px*var(--s)))}
+.np-meta .transport{max-width:calc(540px*var(--s))}
+.app[data-size=pane] .np{grid-template-rows:auto auto;align-content:center}
