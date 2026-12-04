@@ -17,7 +17,8 @@ test('group names lead with the coordinator, as Sonos shows them', () => {
 test('art is a getaa path on the anchor, whatever host the player named', () => {
   assert.equal(M.artPath('http://0.0.0.0:1400/getaa?s=1&u=x-sonos-spotify%3a1'), 'getaa?s=1&u=x-sonos-spotify%3a1');
   assert.equal(M.artPath('/getaa?s=1&u=x'), 'getaa?s=1&u=x');
-  assert.equal(M.artPath('https://i.scdn.co/image/abc'), '');
+  assert.equal(M.artPath('https://i.scdn.co/image/abc'), 'https://i.scdn.co/image/abc', 'a declared art server keeps its URL');
+  assert.equal(M.artPath('https://evil.example/image/abc'), '');
   assert.equal(M.artPath(null), '');
 });
 
@@ -265,4 +266,149 @@ test('lyrics come from LRCLIB, synced, and are asked for once per track', async 
   await c.command('lyrics', {artist: 'Goose', title: 'Good2B', album: 'BIG MODERN!', duration: 421000});
   assert.equal(asked, 1);
   assert.match(c.requests.find(r => r.url.startsWith('https://lrclib')).url, /duration=421/);
+});
+
+test('alarm days and the lyric at a moment read as people say them', () => {
+  assert.equal(M.recurrence('WEEKDAYS'), 'Weekdays');
+  assert.equal(M.recurrence('ON_06'), 'Sun, Sat');
+  assert.equal(M.recurrence('ON_9'), '');
+  const lines = [{at: 1000, text: 'one'}, {at: 5000, text: 'two'}];
+  assert.equal(M.lyricAt(lines, 500), '');
+  assert.equal(M.lyricAt(lines, 4999), 'one');
+  assert.equal(M.lyricAt(lines, 9000), 'two');
+});
+
+// ------------------------------------------------------- routing and failure ----
+
+const openSockets = c => c.sockets.filter(s => s.client.readyState < 2);
+const liveGroups = c => c.last().groups.filter(g => g.live);
+
+test('a group that moved follows its new coordinator and the command is sent again there', async () => {
+  const {h, c} = await start();
+  const office = h.groupOf('Office'), oldHost = h.hostOf(office.coordinatorId);
+  await c.command('watch', {group: office.id});
+  await c.advance(200);
+  // Bathroom takes over Office's group on the speakers; the plugin hasn't heard yet.
+  const bath = h.groupOf('Bathroom');
+  h.data.groups.groups = h.data.groups.groups.filter(g => g !== bath);
+  office.playerIds = [bath.coordinatorId, office.coordinatorId];
+  office.coordinatorId = bath.coordinatorId;
+  await c.command('play', {group: office.id});
+  const plays = sent(h, 'playback:1', 'play').map(([host]) => host);
+  assert.deepEqual(plays, [oldHost, h.hostOf(bath.coordinatorId)], 'refused on the old coordinator, sent once more to the new one');
+  await c.advance(200);
+  assert.equal(c.last().groups.length, 13);
+});
+
+test('at most seven rooms keep a socket; the one you touch gets one and the least used drops back to polling', async () => {
+  const {h, c} = await start({change: data => {
+    for (const g of data.groups.groups) g.playbackState = 'PLAYBACK_STATE_PLAYING';
+    for (const pg of Object.values(data.perGroup)) pg.transport = pg.transport.replace(/<CurrentTransportState>\w+</, '<CurrentTransportState>PLAYING<');
+    for (const pg of Object.values(data.perGroup)) if (pg.playback?.[1]) pg.playback[1].playbackState = 'PLAYBACK_STATE_PLAYING';
+  }});
+  await c.advance(500);
+  assert.equal(liveGroups(c).length, 7);
+  assert.ok(openSockets(c).length <= 8, 'the anchor plus seven');
+  const cold = c.last().groups.find(g => !g.live);
+  await c.command('pause', {group: cold.id});
+  await c.advance(200);
+  assert.equal(c.last().groups.find(g => g.id === cold.id).live, true);
+  assert.equal(liveGroups(c).length, 7);
+  assert.ok(openSockets(c).length <= 8);
+  assert.ok(sent(h, 'playback:1', 'pause').length === 1);
+});
+
+test('when the anchor speaker leaves the network another takes over', async () => {
+  const {h, c} = await start();
+  const first = c.sockets[0], firstHost = new URL(first.url).hostname;
+  await c.devices(h.devices.filter(d => d.host !== firstHost));
+  first.close(1006);
+  await c.advance(2500);
+  const anchors = c.sockets.filter(s => h.log.some(([host, ns, cmd]) => ns === 'groups:1' && cmd === 'subscribe' && host === new URL(s.url).hostname));
+  assert.ok(anchors.length >= 2, 'a second speaker subscribed to the groups');
+  assert.notEqual(new URL(anchors.at(-1).url).hostname, firstHost);
+  assert.equal(c.last().rooms.length, 14);
+});
+
+test('a refused anchor is skipped for the next speaker', async () => {
+  const h = household();
+  let refused = null;
+  const ws = socket => { if (!refused) { refused = new URL(socket.url).hostname; queueMicrotask(() => socket.refuse('connection refused')); return; } h.ws(socket); };
+  const c = loadConnector('sonos', {devices: h.devices, ws, respond: h.respond});
+  await c.settle();
+  await c.advance(2500);
+  assert.equal(c.last().rooms.length, 14);
+  assert.equal(c.sockets[0].refused, true);
+  assert.notEqual(new URL(c.sockets[1].url).hostname, refused, 'the next speaker, not the refused one again');
+});
+
+test('the system choice survives a restart, and an unknown one falls back to the household found', async () => {
+  const storage = {};
+  const {h, c} = await start({storage});
+  await c.command('household', {id: h.hh});
+  const again = await start({storage});
+  assert.equal(again.c.last().household, h.hh);
+  await again.c.command('household', {id: 'Sonos_gone'});
+  await again.c.advance(500);
+  assert.equal(again.c.last().household, h.hh);
+});
+
+test('TV, line-in, queue edits and alarms send what the speakers expect', async () => {
+  const h = household();
+  const alarm = '<Alarm ID="7" StartTime="06:45:00" Duration="01:00:00" Recurrence="WEEKDAYS" Enabled="1" RoomUUID="RINCON_00000000000201400" '
+    + 'ProgramURI="x-rincon-buzzer:0" ProgramMetaData="" PlayMode="SHUFFLE" Volume="18" IncludeLinkedZones="0"/>';
+  const respond = (url, init = {}) => /#ListAlarms"/.test(init.headers?.SOAPACTION || '')
+    ? {text: `<CurrentAlarmList>${alarm.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')}</CurrentAlarmList>`}
+    : h.respond(url, init);
+  const c = loadConnector('sonos', {devices: h.devices, ws: h.ws, respond});
+  await c.settle();
+  await c.advance(200);
+  const living = h.groupOf('Living Room'), office = h.groupOf('Office'), move = h.players.find(p => p.name === 'Move');
+  await c.command('source', {group: living.id, source: 'tv'});
+  assert.match(h.calls('SetAVTransportURI')[0][1], new RegExp(`<CurrentURI>x-sonos-htastream:${living.coordinatorId}:spdif</CurrentURI>`));
+  await c.command('source', {group: office.id, source: 'linein', room: move.id});
+  assert.deepEqual(sent(h, 'playback:1', 'loadLineIn')[0][4], {deviceId: move.id, playOnCompletion: true});
+  await assert.rejects(c.command('source', {group: office.id, source: 'radio'}), /TV or Line-In/);
+  await c.command('queueRemove', {group: office.id, index: 3});
+  assert.match(h.calls('RemoveTrackFromQueue')[0][1], /<ObjectID>Q:0\/3<\/ObjectID>/);
+  await c.command('queueClear', {group: office.id});
+  assert.equal(h.calls('RemoveAllTracksFromQueue')[0][0], h.hostOf(office.coordinatorId));
+  const alarms = await c.command('alarms', {});
+  assert.deepEqual(alarms.map(a => [a.id, a.time, a.recurrence, a.enabled, a.program, a.volume, 'raw' in a]), [['7', '06:45', 'WEEKDAYS', true, 'Sonos Chime', 18, false]]);
+  await c.command('setAlarm', {id: alarms[0].id, enabled: !alarms[0].enabled});
+  const [[, update]] = h.calls('UpdateAlarm');
+  assert.match(update, new RegExp(`<ID>${alarms[0].id}</ID>`));
+  assert.match(update, new RegExp(`<Enabled>${alarms[0].enabled ? 0 : 1}</Enabled>`));
+  await assert.rejects(c.command('setAlarm', {id: '999', enabled: true}), /gone/);
+});
+
+test('a preset groups its rooms, sets each volume and plays its favorite', async () => {
+  const {h, c} = await start();
+  const office = h.groupOf('Office'), kitchen = h.players.find(p => p.name === 'Kitchen');
+  const fav = c.last().favorites[0];
+  const {presets: [p]} = await c.command('savePreset', {group: office.id, name: 'Dinner', favorite: fav.id});
+  p.rooms.push(kitchen.id);
+  await c.command('applyPreset', {id: p.id});
+  // The command list stored the preset as saved; the push above only changes this copy.
+  assert.deepEqual(sent(h, 'groups:1', 'setGroupMembers')[0][4], {playerIds: [office.coordinatorId]});
+  assert.ok(h.calls('SetVolume').some(([host]) => host === h.hostOf(office.coordinatorId)));
+  assert.equal(sent(h, 'favorites:1', 'loadFavorite')[0][4].favoriteId, fav.id);
+  await assert.rejects(c.command('applyPreset', {id: 'gone'}), /gone/);
+});
+
+test('DIDL text is decoded once, so escaped names and art URLs come through whole', async () => {
+  const h = household();
+  const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const item = '<DIDL-Lite><item id="Q:0/1" parentID="Q:0"><dc:title>Rock &amp;amp; Roll &lt;Live&gt;</dc:title><dc:creator>AC&amp;DC</dc:creator>'
+    + '<upnp:albumArtURI>/getaa?s=1&amp;u=x-sonos-spotify%3a1</upnp:albumArtURI><res duration="0:03:05.000">x-file-cifs://nas/a&amp;b.flac</res></item></DIDL-Lite>';
+  const respond = (url, init = {}) => /<ObjectID>Q:0</.test(String(init.body || ''))
+    ? {text: `<Result>${esc(item)}</Result><TotalMatches>1</TotalMatches>`} : h.respond(url, init);
+  const c = loadConnector('sonos', {devices: h.devices, ws: h.ws, respond});
+  await c.settle();
+  await c.advance(200);
+  const {items: [q]} = await c.command('queue', {group: h.groupOf('Office').id});
+  assert.equal(q.title, 'Rock &amp; Roll <Live>', 'decoded once: a literal “&amp;” in the name stays');
+  assert.equal(q.artist, 'AC&DC');
+  assert.equal(q.art, '/getaa?s=1&u=x-sonos-spotify%3a1');
+  assert.equal(q.duration, 185000);
 });

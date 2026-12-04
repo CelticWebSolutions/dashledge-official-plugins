@@ -219,17 +219,21 @@ function setGroups(body) {
 
 const stateOf = s => ({PLAYBACK_STATE_PLAYING: 'playing', PLAYBACK_STATE_BUFFERING: 'buffering', PLAYBACK_STATE_PAUSED: 'paused'})[s] || 'idle';
 
-// Which coordinators deserve a socket: playing first, then paused, then watched, newest use first.
+// Which coordinators deserve a socket: playing and watched groups first, then paused, each by
+// most recent use, so a room you just touched always gets one and the one left alone longest
+// falls back to polling.
 function rebalance() {
   const now = Date.now();
   const wanted = [];
   for (const g of state.groups.values()) {
-    const rank = g.state === 'playing' || g.state === 'buffering' ? 0 : (watched.get(g.id) || 0) > now ? 1 : g.state === 'paused' ? 2 : 9;
-    if (rank < 9 && hostOf(g.coordinatorId)) wanted.push([rank, -(hot.get(g.coordinatorId)?.used || 0), g.coordinatorId]);
+    const seen = watched.get(g.id) || 0;
+    const rank = seen > now || g.state === 'playing' || g.state === 'buffering' ? 0 : g.state === 'paused' ? 1 : 9;
+    const recent = Math.max(hot.get(g.coordinatorId)?.used || 0, seen > now ? seen - WATCH_FOR : 0);
+    if (rank < 9 && hostOf(g.coordinatorId)) wanted.push([rank, -recent, g.coordinatorId]);
   }
   wanted.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   const keep = new Set(wanted.slice(0, MAX_HOT).map(w => w[2]));
-  for (const [id, h] of hot) if (!keep.has(id)) { hot.delete(id); h.socket.close(); }
+  for (const [id, h] of hot) if (!keep.has(id)) { hot.delete(id); h.socket.close(); const g = groupOfCoordinator(id); if (g) g.live = false; }
   for (const id of keep) if (!hot.has(id)) connectHot(id);
 }
 
