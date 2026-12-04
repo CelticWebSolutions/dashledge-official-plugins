@@ -856,7 +856,7 @@
     return saved;
   }
   async function ask(title, value) {
-    try { return String(await D.keyboard.open({title, value: value || '', action: 'Save'}) || '').trim(); } catch { return ''; }
+    try { return String(await D.keyboard.open({title, value: value || '', actionLabel: 'Save'}) || '').trim(); } catch { return ''; }
   }
   function presetRow(group) {
     const {presets} = savedLists();
@@ -1008,13 +1008,39 @@
     box.append(resultList(group, here.list.items));
     return box;
   }
+  // The shared touch keyboard, searching as you type where Dashledge shows suggestions: the
+  // best matches sit beside the keys, and tapping one plays it (or opens an artist) at once.
+  // The Search key shows every match in the panel.
   async function askTerm(current) {
-    let next = '';
-    try { next = String(await D.keyboard.open({title: `Search ${current.name}`, value: term, action: 'Search'}) || '').trim(); } catch { return; }
-    if (!next) return;
-    term = next; opened = [];
-    runSearch();
+    const rows = new Map();
+    const kind = i => ({track: 'Song', album: 'Album', playlist: 'Playlist', artist: 'Artist'})[i.kind] || (i.id?.startsWith('tunein:') ? 'Station' : '');
+    const suggest = D.keyboard?.suggestions === true ? async text => {
+      const q = String(text || '').trim();
+      if (q.length < 2) return [];
+      const r = await send('search', {service: current.id, term: q, start: 0, count: current.id === 'tunein' ? 8 : 4});
+      const items = (r?.groups ? r.groups.flatMap(g => g.items) : r?.items || []).filter(i => i.playable || i.container).slice(0, 8);
+      rows.clear();
+      for (const i of items) rows.set(String(i.id), i);
+      return items.length ? items.map(i => ({id: String(i.id), title: i.title, detail: [kind(i), i.detail].filter(Boolean).join(' · ')}))
+        : {items: [], note: `Nothing on ${current.name} for “${q}”`};
+    } : null;
+    let answer;
+    try { answer = await D.keyboard.open({title: `Search ${current.name}`, value: term, actionLabel: 'Search', ...(suggest ? {suggest} : {})}); } catch { return; }
+    if (!answer) return;
+    const text = String(typeof answer === 'string' ? answer : answer.text || '').trim();
+    const picked = typeof answer === 'object' && answer.id ? rows.get(answer.id) : null;
+    if (text) term = text;
+    opened = [];
+    if (picked) {
+      const group = current_group();
+      if (picked.playable && group) { send('searchPlay', {group: group.id, id: picked.id, mode: 'now'}); trackChange(group); }
+      else if (picked.container) opened = [{id: picked.ref, title: picked.title, list: null}];
+      if (text) runSearch(); else redraw(true);
+      return;
+    }
+    if (text) runSearch();
   }
+  const current_group = () => current();
   function runSearch() {
     const asked = `${service}|${term}`;
     searching = asked; searchError = ''; found = null;
