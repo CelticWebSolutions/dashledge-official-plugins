@@ -291,3 +291,27 @@ html .chip.big[aria-pressed=true],html[data-mode] .chip.big[aria-pressed=true]{b
 .np-sub .album{flex-basis:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--so-text-2);padding-left:calc(28px*var(--s))}
 .app[data-size=strip] .np-sub .album{display:none}
 .app[data-size=edge] .fav-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+
+/* ------------------------------------------------------------- t12 pieces ---- */
+.battery{display:inline-flex;align-items:center;gap:calc(4px*var(--s));font-size:calc(13px*var(--s));font-weight:500;color:var(--so-text-2)}
+.battery svg.i{width:calc(18px*var(--s));height:calc(18px*var(--s))}
+.battery.low{color:#ff5a4a}
+.card-names span.battery{white-space:nowrap}
+.lyric{margin:calc(4px*var(--s)) 0 0;min-height:1.3em;font-size:calc(20px*var(--s));font-weight:600;color:var(--so-text);opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app[data-size=strip] .lyric,.app[data-size=pane] .lyric{display:none}
+.tv-setup{width:calc(240px*var(--s));height:auto;fill:none;stroke:var(--so-text);stroke-width:2}
+.tv-setup .on{fill:rgba(255,255,255,.14)}
+.tv-setup .off{opacity:.3;stroke-dasharray:4 4}
+html[data-mode=light] .tv-setup .on{fill:rgba(0,0,0,.08)}
+.tv-box{display:flex;flex-direction:column;gap:calc(10px*var(--s))}
+.tv-levels{display:flex;flex-direction:column;max-width:calc(560px*var(--s))}
+.tv-levels .setting{min-height:var(--so-tap)}
+.tv-levels .bar{width:calc(260px*var(--s))}
+.app[data-size=pane] .tv-setup,.app[data-size=strip] .tv-setup,.app[data-size=strip] .tv-box,.app[data-size=wide] .tv-setup{display:none}
+.crumbs{display:flex;align-items:center;gap:calc(10px*var(--s));margin-bottom:calc(10px*var(--s))}
+.crumbs h2{font-size:calc(20px*var(--s));font-weight:650;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.browse-row{gap:calc(8px*var(--s))}
+.row-main{display:flex;align-items:center;gap:calc(14px*var(--s));flex:1;min-width:0;min-height:var(--so-tap);text-align:left}
+.preset-box{margin-bottom:calc(18px*var(--s))}
+.standby{position:absolute;inset:0;z-index:15;background:var(--so-bg);display:flex;align-items:center;justify-content:center}
+.standby-time{font-size:min(60vh, calc(300px*var(--s)));font-weight:700;letter-spacing:-.04em;color:var(--standby-tint,var(--so-text));line-height:1}

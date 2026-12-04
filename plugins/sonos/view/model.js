@@ -22,10 +22,14 @@
 
   // Art reaches the view as a path on the anchor player ("getaa?s=1&u=…"): the players
   // report it as http://0.0.0.0:1400/getaa?…, which only means "this player".
+  // Art from a music service's own image server (favorites, radio logos) goes by its full
+  // URL when the manifest declares that server; anything else has no picture.
+  const ART_HOSTS = /^https:\/\/(i\.scdn\.co|is[1-5]-ssl\.mzstatic\.com|m\.media-amazon\.com|resources\.tidal\.com|lh3\.googleusercontent\.com|cdn-profiles\.tunein\.com|cdn-radiotime-logos\.tunein\.com|e-cdns-images\.dzcdn\.net)\//;
   function artPath(url) {
     if (!url || typeof url !== 'string') return '';
     const m = /^https?:\/\/[^/]+:1400\/(getaa\?.+)$/.exec(url) || /^\/?(getaa\?.+)$/.exec(url);
-    return m ? m[1] : '';
+    if (m) return m[1];
+    return ART_HOSTS.test(url) ? url : '';
   }
 
   // The position now, from the last reading and when it was taken.
@@ -94,7 +98,25 @@
     return 'speaker';
   }
 
-  const api = {groupName, artPath, position, clockText, subtitle, stateText, active, orderGroups, nextRepeat, throttle, averageVolume, family};
+  // An alarm's recurrence in words: DAILY, WEEKDAYS, WEEKENDS, ONCE, ON_0123456 (0 = Sunday).
+  function recurrence(r) {
+    const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    if (r === 'DAILY') return 'Every day';
+    if (r === 'WEEKDAYS') return 'Weekdays';
+    if (r === 'WEEKENDS') return 'Weekends';
+    if (r === 'ONCE') return 'Once';
+    const m = /^ON_(\d+)$/.exec(r || '');
+    return m ? [...m[1]].map(d => days[+d]).filter(Boolean).join(', ') : '';
+  }
+
+  // The synced lyric line playing at `position` (ms): the last line that has started.
+  function lyricAt(lines, position) {
+    let text = '';
+    for (const l of lines || []) { if (l.at !== null && l.at <= position) text = l.text; else if (l.at > position) break; }
+    return text;
+  }
+
+  const api = {groupName, artPath, position, clockText, subtitle, stateText, active, orderGroups, nextRepeat, throttle, averageVolume, family, recurrence, lyricAt};
   if (typeof module === 'object' && module.exports) module.exports = api;
   root.SonosModel = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

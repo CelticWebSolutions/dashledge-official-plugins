@@ -24,12 +24,36 @@
     "household": "mhhid"
   },
   "images": [
-    "getaa"
+    "getaa",
+    "https://i.scdn.co/*/*",
+    "https://m.media-amazon.com/*/*/*",
+    "https://resources.tidal.com/*/*/*/*/*/*/*",
+    "https://lh3.googleusercontent.com/*",
+    "https://cdn-profiles.tunein.com/*/*/*",
+    "https://cdn-radiotime-logos.tunein.com/*",
+    "https://e-cdns-images.dzcdn.net/*/*/*/*",
+    "https://is1-ssl.mzstatic.com/image/thumb/*/*/*/*/*/*/*/*",
+    "https://is2-ssl.mzstatic.com/image/thumb/*/*/*/*/*/*/*/*",
+    "https://is3-ssl.mzstatic.com/image/thumb/*/*/*/*/*/*/*/*",
+    "https://is4-ssl.mzstatic.com/image/thumb/*/*/*/*/*/*/*/*",
+    "https://is5-ssl.mzstatic.com/image/thumb/*/*/*/*/*/*/*/*"
   ],
   "connector": {
     "entry": "connector.js",
     "hosts": [
-      "https://lrclib.net"
+      "https://lrclib.net",
+      "https://i.scdn.co",
+      "https://is1-ssl.mzstatic.com",
+      "https://is2-ssl.mzstatic.com",
+      "https://is3-ssl.mzstatic.com",
+      "https://is4-ssl.mzstatic.com",
+      "https://is5-ssl.mzstatic.com",
+      "https://m.media-amazon.com",
+      "https://resources.tidal.com",
+      "https://lh3.googleusercontent.com",
+      "https://cdn-profiles.tunein.com",
+      "https://cdn-radiotime-logos.tunein.com",
+      "https://e-cdns-images.dzcdn.net"
     ],
     "commands": [
       "refresh",
@@ -96,7 +120,8 @@
     "settings",
     "settings.choices",
     "ui",
-    "images"
+    "images",
+    "keyboard"
   ],
   "settings": [
     {
@@ -106,6 +131,28 @@
       "dynamic": true,
       "default": "",
       "help": "The room this placement opens on. Automatic follows whatever is playing."
+    },
+    {
+      "id": "system",
+      "label": "Sonos system",
+      "type": "choice",
+      "dynamic": true,
+      "default": "",
+      "help": "With more than one Sonos system on this network, the one this widget controls."
+    },
+    {
+      "id": "lyrics",
+      "label": "Lyrics",
+      "type": "toggle",
+      "default": false,
+      "help": "Shows the current line of synced lyrics from LRCLIB under the track, when there are some."
+    },
+    {
+      "id": "standby",
+      "label": "StandBy clock",
+      "type": "toggle",
+      "default": false,
+      "help": "After 10 minutes with nothing playing, shows a large clock tinted from the last album art."
     },
     {
       "id": "appearance",

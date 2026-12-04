@@ -33,6 +33,11 @@
     check: ['M5 12.5l4.5 4.5L19 7.5'],
     chevron: ['M7 10l5 5 5-5'],
     moon: ['M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z'],
+    battery: ['M3.5 8h15v8h-15zM20.5 10.5v3'],
+    folder: ['M3.5 6.5h6l2 2h9v10h-17z'],
+    plus: ['M12 5v14M5 12h14'],
+    back: ['M15 5l-7 7 7 7'],
+    alarm: ['M12 20.5a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15zM12 9v4l2.5 1.5M4 5.5 6.5 3M20 5.5 17.5 3'],
   };
   function icon(name, cls = '') {
     const [d, solid] = ICON[name] || ICON.note;
@@ -64,6 +69,16 @@
   let selected = '', tab = 'next', held = 0, drawnKey = '', sheet = null;
   const pictures = new Map(), tints = new Map(), backdrops = new Map(), asked = new Set();
   let queue = null, queueFor = '', sound = null, soundFor = '';
+  let crumbs = [{id: '', title: 'Browse'}], listing = null, listingFor = null;
+  let saved = null, alarms = null, lyrics = null, lyricsFor = '', lastPlaying = Date.now();
+  const watchedAt = new Map(), tvSound = new Map();
+  // Tell the connector which group is on screen: it keeps that group's speaker live and
+  // reads its rooms' volumes. Once a minute is enough.
+  function watch(g) {
+    if (!g || Date.now() - (watchedAt.get(g.id) || 0) < 60_000) return;
+    watchedAt.set(g.id, Date.now());
+    D.command('watch', {group: g.id}).catch(() => {});
+  }
 
   const rooms = () => data?.rooms || [];
   const groups = () => M.orderGroups(data?.groups || [], rooms());
@@ -261,6 +276,12 @@
     if (on) { const t = tintOf(group); if (t) c.style.setProperty('--card-tint', t); }
     c.addEventListener('click', () => { selected = group.id; sheet?.remove(); sheet = null; redraw(true); });
     c.append(names(group));
+    const portable = (group.rooms || []).map(id => rooms().find(r => r.id === id)).find(r => r?.battery);
+    if (portable) {
+      const b = el('span', 'battery num' + (portable.battery.level < 20 ? ' low' : ''), icon('battery'), `${portable.battery.level}%`);
+      b.setAttribute('aria-label', `${portable.name} battery ${portable.battery.level}%${portable.battery.charging ? ', charging' : ''}`);
+      c.querySelector('.card-names').append(b);
+    }
     if (M.active(group)) c.append(eq());
     const out = el('span', 'out', icon('output'));
     if ((group.rooms || []).length > 1) out.append(el('b', 'num', String(group.rooms.length)));
@@ -291,6 +312,7 @@
     if (st) top.append(el('span', 'np-state', st));
     const [title, sub] = lines(group, true);
     const head = el('div', 'np-head', top, title, sub);
+    if (prefs.lyrics && n.kind === 'track' && n.title) head.append(lyricLine(group));
 
     const rest = el('div', 'np-rest');
     if (group.can?.seek && n.duration > 0) {
@@ -302,7 +324,7 @@
         onCommit: v => { n.position = v * 1000; n.at = Date.now(); send('seek', {group: group.id, position: v * 1000}); }});
       rest.append(el('div', 'scrub', scrub, el('div', 'times', a, b)));
     }
-    if (n.kind === 'tv') rest.append(tvControls(group));
+    if (n.kind === 'tv') rest.append(tvSetup(group), tvControls(group));
     else rest.append(transport(group));
     const tools = el('div', 'np-tools',
       button('circle-btn press', 'Up next', () => { tab = 'next'; redraw(true); }, icon('queue')),
@@ -313,17 +335,64 @@
     const side = el('div', 'strip-side', transport(group, true), volume(group, {label: 'Volume'}));
     np.append(back, art(n.art, 'np-art', kindIcon(group)), el('div', 'np-meta', head, rest), side);
   }
-  // On TV, the app's Now Playing offers Night Sound and Speech Enhancement instead of transport.
+  // On TV, the app's Now Playing offers the home theater's own settings instead of transport,
+  // read from the soundbar itself.
+  function theaterSound(group) {
+    const id = group.coordinator;
+    if (!tvSound.has(id)) {
+      tvSound.set(id, null);
+      send('sound', {room: id}).then(s => { tvSound.set(id, s); redraw(true); });
+    }
+    return tvSound.get(id);
+  }
   function tvControls(group) {
-    const room = rooms().find(r => r.id === group.coordinator) || {};
+    const s = theaterSound(group), id = group.coordinator;
     const row = el('div', 'chips tv-chips');
-    for (const [key, label, glyph] of [['night', 'Night Sound', 'moon'], ['speech', 'Speech Enhancement', 'speaker']]) {
-      const on = !!room[key];
-      const c = button('chip big press', '', () => { room[key] = !on; send('setSound', {room: room.id, [key]: !on}); redraw(true); }, icon(glyph), label);
-      c.setAttribute('aria-pressed', String(on));
+    if (!s) return row;
+    const set = (key, v) => { s[key] = v; send('setSound', {room: id, [key]: v}).then(next => { if (next) tvSound.set(id, next); }); redraw(true); };
+    for (const [key, label, glyph] of [['night', 'Night Sound', 'moon'], ['speech', 'Speech Enhancement', 'speaker'], ['sub', 'Sub', 'sound']]) {
+      if (s[key] === undefined) continue;
+      const c = button('chip big press', '', () => set(key, !s[key]), icon(glyph), label);
+      c.setAttribute('aria-pressed', String(!!s[key]));
       row.append(c);
     }
-    return row;
+    const levels = el('div', 'tv-levels');
+    for (const [key, label] of [['subGain', 'Sub level'], ['surroundLevel', 'Surround level']]) {
+      if (s[key] === undefined) continue;
+      const val = el('span', 'val num', fmt(s[key]));
+      levels.append(el('div', 'setting', el('span', 'label', label), bar({value: s[key], min: -15, max: 15, label, onInput: v => { val.textContent = fmt(v); }, onCommit: v => set(key, v)}), val));
+    }
+    return el('div', 'tv-box', row, levels.childElementCount ? levels : null);
+  }
+  // The room's own setup, drawn from its bonded speakers: soundbar, sub and rears.
+  function tvSetup(group) {
+    const room = rooms().find(r => r.id === group.coordinator) || {};
+    const members = room.members || [{channels: ['LF', 'RF'], model: room.model}];
+    const has = ch => members.some(m => m.channels.some(c => c.startsWith(ch)));
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 240 120');
+    svg.setAttribute('class', 'tv-setup');
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', [room.model || 'Soundbar', has('SW') ? 'Sub' : '', has('LR') ? 'two rear speakers' : ''].filter(Boolean).join(', '));
+    const shape = (tag, attrs, on = true) => { const e = document.createElementNS(ns, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); e.setAttribute('class', on ? 'on' : 'off'); svg.append(e); };
+    shape('rect', {x: 60, y: 6, width: 120, height: 62, rx: 4});                       // the TV
+    shape('rect', {x: 66, y: 76, width: 108, height: 12, rx: 6});                      // the soundbar
+    if (has('SW')) shape('rect', {x: 196, y: 58, width: 28, height: 30, rx: 5}, tvSound.get(group.coordinator)?.sub !== false);
+    if (has('LR')) { shape('rect', {x: 18, y: 96, width: 18, height: 22, rx: 5}); shape('rect', {x: 204, y: 96, width: 18, height: 22, rx: 5}); }
+    return svg;
+  }
+  // The lyric line for the moment the track is at, updated by tick().
+  function lyricLine(group) {
+    const n = group.now, key = [n.artist, n.title, n.album].join('|');
+    if (lyricsFor !== key) {
+      lyricsFor = key; lyrics = null;
+      D.command('lyrics', {artist: n.artist, title: n.title, album: n.album, duration: n.duration}).then(l => { if (lyricsFor === key) { lyrics = l; tick(); } }).catch(() => {});
+    }
+    const line = el('p', 'lyric');
+    line.dataset.lyricFor = group.id;
+    line.setAttribute('aria-live', 'off');
+    return line;
   }
   function transport(group, slim) {
     const can = group.can || {}, modes = group.modes || {}, playing = M.active(group);
@@ -350,7 +419,7 @@
   }
 
   // ---------------------------------------------------------------- panel ----
-  const TABS = [['next', 'Up Next'], ['favorites', 'Favorites'], ['rooms', 'Rooms'], ['sound', 'Sound']];
+  const TABS = [['next', 'Up Next'], ['favorites', 'Favorites'], ['browse', 'Browse'], ['rooms', 'Rooms'], ['sound', 'Sound']];
   function panel(group) {
     const tabs = $('tabs');
     tabs.replaceChildren(...TABS.map(([id, label]) => {
@@ -364,13 +433,14 @@
     if (!group) return;
     if (tab === 'favorites') body.append(favorites(group));
     else if (tab === 'rooms') body.append(grouping(group));
+    else if (tab === 'browse') body.append(browsePane(group));
     else if (tab === 'sound') body.append(soundPane(group));
     else body.append(upNext(group));
   }
   function upNext(group) {
     const box = el('div');
     if (group.now?.kind === 'tv' || group.now?.kind === 'linein') {
-      box.append(el('div', 'section-head', el('h2', '', 'Up Next')), el('p', 'line2 idle-line', group.now.kind === 'tv' ? 'The TV is playing, so there’s no queue.' : 'Line-In is playing, so there’s no queue.'));
+      box.append(el('div', 'section-head', el('h2', '', 'Up Next')), el('p', 'line2 idle-line', group.now.kind === 'tv' ? 'The source is the TV, which has no queue.' : 'The source is Line-In, which has no queue.'));
       return box;
     }
     if (queueFor !== group.id) {
@@ -397,6 +467,7 @@
   }
   function favorites(group) {
     const box = el('div');
+    box.append(presetRow(group));
     box.append(el('div', 'section-head', el('h2', '', 'Sonos Favorites')));
     const grid = el('div', 'fav-grid');
     for (const f of data.favorites || []) {
@@ -412,6 +483,56 @@
       box.append(list);
     }
     return box;
+  }
+  // Profiles and presets the user saved, from the connector's storage.
+  function savedLists() {
+    if (!saved) { saved = {profiles: [], presets: []}; send('profiles', {}).then(r => { if (r) { saved = r; redraw(true); } }); }
+    return saved;
+  }
+  async function ask(title, value) {
+    try { return String(await D.keyboard.open({title, value: value || '', action: 'Save'}) || '').trim(); } catch { return ''; }
+  }
+  function presetRow(group) {
+    const {presets} = savedLists();
+    const row = el('div', 'chips presets');
+    for (const p of presets) row.append(button('chip big press', `Start preset ${p.name}`, () => { send('applyPreset', {id: p.id}); toast(`Starting ${p.name}`); }, icon('rooms'), p.name));
+    row.append(button('chip big press', 'Save these rooms as a preset', async () => {
+      const name = await ask('Name this preset', M.groupName(group, rooms()));
+      if (!name) return;
+      const fav = (data.favorites || []).find(f => f.name === group.now?.title || f.name === group.now?.album);
+      const r = await send('savePreset', {group: group.id, name, favorite: fav?.id || null});
+      if (r) { saved = r; redraw(true); toast(`Saved ${name}`); }
+    }, icon('plus'), 'Save preset'));
+    return el('div', 'preset-box', el('div', 'section-head', el('h2', '', 'Presets')), row);
+  }
+
+  // Browsing what the speakers have: music library, shares, playlists, radio, favorites.
+  function browsePane(group) {
+    const box = el('div');
+    const here = crumbs[crumbs.length - 1];
+    if (listingFor !== here.id) {
+      listingFor = here.id; listing = null;
+      send('browse', {id: here.id, start: 0, count: 100}).then(r => { if (listingFor === here.id) { listing = r || {items: []}; redraw(true); } });
+    }
+    const trail = el('div', 'crumbs');
+    if (crumbs.length > 1) trail.append(button('circle-btn press', 'Back', () => { crumbs.pop(); redraw(true); }, icon('back')));
+    trail.append(el('h2', '', crumbs.map(c => c.title).join(' › ')));
+    box.append(trail);
+    if (!listing) { box.append(el('p', 'line2', 'Loading…')); return box; }
+    if (!listing.items.length) { box.append(el('p', 'line2 idle-line', 'Nothing here.')); return box; }
+    const list = el('div', 'list');
+    for (const item of listing.items) {
+      const thumb = item.art ? art(item.art, 'thumb', item.container ? 'folder' : 'note') : el('span', 'thumb', icon(item.container ? 'folder' : 'note'));
+      const text = el('span', 'lines', el('span', 'line1', item.title), el('span', 'line2', el('span', 'txt', [item.artist, item.album || item.detail].filter(Boolean).join(' · '))));
+      const open = () => { if (item.container) { crumbs.push({id: item.id, title: item.title}); redraw(true); } else if (item.playable) play(item, 'now'); };
+      const row = el('div', 'row browse-row', button('row-main press', item.container ? `Open ${item.title}` : `Play ${item.title}`, open, thumb, text));
+      if (item.playable) row.append(button('circle-btn press', `Play ${item.title} next`, () => play(item, 'next'), icon('queue')), button('t-btn press', `Play ${item.title}`, () => play(item, 'now'), icon('play')));
+      list.append(row);
+    }
+    box.append(list);
+    if (listing.total > listing.items.length) box.append(el('p', 'line2 idle-line', `${listing.total - listing.items.length} more`));
+    return box;
+    function play(item, mode) { send('browsePlay', {group: group.id, id: item.id, mode}); toast(mode === 'next' ? `${item.title} plays next` : `Playing ${item.title}`); }
   }
   function grouping(group) {
     const box = el('div', 'grouping');
@@ -460,17 +581,58 @@
       return el('div', 'setting', el('span', 'label', label, help ? el('small', '', help) : null), s);
     };
     box.append(el('div', 'group-box', slider('bass', 'Bass'), slider('treble', 'Treble'), swit('loudness', 'Loudness', 'Boosts bass and treble at low volume')));
-    if (room?.ht) box.append(el('div', 'group-box', swit('night', 'Night Sound', 'Quieter loud moments'), swit('speech', 'Speech Enhancement', 'Clearer dialogue')));
+    const level = (key, label) => {
+      const val = el('span', 'val num', fmt(sound[key]));
+      return el('div', 'setting', el('span', 'label', label), bar({value: sound[key], min: -15, max: 15, label, onInput: v => { val.textContent = fmt(v); }, onCommit: v => set(key, v)}), val);
+    };
+    const theater = [
+      sound.night !== undefined && swit('night', 'Night Sound', 'Quieter loud moments'),
+      sound.speech !== undefined && swit('speech', 'Speech Enhancement', 'Clearer dialogue'),
+      sound.sub !== undefined && room?.members?.some(m => m.channels.includes('SW')) && swit('sub', 'Sub'),
+      sound.subGain !== undefined && room?.members?.some(m => m.channels.includes('SW')) && level('subGain', 'Sub level'),
+      sound.surround !== undefined && room?.members?.some(m => m.channels.some(c => c.startsWith('LR'))) && swit('surround', 'Surrounds'),
+      sound.surroundLevel !== undefined && room?.members?.some(m => m.channels.some(c => c.startsWith('LR'))) && level('surroundLevel', 'Surround level'),
+    ].filter(Boolean);
+    if (theater.length) box.append(el('div', 'group-box', ...theater));
+    const {profiles} = savedLists();
+    const prow = el('div', 'chips');
+    for (const p of profiles) prow.append(button('chip press', `Apply ${p.name}`, () => send('applyProfile', {room: room.id, id: p.id}).then(s => { if (s) { sound = s; redraw(true); toast(`${p.name} applied`); } }), p.name));
+    prow.append(button('chip press', 'Save this sound as a profile', async () => {
+      const name = await ask('Name this sound profile', '');
+      if (!name) return;
+      const r = await send('saveProfile', {room: room.id, name});
+      if (r) { saved = r; redraw(true); toast(`Saved ${name}`); }
+    }, '+ Save'));
+    box.append(el('div', 'section-head', el('h2', '', 'Sound profiles')), prow);
     const chips = el('div', 'chips');
+    const setSleep = m => { sound.sleep = m; send('sleep', {group: group.id, minutes: m}); redraw(true); };
     for (const [m, label] of [[null, 'Off'], [15, '15 min'], [30, '30 min'], [60, '1 hour'], [90, '90 min']]) {
-      const c = button('chip press', '', () => { sound.sleep = m; send('sleep', {group: group.id, minutes: m}); redraw(true); }, label);
+      const c = button('chip press', '', () => setSleep(m), label);
       c.setAttribute('aria-pressed', String((sound.sleep ?? null) === m));
       chips.append(c);
     }
-    box.append(el('div', 'section-head', el('h2', '', 'Sleep timer')), chips);
+    if (sound.sleep) chips.append(button('chip press', 'Add 15 minutes', () => setSleep(sound.sleep + 15), '+15'));
+    box.append(el('div', 'section-head', el('h2', '', 'Sleep timer'), sound.sleep ? el('span', 'act num', `${sound.sleep} min left`) : null), chips);
+    box.append(alarmList());
     return box;
   }
   const fmt = v => (v > 0 ? '+' : '') + v;
+  function alarmList() {
+    const box = el('div');
+    if (!alarms) { alarms = []; send('alarms', {}).then(a => { alarms = a || []; redraw(true); }); }
+    box.append(el('div', 'section-head', el('h2', '', 'Alarms')));
+    if (!alarms.length) { box.append(el('p', 'line2 idle-line', 'No alarms. Add them in the Sonos app.')); return box; }
+    const list = el('div', 'group-box');
+    for (const a of alarms) {
+      const s = button('switch', `Alarm at ${a.time}`, () => { a.enabled = !a.enabled; send('setAlarm', {id: a.id, enabled: a.enabled}); redraw(true); });
+      s.setAttribute('role', 'switch');
+      s.setAttribute('aria-checked', String(a.enabled));
+      const where = rooms().find(r => r.id === a.room)?.name || '';
+      list.append(el('div', 'setting', el('span', 'label num', a.time, el('small', '', [where, M.recurrence(a.recurrence), a.program].filter(Boolean).join(' · '))), s));
+    }
+    box.append(list);
+    return box;
+  }
 
   // A sheet of room cards, for sizes without the rooms column.
   function openRooms() {
@@ -497,12 +659,14 @@
     measure();
     const loading = !data && !error;
     $('loading').hidden = !loading;
-    $('failed').hidden = !(error && !data);
-    $('app').hidden = !data;
-    if (error && !data) { $('failedText').textContent = error; return; }
+    const empty = data && !(data.rooms || []).length;
+    $('failed').hidden = !((error && !data) || empty);
+    $('app').hidden = !data || empty;
+    if ((error && !data) || empty) { $('failedText').textContent = data?.error || error || 'Still looking for your Sonos speakers.'; return; }
     if (!data) return;
     $('homeTitle').textContent = D.displayName?.() || 'Home';
     const g = current();
+    watch(g);
     const list = $('roomList'), top = list.scrollTop;
     list.replaceChildren(...groups().map(x => card(x)));
     list.scrollTop = top;
@@ -515,6 +679,14 @@
   // Once a second: positions, times and rings of what's playing, without rebuilding anything.
   function tick() {
     const now = Date.now();
+    if ((data?.groups || []).some(M.active)) lastPlaying = now;
+    const idle = prefs.standby && data && now - lastPlaying > 10 * 60_000;
+    $('standby').hidden = !idle;
+    if (idle) { const d = new Date(now); $('standbyTime').textContent = d.toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}).replace(/\s?[AP]M$/i, ''); }
+    for (const line of document.querySelectorAll('[data-lyric-for]')) {
+      const g = (data?.groups || []).find(x => x.id === line.dataset.lyricFor);
+      line.textContent = lyrics?.synced && g?.now ? M.lyricAt(lyrics.lines, M.position(g.now, now)) : '';
+    }
     for (const g of data?.groups || []) {
       const n = g.now;
       if (!n || !(n.duration > 0)) continue;
@@ -545,7 +717,12 @@
     error = err || null;
     if (next) {
       data = next;
-      if (D.settings?.offer) D.settings.offer('room', (data.groups || []).map(g => ({value: g.coordinator, label: M.groupName(g, data.rooms || [])}))).catch?.(() => {});
+      if (D.settings?.offer) {
+        D.settings.offer('room', (data.groups || []).map(g => ({value: g.coordinator, label: M.groupName(g, data.rooms || [])}))).catch?.(() => {});
+        if (data.households) D.settings.offer('system', data.households.map((h, i) => ({value: h.id.replace(/[^\w.:@/-]/g, '').slice(0, 128), label: `System ${i + 1} (${h.rooms} speakers)`}))).catch?.(() => {});
+      }
+      const wanted = prefs.system && (data.households || []).find(h => h.id.startsWith(prefs.system));
+      if (wanted && wanted.id !== data.household) D.command('household', {id: wanted.id}).catch(() => {});
     }
     redraw();
   });
