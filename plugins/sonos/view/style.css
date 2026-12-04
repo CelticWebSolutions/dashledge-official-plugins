@@ -465,3 +465,4 @@ html[data-mode=light] .np > .panel-toggle{background:rgba(0,0,0,.07)}
 .np-rest > .np-tools{display:flex;gap:calc(10px*var(--s));flex-wrap:nowrap}
 .np-rest > .np-tools .tool{flex-direction:row;height:calc(52px*var(--s));padding:0 calc(20px*var(--s)) 0 calc(16px*var(--s));gap:calc(8px*var(--s));border-radius:999px;font-size:calc(16px*var(--s));min-width:0}
 .np-meta{gap:calc(10px*var(--s))}
+.np-rest > .np-tools{margin-top:calc(14px*var(--s))}
