@@ -122,9 +122,9 @@ svg.i.solid{fill:currentColor;stroke:none}
 html[data-mode=light] .card[aria-current=true] .bar .track,html[data-mode=light] .np .bar .track{background:rgba(0,0,0,.14)}
 
 /* ------------------------------------------------------------- now playing ---- */
-.np{position:relative;min-width:0;min-height:0;overflow:hidden;background:var(--np-tint,var(--so-pane));transition:background-color .6s var(--so-ease);
+.np{position:relative;min-width:0;min-height:0;overflow:hidden;background:var(--so-pane);
   display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:calc(40px*var(--s));padding:calc(36px*var(--s)) calc(44px*var(--s))}
-.np-backdrop{position:absolute;inset:-10%;background-size:cover;background-position:center;opacity:.55;transition:opacity .6s ease;will-change:transform;pointer-events:none}
+.np-backdrop{position:absolute;inset:0;background-size:100% 100%;pointer-events:none}
 .np > *:not(.np-backdrop),.np-head,.np-rest,.strip-side{position:relative}
 .np-art{width:min(calc(100vh - 72px*var(--s)), calc(520px*var(--s)));aspect-ratio:1;border-radius:var(--so-r-art-l);overflow:hidden;background:var(--so-well);
   box-shadow:0 calc(18px*var(--s)) calc(50px*var(--s)) rgba(0,0,0,.35);display:grid;place-items:center;color:var(--so-text-2)}

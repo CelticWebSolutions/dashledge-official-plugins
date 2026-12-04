@@ -111,53 +111,85 @@
   }
 
   // ------------------------------------------------------------------ art ----
-  // Each picture is fetched once; its tint and blurred backdrop are made once from it.
+  // A speaker reads local art off the music share, about a second a picture, one at a time, and
+  // queues the rest. So pictures load a few at a time in the order they came on screen, and
+  // one that fails is asked for again after 2, 8 and 30 s.
+  const SLOTS = 3, RETRY = [2000, 8000, 30000];
+  const waiting = [], tries = new Map();
+  let loading = 0;
   function picture(path) {
     if (!path) return '';
     if (pictures.has(path)) return pictures.get(path);
-    if (!asked.has(path)) {
-      asked.add(path);
+    if (!asked.has(path)) { asked.add(path); waiting.push(path); pump(); }
+    return '';
+  }
+  function pump() {
+    while (loading < SLOTS && waiting.length) {
+      const path = waiting.shift();
+      loading++;
       D.image(path, {keepUntil: Date.now() + 7 * 864e5}).then(url => {
         pictures.set(path, url);
         const img = new Image();
         img.onload = () => { study(path, img); redraw(true); };
         img.src = url;
-      }).catch(() => {});
+      }, () => {
+        const n = tries.get(path) || 0;
+        tries.set(path, n + 1);
+        if (n < RETRY.length) setTimeout(() => { asked.delete(path); redraw(true); }, RETRY[n]);
+      }).finally(() => { loading--; pump(); });
     }
-    return '';
   }
+  // The cover's most vivid colour, as the Spotify deck picks it: pixels bucketed by hue and
+  // weighted by how saturated they are. A grey cover has none, and keeps the plain pane.
   function study(path, img) {
     try {
       const c = document.createElement('canvas'), x = c.getContext('2d', {willReadFrequently: true});
-      c.width = c.height = 16;
-      x.drawImage(img, 0, 0, 16, 16);
-      const px = x.getImageData(0, 0, 16, 16).data;
-      let r = 0, g = 0, b = 0, w = 0;
+      c.width = c.height = 12;
+      x.drawImage(img, 0, 0, 12, 12);
+      const px = x.getImageData(0, 0, 12, 12).data, buckets = new Map();
       for (let i = 0; i < px.length; i += 4) {
-        const max = Math.max(px[i], px[i + 1], px[i + 2]), min = Math.min(px[i], px[i + 1], px[i + 2]);
-        const weight = 1 + (max - min) / 32;
-        r += px[i] * weight; g += px[i + 1] * weight; b += px[i + 2] * weight; w += weight;
+        const r = px[i], g = px[i + 1], b = px[i + 2], peak = Math.max(r, g, b), chroma = peak - Math.min(r, g, b);
+        if (px[i + 3] < 200 || peak < 48 || chroma < 30) continue;
+        const key = (r >> 6) * 16 + (g >> 6) * 4 + (b >> 6), k = buckets.get(key) || {w: 0, r: 0, g: 0, b: 0};
+        k.w += chroma; k.r += r * chroma; k.g += g * chroma; k.b += b * chroma;
+        buckets.set(key, k);
       }
-      tints.set(path, hsl(r / w, g / w, b / w));
-      const big = document.createElement('canvas'), y = big.getContext('2d');
-      big.width = big.height = 96;
-      y.filter = 'blur(9px) saturate(1.3)';
-      y.drawImage(img, -16, -16, 128, 128);
-      backdrops.set(path, big.toDataURL('image/jpeg', .8));
-    } catch { /* a picture we can't read keeps the neutral card */ }
+      const top = [...buckets.values()].sort((a, b) => b.w - a.w)[0];
+      if (top) tints.set(path, [top.r, top.g, top.b].map(v => Math.round(v / top.w)));
+    } catch { /* a picture we can't read keeps the plain pane */ }
   }
-  // The dominant hue, darkened (or lightened) so white (or black) type always reads on it.
-  function hsl(r, g, b) {
-    r /= 255; g /= 255; b /= 255;
-    const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min;
-    let h = 0, s = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
-    if (d) h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
-    return {h: Math.round(h * 60 + 360) % 360, s: Math.min(s, .55)};
+  // The now-playing pane's background: Spotify's two soft glows of that colour over the
+  // pane, drawn once per cover and mode into a small still picture. A CSS gradient there
+  // would be repainted with every frame of the progress ring.
+  function glow(path) {
+    const rgb = tints.get(path);
+    if (!rgb) return '';
+    const mode = root.dataset.mode === 'light' ? 'light' : 'dark', key = path + '|' + mode;
+    if (backdrops.has(key)) return backdrops.get(key);
+    const W = 192, H = 108, c = document.createElement('canvas'), x = c.getContext('2d');
+    c.width = W; c.height = H;
+    x.fillStyle = mode === 'light' ? '#f7f7f7' : '#101112';
+    x.fillRect(0, 0, W, H);
+    const blob = (cx, cy, rx, ry, alpha) => {
+      x.save();
+      x.translate(cx, cy); x.scale(rx / ry, 1);
+      const g = x.createRadialGradient(0, 0, 0, 0, 0, ry);
+      g.addColorStop(0, `rgba(${rgb.join(',')},${alpha})`);
+      g.addColorStop(1, `rgba(${rgb.join(',')},0)`);
+      x.fillStyle = g;
+      x.fillRect(-W, -H * 2, W * 2, H * 4);
+      x.restore();
+    };
+    const strong = mode === 'light' ? .32 : .43, soft = mode === 'light' ? .16 : .19;
+    blob(W * .02, H * .87, W * .47, H * .47 * 1.4, strong);
+    blob(W * .9, H * -.35, W * .57, H * .57 * 1.4, soft);
+    const url = c.toDataURL('image/png');
+    backdrops.set(key, url);
+    return url;
   }
   function tintOf(group) {
-    const t = tints.get(M.artPath(group?.now?.art));
-    if (!t) return '';
-    return root.dataset.mode === 'light' ? `hsl(${t.h} ${Math.round(t.s * 70)}% 86%)` : `hsl(${t.h} ${Math.round(t.s * 70)}% 24%)`;
+    const rgb = tints.get(M.artPath(group?.now?.art));
+    return rgb ? `color-mix(in srgb, rgb(${rgb.join(' ')}) ${root.dataset.mode === 'light' ? 22 : 30}%, var(--so-card))` : '';
   }
 
   // ---------------------------------------------------------------- sends ----
@@ -187,11 +219,17 @@
   }
 
   // --------------------------------------------------------------- pieces ----
+  // A picture is asked for only once its box is on screen, so a long list asks for the rows
+  // you can see, not the hundreds below them.
+  const onScreen = typeof IntersectionObserver === 'function' ? new IntersectionObserver(entries => {
+    for (const e of entries) if (e.isIntersecting) { onScreen.unobserve(e.target); picture(e.target.dataset.art); }
+  }, {rootMargin: '200px'}) : null;
   function art(path, cls, fallback) {
-    const box = el('span', cls);
-    const url = picture(M.artPath(path));
-    if (url) { const img = el('img'); img.alt = ''; img.src = url; box.append(img); }
-    else box.append(icon(fallback));
+    const box = el('span', cls), want = M.artPath(path);
+    const url = pictures.get(want);
+    if (url) { const img = el('img'); img.alt = ''; img.src = url; box.append(img); return box; }
+    box.append(icon(fallback));
+    if (want && onScreen) { box.dataset.art = want; onScreen.observe(box); } else picture(want);
     return box;
   }
   const kindIcon = g => ({tv: 'tv', linein: 'linein', podcast: 'podcast', radio: 'radio'})[g?.now?.kind] || 'note';
@@ -329,13 +367,12 @@
   function nowPlaying(group) {
     const np = $('np');
     np.replaceChildren();
-    np.style.removeProperty('--np-tint');
+    np.style.removeProperty('--np-glow');
     if (!group) { np.append(el('p', 'np-empty', 'No rooms yet')); return; }
     const path = M.artPath(group.now?.art);
-    const tint = tintOf(group);
-    if (tint) np.style.setProperty('--np-tint', tint);
     const back = el('div', 'np-backdrop');
-    if (backdrops.get(path)) back.style.backgroundImage = `url("${backdrops.get(path)}")`;
+    const lit = glow(path);
+    if (lit) back.style.backgroundImage = `url("${lit}")`;
     else back.hidden = true;
     const n = group.now || {};
     const roomsPill = button('pill press', 'Rooms', () => openRooms(group), icon('output'), el('span', '', M.groupName(group, rooms())), icon('chevron'));
