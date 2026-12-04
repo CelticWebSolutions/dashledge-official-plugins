@@ -545,3 +545,25 @@ html[data-mode=light] .rv-btn{background:rgba(0,0,0,.07)}
 .art-face{position:relative;overflow:hidden;width:100%;height:100%}
 .art-face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .card.holding{transform:scale(.97);opacity:.85;transition:transform .15s,opacity .15s}
+
+/* Search: a field that opens the keyboard, service chips, and results. */
+.search-field{display:flex;align-items:center;gap:calc(14px*var(--s));width:100%;min-height:calc(64px*var(--s));padding:0 calc(20px*var(--s));border-radius:999px;background:var(--so-row);font-size:calc(19px*var(--s));text-align:left;margin-bottom:calc(16px*var(--s))}
+.search-field svg.i{width:calc(24px*var(--s));height:calc(24px*var(--s));flex:none;color:var(--so-text-2)}
+.search-field .hint{color:var(--so-text-3)}
+.search-field .term{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chips{display:flex;gap:calc(10px*var(--s));flex-wrap:wrap;margin-bottom:calc(16px*var(--s))}
+.chip{min-height:calc(44px*var(--s));padding:0 calc(18px*var(--s));border-radius:999px;background:var(--so-row);font-size:calc(16px*var(--s));font-weight:600}
+.chip[aria-pressed=true]{background:var(--so-text);color:var(--so-bg,#111)}
+/* Five tabs: the open one keeps its name, the others show their icon; the bar never outgrows its column. */
+.tabs{min-width:0;max-width:100%}
+.tabs[data-count="5"]{grid-auto-columns:auto;grid-template-columns:none;display:flex}
+.tabs[data-count="5"] .tab{flex:1 1 0;min-width:0}
+.tabs[data-count="5"] .tab[aria-selected=true]{flex:2.4 1 0}
+.tabs[data-count="5"] .tab:not([aria-selected=true]) span{display:none}
+/* Signing in to a music service, from Search. */
+.sign-in{display:flex;flex-direction:column;align-items:flex-start;gap:calc(12px*var(--s));padding:calc(24px*var(--s));border-radius:var(--so-r-card);background:var(--so-card)}
+.sign-in h2{margin:0;font-size:calc(22px*var(--s))}
+.sign-in .pill-btn.primary{background:var(--so-text);color:var(--so-bg,#111);min-height:calc(52px*var(--s));padding:0 calc(24px*var(--s))}
+.warn-text{color:#ff8a80}
+.thumb.round{border-radius:50%}
+.sign-in .line2{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.4;font-size:calc(17px*var(--s))}

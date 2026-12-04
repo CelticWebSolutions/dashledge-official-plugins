@@ -3,12 +3,12 @@
   "id": "plugin.dashledge.sonos",
   "title": "Sonos",
   "description": "Every room on your Sonos system: now playing, grouping, room-by-room volume, queue, favorites and sound settings, all on your network.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "category": "Music & media",
   "icon": "icon.svg",
   "license": "MIT",
   "homepage": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/sonos",
-  "minAppVersion": "0.34.0",
+  "minAppVersion": "0.35.0",
   "view": {
     "entry": "view/index.html",
     "viewport": "native",
@@ -42,6 +42,7 @@
     "entry": "connector.js",
     "hosts": [
       "https://lrclib.net",
+      "https://legato.radiotime.com",
       "https://i.scdn.co",
       "https://is1-ssl.mzstatic.com",
       "https://is2-ssl.mzstatic.com",
@@ -87,7 +88,11 @@
     "settings.choices",
     "ui",
     "images",
-    "keyboard"
+    "keyboard",
+    "music.services"
+  ],
+  "musicServices": [
+    {"id": 12, "name": "Spotify", "endpoint": "https://spotify-v5.ws.sonos.com/smapi", "link": "appLink"}
   ],
   "settings": [
     {

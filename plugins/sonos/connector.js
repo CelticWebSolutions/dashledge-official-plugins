@@ -58,6 +58,7 @@ const SERVICES = {
   ContentDirectory: ['MediaServer/ContentDirectory/Control', 'urn:schemas-upnp-org:service:ContentDirectory:1'],
   AlarmClock: ['AlarmClock/Control', 'urn:schemas-upnp-org:service:AlarmClock:1'],
   DeviceProperties: ['DeviceProperties/Control', 'urn:schemas-upnp-org:service:DeviceProperties:1'],
+  SystemProperties: ['SystemProperties/Control', 'urn:schemas-upnp-org:service:SystemProperties:1'],
 };
 class UpnpError extends Error {
   constructor(code) { super(`The speaker refused (UPnP ${code}).`); this.code = code; }
@@ -703,6 +704,135 @@ on('browsePlay', async ({group, id, mode = 'now'}) => {
   return true;
 });
 
+// ------------------------------------------------------------------ search ----
+
+// TuneIn's music-service endpoint answers anonymously: the credentials header names only the
+// speaker, by the serial the Sonos app sends. A station found here plays through the speaker,
+// as one from Browse does, so nothing signs in.
+const TUNEIN = {sid: 254, endpoint: 'https://legato.radiotime.com/Radio.asmx'};
+const SMAPI_NS = 'http://www.sonos.com/Services/1.1';
+let speakerSerial = '';
+async function serial() {
+  if (!speakerSerial) {
+    if (!anchor) throw new Error('Still finding your Sonos system.');
+    speakerSerial = tag(await soap(anchor.host, 'SystemProperties', 'GetString', {VariableName: 'R_TrialZPSerial'}), 'StringValue');
+  }
+  return speakerSerial;
+}
+async function tunein(method, args) {
+  const body = Object.entries(args).map(([k, v]) => `<${k}>${xmlText(v)}</${k}>`).join('');
+  const r = await fetch(TUNEIN.endpoint, {method: 'POST', timeout: 10,
+    headers: {'Content-Type': 'text/xml; charset="utf-8"', SOAPACTION: `"${SMAPI_NS}#${method}"`},
+    body: `<?xml version="1.0"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Header><credentials xmlns="${SMAPI_NS}"><deviceId>${xmlText(await serial())}</deviceId><deviceProvider>Sonos</deviceProvider></credentials></s:Header><s:Body><${method} xmlns="${SMAPI_NS}">${body}</${method}></s:Body></s:Envelope>`});
+  const text = await r.text();
+  if (!r.ok || /<(?:\w+:)?Fault>/.test(text)) throw new Error('TuneIn didn’t answer the search. Try again in a moment.');
+  return text;
+}
+// What the speaker plays for a TuneIn station: its stream URI and the DIDL that names TuneIn.
+function stationTrack(id, title) {
+  const desc = `SA_RINCON${TUNEIN.sid * 256 + 7}_`;
+  return {uri: `x-sonosapi-stream:${id}?sid=${TUNEIN.sid}&flags=8224&sn=0`, title,
+    meta: `<DIDL-Lite xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:upnp="urn:schemas-upnp-org:metadata-1-0/upnp/" xmlns:r="urn:schemas-rinconnetworks-com:metadata-1-0/" xmlns="urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/"><item id="F00092020${xmlText(id)}" parentID="L" restricted="true"><dc:title>${xmlText(title)}</dc:title><upnp:class>object.item.audioItem.audioBroadcast</upnp:class><desc id="cdudn" nameSpace="urn:schemas-rinconnetworks-com:metadata-1-0/">${desc}</desc></item></DIDL-Lite>`};
+}
+// The services Search offers. TuneIn needs no sign-in; the others come with Dashledge's
+// music-service sign-in.
+// Spotify, searched through Dashledge's music-service sign-in (`dashledge.musicService`): the
+// user signs in once per household, Dashledge keeps the token, and a result plays through
+// the speakers' own Spotify account, named by the `sn` Sonos gives it.
+const SPOTIFY = {sid: 12, name: 'Spotify'};
+const SPOTIFY_DESC = `SA_RINCON${SPOTIFY.sid * 256 + 7}_X_#Svc${SPOTIFY.sid * 256 + 7}-0-Token`;
+let account = null;   // {household, device, sn}
+// The household and speaker a sign-in is for, and the speakers' Spotify account number,
+// read from anything they've played from Spotify.
+async function spotifyAccount() {
+  if (account?.sn) return account;
+  if (!anchor) throw new Error('Still finding your Sonos system.');
+  const household = tag(await soap(anchor.host, 'DeviceProperties', 'GetHouseholdID'), 'CurrentHouseholdID');
+  let sn = '';
+  for (const id of ['FV:2', 'Q:0', 'SQ:']) {
+    const xml = await soap(anchor.host, 'ContentDirectory', 'Browse', {ObjectID: id, BrowseFlag: 'BrowseDirectChildren', Filter: '*', StartingIndex: 0, RequestedCount: 100, SortCriteria: ''}).catch(() => '');
+    const m = new RegExp(`sid=${SPOTIFY.sid}(?:&|&amp;|&amp;amp;)flags=\\d+(?:&|&amp;|&amp;amp;)sn=(\\d+)`).exec(xml);
+    if (m) { sn = m[1]; break; }
+  }
+  account = {household, device: await serial(), sn};
+  return account;
+}
+on('account', async () => { const a = await spotifyAccount(); return {household: a.household, device: a.device}; });
+// What the speaker plays for a Spotify result, built as the Sonos app builds it.
+function spotifyTrack(item, sn) {
+  const id = encodeURIComponent(item.id), didl = (itemId, cls) => `<DIDL-Lite xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:upnp="urn:schemas-upnp-org:metadata-1-0/upnp/" xmlns:r="urn:schemas-rinconnetworks-com:metadata-1-0/" xmlns="urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/"><item id="${itemId}" parentID="" restricted="true"><dc:title>${xmlText(item.title)}</dc:title><upnp:class>${cls}</upnp:class><desc id="cdudn" nameSpace="urn:schemas-rinconnetworks-com:metadata-1-0/">${SPOTIFY_DESC}</desc></item></DIDL-Lite>`;
+  if (item.type === 'track') return {uri: `x-sonos-spotify:${id}?sid=${SPOTIFY.sid}&flags=8224&sn=${sn}`, meta: didl(`00032020${id}`, 'object.item.audioItem.musicTrack'), title: item.title};
+  const [prefix, cls] = item.type === 'album' ? ['1004206c', 'object.container.album.musicAlbum'] : ['1006206c', 'object.container.playlistContainer'];
+  return {uri: `x-rincon-cpcontainer:${prefix}${id}?sid=${SPOTIFY.sid}&flags=8300&sn=${sn}`, meta: didl(`${prefix}${id}`, cls), title: item.title};
+}
+// Results from an SMAPI reply: tracks, albums, playlists and artists.
+function smapiItems(xml) {
+  const out = [];
+  for (const m of xml.matchAll(/<(?:\w+:)?(mediaMetadata|mediaCollection)>([\s\S]*?)<\/(?:\w+:)?\1>/g)) {
+    const b = m[2], kind = tag(b, 'itemType');
+    const type = m[1] === 'mediaMetadata' ? 'track' : kind === 'album' ? 'album' : kind === 'playlist' ? 'playlist' : kind === 'artist' ? 'artist' : kind === 'container' || kind === 'collection' ? 'folder' : kind;
+    out.push({id: tag(b, 'id'), title: tag(b, 'title'), type,
+      artist: tag(b, 'artist') || tag(b, 'creator'), album: tag(b, 'album'), art: tag(b, 'albumArtURI'),
+      duration: Number(tag(b, 'duration')) * 1000 || 0, canPlay: m[1] === 'mediaMetadata' || tag(b, 'canPlay') === 'true',
+      canOpen: m[1] === 'mediaCollection' && tag(b, 'canEnumerate') !== 'false'});
+  }
+  return out;
+}
+let spotifyCategories = null;
+async function spotifyCall(method, args) {
+  const a = await spotifyAccount();
+  return (await dashledge.musicService(SPOTIFY.sid, method, args, {household: a.household})).xml;
+}
+// Spotify's search groups (Tracks, Albums, Artists, Playlists), searched at once.
+async function spotifySearch(term, count) {
+  if (!spotifyCategories) {
+    const listed = smapiItems(await spotifyCall('getMetadata', {id: 'search', index: 0, count: 20})).filter(c => c.id);
+    spotifyCategories = listed.length ? listed : [{id: 'tracks', title: 'Tracks'}];
+  }
+  const a = await spotifyAccount();
+  const groups = await Promise.all(spotifyCategories.slice(0, 4).map(async c => {
+    const xml = await spotifyCall('search', {id: c.id, term, index: 0, count});
+    return {title: c.title, total: Number(tag(xml, 'total')) || 0, items: smapiItems(xml).map(item => spotifyEntry(item, a.sn))};
+  }));
+  return groups;
+}
+function spotifyEntry(item, sn) {
+  const key = `spotify:${item.type}:${item.id}`;
+  const playable = sn && item.canPlay && ['track', 'album', 'playlist'].includes(item.type);
+  if (playable) remember(key, spotifyTrack(item, sn));
+  return {id: key, ref: item.id, title: item.title, detail: [item.artist, item.type === 'track' ? item.album : ''].filter(Boolean).join(' · '),
+    art: item.art, duration: item.duration, kind: item.type, playable: !!playable, container: item.canOpen && !playable || item.type === 'artist'};
+}
+// A Spotify artist or folder from the results, opened one level.
+on('open', async ({service = 'spotify', id = '', start = 0, count = 50} = {}) => {
+  if (service !== 'spotify') throw new Error('That service has nothing to open here.');
+  const a = await spotifyAccount();
+  const xml = await spotifyCall('getMetadata', {id: String(id).slice(0, 512), index: Math.max(0, Number(start) || 0), count: Math.max(1, Math.min(100, Number(count) || 50))});
+  return {service, id, total: Number(tag(xml, 'total')) || 0, items: smapiItems(xml).map(item => spotifyEntry(item, a.sn))};
+});
+on('services', async () => [{id: 'tunein', name: 'TuneIn', linked: true}, {id: 'spotify', sid: SPOTIFY.sid, name: SPOTIFY.name, signIn: true}]);
+on('search', async ({service = 'tunein', term = '', start = 0, count = 30} = {}) => {
+  term = String(term ?? '').trim().slice(0, 100);
+  start = Math.max(0, Number(start) || 0);
+  count = Math.max(1, Math.min(50, Number(count) || 30));
+  if (service === 'spotify') {
+    if (!term) return {service, term, groups: []};
+    return {service, term, groups: await spotifySearch(term, Math.min(count, 20))};
+  }
+  if (service !== 'tunein') throw new Error('That service can’t be searched here yet.');
+  if (!term) return {service, term, total: 0, start, items: []};
+  const xml = await tunein('search', {id: 'search:station', term, index: start, count});
+  const items = [];
+  for (const m of xml.matchAll(/<(?:\w+:)?mediaMetadata>([\s\S]*?)<\/(?:\w+:)?mediaMetadata>/g)) {
+    const b = m[1], id = tag(b, 'id'), title = tag(b, 'title');
+    if (!/^s\d+$/.test(id) || tag(b, 'itemType') !== 'stream') continue;   // stations only
+    const key = `tunein:${id}`;
+    remember(key, stationTrack(id, title));
+    items.push({id: key, title, detail: tag(b, 'subtitle') || tag(b, 'genre'), art: tag(b, 'logo'), cls: 'object.item.audioItem.audioBroadcast', playable: true});
+  }
+  return {service, term, total: Number(tag(xml, 'total')) || items.length, start, items};
+});
+
 // ------------------------------------------------------------------- sound ----
 
 const EQ = {night: 'NightMode', speech: 'DialogLevel', sub: 'SubEnable', subGain: 'SubGain', surround: 'SurroundEnable', surroundLevel: 'SurroundLevel'};
@@ -883,9 +1013,9 @@ on('household', async ({id}) => {
 const ROUTES = {
   transport: {play: 'play', pause: 'pause', next: 'next', previous: 'previous', seek: 'seek', modes: 'modes'},
   volume: {group: 'volume', room: 'roomVolume', mute: 'mute'},
-  play: {favorite: 'favorite', playlist: 'playlist', source: 'source', browse: 'browsePlay'},
+  play: {favorite: 'favorite', playlist: 'playlist', source: 'source', browse: 'browsePlay', search: 'browsePlay'},
   queueEdit: {jump: 'queueJump', remove: 'queueRemove', clear: 'queueClear'},
-  read: {queue: 'queue', browse: 'browse', sound: 'sound', alarms: 'alarms', saved: 'profiles', lyrics: 'lyrics'},
+  read: {queue: 'queue', browse: 'browse', search: 'search', services: 'services', account: 'account', open: 'open', sound: 'sound', alarms: 'alarms', saved: 'profiles', lyrics: 'lyrics'},
   apply: {profile: 'applyProfile', preset: 'applyPreset'},
   save: {saveProfile: 'saveProfile', deleteProfile: 'deleteProfile', savePreset: 'savePreset', deletePreset: 'deletePreset', household: 'household'},
 };
@@ -904,4 +1034,4 @@ for (const [command, actions] of Object.entries(ROUTES)) {
 for (const name of OWN) dashledge.onCommand(name, args => handlers.get(name)(args ?? {}));
 
 // For tests: the parsers, without a network.
-globalThis.__sonos = {didl, tag, decode, clockMs, state, ROUTES, OWN};
+globalThis.__sonos = {didl, tag, decode, clockMs, state, ROUTES, OWN, stationTrack, spotifyTrack, smapiItems};
