@@ -117,15 +117,18 @@
   const SLOTS = 3, RETRY = [2000, 8000, 30000];
   const waiting = [], tries = new Map();
   let loading = 0;
-  function picture(path) {
+  function picture(path, box = null) {
     if (!path) return '';
     if (pictures.has(path)) return pictures.get(path);
-    if (!asked.has(path)) { asked.add(path); waiting.push(path); pump(); }
+    if (!asked.has(path)) { asked.add(path); waiting.push({path, box}); pump(); }
     return '';
   }
   function pump() {
     while (loading < SLOTS && waiting.length) {
-      const path = waiting.shift();
+      const {path, box} = waiting.shift();
+      // A row that left the screen before its turn gives its place up; it asks again if it
+      // comes back.
+      if (box && !box.isConnected && !document.querySelector(`[data-art="${CSS.escape(path)}"]`)) { asked.delete(path); continue; }
       loading++;
       D.image(path, {keepUntil: Date.now() + 7 * 864e5}).then(url => {
         pictures.set(path, url);
@@ -219,17 +222,31 @@
   }
 
   // --------------------------------------------------------------- pieces ----
-  // A picture is asked for only once its box is on screen, so a long list asks for the rows
-  // you can see, not the hundreds below them.
-  const onScreen = typeof IntersectionObserver === 'function' ? new IntersectionObserver(entries => {
-    for (const e of entries) if (e.isIntersecting) { onScreen.unobserve(e.target); picture(e.target.dataset.art); }
-  }, {rootMargin: '200px'}) : null;
+  // A picture is asked for once its row is on screen, or within one screen below it in its
+  // scrolling list, so the next rows are ready as you scroll and the hundreds further down
+  // wait. Each list watches its own rows: the window can't see past a list's edge.
+  const watchers = new WeakMap();
+  function watcherFor(scroller) {
+    if (typeof IntersectionObserver !== 'function') return null;
+    const key = scroller || document;
+    if (!watchers.has(key)) watchers.set(key, new IntersectionObserver((entries, o) => {
+      for (const e of entries) if (e.isIntersecting) { o.unobserve(e.target); picture(e.target.dataset.art, e.target); }
+    }, {root: scroller || null, rootMargin: '0px 0px 100% 0px'}));
+    return watchers.get(key);
+  }
   function art(path, cls, fallback) {
     const box = el('span', cls), want = M.artPath(path);
     const url = pictures.get(want);
     if (url) { const img = el('img'); img.alt = ''; img.src = url; box.append(img); return box; }
     box.append(icon(fallback));
-    if (want && onScreen) { box.dataset.art = want; onScreen.observe(box); } else picture(want);
+    if (!want) return box;
+    box.dataset.art = want;
+    // Watched once it's in the page, by the list it scrolls in.
+    requestAnimationFrame(() => {
+      if (!box.isConnected) return;
+      const w = watcherFor(box.closest('.scroller'));
+      if (w) w.observe(box); else picture(want, box);
+    });
     return box;
   }
   const kindIcon = g => ({tv: 'tv', linein: 'linein', podcast: 'podcast', radio: 'radio'})[g?.now?.kind] || 'note';
