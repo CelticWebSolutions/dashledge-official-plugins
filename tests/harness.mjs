@@ -73,6 +73,26 @@ const compare = (a, b) => {
 };
 const under = (subtree, oid) => subtree.length <= oid.length && subtree.every((n, i) => n === oid[i]);
 
+// dashledge.musicService, as Dashledge 0.35.0 checks it: a service the manifest's
+// `musicServices` declare, a read-only method with only its own arguments, and a household.
+// `music({service, method, args, household})` plays the service and returns its XML; with
+// none, the call rejects as it does before the user signs in.
+const MUSIC_METHODS = {getMetadata: ['id', 'index', 'count', 'recursive'], search: ['id', 'term', 'index', 'count'],
+  getMediaMetadata: ['id'], getExtendedMetadata: ['id'], getLastUpdate: []};
+function musicHost(m, music, calls) {
+  return (service, method, args = {}, {household} = {}) => {
+    const declared = (m.musicServices || []).find(s => s.id === Number(service));
+    if (!declared) return Promise.reject(new Error(`Music service ${service} isn’t one this widget declares.`));
+    if (!Object.hasOwn(MUSIC_METHODS, method)) return Promise.reject(new Error(`“${method}” isn’t a call Dashledge sends.`));
+    const extra = Object.keys(args || {}).find(k => !MUSIC_METHODS[method].includes(k));
+    if (extra) return Promise.reject(new Error(`${method} takes no “${extra}”.`));
+    if (!/^[A-Za-z0-9_.-]{1,80}$/.test(String(household ?? ''))) return Promise.reject(new Error('Name the household the sign-in is for.'));
+    calls.push({service: Number(service), method, args: {...args}, household});
+    if (!music) return Promise.reject(new Error(`Sign in to ${declared.name} first.`));
+    return Promise.resolve().then(() => music({service: Number(service), method, args: {...args}, household})).then(xml => ({xml: String(xml)}));
+  };
+}
+
 function snmpHost(m, connections, snmp, requests) {
   const subtrees = (m.snmp?.oids || []).map(arcs);
   const allowed = oid => subtrees.some(s => under(s, oid));
@@ -202,8 +222,11 @@ export const recordedLeap = replies => (type, url) => replies[type + ' ' + url];
  *   `socket.received` (texts the connector sent), `socket.onmessage = text => …`,
  *   `socket.send(text)`, `socket.close(code)`, `socket.refuse(message)`. Sockets open on
  *   the next settle unless refused. `c.sockets` lists every one.
+ * - `music({service, method, args, household})`: for a manifest with `musicServices`, plays
+ *   the signed-in service and returns its XML reply. Without it, calls reject as before the
+ *   user signs in. `c.musicCalls` lists every call that passed Dashledge's checks.
  */
-export function loadConnector(name, {respond = () => ({status: 404}), connections = [], storage = {}, start = Date.UTC(2026, 10, 27, 19), random, snmp, leap, dir, devices = [], ws = () => {}} = {}) {
+export function loadConnector(name, {respond = () => ({status: 404}), connections = [], storage = {}, start = Date.UTC(2026, 10, 27, 19), random, snmp, leap, dir, devices = [], ws = () => {}, music} = {}) {
   const base = dir || pluginDir(name);
   const m = dir ? JSON.parse(readFileSync(join(dir, 'widget.json'), 'utf8')) : manifest(name);
   const hosts = m.connector?.hosts || [];
@@ -228,7 +251,7 @@ export function loadConnector(name, {respond = () => ({status: 404}), connection
   const sockets = [];
   let nextSocket = 1;
   const clock = fakeClock(start);
-  const emitted = [], requests = [], logs = [], commands = new Map(), snmpRequests = [];
+  const emitted = [], requests = [], logs = [], commands = new Map(), snmpRequests = [], musicCalls = [];
   const settle = async () => { for (let i = 0; i < 20; i++) await new Promise(r => setImmediate(r)); };
   let audioHandler = null;
   const bridge = fakeLeap(leap, connections, m.sources?.auth, settle);
@@ -297,6 +320,7 @@ export function loadConnector(name, {respond = () => ({status: 404}), connection
         },
       },
       ...(snmp ? {snmp: snmpHost(m, connections, snmp, snmpRequests)} : {}),
+      ...(m.permissions?.includes('music.services') ? {musicService: musicHost(m, music, musicCalls)} : {}),
       devices: () => found,
       onDevices: handler => { if (typeof handler !== 'function') throw new Error('onDevices needs a function'); deviceHandlers.push(handler); },
     },
@@ -318,7 +342,7 @@ export function loadConnector(name, {respond = () => ({status: 404}), connection
   if (discover) queueMicrotask(() => { for (const h of deviceHandlers) h(found); });
 
   return {
-    emitted, requests, snmpRequests, logs, storage, clock, leap: bridge, sockets,
+    emitted, requests, snmpRequests, musicCalls, logs, storage, clock, leap: bridge, sockets,
     // Devices appear, move or go away: the connector hears the new list.
     async devices(list) { setDevices(list); for (const h of deviceHandlers) h(found); await settle(); },
     last: () => emitted[emitted.length - 1],

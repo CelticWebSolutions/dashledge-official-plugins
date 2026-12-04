@@ -1,0 +1,10 @@
+{
+  "apiVersion": 2,
+  "id": "plugin.dashledge.harness-music",
+  "title": "Harness music",
+  "icon": "icon.svg",
+  "view": {"entry": "index.html"},
+  "permissions": ["music.services"],
+  "musicServices": [{"id": 12, "name": "Spotify", "endpoint": "https://spotify-v5.ws.sonos.com/smapi", "link": "appLink"}],
+  "connector": {"entry": "connector.js", "commands": ["search"]}
+}
