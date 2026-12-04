@@ -58,6 +58,7 @@ const SERVICES = {
   ContentDirectory: ['MediaServer/ContentDirectory/Control', 'urn:schemas-upnp-org:service:ContentDirectory:1'],
   AlarmClock: ['AlarmClock/Control', 'urn:schemas-upnp-org:service:AlarmClock:1'],
   DeviceProperties: ['DeviceProperties/Control', 'urn:schemas-upnp-org:service:DeviceProperties:1'],
+  SystemProperties: ['SystemProperties/Control', 'urn:schemas-upnp-org:service:SystemProperties:1'],
 };
 class UpnpError extends Error {
   constructor(code) { super(`The speaker refused (UPnP ${code}).`); this.code = code; }
@@ -703,6 +704,57 @@ on('browsePlay', async ({group, id, mode = 'now'}) => {
   return true;
 });
 
+// ------------------------------------------------------------------ search ----
+
+// TuneIn's music-service endpoint answers anonymously: the credentials header names only the
+// speaker, by the serial the Sonos app sends. A station found here plays through the speaker,
+// as one from Browse does, so nothing signs in.
+const TUNEIN = {sid: 254, endpoint: 'https://legato.radiotime.com/Radio.asmx'};
+const SMAPI_NS = 'http://www.sonos.com/Services/1.1';
+let speakerSerial = '';
+async function serial() {
+  if (!speakerSerial) {
+    if (!anchor) throw new Error('Still finding your Sonos system.');
+    speakerSerial = tag(await soap(anchor.host, 'SystemProperties', 'GetString', {VariableName: 'R_TrialZPSerial'}), 'StringValue');
+  }
+  return speakerSerial;
+}
+async function tunein(method, args) {
+  const body = Object.entries(args).map(([k, v]) => `<${k}>${xmlText(v)}</${k}>`).join('');
+  const r = await fetch(TUNEIN.endpoint, {method: 'POST', timeout: 10,
+    headers: {'Content-Type': 'text/xml; charset="utf-8"', SOAPACTION: `"${SMAPI_NS}#${method}"`},
+    body: `<?xml version="1.0"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Header><credentials xmlns="${SMAPI_NS}"><deviceId>${xmlText(await serial())}</deviceId><deviceProvider>Sonos</deviceProvider></credentials></s:Header><s:Body><${method} xmlns="${SMAPI_NS}">${body}</${method}></s:Body></s:Envelope>`});
+  const text = await r.text();
+  if (!r.ok || /<(?:\w+:)?Fault>/.test(text)) throw new Error('TuneIn didn’t answer the search. Try again in a moment.');
+  return text;
+}
+// What the speaker plays for a TuneIn station: its stream URI and the DIDL that names TuneIn.
+function stationTrack(id, title) {
+  const desc = `SA_RINCON${TUNEIN.sid * 256 + 7}_`;
+  return {uri: `x-sonosapi-stream:${id}?sid=${TUNEIN.sid}&flags=8224&sn=0`, title,
+    meta: `<DIDL-Lite xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:upnp="urn:schemas-upnp-org:metadata-1-0/upnp/" xmlns:r="urn:schemas-rinconnetworks-com:metadata-1-0/" xmlns="urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/"><item id="F00092020${xmlText(id)}" parentID="L" restricted="true"><dc:title>${xmlText(title)}</dc:title><upnp:class>object.item.audioItem.audioBroadcast</upnp:class><desc id="cdudn" nameSpace="urn:schemas-rinconnetworks-com:metadata-1-0/">${desc}</desc></item></DIDL-Lite>`};
+}
+// The services Search offers. TuneIn needs no sign-in; the others come with Dashledge's
+// music-service sign-in.
+on('services', async () => [{id: 'tunein', name: 'TuneIn', linked: true}]);
+on('search', async ({service = 'tunein', term = '', start = 0, count = 30} = {}) => {
+  term = String(term ?? '').trim().slice(0, 100);
+  start = Math.max(0, Number(start) || 0);
+  count = Math.max(1, Math.min(50, Number(count) || 30));
+  if (service !== 'tunein') throw new Error('That service can’t be searched here yet.');
+  if (!term) return {service, term, total: 0, start, items: []};
+  const xml = await tunein('search', {id: 'search:station', term, index: start, count});
+  const items = [];
+  for (const m of xml.matchAll(/<(?:\w+:)?mediaMetadata>([\s\S]*?)<\/(?:\w+:)?mediaMetadata>/g)) {
+    const b = m[1], id = tag(b, 'id'), title = tag(b, 'title');
+    if (!/^s\d+$/.test(id) || tag(b, 'itemType') !== 'stream') continue;   // stations only
+    const key = `tunein:${id}`;
+    remember(key, stationTrack(id, title));
+    items.push({id: key, title, detail: tag(b, 'subtitle') || tag(b, 'genre'), art: tag(b, 'logo'), cls: 'object.item.audioItem.audioBroadcast', playable: true});
+  }
+  return {service, term, total: Number(tag(xml, 'total')) || items.length, start, items};
+});
+
 // ------------------------------------------------------------------- sound ----
 
 const EQ = {night: 'NightMode', speech: 'DialogLevel', sub: 'SubEnable', subGain: 'SubGain', surround: 'SurroundEnable', surroundLevel: 'SurroundLevel'};
@@ -883,9 +935,9 @@ on('household', async ({id}) => {
 const ROUTES = {
   transport: {play: 'play', pause: 'pause', next: 'next', previous: 'previous', seek: 'seek', modes: 'modes'},
   volume: {group: 'volume', room: 'roomVolume', mute: 'mute'},
-  play: {favorite: 'favorite', playlist: 'playlist', source: 'source', browse: 'browsePlay'},
+  play: {favorite: 'favorite', playlist: 'playlist', source: 'source', browse: 'browsePlay', search: 'browsePlay'},
   queueEdit: {jump: 'queueJump', remove: 'queueRemove', clear: 'queueClear'},
-  read: {queue: 'queue', browse: 'browse', sound: 'sound', alarms: 'alarms', saved: 'profiles', lyrics: 'lyrics'},
+  read: {queue: 'queue', browse: 'browse', search: 'search', services: 'services', sound: 'sound', alarms: 'alarms', saved: 'profiles', lyrics: 'lyrics'},
   apply: {profile: 'applyProfile', preset: 'applyPreset'},
   save: {saveProfile: 'saveProfile', deleteProfile: 'deleteProfile', savePreset: 'savePreset', deletePreset: 'deletePreset', household: 'household'},
 };
@@ -904,4 +956,4 @@ for (const [command, actions] of Object.entries(ROUTES)) {
 for (const name of OWN) dashledge.onCommand(name, args => handlers.get(name)(args ?? {}));
 
 // For tests: the parsers, without a network.
-globalThis.__sonos = {didl, tag, decode, clockMs, state, ROUTES, OWN};
+globalThis.__sonos = {didl, tag, decode, clockMs, state, ROUTES, OWN, stationTrack};

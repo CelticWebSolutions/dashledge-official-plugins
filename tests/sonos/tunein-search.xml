@@ -1,0 +1,103 @@
+﻿<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <s:Body>
+    <searchResponse xmlns="http://www.sonos.com/Services/1.1">
+      <searchResult>
+        <index>0</index>
+        <count>4</count>
+        <total>92</total>
+        <mediaMetadata>
+          <id>s249973</id>
+          <title>Smooth Jazz</title>
+          <itemType>stream</itemType>
+          <language>en</language>
+          <country>USA</country>
+          <genreId>g71</genreId>
+          <genre>Smooth Jazz</genre>
+          <twitterId />
+          <liveNow>true</liveNow>
+          <onDemand>false</onDemand>
+          <streamMetadata>
+            <bitrate>128</bitrate>
+            <reliability>100</reliability>
+            <logo>https://cdn-profiles.tunein.com/s249973/images/logoq.jpg?t=162282</logo>
+            <title> Stream</title>
+            <subtitle>New Orleans, United States</subtitle>
+            <secondsRemaining>0</secondsRemaining>
+            <secondsToNextShow>0</secondsToNextShow>
+            <nextShowSeconds>0</nextShowSeconds>
+          </streamMetadata>
+          <releaseDate>0001-01-01T00:00:00</releaseDate>
+        </mediaMetadata>
+        <mediaMetadata>
+          <id>s328971</id>
+          <title>One Jazz</title>
+          <itemType>stream</itemType>
+          <language>en</language>
+          <country>GBR</country>
+          <genreId>g11</genreId>
+          <genre>Jazz</genre>
+          <twitterId>weareonejazz</twitterId>
+          <liveNow>true</liveNow>
+          <onDemand>false</onDemand>
+          <streamMetadata>
+            <bitrate>128</bitrate>
+            <reliability>100</reliability>
+            <logo>https://cdn-profiles.tunein.com/s328971/images/logoq.png?t=1</logo>
+            <title> Stream</title>
+            <subtitle>London, United Kingdom</subtitle>
+            <secondsRemaining>0</secondsRemaining>
+            <secondsToNextShow>0</secondsToNextShow>
+            <nextShowSeconds>0</nextShowSeconds>
+          </streamMetadata>
+          <releaseDate>0001-01-01T00:00:00</releaseDate>
+        </mediaMetadata>
+        <mediaMetadata>
+          <id>s250015</id>
+          <title>Jazz Club</title>
+          <itemType>stream</itemType>
+          <language>en</language>
+          <country>USA</country>
+          <genreId>g11</genreId>
+          <genre>Jazz</genre>
+          <twitterId />
+          <liveNow>true</liveNow>
+          <onDemand>false</onDemand>
+          <streamMetadata>
+            <bitrate>128</bitrate>
+            <reliability>100</reliability>
+            <logo>https://cdn-profiles.tunein.com/s250015/images/logoq.jpg?t=160738</logo>
+            <title> Stream</title>
+            <subtitle>Chicago, United States</subtitle>
+            <secondsRemaining>0</secondsRemaining>
+            <secondsToNextShow>0</secondsToNextShow>
+            <nextShowSeconds>0</nextShowSeconds>
+          </streamMetadata>
+          <releaseDate>0001-01-01T00:00:00</releaseDate>
+        </mediaMetadata>
+        <mediaMetadata>
+          <id>s182075</id>
+          <title>Rádio Bossa Jazz Brasil</title>
+          <itemType>stream</itemType>
+          <language>pt</language>
+          <country>BRA</country>
+          <genreId>g2820</genreId>
+          <genre>Bossa Nova</genre>
+          <twitterId />
+          <liveNow>true</liveNow>
+          <onDemand>false</onDemand>
+          <streamMetadata>
+            <bitrate>128</bitrate>
+            <reliability>89</reliability>
+            <logo>https://cdn-profiles.tunein.com/s182075/images/logoq.jpg?t=160684</logo>
+            <title> Stream</title>
+            <subtitle>Santos, Brazil</subtitle>
+            <secondsRemaining>0</secondsRemaining>
+            <secondsToNextShow>0</secondsToNextShow>
+            <nextShowSeconds>0</nextShowSeconds>
+          </streamMetadata>
+          <releaseDate>0001-01-01T00:00:00</releaseDate>
+        </mediaMetadata>
+      </searchResult>
+    </searchResponse>
+  </s:Body>
+</s:Envelope>

@@ -3,7 +3,7 @@
   "id": "plugin.dashledge.sonos",
   "title": "Sonos",
   "description": "Every room on your Sonos system: now playing, grouping, room-by-room volume, queue, favorites and sound settings, all on your network.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "category": "Music & media",
   "icon": "icon.svg",
   "license": "MIT",
@@ -42,6 +42,7 @@
     "entry": "connector.js",
     "hosts": [
       "https://lrclib.net",
+      "https://legato.radiotime.com",
       "https://i.scdn.co",
       "https://is1-ssl.mzstatic.com",
       "https://is2-ssl.mzstatic.com",

@@ -105,7 +105,7 @@ const ROUTE = {
   play: ['transport', 'play'], pause: ['transport', 'pause'], next: ['transport', 'next'], previous: ['transport', 'previous'],
   seek: ['transport', 'seek'], modes: ['transport', 'modes'],
   volume: ['volume', 'group'], roomVolume: ['volume', 'room'], mute: ['volume', 'mute'],
-  favorite: ['play', 'favorite'], playlist: ['play', 'playlist'], source: ['play', 'source'], browsePlay: ['play', 'browse'],
+  favorite: ['play', 'favorite'], playlist: ['play', 'playlist'], source: ['play', 'source'], browsePlay: ['play', 'browse'], searchPlay: ['play', 'search'], search: ['read', 'search'], services: ['read', 'services'],
   queueJump: ['queueEdit', 'jump'], queueRemove: ['queueEdit', 'remove'], queueClear: ['queueEdit', 'clear'],
   queue: ['read', 'queue'], browse: ['read', 'browse'], sound: ['read', 'sound'], alarms: ['read', 'alarms'], profiles: ['read', 'saved'], lyrics: ['read', 'lyrics'],
   applyProfile: ['apply', 'profile'], applyPreset: ['apply', 'preset'],
@@ -535,3 +535,34 @@ test('between tracks the room keeps its last track, loading, instead of “nothi
   await c.advance(300);
   assert.equal(now(), null);
 });
+
+test('TuneIn search finds stations anonymously, and one plays through the speaker', async () => {
+  const {h, c} = await start();
+  assert.deepEqual((await c.command('services')).map(x => x.id), ['tunein']);
+  const r = await c.command('search', {service: 'tunein', term: 'jazz'});
+  assert.equal(r.total, 92);
+  assert.deepEqual(r.items.slice(0, 2).map(i => [i.id, i.title, i.detail]), [['tunein:s249973', 'Smooth Jazz', 'New Orleans, United States'], ['tunein:s328971', 'One Jazz', 'London, United Kingdom']]);
+  assert.match(r.items[0].art, /^https:\/\/cdn-profiles\.tunein\.com\//);
+  // The search names only the speaker's serial, read from the speaker, and no household.
+  const sent = h.soapLog.find(([host]) => host === 'legato.radiotime.com');
+  assert.match(sent[2], /<deviceId>00-00-5E-00-53-00:1<\/deviceId>/);
+  assert.doesNotMatch(sent[2], /householdId|loginToken/);
+  assert.match(sent[2], /<term>jazz<\/term>/);
+  const office = h.groupOf('Office');
+  await c.command('searchPlay', {group: office.id, id: 'tunein:s249973'});
+  const [, body] = h.calls('SetAVTransportURI').at(-1);
+  assert.match(body, /<CurrentURI>x-sonosapi-stream:s249973\?sid=254&amp;flags=8224&amp;sn=0<\/CurrentURI>/);
+  assert.match(body, /SA_RINCON65031_/);
+  assert.equal(h.calls('Play').length >= 1, true);
+});
+
+test('a search term is escaped, trimmed and capped, and other services are refused', async () => {
+  const {h, c} = await start();
+  assert.deepEqual((await c.command('search', {term: '   '})).items, []);
+  await c.command('search', {term: '<b>&' + 'x'.repeat(300)});
+  const [, , body] = h.soapLog.filter(([host]) => host === 'legato.radiotime.com').at(-1);
+  assert.match(body, /<term>&lt;b&gt;&amp;x{96}<\/term>/);
+  await assert.rejects(c.command('search', {service: 'spotify', term: 'jazz'}), /can’t be searched here yet/);
+  await assert.rejects(c.command('searchPlay', {group: h.groupOf('Office').id, id: 'tunein:s1'}), /Browse to it again/);
+});
+

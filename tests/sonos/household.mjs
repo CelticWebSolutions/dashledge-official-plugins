@@ -74,6 +74,9 @@ export function household({change} = {}) {
       GetVolume: pp?.volume, GetMute: '<CurrentMute>0</CurrentMute>', GetBass: pp?.bass, GetTreble: pp?.treble, GetLoudness: pp?.loudness,
       GetEQ: eq && pp?.[eq],
     }[action];
+    // TuneIn's music-service endpoint, searched anonymously.
+    if (host === 'legato.radiotime.com') return action === 'search' ? {text: read('tunein-search.xml')} : {status: 500, text: '<s:Fault/>'};
+    if (action === 'GetString' && /R_TrialZPSerial/.test(body)) return {text: '<StringValue>00-00-5E-00-53-00:1</StringValue>'};
     const object = /<ObjectID>([^<]*)</.exec(body)?.[1];
     if (action === 'Browse' && object === 'Q:0') return {text: pg?.queue || ''};
     if (action === 'Browse' && browse[object]) return {text: browse[object]};

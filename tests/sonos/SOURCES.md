@@ -20,3 +20,4 @@ Recorded on 2026-12-03 from a real S2 household (14 rooms, firmware 98.1, Contro
 | `art/*.svg` | covers made for these tests (`scripts/sonos/make-art.py`), no real album art |
 
 Nothing was playing when recorded except one room paused on line-in, so tests that need a playing track change the recorded shapes (state, position) rather than invent new ones.
+| `tunein-search.xml` | TuneIn's anonymous SMAPI `search` for `search:station`, term `jazz`, 4 results (no device or household values in the reply) |

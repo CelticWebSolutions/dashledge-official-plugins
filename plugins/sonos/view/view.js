@@ -47,6 +47,7 @@
     album: ['M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17zM12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4z'],
     genre: ['M3.5 12.5v-8h8l9 9-8 8zM8 8.5h.01'],
     composer: ['M4 6.5h16M4 10.5h16M4 14.5h9M17 18.5V9.5M17 18.5a2 2 0 1 1-4 0 2 2 0 0 1 4 0z'],
+    search: ['M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.3 15.3 20 20'],
     alarm: ['M12 20.5a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15zM12 9v4l2.5 1.5M4 5.5 6.5 3M20 5.5 17.5 3'],
   };
   function icon(name, cls = '') {
@@ -80,6 +81,7 @@
   const pictures = new Map(), tints = new Map(), vivid = new Map(), backdrops = new Map(), asked = new Set();
   let queue = null, queueFor = '', queueKey = '', showPlayed = false, swipeOpen = -1, sound = null, soundFor = '';
   let crumbs = [{id: '', title: 'Browse'}], listing = null, listingFor = null;
+  let services = null, service = 'tunein', term = '', found = null, searching = '', searchError = '';
   let pressTimer = 0, pressAt = 0, pressHeld = false, quickFor = '';
   let saved = null, alarms = null, lyrics = null, lyricsFor = '', lastPlaying = Date.now(), clearArmed = '';
   const watchedAt = new Map(), tvSound = new Map();
@@ -255,9 +257,9 @@
     play: ['transport', 'play'], pause: ['transport', 'pause'], next: ['transport', 'next'], previous: ['transport', 'previous'],
     seek: ['transport', 'seek'], modes: ['transport', 'modes'],
     volume: ['volume', 'group'], roomVolume: ['volume', 'room'], mute: ['volume', 'mute'],
-    favorite: ['play', 'favorite'], playlist: ['play', 'playlist'], source: ['play', 'source'], browsePlay: ['play', 'browse'],
+    favorite: ['play', 'favorite'], playlist: ['play', 'playlist'], source: ['play', 'source'], browsePlay: ['play', 'browse'], searchPlay: ['play', 'search'],
     queueJump: ['queueEdit', 'jump'], queueRemove: ['queueEdit', 'remove'], queueClear: ['queueEdit', 'clear'],
-    queue: ['read', 'queue'], browse: ['read', 'browse'], sound: ['read', 'sound'], alarms: ['read', 'alarms'], profiles: ['read', 'saved'], lyrics: ['read', 'lyrics'],
+    queue: ['read', 'queue'], browse: ['read', 'browse'], search: ['read', 'search'], services: ['read', 'services'], sound: ['read', 'sound'], alarms: ['read', 'alarms'], profiles: ['read', 'saved'], lyrics: ['read', 'lyrics'],
     applyProfile: ['apply', 'profile'], applyPreset: ['apply', 'preset'],
     saveProfile: ['save', 'saveProfile'], deleteProfile: ['save', 'deleteProfile'], savePreset: ['save', 'savePreset'], deletePreset: ['save', 'deletePreset'], household: ['save', 'household'],
   };
@@ -676,13 +678,14 @@
   // ---------------------------------------------------------------- panel ----
   // Things to play only; Rooms, Sound and Sleep open as sheets from Now Playing.
   function tabsNow() {
-    return [['next', 'Up Next', 'queue'], ...(prefs.lyrics ? [['lyrics', 'Lyrics', 'lyrics']] : []), ['favorites', 'Favorites', 'star'], ['browse', 'Browse', 'folder']];
+    return [['next', 'Up Next', 'queue'], ...(prefs.lyrics ? [['lyrics', 'Lyrics', 'lyrics']] : []), ['favorites', 'Favorites', 'star'], ['browse', 'Browse', 'folder'], ['search', 'Search', 'search']];
   }
   function panel(group) {
     const tabs = $('tabs'), TABS = tabsNow();
+    tabs.dataset.count = String(TABS.length);
     if (!TABS.some(([id]) => id === tab)) tab = 'next';
     tabs.replaceChildren(...TABS.map(([id, label, glyph]) => {
-      const t = button('tab press', '', () => { tab = id; redraw(true); }, icon(glyph), el('span', '', label));
+      const t = button('tab press', label, () => { tab = id; redraw(true); }, icon(glyph), el('span', '', label));
       t.setAttribute('role', 'tab');
       t.setAttribute('aria-selected', String(tab === id));
       return t;
@@ -693,6 +696,7 @@
     if (tab === 'favorites') body.append(favorites(group));
     else if (tab === 'browse') body.append(browsePane(group));
     else if (tab === 'lyrics') body.append(lyricsPane(group));
+    else if (tab === 'search') body.append(searchPane(group));
     else body.append(upNext(group));
   }
   // Up Next opens at what's playing: played tracks fold behind a button above it. A row
@@ -899,6 +903,55 @@
       send('browsePlay', {group: group.id, id: item.id, mode});
       if (mode === 'next') toast(`${item.title} plays next`); else trackChange(group);
     }
+  }
+  // Search: a field that opens the touch keyboard, the services to search, and what they found.
+  // A result plays through the speaker, the way a browsed station does.
+  function searchPane(group) {
+    const box = el('div', 'search-pane');
+    if (!services) { services = [{id: 'tunein', name: 'TuneIn', linked: true}]; send('services', {}).then(r => { if (Array.isArray(r) && r.length) { services = r; redraw(true); } }).catch(() => {}); }
+    const current = services.find(x => x.id === service) || services[0];
+    const field = button('search-field press', term ? `Search ${current.name} for ${term}, change it` : `Search ${current.name}`, () => askTerm(current),
+      icon('search'), el('span', term ? 'term' : 'hint', term || `Stations on ${current.name}`));
+    box.append(field);
+    if (services.length > 1) {
+      const chips = el('div', 'chips');
+      for (const x of services) {
+        const c = button('chip press', `Search ${x.name}`, () => { service = x.id; found = null; if (term) runSearch(); redraw(true); }, el('span', '', x.name));
+        c.setAttribute('aria-pressed', String(x.id === service));
+        chips.append(c);
+      }
+      box.append(chips);
+    }
+    if (searchError) { box.append(el('p', 'line2 idle-line', searchError)); return box; }
+    if (!term) { box.append(el('p', 'line2 idle-line', `Find a station on ${current.name} by name, city or genre.`)); return box; }
+    if (searching) { box.append(el('p', 'line2', 'Searching…')); return box; }
+    if (!found?.items?.length) { box.append(el('p', 'line2 idle-line', `Nothing on ${current.name} for “${term}”.`)); return box; }
+    const list = el('div', 'list');
+    for (const item of found.items) {
+      const thumb = item.art ? art(item.art, 'thumb', 'radio') : el('span', 'thumb kind', icon('radio'));
+      const text = el('span', 'lines', el('span', 'line1', item.title), el('span', 'line2', el('span', 'txt', item.detail || '')));
+      const go = () => { send('searchPlay', {group: group.id, id: item.id, mode: 'now'}); trackChange(group); };
+      list.append(el('div', 'row browse-row', button('row-main press', `Play ${item.title}`, go, thumb, text), button('t-btn press', `Play ${item.title}`, go, icon('play'))));
+    }
+    box.append(list);
+    return box;
+  }
+  async function askTerm(current) {
+    let next = '';
+    try { next = String(await D.keyboard.open({title: `Search ${current.name}`, value: term, action: 'Search'}) || '').trim(); } catch { return; }
+    if (!next) return;
+    term = next;
+    runSearch();
+  }
+  function runSearch() {
+    const asked = `${service}|${term}`;
+    searching = asked; searchError = ''; found = null;
+    redraw(true);
+    send('search', {service, term, start: 0, count: 30}).then(r => {
+      if (searching !== asked) return;
+      found = r || {items: []};
+    }, e => { if (searching === asked) searchError = String(e?.message || e || 'The search failed.'); })
+      .finally(() => { if (searching === asked) { searching = ''; redraw(true); } });
   }
   function grouping(group, inSheet) {
     const box = el('div', 'grouping');
