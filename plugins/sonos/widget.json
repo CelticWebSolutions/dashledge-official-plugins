@@ -1,0 +1,83 @@
+{
+  "apiVersion": 2,
+  "id": "plugin.dashledge.sonos",
+  "title": "Sonos",
+  "description": "Every room on your Sonos system: now playing, grouping, room-by-room volume, queue, favorites and sound settings, all on your network.",
+  "version": "1.0.0",
+  "category": "Music & media",
+  "icon": "icon.svg",
+  "license": "MIT",
+  "homepage": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/sonos",
+  "minAppVersion": "0.34.0",
+  "view": {
+    "entry": "view/index.html",
+    "viewport": "native",
+    "theme": true
+  },
+  "sources": {
+    "min": 1,
+    "max": 1,
+    "auth": "none",
+    "address": "origin",
+    "test": [
+      "xml/device_description.xml"
+    ],
+    "peers": {
+      "bonjour": "_sonos._tcp",
+      "port": 1400,
+      "schemes": ["http", "ws"],
+      "match": "hhid"
+    },
+    "setup": {
+      "intro": "Controls every room on your Sonos system from the Edge: what’s playing, grouping, each room’s volume, the queue, your Sonos Favorites and sound settings. Everything stays on your network; no Sonos account is needed.",
+      "steps": [
+        "Press Find. Dashledge lists the Sonos speakers on this network; pick one that stays plugged in, such as a soundbar or a speaker on Ethernet, rather than a Move or Roam. Dashledge finds the rest of the system from it.",
+        "This Mac and your speakers must be on the same network. If macOS asks whether Dashledge may find devices on your local network, allow it."
+      ],
+      "link": {
+        "label": "Sonos’s guide to finding a speaker’s IP address",
+        "url": "https://support.sonos.com/en-us/article/find-your-sonos-products-ip-address"
+      },
+      "address": {
+        "label": "Sonos speaker",
+        "placeholder": "http://Sonos-5CAAFD024B0E.local:1400",
+        "hint": "Find fills this in. You can also type a speaker’s IP address from the Sonos app: Settings → System → About My System."
+      }
+    }
+  },
+  "images": [
+    "getaa"
+  ],
+  "connector": {
+    "entry": "connector.js",
+    "commands": ["refresh", "watch", "play", "pause", "next", "previous", "seek", "modes", "volume", "roomVolume", "mute", "group", "favorite", "playlist", "queue", "queueJump", "queueRemove", "queueClear", "sound", "setSound", "sleep", "alarms", "setAlarm", "source"],
+    "touchCommands": ["play", "next", "previous", "seek", "modes", "volume", "roomVolume", "mute", "group", "favorite", "playlist", "queueJump", "queueRemove", "queueClear", "setSound", "sleep", "setAlarm", "source"]
+  },
+  "permissions": [
+    "settings",
+    "settings.choices",
+    "ui",
+    "images"
+  ],
+  "settings": [
+    {
+      "id": "room",
+      "label": "Room",
+      "type": "choice",
+      "dynamic": true,
+      "default": "",
+      "help": "The room this placement opens on. Automatic follows whatever is playing."
+    },
+    {
+      "id": "appearance",
+      "label": "Appearance",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        {"value": "auto", "label": "Automatic"},
+        {"value": "dark", "label": "Dark"},
+        {"value": "light", "label": "Light"}
+      ]
+    }
+  ]
+}
