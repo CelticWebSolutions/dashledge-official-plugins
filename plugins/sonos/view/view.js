@@ -80,6 +80,7 @@
   const pictures = new Map(), tints = new Map(), backdrops = new Map(), asked = new Set();
   let queue = null, queueFor = '', queueKey = '', showPlayed = false, swipeOpen = -1, sound = null, soundFor = '';
   let crumbs = [{id: '', title: 'Browse'}], listing = null, listingFor = null;
+  let pressTimer = 0, longPressed = false, quickFor = '';
   let saved = null, alarms = null, lyrics = null, lyricsFor = '', lastPlaying = Date.now(), clearArmed = '';
   const watchedAt = new Map(), tvSound = new Map();
   // Tell the connector which group is on screen: it keeps that group's speaker live and
@@ -397,7 +398,13 @@
     c.setAttribute('aria-current', String(on));
     c.classList.toggle('changing', M.loading(group));
     if (on) { const t = tintOf(group); if (t) c.style.setProperty('--card-tint', t); }
+    // A long press opens the room's quick actions; the tap that ends it does nothing more.
+    c.addEventListener('pointerdown', () => {
+      clearTimeout(pressTimer);
+      pressTimer = setTimeout(() => { longPressed = true; quickFor = group.coordinator; pop = 'quick'; redraw(true); }, 550);
+    });
     c.addEventListener('click', () => {
+      if (longPressed) { longPressed = false; return; }
       selected = group.coordinator; sheet?.remove(); sheet = null; redraw(true);
       // Kept with this placement, so a reload opens on the same room (or the group it's in).
       if (prefs.room !== group.coordinator) D.settings?.set?.({room: group.coordinator})?.catch?.(() => {});
@@ -485,7 +492,7 @@
     }
     rest.append(volBox, tools);
     const side = el('div', 'strip-side', transport(group, true), volume(group, {label: 'Volume'}));
-    np.append(back, art(n.art, 'np-art', kindIcon(group)), el('div', 'np-meta', head, rest), side);
+    np.append(back, coverSwipe(group, art(n.art, 'art-face', kindIcon(group))), el('div', 'np-meta', head, rest), side);
     // The side panel's button, in the top right corner of this pane.
     if (size === 'edge') {
       const t = button('panel-toggle press', panelShown() ? 'Hide the side panel' : 'Show the side panel', togglePanel, icon('sidebar'));
@@ -712,6 +719,48 @@
       items: queue.items.filter(i => i !== item).map(i => i.index > item.index ? {...i, index: i.index - 1} : i)};
     redraw(true);
   }
+  // A sideways slide on something that scrolls sideways. `settle` runs once the finger is up
+  // and the scrolling has stopped. While a finger is on it, data that arrives waits, so it
+  // isn't rebuilt under the finger.
+  function slides(track, settle) {
+    let down = false, timer = 0, downs = 0;
+    const done = () => { if (!down && track.isConnected) settle(); };
+    const release = () => {
+      if (!down) return;
+      down = false; held = Math.max(0, held - 1);
+      document.removeEventListener('pointerup', release, true);
+      document.removeEventListener('pointercancel', release, true);
+      clearTimeout(timer); timer = setTimeout(done, 60);
+    };
+    track.addEventListener('pointerdown', () => {
+      if (down) return;
+      down = true; held++;
+      document.addEventListener('pointerup', release, true);
+      document.addEventListener('pointercancel', release, true);
+      // A down with no up (a lost touch) lets go after a while.
+      const mine = ++downs;
+      setTimeout(() => { if (downs === mine) release(); }, 8000);
+    });
+    track.addEventListener('scroll', () => { clearTimeout(timer); timer = setTimeout(done, 160); }, {passive: true});
+  }
+  // The cover slides sideways: let go past a third of it for the next or previous track.
+  function coverSwipe(group, cover) {
+    const can = group.can || {};
+    const frame = el('div', 'np-art np-frame');
+    if (!can.skip && !can.skipBack) { frame.append(cover); return frame; }
+    const ghost = (glyph, label) => el('span', 'ghost', icon(glyph), el('span', '', label));
+    const track = el('div', 'art-swipe', ghost('prev', can.skipBack ? 'Previous' : ''), cover, ghost('next', can.skip ? 'Next' : ''));
+    track.setAttribute('aria-label', 'Slide the cover for the next or previous track');
+    frame.append(track);
+    queueMicrotask(() => { track.scrollLeft = track.clientWidth; });
+    slides(track, () => {
+      const w = track.clientWidth, x = track.scrollLeft;
+      const go = x > w * 1.33 && can.skip ? 'next' : x < w * 0.67 && can.skipBack ? 'previous' : '';
+      if (go) { send(go, {group: group.id}); trackChange(group); }
+      if (Math.abs(x - w) > 1) track.scrollTo({left: w, behavior: go ? 'instant' : 'smooth'});
+    });
+    return frame;
+  }
   // A queue row over a Remove panel as wide as the row. Let go past halfway and the row is
   // removed; past a quarter of the button it stays open on Remove; otherwise it slides back.
   function swipeRow(row, item, remove) {
@@ -719,30 +768,13 @@
     const del = button('q-del', `Remove ${item.title}`, remove, face);
     const track = el('div', 'row q-row swipe', row, del);
     const reveal = () => face.offsetWidth;
-    let down = false, timer = 0;
-    const settle = () => {
-      if (down || !track.isConnected) return;
+    slides(track, () => {
       const x = track.scrollLeft, w = track.clientWidth, r = Math.max(96, reveal());
       if (x > w * 0.5) { track.classList.add('gone'); return remove(); }
       const to = x > r * 0.35 ? r : 0;
       swipeOpen = to ? item.index : (swipeOpen === item.index ? -1 : swipeOpen);
       if (Math.abs(x - to) > 1) track.scrollTo({left: to, behavior: 'smooth'});
-    };
-    const release = () => {
-      if (!down) return;
-      down = false; held = Math.max(0, held - 1);
-      document.removeEventListener('pointerup', release, true);
-      document.removeEventListener('pointercancel', release, true);
-      clearTimeout(timer); timer = setTimeout(settle, 60);
-    };
-    // While a finger is on the row, data that arrives waits, so the row isn't rebuilt under it.
-    track.addEventListener('pointerdown', () => {
-      if (down) return;
-      down = true; held++;
-      document.addEventListener('pointerup', release, true);
-      document.addEventListener('pointercancel', release, true);
     });
-    track.addEventListener('scroll', () => { clearTimeout(timer); timer = setTimeout(settle, 160); }, {passive: true});
     if (swipeOpen === item.index) queueMicrotask(() => { track.scrollLeft = Math.max(96, reveal()); });
     else if (swipeOpen !== -1) queueMicrotask(() => { track.scrollLeft = 0; });
     return track;
@@ -955,10 +987,41 @@
     if (box.hidden) { box.dataset.was = ''; return; }
     const top = box.dataset.was === pop ? body.scrollTop : 0;
     box.dataset.was = pop;
+    if (pop === 'quick') {
+      const g = groupOf(quickFor);
+      if (!g) { pop = null; box.hidden = true; $('app').dataset.pop = ''; return; }
+      box.querySelector('.pop-title').textContent = M.groupName(g, rooms());
+      body.replaceChildren(quickActions(g, group));
+      return;
+    }
     const title = pop === 'rooms' ? `Playing in ${M.groupName(group, rooms())}` : pop === 'sound' ? `${rooms().find(r => r.id === group.coordinator)?.name || ''} sound` : POPS.sleep;
     box.querySelector('.pop-title').textContent = title;
     body.replaceChildren(pop === 'rooms' ? grouping(group, true) : soundPane(group, pop));
     body.scrollTop = top;
+  }
+  // A room's quick actions, from a long press on its card.
+  function quickActions(g, cur) {
+    const box = el('div', 'list quick');
+    const name = M.groupName(g, rooms());
+    const act = (glyph, label, fn) => box.append(el('div', 'row', button('row-main press', label, () => { pop = null; fn(); redraw(true); },
+      el('span', 'qa-icon' + (glyph === 'chevron' ? ' go' : ''), icon(glyph)), el('span', 'lines', el('span', 'line1', label)))));
+    if (g.can?.play || g.can?.pause) act(M.active(g) ? 'pause' : 'play', M.active(g) ? `Pause ${name}` : `Play ${name}`, () => toggle(g));
+    if (cur && cur.id !== g.id) {
+      act('plus', `Join ${M.groupName(cur, rooms())}`, () => {
+        const next = [...cur.rooms, ...g.rooms.filter(id => !cur.rooms.includes(id))];
+        send('group', {group: cur.id, rooms: next});
+        expect({kind: 'members', room: cur.coordinator, value: next});
+      });
+    }
+    if ((g.rooms || []).length > 1) act('output', 'Ungroup', () => {
+      send('group', {group: g.id, rooms: [g.coordinator]});
+      expect({kind: 'members', room: g.coordinator, value: [g.coordinator]});
+    });
+    if (!cur || cur.id !== g.id) act('chevron', `Control ${name}`, () => {
+      selected = g.coordinator;
+      if (prefs.room !== g.coordinator) D.settings?.set?.({room: g.coordinator})?.catch?.(() => {});
+    });
+    return box;
   }
   // A sheet of room cards, for sizes without the rooms column.
   function openRooms() {
@@ -1086,4 +1149,29 @@
   $('gearBtn').append(icon('gear'));
   document.querySelector('[data-close-pop]').append(icon('close'));
   document.querySelector('[data-close-pop]').addEventListener('click', () => { pop = null; redraw(true); });
+  // A long press ends when the finger lifts or the rail scrolls.
+  for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, () => clearTimeout(pressTimer), true);
+  $('roomList').addEventListener('scroll', () => clearTimeout(pressTimer), {passive: true});
+  // Drag a sheet's header down to close it. On the Edge only the down and the up arrive, so
+  // where the finger lifts decides; with a mouse the sheet follows along.
+  {
+    const head = document.querySelector('.pop-head'), box = $('pop');
+    let from = null;
+    head.addEventListener('pointerdown', e => { if (from === null) { from = e.clientY; held++; } });
+    document.addEventListener('pointermove', e => {
+      if (from === null) return;
+      const dy = Math.max(0, e.clientY - from);
+      box.style.transform = dy > 4 ? `translateY(${dy}px)` : '';
+    });
+    const end = close => e => {
+      if (from === null) return;
+      const dy = e.clientY - from;
+      from = null; held = Math.max(0, held - 1);
+      box.style.transform = '';
+      if (close && dy > 72 * (parseFloat(getComputedStyle($('app')).getPropertyValue('--s')) || 1)) pop = null;
+      redraw(true);
+    };
+    document.addEventListener('pointerup', end(true), true);
+    document.addEventListener('pointercancel', end(false), true);
+  }
 })();

@@ -504,3 +504,20 @@ html[data-mode=light] .rv-btn{background:rgba(0,0,0,.07)}
 .q-del-face{display:flex;align-items:center;gap:calc(10px*var(--s));padding:0 calc(28px*var(--s));font-size:calc(17px*var(--s));font-weight:700}
 .q-del-face svg.i{width:calc(22px*var(--s));height:calc(22px*var(--s))}
 .q-row.swipe.gone{opacity:0;transition:opacity .15s}
+
+/* The cover slides between the previous and next track. */
+.np-frame{position:relative}
+.art-swipe{display:flex;width:100%;height:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x pan-y}
+.art-swipe::-webkit-scrollbar{display:none}
+.art-swipe>*{flex:0 0 100%;width:100%;height:100%}
+.art-face{display:grid;place-items:center}
+.np-art .ghost{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(12px*var(--s));color:var(--so-text-2);font-size:calc(18px*var(--s));font-weight:600;background:var(--so-well)}
+.np-art .ghost svg.i{width:calc(44px*var(--s));height:calc(44px*var(--s))}
+
+/* A room's quick actions, from a long press on its card. */
+.quick .row-main{min-height:calc(72px*var(--s))}
+.qa-icon{width:calc(48px*var(--s));height:calc(48px*var(--s));border-radius:50%;display:grid;place-items:center;background:var(--so-row);flex:none}
+.qa-icon svg.i{width:calc(22px*var(--s));height:calc(22px*var(--s))}
+.quick .row-main .line1{font-size:calc(19px*var(--s));font-weight:600}
+.pop-head{touch-action:none;cursor:grab}
+.qa-icon.go svg.i{transform:rotate(-90deg)}
