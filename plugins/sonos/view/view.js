@@ -82,7 +82,28 @@
 
   const rooms = () => data?.rooms || [];
   const groups = () => M.orderGroups(data?.groups || [], rooms());
-  const groupOf = id => id ? (data?.groups || []).find(g => g.id === id || g.coordinator === id) : undefined;
+  // The rail keeps its order while you're using it, so a card never moves under a finger;
+  // 15 seconds after the last touch it sorts again (playing first).
+  let railOrder = null, touchedAt = 0;
+  document.addEventListener('pointerdown', () => { touchedAt = Date.now(); }, true);
+  function railGroups() {
+    const sorted = groups();
+    if (!railOrder || Date.now() - touchedAt > 15_000) { railOrder = sorted.map(g => g.coordinator); return sorted; }
+    const placed = railOrder.map(id => sorted.find(g => g.coordinator === id)).filter(Boolean);
+    const all = [...placed, ...sorted.filter(g => !placed.includes(g))];
+    railOrder = all.map(g => g.coordinator);
+    return all;
+  }
+
+  // Changes on screen that the speakers haven't confirmed yet (see M.overlay).
+  let pending = [];
+  function expect(change, {draw = true} = {}) {
+    const p = {...change, sent: Date.now()};
+    pending = [...pending.filter(q => !(q.kind === p.kind && q.room === p.room)), p];
+    if (data) M.overlay(data, [p], p.sent);
+    if (draw) redraw(true);
+  }
+  const groupOf = id => id ? (data?.groups || []).find(g => g.id === id) || M.groupWith(data, id) : undefined;
   function current() {
     const want = selected || prefs.room;
     const music = g => M.active(g) && g.now && g.now.kind !== 'tv' && g.now.kind !== 'linein';
@@ -163,12 +184,6 @@
   }
   async function send(name, args) {
     try { return await call(name, args); } catch (e) { toast(String(e?.message || e)); return null; }
-  }
-  // The screen moves at once; the next push from the players corrects it.
-  function patchGroup(id, patch) {
-    const g = groupOf(id);
-    if (g) Object.assign(g, patch);
-    redraw(true);
   }
 
   // --------------------------------------------------------------- pieces ----
@@ -251,16 +266,17 @@
     const row = el('div', 'vol');
     const muted = !!target.muted;
     const val = el('span', 'val num', String(target.volume ?? 0));
+    const key = room ? target.id : target.coordinator;
     const send = M.throttle(v => room ? sendCmd('roomVolume', {room: target.id, volume: v}) : sendCmd('volume', {group: target.id, volume: v}));
     const m = button('mute press', muted ? 'Unmute' : 'Mute', () => {
       target.muted = !muted;
       sendCmd('mute', room ? {room: target.id, muted: !muted} : {group: target.id, muted: !muted});
-      redraw(true);
+      expect({kind: room ? 'roomMute' : 'mute', room: key, value: !muted});
     }, icon(muted ? 'muted' : 'speaker'));
     m.setAttribute('aria-pressed', String(muted));
     row.append(m, bar({value: target.volume ?? 0, label, muted,
-      onInput: v => { val.textContent = String(v); target.volume = v; send(v); },
-      onCommit: v => { target.volume = v; }}), val);
+      onInput: v => { val.textContent = String(v); target.volume = v; send(v); expect({kind: room ? 'roomVolume' : 'volume', room: key, value: v}, {draw: false}); },
+      onCommit: v => { target.volume = v; expect({kind: room ? 'roomVolume' : 'volume', room: key, value: v}); }}), val);
     return row;
   }
   function sendCmd(name, args) { return send(name, args); }
@@ -269,7 +285,7 @@
     const playing = M.active(group);
     if (playing) { if (group.now) { group.now.position = M.position(group.now, Date.now()); group.now.playing = false; } }
     else if (group.now) { group.now.at = Date.now(); group.now.playing = true; }
-    patchGroup(group.id, {state: playing ? 'paused' : 'playing'});
+    expect({kind: 'state', room: group.coordinator, value: playing ? 'paused' : 'playing'});
     send(playing ? 'pause' : 'play', {group: group.id});
   }
 
@@ -290,7 +306,7 @@
     const on = group.id === current()?.id;
     c.setAttribute('aria-current', String(on));
     if (on) { const t = tintOf(group); if (t) c.style.setProperty('--card-tint', t); }
-    c.addEventListener('click', () => { selected = group.id; sheet?.remove(); sheet = null; redraw(true); });
+    c.addEventListener('click', () => { selected = group.coordinator; sheet?.remove(); sheet = null; redraw(true); });
     c.append(names(group));
     const portable = (group.rooms || []).map(id => rooms().find(r => r.id === id)).find(r => r?.battery);
     if (portable) {
@@ -337,7 +353,7 @@
       a.dataset.elapsed = group.id; b.dataset.remain = group.id;
       const scrub = bar({value: Math.round(pos / 1000), max: Math.round(n.duration / 1000), label: 'Position', track: group.id,
         onInput: v => { a.textContent = M.clockText(v * 1000); b.textContent = '-' + M.clockText(n.duration - v * 1000); },
-        onCommit: v => { n.position = v * 1000; n.at = Date.now(); send('seek', {group: group.id, position: v * 1000}); }});
+        onCommit: v => { send('seek', {group: group.id, position: v * 1000}); expect({kind: 'position', room: group.coordinator, value: v * 1000}); }});
       rest.append(el('div', 'scrub', scrub, el('div', 'times', a, b)));
     }
     if (n.kind === 'tv') rest.append(tvSetup(group), tvControls(group));
@@ -419,7 +435,7 @@
       if (pressed !== undefined) b.setAttribute('aria-pressed', String(pressed));
       return b;
     };
-    if (!slim) row.append(tb('t-shuffle', 'Shuffle', 'shuffle', can.shuffle, () => { modes.shuffle = !modes.shuffle; send('modes', {group: group.id, shuffle: modes.shuffle}); redraw(true); }, !!modes.shuffle));
+    if (!slim) row.append(tb('t-shuffle', 'Shuffle', 'shuffle', can.shuffle, () => { send('modes', {group: group.id, shuffle: !modes.shuffle}); expect({kind: 'shuffle', room: group.coordinator, value: !modes.shuffle}); }, !!modes.shuffle));
     row.append(tb('', 'Previous', 'prev', can.skipBack, () => send('previous', {group: group.id})));
     const play = button('t-play press', playing ? 'Pause' : 'Play', () => toggle(group), icon(playing ? 'pause' : 'play'));
     play.disabled = !(can.play || can.pause);
@@ -428,7 +444,7 @@
     if (!slim) {
       const rep = modes.repeat || 'off';
       row.append(tb('t-repeat', rep === 'one' ? 'Repeat one' : 'Repeat', rep === 'one' ? 'repeatOne' : 'repeat', can.repeat, () => {
-        modes.repeat = M.nextRepeat(rep); send('modes', {group: group.id, repeat: modes.repeat}); redraw(true);
+        send('modes', {group: group.id, repeat: M.nextRepeat(rep)}); expect({kind: 'repeat', room: group.coordinator, value: M.nextRepeat(rep)});
       }, rep !== 'off'));
     }
     return row;
@@ -554,7 +570,8 @@
     const box = el('div', 'grouping');
     box.append(el('div', 'section-head', el('h2', '', `Playing in ${M.groupName(group, rooms())}`)));
     const list = el('div', 'list');
-    const sorted = [...rooms()].sort((a, b) => (group.rooms.includes(b.id) - group.rooms.includes(a.id)) || a.name.localeCompare(b.name));
+    // By name only: a row never moves when you check or uncheck it.
+    const sorted = [...rooms()].sort((a, b) => a.name.localeCompare(b.name));
     for (const r of sorted) {
       const inGroup = group.rooms.includes(r.id), lead = r.id === group.coordinator;
       const check = el('span', 'check', icon('check'));
@@ -564,8 +581,7 @@
         if (lead && group.rooms.length === 1) return;
         const next = inGroup ? group.rooms.filter(id => id !== r.id) : [...group.rooms, r.id];
         send('group', {group: group.id, rooms: next});
-        group.rooms = next; r.group = inGroup ? '' : group.id;
-        redraw(true);
+        expect({kind: 'members', room: group.coordinator, value: next});
       }, check, el('span', 'lines', el('span', 'line1', r.name), el('span', 'line2', el('span', 'txt', elsewhere || ''))));
       if (lead && group.rooms.length === 1) pick.disabled = true;
       const row = el('div', 'row', pick);
@@ -684,7 +700,7 @@
     const g = current();
     watch(g);
     const list = $('roomList'), top = list.scrollTop;
-    list.replaceChildren(...groups().map(x => card(x)));
+    list.replaceChildren(...railGroups().map(x => card(x)));
     list.scrollTop = top;
     nowPlaying(g);
     if (size === 'edge') { const pt = $('panelBody').scrollTop; panel(g); $('panelBody').scrollTop = pt; }
@@ -734,6 +750,7 @@
   D.onData(({data: next, error: err}) => {
     error = err || null;
     if (next) {
+      pending = M.overlay(next, pending, Date.now());
       data = next;
       if (D.settings?.offer) {
         D.settings.offer('room', (data.groups || []).map(g => ({value: g.coordinator, label: M.groupName(g, data.rooms || [])}))).catch?.(() => {});

@@ -116,7 +116,74 @@
     return text;
   }
 
-  const api = {groupName, artPath, position, clockText, subtitle, stateText, active, orderGroups, nextRepeat, throttle, averageVolume, family, recurrence, lyricAt};
+  // Changes the view shows before the speakers confirm them. A snapshot can leave the
+  // speakers before a tap reaches them, so each one is drawn with these laid over it until
+  // it agrees, or for at most `ttl` ms. A change is {kind, room, value, sent}: `room` is the
+  // group's coordinator (state, volume, shuffle, repeat, members, position) or a room
+  // (roomVolume, roomMute).
+  const groupWith = (snap, room) => (snap?.groups || []).find(g => g.coordinator === room) || (snap?.groups || []).find(g => (g.rooms || []).includes(room));
+  const roomOf = (snap, id) => (snap?.rooms || []).find(r => r.id === id);
+  const sameSet = (a, b) => a.length === b.length && a.every(x => b.includes(x));
+  function holds(snap, p) {
+    const g = groupWith(snap, p.room), r = roomOf(snap, p.room);
+    switch (p.kind) {
+      case 'state': return !g || (p.value === 'playing') === active(g);
+      case 'volume': return !g || g.volume === p.value;
+      case 'mute': return !g || !!g.muted === p.value;
+      case 'roomVolume': return !r || r.volume === p.value;
+      case 'roomMute': return !r || !!r.muted === p.value;
+      case 'shuffle': return !g || !!g.modes?.shuffle === p.value;
+      case 'repeat': return !g || (g.modes?.repeat || 'off') === p.value;
+      case 'members': return !g || sameSet(g.rooms || [], p.value);
+      case 'position': return !g?.now || Math.abs(position(g.now, p.sent) - p.value) < 3000;
+      default: return true;
+    }
+  }
+  function apply(snap, p, now) {
+    const g = groupWith(snap, p.room), r = roomOf(snap, p.room);
+    if (p.kind === 'roomVolume' && r) r.volume = p.value;
+    if (p.kind === 'roomMute' && r) r.muted = p.value;
+    if (!g) return;
+    if (p.kind === 'state') { g.state = p.value; if (g.now) { g.now.position = position(g.now, now); g.now.at = now; g.now.playing = p.value === 'playing'; } }
+    if (p.kind === 'volume') g.volume = p.value;
+    if (p.kind === 'mute') g.muted = p.value;
+    if (p.kind === 'shuffle') g.modes = {...g.modes, shuffle: p.value};
+    if (p.kind === 'repeat') g.modes = {...g.modes, repeat: p.value};
+    if (p.kind === 'position' && g.now) { g.now.position = p.value + (g.now.playing ? now - p.sent : 0); g.now.at = now; }
+    if (p.kind === 'members') {
+      const want = new Set(p.value);
+      // Rooms leaving this group stand alone; rooms joining leave the group they were in.
+      const left = (g.rooms || []).filter(id => !want.has(id));
+      for (const other of snap.groups) {
+        if (other === g) continue;
+        other.rooms = (other.rooms || []).filter(id => !want.has(id));
+        if (!other.rooms.includes(other.coordinator)) other.coordinator = other.rooms[0];
+      }
+      snap.groups = snap.groups.filter(o => o === g || o.rooms.length);
+      g.rooms = [...p.value];
+      for (const id of left) {
+        if (snap.groups.some(o => o.rooms.includes(id))) continue;
+        const room = roomOf(snap, id);
+        snap.groups.push({id: 'pending:' + id, coordinator: id, rooms: [id], state: 'idle', volume: room?.volume ?? 0, muted: !!room?.muted, modes: {}, can: {}});
+      }
+      for (const room of snap.rooms || []) {
+        if (want.has(room.id)) room.group = g.id;
+        else if (left.includes(room.id)) room.group = 'pending:' + room.id;
+      }
+    }
+  }
+  // Lays the changes still waiting over `snap` (changing it) and returns those still waiting.
+  function overlay(snap, pending, now, ttl = 5000) {
+    const waiting = [];
+    for (const p of pending || []) {
+      if (now - p.sent > ttl || holds(snap, p)) continue;
+      apply(snap, p, now);
+      waiting.push(p);
+    }
+    return waiting;
+  }
+
+  const api = {overlay, groupWith, groupName, artPath, position, clockText, subtitle, stateText, active, orderGroups, nextRepeat, throttle, averageVolume, family, recurrence, lyricAt};
   if (typeof module === 'object' && module.exports) module.exports = api;
   root.SonosModel = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

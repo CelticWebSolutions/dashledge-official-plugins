@@ -62,6 +62,38 @@ test('product families pick the room glyph', () => {
   assert.equal(M.family('One SL'), 'speaker');
 });
 
+const snap = () => ({
+  rooms: [{id: 'A', name: 'Kitchen', volume: 30, group: 'gA'}, {id: 'B', name: 'Office', volume: 20, group: 'gB'}, {id: 'C', name: 'Den', volume: 10, group: 'gC'}],
+  groups: [{id: 'gA', coordinator: 'A', rooms: ['A'], state: 'paused', volume: 30, modes: {shuffle: false, repeat: 'off'}, now: {title: 'x', position: 1000, at: 0, duration: 60000}},
+    {id: 'gB', coordinator: 'B', rooms: ['B'], state: 'idle', volume: 20}, {id: 'gC', coordinator: 'C', rooms: ['C'], state: 'playing', volume: 10}],
+});
+
+test('a tap stays on screen while older snapshots arrive, and lets go once the speakers agree', () => {
+  const pending = [{kind: 'state', room: 'A', value: 'playing', sent: 1000}, {kind: 'volume', room: 'A', value: 45, sent: 1000}];
+  const stale = snap();
+  const left = M.overlay(stale, pending, 1500);
+  assert.equal(stale.groups[0].state, 'playing');
+  assert.equal(stale.groups[0].volume, 45);
+  assert.equal(left.length, 2, 'still waiting');
+  const fresh = snap(); fresh.groups[0].state = 'playing'; fresh.groups[0].volume = 45;
+  assert.equal(M.overlay(fresh, left, 1800).length, 0, 'confirmed');
+  const late = snap();
+  assert.equal(M.overlay(late, left, 7000).length, 0, 'never confirmed: dropped after 5 seconds');
+  assert.equal(late.groups[0].state, 'paused', 'and the speakers win');
+});
+
+test('grouping on screen moves rooms between groups until the speakers regroup', () => {
+  const s = snap();
+  M.overlay(s, [{kind: 'members', room: 'A', value: ['A', 'B'], sent: 0}], 100);
+  assert.deepEqual(s.groups.map(g => [g.coordinator, g.rooms.join()]), [['A', 'A,B'], ['C', 'C']]);
+  assert.equal(s.rooms.find(r => r.id === 'B').group, 'gA');
+  const t = snap(); t.groups[0].rooms = ['A', 'B', 'C']; t.groups = [t.groups[0]];
+  M.overlay(t, [{kind: 'members', room: 'A', value: ['A'], sent: 0}], 100);
+  assert.deepEqual(t.groups.map(g => [g.coordinator, g.rooms.join()]).sort(), [['A', 'A'], ['B', 'B'], ['C', 'C']], 'rooms that left stand alone');
+  // A room is found by membership, so a selection survives its group's new id.
+  assert.equal(M.groupWith(s, 'B').id, 'gA');
+});
+
 // ------------------------------------------------------------- the connector ----
 import {loadConnector} from './harness.mjs';
 import {household} from './sonos/household.mjs';
