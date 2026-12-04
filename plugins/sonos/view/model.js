@@ -25,10 +25,13 @@
   // Art from a music service's own image server (favorites, radio logos) goes by its full
   // URL when the manifest declares that server; anything else has no picture.
   const ART_HOSTS = /^https:\/\/(i\.scdn\.co|is[1-5]-ssl\.mzstatic\.com|m\.media-amazon\.com|resources\.tidal\.com|lh3\.googleusercontent\.com|cdn-profiles\.tunein\.com|cdn-radiotime-logos\.tunein\.com|e-cdns-images\.dzcdn\.net)\//;
+  // Dashledge takes an image query of letters, digits and - _ . ~ = & , : % + only; a local
+  // file's art names its path, with characters such as ( ) ! ' that are escaped here.
+  const safeQuery = q => q.replace(/[^A-Za-z0-9\-_.~=&,:%+]/gu, c => encodeURIComponent(c).replace(/[!'()*]/g, x => '%' + x.charCodeAt(0).toString(16).toUpperCase()));
   function artPath(url) {
     if (!url || typeof url !== 'string') return '';
     const m = /^https?:\/\/[^/]+:1400\/(getaa\?.+)$/.exec(url) || /^\/?(getaa\?.+)$/.exec(url);
-    if (m) return m[1];
+    if (m) { const [route, query] = [m[1].slice(0, 6), m[1].slice(6)]; return route + safeQuery(query); }
     return ART_HOSTS.test(url) ? url : '';
   }
 

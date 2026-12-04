@@ -21,6 +21,8 @@ test('art is a getaa path on the anchor, whatever host the player named', () => 
   assert.equal(M.artPath('https://i.scdn.co/image/abc'), 'https://i.scdn.co/image/abc', 'a declared art server keeps its URL');
   assert.equal(M.artPath('https://evil.example/image/abc'), '');
   assert.equal(M.artPath(null), '');
+  assert.equal(M.artPath('http://192.168.1.225:1400/getaa?u=x-file-cifs%3a%2f%2fNAS%2f311%2520(1995)%2fDown!.mp3&v=2175'),
+    'getaa?u=x-file-cifs%3a%2f%2fNAS%2f311%2520%281995%29%2fDown%21.mp3&v=2175', 'a local file’s path escaped for Dashledge');
 });
 
 test('position runs on while playing and stops at the end', () => {
