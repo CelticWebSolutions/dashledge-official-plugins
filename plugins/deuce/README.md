@@ -76,7 +76,7 @@ The connector stores the last scoreboard for each tour, up to 1 MiB, so a restar
 
 ## Fonts
 
-Deuce bundles no fonts. It uses fonts that ship with macOS: DIN Condensed and DIN Alternate for boards and digits, Avenir Next for text, and the system serif (New York) for the Draw sheet.
+Deuce bundles no fonts. It uses fonts that ship with macOS: DIN Condensed and DIN Alternate for boards and digits, Avenir Next for text, and the system serif (New York) for the Draw sheet. On Windows and Linux the system's own sans-serif and serif stand in.
 
 ## Not affiliated
 
@@ -84,4 +84,5 @@ Deuce isn't made or endorsed by the feed's owner, the ATP, the WTA, the ITF or a
 
 ## Changes
 
+- **1.0.1:** The README says which fonts stand in on Windows and Linux, now that Dashledge also runs there.
 - **1.0.0:** First release: live matches, the order of play, results, players to follow and the next tournament, in three looks (Centre Court, Scoreboard and Draw sheet), with the court in each tournament's surface colour.

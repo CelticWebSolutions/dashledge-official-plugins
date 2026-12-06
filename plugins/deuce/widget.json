@@ -3,7 +3,7 @@
   "id": "plugin.dashledge.deuce",
   "title": "Deuce",
   "description": "Live ATP and WTA tennis: an umpire's scoreboard, the order of play by court, results and the players you follow.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "category": "Sports",
   "icon": "icon.svg",
   "license": "MIT",
