@@ -46,9 +46,11 @@ description=$(jq -r '.description // ""' "$dir/widget.json")
 chars=$(jq -r '.description // "" | length' "$dir/widget.json")
 [ "$chars" -le 140 ] || die "$dir/widget.json's description is $chars characters; the Marketplace summary allows 140. Shorten it in a new version."
 
-# What changed: this version's line in the README's Changes list (check.sh requires it).
-changes=$(grep -E "^- \*\*${version//./\\.}:\*\* " "$dir/README.md" | head -1 | sed -E 's/^- \*\*[^*]+:\*\* //')
+# What changed: this version's whole entry in the README's Changes list, with its wrapped
+# lines (check.sh requires it). The registry takes notes of up to 1000 characters.
+changes=$(bash scripts/changes.sh "$dir/README.md" "$version")
 [ -n "$changes" ] || die "$dir/README.md has no Changes line for $version."
+[ "${#changes}" -le 1000 ] || die "$dir/README.md's Changes entry for $version is ${#changes} characters; listing notes allow 1000. Shorten it."
 
 # New grants: what this version declares that the last release didn't. Existing users
 # approve those before the update installs; without any, it installs on its own.
