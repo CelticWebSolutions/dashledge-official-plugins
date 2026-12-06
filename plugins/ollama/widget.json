@@ -3,7 +3,7 @@
   "id": "plugin.dashledge.ollama",
   "title": "Ollama",
   "description": "What each of your Ollama servers has loaded, its memory on GPU and CPU and when it unloads, beside the models installed there.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "category": "AI & development",
   "icon": "icon.svg",
   "license": "MIT",

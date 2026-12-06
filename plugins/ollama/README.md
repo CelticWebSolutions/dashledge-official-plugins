@@ -1,6 +1,6 @@
 # Ollama
 
-What your [Ollama](https://ollama.com) servers have in memory right now, and what they have installed. Each loaded model shows its size, how much of it sits on the GPU and how much in system memory, its context length and when Ollama unloads it, counting down. **Stop** unloads a model and **Keep loaded** keeps it until you stop it. Add one connection per machine, up to eight: a GPU box, a workstation, this Mac.
+What your [Ollama](https://ollama.com) servers have in memory right now, and what they have installed. Each loaded model shows its size, how much of it sits on the GPU and how much in system memory, its context length and when Ollama unloads it, counting down. **Stop** unloads a model and **Keep loaded** keeps it until you stop it. Add one connection per machine, up to eight: a GPU box, a workstation, this computer.
 
 ## What it shows
 
@@ -55,7 +55,7 @@ Dashledge 0.10.0 or later. In Widget Studio, add a connection for each machine:
 - **Ollama URL:** the address Ollama listens on, such as `http://192.168.1.20:11434/`. A path is kept, for Ollama served under one behind a reverse proxy.
 - **Bearer token:** leave it empty for plain Ollama, which has no password. Fill it in only when a reverse proxy in front of Ollama asks for `Authorization: Bearer …`. Dashledge adds it to requests for that address only.
 
-Ollama answers only its own machine at first. To reach it from this Mac:
+Ollama answers only its own machine at first. To reach it from this computer:
 
 - With the Ollama app on a Mac or Windows PC, open its **Settings** and turn on **Expose Ollama to the network**.
 - On Linux, run `sudo systemctl edit ollama.service`, add `Environment="OLLAMA_HOST=0.0.0.0"` under `[Service]`, then `sudo systemctl restart ollama`.
@@ -79,7 +79,7 @@ The last good reading of each server and its hour are stored, up to 256 KiB, so 
 ## Credits
 
 - The Dashboard's layout follows Dashledge's own oMLX widget.
-- Colours, type and shapes from ollama.com's stylesheet (Tailwind's neutral scale, the size pill's `#ddf4ff` and blue-600, cyan for cloud models) and the Ollama app's open-source interface ([ollama/ollama](https://github.com/ollama/ollama), `app/ui`) for the dark greys, green and red. The rounded face is the system's SF Pro Rounded, as ollama.com asks for; the Terminal look uses the system monospace. Nothing is bundled.
+- Colours, type and shapes from ollama.com's stylesheet (Tailwind's neutral scale, the size pill's `#ddf4ff` and blue-600, cyan for cloud models) and the Ollama app's open-source interface ([ollama/ollama](https://github.com/ollama/ollama), `app/ui`) for the dark greys, green and red. The rounded face is the system's SF Pro Rounded, as ollama.com asks for, and on Windows and Linux the system's own sans-serif stands in; the Terminal look uses the system monospace. Nothing is bundled.
 - The Terminal look's wording follows the `ollama` CLI (`cmd/cmd.go`, `format/bytes.go`, `format/time.go`).
 - The mark is the plugin's own drawing, not Ollama's llama.
 
@@ -87,4 +87,5 @@ Ollama is a trademark of Ollama, Inc. This plugin is not made by or affiliated w
 
 ## Changes
 
+- **1.0.1:** This page says "this computer" instead of "this Mac", and which type stands in on Windows and Linux.
 - **1.0.0:** First release. Loaded models per server with their size, GPU and CPU split, context and unload countdown, installed models with capabilities, size, family and age, Stop and Keep loaded, several servers per placement, and three looks, Dashboard (memory over the last hour, resident models with activity, tiles), Library and Terminal, each light and dark.
