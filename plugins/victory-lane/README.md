@@ -57,8 +57,9 @@ The connector stores the last races and points, up to 1 MiB, so a restart shows 
 
 Victory Lane isn't made or endorsed by its data source, INDYCAR, NASCAR or any team. Series, driver and team names are shown as the data source serves them. It ships no logos or marks.
 
-Its type is Futura, DIN Condensed, Rockwell and Avenir Next Condensed, which come with macOS. Nothing is bundled.
+Its type is Futura, DIN Condensed, Rockwell and Avenir Next Condensed, which come with macOS; on Windows and Linux the system's own sans-serif and serif stand in. Nothing is bundled.
 
 ## Changes
 
+- **1.0.1:** This page says which type stands in on Windows and Linux.
 - **1.0.0:** First release: IndyCar, Cup, O'Reilly and Truck series in three looks.
