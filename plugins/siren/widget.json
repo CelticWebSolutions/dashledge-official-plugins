@@ -3,7 +3,7 @@
   "id": "plugin.dashledge.siren",
   "title": "Siren",
   "description": "Live AFL scores from a free public feed: scores as goals.behinds (total), the quarter and margin, each round's fixtures and the ladder.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "category": "Sports",
   "icon": "icon.svg",
   "license": "MIT",
