@@ -3,7 +3,7 @@
   "id": "plugin.dashledge.caseta",
   "title": "Lutron Caseta",
   "description": "Your Caseta home by room, drawn as its dimmers, switches and Pico remotes: press them like the real ones, plus scenes and fans.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "category": "Home",
   "icon": "icon.svg",
   "license": "MIT",

@@ -21,9 +21,9 @@ Your [Lutron Caseta](https://www.casetawireless.com) home on the Edge, room by r
 
 The connection form walks you through it. **Find bridge** runs as the form opens: Dashledge looks for Lutron bridges on your network over Bonjour and fills in the **Smart Bridge address** with the bridge's name, such as `lutron-01abc234.local`. The name keeps working when your router gives the bridge a new IP address, so there's nothing to reserve. If the bridge isn't found, type its IP address from the Lutron app (Settings › Advanced › Integration › Network Info).
 
-If this Mac already paired with that bridge, the form says so and you can connect without pairing again.
+If this computer already paired with that bridge, the form says so and you can connect without pairing again.
 
-Then press **Pair with bridge**, and press the small black button on the back of the Smart Bridge within 3 minutes. Dashledge makes its own key on this Mac and the bridge signs a certificate for it. Dashledge keeps both in its encrypted store; the plugin never sees them. The bridge lists the pairing as "Dashledge" in the Lutron app. **Test** pings the bridge with that certificate.
+Then press **Pair with bridge**, and press the small black button on the back of the Smart Bridge within 3 minutes. Dashledge makes its own key on this computer and the bridge signs a certificate for it. Dashledge keeps both in its encrypted store; the plugin never sees them. The bridge lists the pairing as "Dashledge" in the Lutron app. **Test** pings the bridge with that certificate.
 
 ## Settings (per placement)
 
@@ -50,4 +50,5 @@ The device model, the LEAP requests and the bridge's reply shapes follow [pylutr
 
 ## Changes
 
+- **1.0.1:** The pairing steps say "this computer" instead of "this Mac", now that Dashledge also runs on Windows and Linux.
 - **1.0.0:** first release. Rooms of Caseta hardware: wall and plug-in dimmers, switches, fan controls, shades and Pico remotes you can press, in four finishes, plus scenes and occupancy, over a paired LEAP session.
