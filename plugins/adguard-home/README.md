@@ -40,8 +40,8 @@ It looks like AdGuard Home's own dashboard, laid out for a touch display, in a l
 
 Dashledge 0.10.0 or later. In Widget Studio, add a connection with:
 
-- **AdGuard Home address:** the address you open its web interface at, such as `http://192.168.1.2/` or `http://adguard.local:3000/`. If it's served under a path behind a reverse proxy, include the path. Use `http://` on your own network, or `https://` only when this Mac trusts AdGuard Home's certificate.
-- **Username** and **Password:** the ones you sign in to AdGuard Home with, chosen in its setup wizard. Type the password carefully: five wrong tries lock this Mac out of AdGuard Home for 15 minutes.
+- **AdGuard Home address:** the address you open its web interface at, such as `http://192.168.1.2/` or `http://adguard.local:3000/`. If it's served under a path behind a reverse proxy, include the path. Use `http://` on your own network, or `https://` only when this computer trusts AdGuard Home's certificate.
+- **Username** and **Password:** the ones you sign in to AdGuard Home with, chosen in its setup wizard. Type the password carefully: five wrong tries lock this computer out of AdGuard Home for 15 minutes.
 
 **Test** reads `control/status`. Add up to four AdGuard Home connections to a placement; the first is the primary.
 
@@ -68,4 +68,5 @@ AdGuard is a trademark of AdGuard Software Ltd. This plugin is not made by or af
 
 ## Changes
 
+- **1.0.1:** Connection help and the refused-password message say "this computer" instead of "this Mac", now that Dashledge also runs on Windows and Linux.
 - **1.0.0:** First release. Protection with Pause for 1 minute, 10 minutes or an hour, Resume and the switch; AdGuard Home's four cards, a queries chart and the average processing time; top blocked domains and clients, upstreams and the query log; several servers summed in one placement; AdGuard Home 1.0 and Classic looks, each light and dark.

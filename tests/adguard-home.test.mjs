@@ -168,7 +168,7 @@ test('a refused password on the only server shows the fix, not a blank widget', 
   const p = m.problem(d);
   assert.equal(p.kind, 'auth');
   assert.equal(p.fix, true);
-  assert.match(p.message, /locks this Mac out for 15 minutes/);
+  assert.match(p.message, /locks this computer out for 15 minutes/);
 });
 
 test('an address that isn’t AdGuard Home says so', async () => {
