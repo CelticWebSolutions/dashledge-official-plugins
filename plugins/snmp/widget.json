@@ -3,7 +3,7 @@
   "id": "plugin.dashledge.snmp",
   "title": "SNMP Monitor",
   "description": "Traffic, load, memory, storage and health from switches, servers, UPSes and printers over SNMP v2c or v3.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "minAppVersion": "0.20.0",
   "homepage": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/snmp",
   "license": "MIT",
@@ -40,8 +40,8 @@
         "label": "SNMP v2c",
         "setup": {
           "steps": [
-            "Turn on SNMP v2c on the device, read-only. On Linux, install snmpd and add “rocommunity <community> <this Mac’s IP>” to /etc/snmp/snmpd.conf. On Proxmox, the same on the node. On Unraid, install the SNMP plugin.",
-            "Allow this Mac’s address, if the device limits who may ask.",
+            "Turn on SNMP v2c on the device, read-only. On Linux, install snmpd and add “rocommunity <community> <this computer’s IP>” to /etc/snmp/snmpd.conf. On Proxmox, the same on the node. On Unraid, install the SNMP plugin.",
+            "Allow this computer’s address, if the device limits who may ask.",
             "Copy the device’s address and its read-only community."
           ],
           "credential": {

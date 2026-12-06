@@ -15,7 +15,7 @@ In Widget Studio, open **SNMP Monitor** and add a connection for each device. It
 
 Turning SNMP on:
 
-- **Linux, Proxmox nodes and VMs:** install `snmpd`. For v2c, add `rocommunity <community> <this Mac's IP>` to `/etc/snmp/snmpd.conf`. For v3, stop `snmpd`, add `createUser <name> SHA-256 <passphrase> AES <passphrase>` to `/var/lib/snmp/snmpd.conf` and `rouser <name> priv` to `/etc/snmp/snmpd.conf`, then start it. Make sure it listens beyond localhost (`agentAddress udp:161`).
+- **Linux, Proxmox nodes and VMs:** install `snmpd`. For v2c, add `rocommunity <community> <this computer's IP>` to `/etc/snmp/snmpd.conf`. For v3, stop `snmpd`, add `createUser <name> SHA-256 <passphrase> AES <passphrase>` to `/var/lib/snmp/snmpd.conf` and `rouser <name> priv` to `/etc/snmp/snmpd.conf`, then start it. Make sure it listens beyond localhost (`agentAddress udp:161`).
 - **Unraid:** install the SNMP plugin from Community Applications and set its community.
 - **Switches, routers, UPS cards and printers:** turn on read-only SNMP in their web interface. Prefer v3 where the device offers it, and avoid the default `public` community.
 
@@ -62,4 +62,5 @@ The connector reads every device every 10 seconds: its system group, then each i
 
 ## Changes
 
+- **1.0.1:** The setup steps say "this computer" in place of "this Mac", since Dashledge runs on Windows and Linux too.
 - **1.0.0:** First release.
