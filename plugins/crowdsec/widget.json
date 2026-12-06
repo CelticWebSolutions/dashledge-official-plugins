@@ -3,7 +3,7 @@
   "id": "plugin.dashledge.crowdsec",
   "title": "CrowdSec",
   "description": "Live attacks on your servers from CrowdSec: a glowing threat map, a Cold War board with a DEFCON level, and top attackers and bans.",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "category": "Servers & storage",
   "icon": "icon.svg",
   "license": "MIT",
@@ -38,7 +38,7 @@
       "intro": "Maps the attacks your CrowdSec Local API has seen in the last 24 hours, with the IPs it has banned. Dashledge signs in as a CrowdSec machine, which can read alerts and lift bans.",
       "steps": [
         "On the CrowdSec host, add a machine just for Dashledge: cscli machines add dashledge --password 'a-long-password' (in Docker: docker exec crowdsec cscli machines add …). Don't reuse your agent's own machine.",
-        "Make the Local API reachable from this Mac. It listens on 127.0.0.1:8080 by default: set api.server.listen_uri to 0.0.0.0:8080 in config.yaml, or publish port 8080 from the container.",
+        "Make the Local API reachable from this computer. It listens on 127.0.0.1:8080 by default: set api.server.listen_uri to 0.0.0.0:8080 in config.yaml, or publish port 8080 from the container.",
         "Enter the Local API's address, such as http://crowdsec.local:8080/, and the machine name and password from step 1."
       ],
       "link": {
@@ -133,7 +133,7 @@
       "label": "Announce DEFCON changes aloud",
       "type": "toggle",
       "default": false,
-      "help": "Says the new DEFCON level in your Dashledge voice when attacks rise or ease, while the war board is on screen."
+      "help": "Says the new DEFCON level in your Dashledge voice when attacks rise or ease, while the war board is on screen. On the Mac only for now."
     }
   ],
   "connector": {

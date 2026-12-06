@@ -171,7 +171,7 @@
         const q = text.trim();
         if (!q) {
           if (!zone || !payload?.home) return [];
-          return [{id: 'zone', title: `Use this Mac's time zone`, detail: zone.name}];
+          return [{id: 'zone', title: `Use this computer's time zone`, detail: zone.name}];
         }
         const found = M.searchPlaces(q, PLACES, 8);
         for (const p of found) offered.set(placeId(p), p);
@@ -207,7 +207,7 @@
     const zone = M.zonePlace(ZONE, PLACES);
     const zoneButton = $('picker-zone');
     zoneButton.hidden = !zone || !payload?.home;
-    if (zone) zoneButton.textContent = `Use this Mac's time zone (${zone.name})`;
+    if (zone) zoneButton.textContent = `Use this computer's time zone (${zone.name})`;
     picker.hidden = false;
   }
 

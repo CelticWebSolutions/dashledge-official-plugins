@@ -23,7 +23,7 @@ The widget reads the CrowdSec **Local API** (LAPI) as a CrowdSec *machine*. A bo
    ```
 
    Don't reuse your agent's own machine.
-2. Make the Local API reachable from your Mac. It listens on `127.0.0.1:8080` by default. Set `api.server.listen_uri: 0.0.0.0:8080` in `config.yaml`, or publish port 8080 from the container.
+2. Make the Local API reachable from your computer. It listens on `127.0.0.1:8080` by default. Set `api.server.listen_uri: 0.0.0.0:8080` in `config.yaml`, or publish port 8080 from the container.
 3. In Dashledge, add a connection with the Local API's address, such as `http://crowdsec.local:8080/`, and the machine name and password.
 
 Locations come from CrowdSec's GeoIP enrichment (`crowdsecurity/geoip-enrich`, installed with the default collections). Alerts without coordinates appear at the middle of their country.
@@ -38,9 +38,9 @@ Locations come from CrowdSec's GeoIP enrichment (`crowdsecurity/geoip-enrich`, i
 
 ## Where your server is
 
-Attacks fly to your server's city. At first the widget guesses it from this Mac's time zone, so America/New_York lands on New York, and says so next to the location. To change it, tap the location on any view: the chip on the map, the button in Intel, or **TARGET** on the war board. Type a city on Dashledge's keyboard, such as `Buffalo` or `Springfield, IL`, or a US ZIP code such as `14201`, and tap the right one. Matches appear as you type, and a typo such as `Bufalo` or the first digits of a ZIP code are enough; on Dashledge 0.13.0 and earlier, tap Search to see them. Paste `latitude, longitude` instead for an exact spot. After you choose, you can give the place your own name, such as `Home lab`, which the map, Intel and the war board show instead of the town; keep the town's name to skip it. The choice belongs to the CrowdSec connection, so every placement of it agrees. The cities and ZIP codes ship with the widget, so the search never goes online. A ZIP code lands on the Census Bureau's point for it, which is close enough for the map but isn't an address.
+Attacks fly to your server's city. At first the widget guesses it from this computer's time zone, so America/New_York lands on New York, and says so next to the location. To change it, tap the location on any view: the chip on the map, the button in Intel, or **TARGET** on the war board. Type a city on Dashledge's keyboard, such as `Buffalo` or `Springfield, IL`, or a US ZIP code such as `14201`, and tap the right one. Matches appear as you type, and a typo such as `Bufalo` or the first digits of a ZIP code are enough; on Dashledge 0.13.0 and earlier, tap Search to see them. Paste `latitude, longitude` instead for an exact spot. After you choose, you can give the place your own name, such as `Home lab`, which the map, Intel and the war board show instead of the town; keep the town's name to skip it. The choice belongs to the CrowdSec connection, so every placement of it agrees. The cities and ZIP codes ship with the widget, so the search never goes online. A ZIP code lands on the Census Bureau's point for it, which is close enough for the map but isn't an address.
 | Attacks from the last | Hour, 6 hours or 24 hours |
-| Announce DEFCON changes aloud | Says the new DEFCON level in your Dashledge voice while the war board is on screen. Off by default |
+| Announce DEFCON changes aloud | Says the new DEFCON level in your Dashledge voice while the war board is on screen. Needs Dashledge's voice, which is on the Mac only for now. Off by default |
 
 ## What it may do
 
@@ -64,6 +64,7 @@ The world map and the list of cities are generated from [Natural Earth](https://
 
 ## Changes
 
+- **1.4.1:** Says "this computer" instead of "this Mac", now that Dashledge also runs on Windows and Linux: the time zone button and the connection steps. The spoken DEFCON option says it needs Dashledge's voice, which is on the Mac only for now.
 - **1.4.0:** CrowdSec is now a Dashledge plugin, `plugin.dashledge.crowdsec`, built in Dashledge's official plugins.
 - **1.3.0:** Search for your server's place as you type, on Dashledge 0.14.0 or later: matches appear while you type, forgive a typo, and the first digits of a US ZIP code list the codes. After choosing, you can give the place your own name, such as Home lab. Older Dashledge still lists matches after Search.
 - **1.2.2:** The war board runs at full speed on the Edge again; 1.2.1 had slowed it to about one frame a second.
