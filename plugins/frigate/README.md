@@ -18,7 +18,7 @@ A placement plays at most four cameras live, the first four in its order. Dashle
 
 Choose how Dashledge reaches Frigate when you add the connection:
 
-- **Signed in (port 8971 or a proxy).** Frigate's authenticated port, at home (`https://frigate.local:8971/`) or from outside through your proxy (`https://cameras.example.com/`). Enter a Frigate user's name and password. A user with the viewer role is enough. Frigate's own certificate on port 8971 is self-signed, and Dashledge accepts only certificates this Mac trusts: give Frigate a trusted one ([Frigate's TLS guide](https://docs.frigate.video/configuration/tls)), or set its certificate to **Always Trust** in Keychain Access.
+- **Signed in (port 8971 or a proxy).** Frigate's authenticated port, at home (`https://frigate.local:8971/`) or from outside through your proxy (`https://cameras.example.com/`). Enter a Frigate user's name and password. A user with the viewer role is enough. Frigate's own certificate on port 8971 is self-signed, and Dashledge accepts only a certificate this computer trusts: give Frigate a trusted one ([Frigate's TLS guide](https://docs.frigate.video/configuration/tls)), or export Frigate's certificate from your browser and paste it in the connection's **CA certificate** field. It's trusted for that address only.
 - **On my network (port 5000, no sign-in).** Frigate's internal port, such as `http://frigate.local:5000/`. Anyone on your network can use it, so keep it off networks you don't trust.
 
 Both work from anywhere Dashledge can reach the address. If you serve Frigate under a path, such as `https://example.com/frigate/`, include the path.
@@ -63,6 +63,7 @@ Cameras that Frigate plays with its jsmpeg player, because go2rtc doesn't restre
 
 ## Changes
 
+- **1.0.3:** The connection form and this page say "this computer" instead of "this Mac", and a self-signed certificate is pasted in the connection's **CA certificate** field instead of trusted in Keychain Access, so it works on Windows and Linux too.
 - **1.0.2:** A shorter description, within the 140 characters a Marketplace listing allows, so the release's listing is used as it is.
 - **1.0.1:** In the standard look, live video is the camera's `<video>` itself, composited by macOS at the camera's own frame rate, so it plays smoothly on the Edge. It was drawn onto a canvas, which WebKit updates unevenly in a widget's frame; the video had shown black because the view cloned it from a template, which leaves a WebKit `<video>` without its video layer. The blurred backdrop, the frame held while video reconnects, and the monitor looks are unchanged.
 - **1.0.0:** First release: live video and snapshots for one camera or several, detections, and the CRT security monitor look.
