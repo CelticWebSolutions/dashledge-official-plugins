@@ -117,8 +117,12 @@ function features(value) {
   if (value && typeof value === 'object') return Object.keys(value);
   return [];
 }
-function kindOf(feats) {
-  if (feats.includes('gateway')) return 'gateway';
+// Some consoles leave `gateway` out of their features: Network 11.1 lists a UDM Pro Max
+// with only ["switching"]. Gateway and console models count as the gateway too. A Cloud
+// Key (UCK) is a console without routing, so it stays out.
+const GATEWAY_MODEL = /^(UDM|UDR|UDW|UCG|UXG|USG|EFG|UX7?\b|Dream Machine|Dream Router|Cloud Gateway|Security Gateway|Gateway)/i;
+function kindOf(feats, model = '') {
+  if (feats.includes('gateway') || GATEWAY_MODEL.test(model)) return 'gateway';
   if (feats.includes('accessPoint')) return 'ap';
   if (feats.includes('switching')) return 'switch';
   return 'other';
@@ -133,7 +137,7 @@ function device(record) {
     id: id(record.id),
     name: str(record.name, 80) || str(record.model, 40) || 'Unnamed device',
     model: str(record.model, 40),
-    kind: kindOf(feats),
+    kind: kindOf(feats, str(record.model, 40)),
     state: STATES.has(state) ? state : 'UNKNOWN',
     firmware: str(record.firmwareVersion, 40),
     // Network 9.3 and older leave these out of the list; device details fill them in.

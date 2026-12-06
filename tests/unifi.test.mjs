@@ -88,6 +88,23 @@ test('the first site’s devices, clients and statistics arrive in one object, r
   assert.ok(c.requests.every(r => r.method === 'GET'));
 });
 
+test('a console listed with only switching, like a UDM Pro Max on Network 11.1, is still the gateway', async () => {
+  const udm = {...devices.data[0], name: 'Dream Machine', model: 'UDM Pro Max', features: ['switching']};
+  const c = start({respond: unifi({devices: {json: {...devices, data: [udm, ...devices.data.slice(1)]}}})});
+  await c.settle();
+  const site = c.last().detail[SITE];
+  assert.equal(site.devices.items.find(d => d.id === GW).kind, 'gateway');
+  assert.equal(site.devices.items.filter(d => d.kind === 'gateway').length, 1, 'switches stay switches');
+  assert.equal(site.stats[GW].rx, 412700000, 'its uplink rates are read as the internet');
+  assert.deepEqual(site.stats[GW].history, [[START, 412700000, 18400000]]);
+  for (const model of ['UCK-G2-Plus', 'USW-Pro-24', 'U6-Pro', 'UXBSDM']) {
+    const other = {...devices.data[1], model, features: ['switching']};
+    const d = start({respond: unifi({devices: {json: {...devices, data: [other]}}})});
+    await d.settle();
+    assert.notEqual(d.last().detail[SITE].devices.items[0].kind, 'gateway', model + ' isn’t a gateway');
+  }
+});
+
 test('the view model puts the internet first, then problems and the client split', async () => {
   const c = start({respond: unifi()});
   await c.settle();

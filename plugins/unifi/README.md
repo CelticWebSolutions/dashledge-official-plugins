@@ -37,7 +37,7 @@ The connection form in Widget Studio walks you through it, with a link to UniFi'
 
 - **Console address:** the console's own address, such as `https://192.168.1.1/`. Not `unifi.ui.com`. The plugin adds `proxy/network/integration/v1/` itself.
 - **API key:** in UniFi Network, **Settings → Control Plane → Integrations**, create an API key and copy it. UniFi shows it once.
-- **CA certificate:** consoles use a self-signed certificate. If Test says it isn't trusted, export the console's certificate from your browser and paste it in the form's **CA certificate** field. It's trusted for that console's address only.
+- **CA certificate:** consoles use a self-signed certificate. If Test says it isn't trusted, export the console's certificate from your browser and paste it in the form's **CA certificate** field. It's trusted for that console's address only. The certificate names the console `unifi.local`, not its IP address, so with an address like `https://192.168.1.1/` Test still reports a name mismatch. Use `https://unifi.local/` instead. If your network doesn't resolve that name, add it to your hosts file with an IPv6 line as well as the IPv4 one: with only an IPv4 line, macOS waits 5 seconds for an IPv6 answer, which uses up the connection's whole timeout.
 
 **Test** reads `proxy/network/integration/v1/sites`. A wrong key fails with HTTP 401.
 
@@ -59,4 +59,5 @@ The icon and header mark are drawn for this plugin: a wireless arc over a dot on
 
 ## Changes
 
+- **1.0.1:** A console whose device list leaves out the gateway feature, such as a UDM Pro Max on UniFi Network 11.1, is read as the gateway again, so Internet Activity shows its rates.
 - **1.0.0:** First release. The internet link's health and throughput, every UniFi device with offline devices and firmware updates flagged, and the wired and wireless client count, for the site each placement chooses.
