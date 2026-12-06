@@ -3,7 +3,7 @@
   "id": "plugin.dashledge.dispatcharr",
   "title": "Dispatcharr",
   "description": "Live TV from your Dispatcharr: one channel or two side by side, the channel guide, who's watching what, and controls to manage streams.",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "category": "Music & media",
   "icon": "icon.svg",
   "license": "MIT",
