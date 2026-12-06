@@ -493,6 +493,8 @@ test('playing opens one Audiobookshelf session, syncs it as Dashledge reports, a
   const [, , open] = sent[0];
   assert.equal(open.forceDirectPlay, true);
   assert.equal(open.deviceInfo.clientName, 'Dashledge');
+  assert.equal(open.deviceInfo.model, 'Dashledge', 'named for Dashledge on every system, not a Mac');
+  assert.equal(open.deviceInfo.manufacturer, undefined);
   assert.ok(open.supportedMimeTypes.includes('audio/mpeg'));
   const syncs = sent.filter(([, u]) => u === `api/session/${SESSION}/sync`).map(([, , b]) => b);
   assert.deepEqual(syncs.map(b => [b.currentTime, b.timeListening]), [[26610, 12], [26625, 15], [26630, 5]],

@@ -2,8 +2,8 @@
   "apiVersion": 2,
   "id": "plugin.dashledge.audiobookshelf",
   "title": "ChapterCue",
-  "description": "An audiobook player for Audiobookshelf: your library, series and authors, and chapters, bookmarks, speed and sleep, played on this Mac.",
-  "version": "2.0.0",
+  "description": "An audiobook player for Audiobookshelf: your library, series and authors, and chapters, bookmarks, speed and sleep, played right here.",
+  "version": "2.0.1",
   "category": "Music & media",
   "icon": "icon.svg",
   "license": "MIT",
@@ -22,7 +22,7 @@
       "api/libraries"
     ],
     "setup": {
-      "intro": "Plays your Audiobookshelf books and podcasts on this Mac, streamed as they play, and shows who's listening, with the chapter and time left, beside your Continue Listening, the newest books and podcast episodes, and your libraries' totals.",
+      "intro": "Plays your Audiobookshelf books and podcasts on this computer, streamed as they play, and shows who's listening, with the chapter and time left, beside your Continue Listening, the newest books and podcast episodes, and your libraries' totals.",
       "steps": [
         "Copy the address you open Audiobookshelf at, with its port, such as http://tower.local:13378/. If it sits behind a path, such as /audiobookshelf, include the path.",
         "Sign in to Audiobookshelf as an admin and open Settings → API Keys, then choose Add API Key.",

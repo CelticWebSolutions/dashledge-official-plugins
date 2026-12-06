@@ -124,7 +124,7 @@ function device(info) {
   const machine = str(d.deviceName, 60) || [str(d.manufacturer, 40), str(d.model, 40)].filter(Boolean).join(' ');
   const browser = str(d.browserName, 40), os = str(d.osName, 40);
   const where = machine || [browser, os].filter(Boolean).join(' on ');
-  return [client, where].filter(Boolean).join(' · ').slice(0, 120);
+  return [client, where === client ? '' : where].filter(Boolean).join(' · ').slice(0, 120);
 }
 
 // Audiobookshelf's play methods (server/utils/constants.js PlayMethod).
@@ -497,7 +497,7 @@ function due() {
 // --- Playing on this Mac ------------------------------------------------------------------
 
 // Who Audiobookshelf's Sessions page says is listening when this Mac plays.
-const PLAYER = {clientName: 'Dashledge', clientVersion: '1.1.0', manufacturer: 'Apple', model: 'Mac'};
+const PLAYER = {clientName: 'Dashledge', clientVersion: '1.1.0', model: 'Dashledge'};
 // What Dashledge's player streams as it is (direct play). Anything else, Audiobookshelf
 // converts as it plays (HLS, through `stream`), as its own apps ask it to.
 const DIRECT = ['audio/mpeg', 'audio/mp3', 'audio/mp4', 'audio/x-m4a', 'audio/x-m4b', 'audio/aac', 'audio/x-aac', 'audio/flac', 'audio/x-flac',
