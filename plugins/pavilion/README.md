@@ -85,8 +85,9 @@ The connector stores the last score panel, the board's match and the teams it ha
 
 Pavilion isn't made or endorsed by the scores service it reads, the ICC, or any board, league or club. Team names and badges belong to their owners and are shown as the service supplies them. The look is a tribute to old manual scoreboards in general, not to any ground's.
 
-Pavilion uses Bodoni 72, Baskerville, DIN Condensed and Copperplate, which come with macOS. It ships no fonts.
+Pavilion uses Bodoni 72, Baskerville, DIN Condensed and Copperplate, which come with macOS; on Windows and Linux the system's own serif and sans-serif stand in. It ships no fonts.
 
 ## Changes
 
+- **1.0.1:** This page says which type stands in on Windows and Linux.
 - **1.0.0:** First release: the pavilion board with batters, bowler and chase, Test days and stumps, results with runs per over, the day's ledger, teams to follow, and three looks (Pavilion, Scoreboard, Scorecard).
