@@ -1,6 +1,6 @@
 # Docker
 
-Every container on your Docker hosts, grouped by Compose project as Docker Desktop groups them, with each one's state, health, uptime, restarts, CPU and memory, and each host's counts, version and disk use. Containers that need attention come first. **Start**, **Stop** and **Restart** a container from the widget. Add several hosts, such as this Mac's Docker Desktop and an Unraid or TrueNAS server, and the widget shows them side by side.
+Every container on your Docker hosts, grouped by Compose project as Docker Desktop groups them, with each one's state, health, uptime, restarts, CPU and memory, and each host's counts, version and disk use. Containers that need attention come first. **Start**, **Stop** and **Restart** a container from the widget. Add several hosts, such as this computer's Docker Desktop and an Unraid or TrueNAS server, and the widget shows them side by side.
 
 Docker only answers on its own socket, so the widget reaches each host through a small socket proxy, [wollomatic/socket-proxy](https://github.com/wollomatic/socket-proxy), that you run beside Docker. The proxy passes on only the requests this widget makes and refuses everything else, such as creating, removing or exec-ing into containers.
 
@@ -42,24 +42,24 @@ Docker answers only on a socket file on its own machine (`/var/run/docker.sock`)
 - reading: the engine version, host info, the container list, each container's details and CPU and memory, the image list and disk use;
 - changing: start, stop and restart a container, and nothing else.
 
-Everything else, such as creating or removing containers, opening a shell in one or reading its logs, is refused. It mounts the socket read-only, runs with no extra privileges, and can be limited to answering only your Mac.
+Everything else, such as creating or removing containers, opening a shell in one or reading its logs, is refused. It mounts the socket read-only, runs with no extra privileges, and can be limited to answering only your computer.
 
 ### Connection types
 
 | Type | Use it when | Address | Sign-in |
 |---|---|---|---|
-| **Socket proxy** | Docker Desktop on this Mac, or a server on your home network (Unraid, TrueNAS, Synology, a Linux box) | `http://127.0.0.1:2375/` on this Mac; `http://<server address>:2375/` on a server | None. The proxy answers only the addresses you allow. |
-| **Socket proxy behind a sign-in** | The proxy sits behind a reverse proxy with a username and password, for example to reach it over https or from outside one network | `https://docker.example.lan/` | The reverse proxy's username and password. Dashledge keeps them in the Keychain. |
+| **Socket proxy** | Docker Desktop on this computer, or a server on your home network (Unraid, TrueNAS, Synology, a Linux box) | `http://127.0.0.1:2375/` on this computer; `http://<server address>:2375/` on a server | None. The proxy answers only the addresses you allow. |
+| **Socket proxy behind a sign-in** | The proxy sits behind a reverse proxy with a username and password, for example to reach it over https or from outside one network | `https://docker.example.lan/` | The reverse proxy's username and password. Dashledge keeps them in its encrypted store. |
 
-### This Mac's address
+### This computer's address
 
-A proxy on another machine should answer only your Mac. In the commands below, replace `192.168.1.20/32` with your Mac's address followed by `/32`. Dashledge's connection form fills this in for you when you copy a command from it. To look it up yourself: **System Settings → Network**, choose the connection you're using (Wi-Fi or Ethernet), then **Details**, and use **IP address**. If your Mac is on both Wi-Fi and Ethernet, list both, separated by a comma: `-allowfrom=192.168.1.20/32,192.168.1.21/32`.
+A proxy on another machine should answer only your computer. In the commands below, replace `192.168.1.20/32` with your computer's address followed by `/32`. Dashledge's connection form fills this in for you when you copy a command from it. To look it up yourself on a Mac: **System Settings → Network**, choose the connection you're using (Wi-Fi or Ethernet), then **Details**, and use **IP address**. On Windows: **Settings → Network & internet**, choose the connection, then **Properties**, and use **IPv4 address**. On Linux, run `ip -4 addr` and use the `inet` address of the connection you're using. If your computer is on both Wi-Fi and Ethernet, list both, separated by a comma: `-allowfrom=192.168.1.20/32,192.168.1.21/32`.
 
-Give your Mac a fixed address in your router (often called a DHCP reservation), so the proxy keeps recognising it.
+Give your computer a fixed address in your router (often called a DHCP reservation), so the proxy keeps recognising it.
 
-### Docker Desktop on this Mac
+### Docker Desktop on this computer
 
-Open **Terminal**, paste this, and press Return:
+Open a terminal (Terminal on the Mac, PowerShell on Windows), paste this, and press Enter:
 
 ```sh
 docker run -d --name dashledge-socket-proxy --restart unless-stopped \
@@ -70,7 +70,7 @@ docker run -d --name dashledge-socket-proxy --restart unless-stopped \
   '-allowPOST=^/(v1\.[0-9]+/)?containers/[a-zA-Z0-9_.-]+/(start|stop|restart)$'
 ```
 
-`-p 127.0.0.1:2375:2375` makes it reachable from this Mac only, so it can allow any caller (`-allowfrom=0.0.0.0/0`). In Dashledge, use the address `http://127.0.0.1:2375/`. On Windows, Docker Desktop takes the same command in PowerShell, written on one line.
+`-p 127.0.0.1:2375:2375` makes it reachable from this computer only, so it can allow any caller (`-allowfrom=0.0.0.0/0`). In Dashledge, use the address `http://127.0.0.1:2375/`. On Windows, Docker Desktop takes the same command in PowerShell, written on one line.
 
 ### Unraid
 
@@ -83,7 +83,7 @@ No terminal needed. In the Unraid web interface:
    - **Repository:** `wollomatic/socket-proxy:1`
    - **Network Type:** `Bridge`
    - **Extra Parameters:** `--cap-drop ALL --security-opt no-new-privileges --read-only --user 0:0`
-   - **Post Arguments** (all on one line, with this Mac's address in `-allowfrom`):
+   - **Post Arguments** (all on one line, with this computer's address in `-allowfrom`):
 
      ```text
      -listenip=0.0.0.0 -allowfrom=192.168.1.20/32 '-allowGET=^/(v1\.[0-9]+/)?(_ping|version|info|containers/json|containers/[a-zA-Z0-9_.-]+/(json|stats)|images/json|system/df)$' '-allowPOST=^/(v1\.[0-9]+/)?containers/[a-zA-Z0-9_.-]+/(start|stop|restart)$'
@@ -93,19 +93,19 @@ No terminal needed. In the Unraid web interface:
    - **Config Type** `Port`: Name `Proxy`, **Container Port** `2375`, **Host Port** `2375`, **Connection Type** `TCP`.
 5. Choose **Apply**. Unraid pulls the image and starts it.
 
-If you'd rather use Unraid's terminal (the **>_** button at the top right), run the Docker Desktop command above with `-p 2375:2375` instead of `-p 127.0.0.1:2375:2375`, and your Mac's address in `-allowfrom`. In Dashledge, use `http://<Unraid address>:2375/`, such as `http://192.168.1.8:2375/`.
+If you'd rather use Unraid's terminal (the **>_** button at the top right), run the Docker Desktop command above with `-p 2375:2375` instead of `-p 127.0.0.1:2375:2375`, and your computer's address in `-allowfrom`. In Dashledge, use `http://<Unraid address>:2375/`, such as `http://192.168.1.8:2375/`.
 
 ### TrueNAS SCALE (24.10 and later)
 
 1. Open **Apps**, choose **Discover Apps**, then the **⋮** menu at the top right, and **Install via YAML**.
-2. Name it `dashledge-socket-proxy`, paste the compose file below with your Mac's address in `-allowfrom`, and choose **Save**.
+2. Name it `dashledge-socket-proxy`, paste the compose file below with your computer's address in `-allowfrom`, and choose **Save**.
 3. In Dashledge, use `http://<TrueNAS address>:2375/`.
 
 ### Synology (DSM 7.2, Container Manager)
 
 1. Open **Container Manager**, choose **Project**, then **Create**.
 2. Name it `dashledge-socket-proxy`, pick a folder for it, and for **Source** choose **Create docker-compose.yml**.
-3. Paste the compose file below with your Mac's address in `-allowfrom`, then **Next** and **Done**.
+3. Paste the compose file below with your computer's address in `-allowfrom`, then **Next** and **Done**.
 4. In Dashledge, use `http://<Synology address>:2375/`.
 
 ### Portainer, Dockge or any Linux host
@@ -128,7 +128,7 @@ services:
     volumes: ["/var/run/docker.sock:/var/run/docker.sock:ro"]
     command:
       - -listenip=0.0.0.0
-      - -allowfrom=192.168.1.20/32 # this Mac's address
+      - -allowfrom=192.168.1.20/32 # this computer's address
       - -allowGET=^/(v1\.[0-9]+/)?(_ping|version|info|containers/json|containers/[a-zA-Z0-9_.-]+/(json|stats)|images/json|system/df)$$
       - -allowPOST=^/(v1\.[0-9]+/)?containers/[a-zA-Z0-9_.-]+/(start|stop|restart)$$
 ```
@@ -193,7 +193,7 @@ To see containers without being able to start or stop them, leave out the `-allo
 |---|---|---|
 | Test fails, or "Docker didn't answer" | The proxy isn't running, or the port is blocked | Check the container is running on the host, and that the address and port 2375 are right. |
 | "Not Docker" | The address is something else, such as Docker's own TLS port 2376 or the host's web interface | Use the proxy's port, 2375. |
-| Test returns 403, or "Proxy refuses" | The proxy doesn't recognise your Mac's address in `-allowfrom`, or the `-allowGET` line is missing | Check this Mac's address, including a second network connection. The proxy's log (`docker logs dashledge-socket-proxy`) names the address it refused. |
+| Test returns 403, or "Proxy refuses" | The proxy doesn't recognise your computer's address in `-allowfrom`, or the `-allowGET` line is missing | Check this computer's address, including a second network connection. The proxy's log (`docker logs dashledge-socket-proxy`) names the address it refused. |
 | "The socket proxy doesn't allow stopping containers" | `-allowPOST` is missing | Add the `-allowPOST` line, or turn off Container controls. |
 | "Sign-in refused" | The reverse proxy's username or password is wrong | Check them in the connection. |
 
@@ -222,5 +222,6 @@ Docker and Docker Desktop are trademarks of Docker, Inc. This plugin is not made
 
 ## Changes
 
+- **1.1.1:** Setup steps and this README work on any system: they say "this computer" instead of "this Mac", and say how to run the command and find the computer's address on Windows and Linux.
 - **1.1.0:** Three looks: Command center (the new default), Stacks board and Live table, with a CPU sparkline for every running container and a CPU graph for each host. Type in Inter and Geist Mono, the closest open faces to docker.com's.
 - **1.0.0:** First release. Containers by Compose project with state, health, uptime, restarts, CPU and memory; each host's counts, engine and disk use; Start, Stop and Restart with a second tap for Stop and Restart; several hosts side by side; Containers and Tiles looks, each light and dark.

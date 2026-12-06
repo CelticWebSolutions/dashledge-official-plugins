@@ -36,14 +36,14 @@ test('the manifest: socket proxy without auth or behind a sign-in, touch-gated w
   assert.equal(m.sources.setup.link.url, 'https://dashledge.com/docker-socket-proxy');
   // The copyable blocks: this Mac's command is the README's, the servers' answer only this Mac.
   const blocks = Object.fromEntries(m.sources.types[0].setup.commands.map(b => [b.label, b.text]));
-  assert.deepEqual(Object.keys(blocks), ['Docker Desktop on this Mac', 'Unraid: Post Arguments', 'Compose (TrueNAS, Synology, Portainer)', 'Terminal on a server']);
+  assert.deepEqual(Object.keys(blocks), ['Docker Desktop on this computer', 'Unraid: Post Arguments', 'Compose (TrueNAS, Synology, Portainer)', 'Terminal on a server']);
   for (const label of ['Unraid: Post Arguments', 'Compose (TrueNAS, Synology, Portainer)', 'Terminal on a server']) assert.ok(blocks[label].includes('-allowfrom={thisMac}'), label);
   assert.ok(blocks['Compose (TrueNAS, Synology, Portainer)'].includes('(start|stop|restart)$$'), 'compose writes $ as $$');
   assert.ok(m.sources.types[1].setup.commands.some(b => b.text.includes('-allowfrom=caddy')));
   // The command the form links to: only start, stop and restart may be posted, the socket read-only.
   const readme = readFileSync(new URL('../plugins/docker/README.md', import.meta.url), 'utf8');
   const command = /```sh\n(docker run[\s\S]*?)```/.exec(readme)[1];
-  assert.equal(blocks['Docker Desktop on this Mac'] + '\n', command, 'the form and the README give the same command');
+  assert.equal(blocks['Docker Desktop on this computer'] + '\n', command, 'the form and the README give the same command');
   assert.ok(command.includes("'-allowPOST=^/(v1\\.[0-9]+/)?containers/[a-zA-Z0-9_.-]+/(start|stop|restart)$'"));
   assert.ok(command.includes('/var/run/docker.sock:/var/run/docker.sock:ro'));
   assert.ok(command.includes('-p 127.0.0.1:2375:2375'), 'on this Mac, only this Mac reaches it');
