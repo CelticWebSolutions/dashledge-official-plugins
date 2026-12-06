@@ -61,5 +61,5 @@ Clubhouse is not made by, endorsed by or affiliated with the scores service, the
 
 ## Changes
 
-- **1.0.1:** Says "your computer's time zone" instead of "your Mac's", now that Dashledge also runs on Windows and Linux. Every font in the three looks now falls back to the system's sans-serif, so where macOS's fonts are missing the text stays sans-serif instead of the browser's default serif.
+- **1.0.1:** Says "your computer's time zone" instead of "your Mac's", now that Dashledge also runs on Windows and Linux. Its sans-serif fonts now fall back to the system's sans-serif, so off the Mac that text no longer turns into the browser's default serif.
 - **1.0.0:** First release.
