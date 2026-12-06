@@ -3,7 +3,7 @@
   "id": "plugin.dashledge.docker",
   "title": "Docker",
   "description": "Your Docker hosts’ containers by Compose project: state, health, uptime, restarts, CPU and memory, with Start, Stop and Restart.",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "category": "Servers & storage",
   "icon": "icon.svg",
   "license": "MIT",
@@ -33,9 +33,9 @@
         "setup": {
           "steps": [
             "Docker answers only on its own socket, so run wollomatic/socket-proxy beside it. It passes on just this widget’s requests and refuses everything else.",
-            "Copy the block for your host below and run it there. The server blocks already hold this Mac’s address, so the proxy answers only this Mac.",
+            "Copy the block for your host below and run it there. The server blocks hold this computer’s address when Dashledge can find it (replace THIS-MAC-ADDRESS otherwise), so the proxy answers only this computer.",
             "To only watch, leave out the -allowPOST part, and turn off Container controls in the widget’s settings.",
-            "Enter the proxy’s address: http://127.0.0.1:2375/ on this Mac, or the host’s with port 2375, such as http://192.168.1.10:2375/. Never expose Docker’s own TCP port: whoever reaches it controls the host."
+            "Enter the proxy’s address: http://127.0.0.1:2375/ on this computer, or the host’s with port 2375, such as http://192.168.1.10:2375/. Never expose Docker’s own TCP port: whoever reaches it controls the host."
           ],
           "address": {
             "label": "Socket proxy address",
@@ -44,9 +44,9 @@
           },
           "commands": [
             {
-              "label": "Docker Desktop on this Mac",
+              "label": "Docker Desktop on this computer",
               "text": "docker run -d --name dashledge-socket-proxy --restart unless-stopped \\\n  --cap-drop ALL --security-opt no-new-privileges --read-only --user 0:0 \\\n  -p 127.0.0.1:2375:2375 -v /var/run/docker.sock:/var/run/docker.sock:ro \\\n  wollomatic/socket-proxy:1 -listenip=0.0.0.0 -allowfrom=0.0.0.0/0 \\\n  '-allowGET=^/(v1\\.[0-9]+/)?(_ping|version|info|containers/json|containers/[a-zA-Z0-9_.-]+/(json|stats)|images/json|system/df)$' \\\n  '-allowPOST=^/(v1\\.[0-9]+/)?containers/[a-zA-Z0-9_.-]+/(start|stop|restart)$'",
-              "note": "Paste in Terminal and press Return. Then use the address http://127.0.0.1:2375/ below."
+              "note": "Paste in a terminal and press Enter. In Windows PowerShell, put it on one line first, without the \\ at each line’s end. Then use the address http://127.0.0.1:2375/ below."
             },
             {
               "label": "Unraid: Post Arguments",
@@ -106,7 +106,7 @@
       }
     ],
     "setup": {
-      "intro": "Shows the containers on each Docker host by Compose project: state, health, uptime, restarts, CPU and memory, with the host’s counts and disk use. Start, stop and restart from the widget. Add hosts, such as this Mac and Unraid, to see them side by side.",
+      "intro": "Shows the containers on each Docker host by Compose project: state, health, uptime, restarts, CPU and memory, with the host’s counts and disk use. Start, stop and restart from the widget. Add hosts, such as this computer and Unraid, to see them side by side.",
       "link": {
         "label": "Dashledge: Docker socket proxy setup",
         "url": "https://dashledge.com/docker-socket-proxy"
