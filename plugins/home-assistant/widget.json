@@ -3,7 +3,7 @@
   "id": "plugin.dashledge.home-assistant",
   "title": "Home Assistant",
   "description": "Home Assistant rooms as tabs, a Favorites tab of rooms and groups you make, and your scenes: lights, climate, media and switches.",
-  "version": "2.0.3",
+  "version": "2.0.4",
   "category": "Home",
   "icon": "icon.svg",
   "license": "MIT",
@@ -28,7 +28,7 @@
     "setup": {
       "intro": "Shows your Home Assistant rooms as tabs, a Favorites tab of rooms and groups you make, and your scenes. Tap to control lights, climate, covers, locks, media and switches from the Edge; long-press anything to add it to a group or hide it.",
       "steps": [
-        "Copy the address you open Home Assistant at, such as http://homeassistant.local:8123/ or http://192.168.1.20:8123/. Use https:// only if this Mac trusts its certificate.",
+        "Copy the address you open Home Assistant at, such as http://homeassistant.local:8123/ or http://192.168.1.20:8123/. Use https:// only if this computer trusts its certificate.",
         "In Home Assistant, select your user name at the bottom of the sidebar to open your Profile, then open the Security tab.",
         "Under Long-lived access tokens, select Create token, name it Dashledge, and copy the token. Home Assistant shows it only once.",
         "Paste the token here. Rooms need an administrator’s token: Dashledge reads them with a template, which only administrators may render."

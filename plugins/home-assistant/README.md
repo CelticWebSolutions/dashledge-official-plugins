@@ -49,7 +49,7 @@ Rooms come from Home Assistant's template API, which needs an administrator's to
 user's token connects, but without rooms; Favorites and Scenes still work.
 
 A refused token stops the widget from asking again until you press **Retry**, so Home
-Assistant's IP ban (`http: ip_ban_enabled`) never locks this Mac out.
+Assistant's IP ban (`http: ip_ban_enabled`) never locks this computer out.
 
 ## Settings
 
@@ -116,6 +116,8 @@ top of `view/style.css`. Icons are from Material Design Icons by Pictogrammers (
 
 ## Changes
 
+- **2.0.4:** The connection form and this page say "this computer" instead of "this Mac",
+  since Dashledge runs on Windows and Linux too.
 - **2.0.3:** Taps and slider changes show at once. A switch or light flips the moment you tap it,
   and a slider stays where you let go instead of jumping back while Home Assistant catches
   up. If Home Assistant refuses the change or nothing changes within 8 seconds, the control
