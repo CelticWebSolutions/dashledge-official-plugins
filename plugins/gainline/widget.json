@@ -3,7 +3,7 @@
   "id": "plugin.dashledge.gainline",
   "title": "Gainline",
   "description": "Live rugby union and league: Six Nations, Premiership, URC, Top 14, Super Rugby, NRL and more, with sin-bins and tables.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "category": "Sports",
   "icon": "icon.svg",
   "license": "MIT",
