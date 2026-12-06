@@ -3,7 +3,7 @@
   "id": "plugin.dashledge.clubhouse",
   "title": "Clubhouse",
   "description": "Live golf leaderboards for the PGA Tour, LPGA, LIV and DP World Tour, with the cut line, tee times and players you follow.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "category": "Sports",
   "icon": "icon.svg",
   "license": "MIT",
