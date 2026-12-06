@@ -157,8 +157,8 @@
   const whoLine = r => [r.who, r.state === 'paused' ? 'Paused' : 'Listening now'].filter(Boolean).join(' · ');
 
   // ---- Now Playing
-  const localLine = r => r.status === 'loading' ? 'Starting on this Mac' : r.status === 'error' ? 'Couldn’t play on this Mac'
-    : r.state === 'paused' ? 'Paused on this Mac' : 'Playing on this Mac';
+  const localLine = r => r.status === 'loading' ? 'Starting here' : r.status === 'error' ? 'Couldn’t play here'
+    : r.state === 'paused' ? 'Paused here' : 'Playing here';
 
   // What the stage shows: this Mac's book; else one tapped in Continue listening (or one
   // stopped here), ready to resume; else whoever is listening; else the last one started.
