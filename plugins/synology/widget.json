@@ -3,7 +3,7 @@
   "id": "plugin.dashledge.synology",
   "title": "Synology DSM",
   "description": "Your Synology NAS at a glance: how full each volume is, CPU, memory, network, drive health and temperatures, and DSM updates.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "minAppVersion": "0.10.0",
   "homepage": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/synology",
   "license": "MIT",

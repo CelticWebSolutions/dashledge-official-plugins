@@ -81,7 +81,7 @@ const CODES = {
   106: ['session', 'DSM ended the session after a timeout.'],
   107: ['session', 'DSM ended the session: the account signed in somewhere else.'],
   119: ['session', 'DSM no longer knows the session, as after a restart.'],
-  150: ['session', 'DSM ended the session: this Mac’s address changed.'],
+  150: ['session', 'DSM ended the session: this computer’s address changed.'],
   // No sign-in codes (400–410): those are SYNO.API.Auth's, which only Dashledge calls. Other
   // APIs reuse numbers in the 400s for their own errors, which stay plain `api` errors.
 };

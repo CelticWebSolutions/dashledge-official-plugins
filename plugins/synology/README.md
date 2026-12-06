@@ -74,4 +74,5 @@ Synology and DSM are trademarks or registered trademarks of Synology Inc. This p
 
 ## Changes
 
+- **1.0.1:** When DSM ends the session because the address changed, the message says "this computer" in place of "this Mac".
 - **1.0.0:** First release. Volumes first, with how full each is, its RAID type and health; CPU, memory and network with filled charts; each drive's health and temperature; the model, DSM version, uptime and any DSM update. Drawn in DSM's look, light and dark, with Storage Manager's status words and an **Appearance** setting.
