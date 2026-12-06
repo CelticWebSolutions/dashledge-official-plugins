@@ -3,7 +3,7 @@
 // The token comes from the environment only, never argv. The recordings in
 // tests/home-assistant/ came from Home Assistant's own `demo` integration in a throwaway
 // container (see tests/home-assistant/SOURCES.md), so they hold no one's home.
-import {writeFileSync} from 'node:fs';
+import {readFileSync, writeFileSync} from 'node:fs';
 
 const base = (process.env.HA_URL || '').replace(/\/?$/, '/');
 const token = process.env.HA_TOKEN;
@@ -17,9 +17,11 @@ const post = async (path, body) => {
   return {status: r.status, text: await r.text()};
 };
 
-// The same template the connector sends: the areas in order, and each entity's area, device
-// and whether it is hidden.
-const AREAS = "{% set ns = namespace(a=[], e={}, d={}, h=[]) %}{% for id in areas() %}{% set ns.a = ns.a + [[id, area_name(id)]] %}{% endfor %}{% for s in states %}{% set x = area_id(s.entity_id) %}{% if x %}{% set ns.e = dict(ns.e, **{s.entity_id: x}) %}{% endif %}{% set d = device_id(s.entity_id) %}{% if d %}{% set ns.d = dict(ns.d, **{s.entity_id: d}) %}{% endif %}{% if is_hidden_entity(s.entity_id) %}{% set ns.h = ns.h + [s.entity_id] %}{% endif %}{% endfor %}{{ {'order': ns.a, 'entities': ns.e, 'devices': ns.d, 'hidden': ns.h} | tojson }}";
+// The same templates the connector sends, taken from it so they can't drift: the areas in
+// order, each entity's area and whether it is hidden; then the device groups.
+const connector = readFileSync(new URL('../../plugins/home-assistant/connector.js', import.meta.url), 'utf8');
+const block = connector.slice(connector.indexOf('const PRIMARY = '), connector.indexOf('// What counts toward'));
+const {AREAS, DEVICES} = new Function(block + 'return {AREAS: AREAS_TEMPLATE, DEVICES: DEVICES_TEMPLATE};')();
 const SENSORS = ['sensor.outside_temperature', 'sensor.outside_humidity', 'sensor.power_consumption', 'sensor.carbon_dioxide'];
 
 const config = await get('api/config');
@@ -27,6 +29,7 @@ const config = await get('api/config');
 save('config.json', {location_name: config.location_name, version: config.version, unit_system: config.unit_system, time_zone: config.time_zone, state: config.state});
 save('states.json', await get('api/states'));
 save('areas.json', JSON.parse((await post('api/template', {template: AREAS})).text));
+save('devices.json', JSON.parse((await post('api/template', {template: DEVICES})).text));
 const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
 save('history.json', await get('api/history/period/' + since + '?filter_entity_id=' + SENSORS.join(',') + '&minimal_response&no_attributes'));
 const reply = async (name, path, body) => {

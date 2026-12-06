@@ -3,7 +3,7 @@
   "id": "plugin.dashledge.home-assistant",
   "title": "Home Assistant",
   "description": "Home Assistant rooms as tabs, a Favorites tab of rooms and groups you make, and your scenes: lights, climate, media and switches.",
-  "version": "2.0.4",
+  "version": "2.0.5",
   "category": "Home",
   "icon": "icon.svg",
   "license": "MIT",

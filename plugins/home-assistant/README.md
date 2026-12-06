@@ -82,8 +82,10 @@ connector and the view never see it.
 - `GET /api/config` once, for the home's name.
 - `GET /api/states` every 5 seconds while a placement shows something, every minute otherwise.
   Each room's "on" count and temperature come from this read.
-- `POST /api/template` every 10 minutes, for rooms, each entity's room and device, and the
-  entities hidden in Home Assistant.
+- `POST /api/template` twice every 10 minutes: once for rooms, each entity's room and the
+  entities hidden in Home Assistant, and once for which entities share a device, to fold a
+  device's settings away. Home Assistant refuses a template whose output passes 256 KB, so
+  they're split; if the rooms one is refused anyway, the header says **Rooms didn’t load**.
 - `GET /api/history/period/…` every 5 minutes, for the number sensors on screen.
 - `POST /api/services/<domain>/<service>` when you tap a control.
 
@@ -116,6 +118,11 @@ top of `view/style.css`. Icons are from Material Design Icons by Pictogrammers (
 
 ## Changes
 
+- **2.0.5:** Rooms show on homes with thousands of entities. Home Assistant refuses a template
+  whose output passes 256 KB, and the one that read rooms passed it, so such a home showed no
+  rooms and no error. It is now two smaller templates. If Home Assistant still refuses the
+  rooms, the header says **Rooms didn’t load**. Things in a room are always in the settings
+  list, however many entities the home has.
 - **2.0.4:** The connection form and this page say "this computer" instead of "this Mac",
   since Dashledge runs on Windows and Linux too.
 - **2.0.3:** Taps and slider changes show at once. A switch or light flips the moment you tap it,

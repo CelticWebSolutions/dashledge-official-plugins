@@ -958,6 +958,7 @@
     const fresh = M.freshness(data, now);
     $('fresh').hidden = !fresh;
     $('freshText').textContent = fresh;
+    $('fresh').title = data?.areasError ? String(data.areasError) : '';
     const anything = data && (M.roomList(data).length || prefs.favorites.length || (data.catalog || []).length) ? ['x'] : [];
     const screen = M.screen(data, anything, stopped);
     if (screen === 'stopped') { $('stoppedText').textContent = 'The Home Assistant connector stopped: ' + stopped; return show('stopped'); }
