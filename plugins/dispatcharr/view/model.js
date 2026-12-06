@@ -207,7 +207,7 @@
     if (/^Stream limit:/.test(text)) return {state: 'capped', text: 'Dashledge is already playing as many streams as this widget may keep.', retry: 0};
     if (status === 429) return {state: 'limit', text: 'Dispatcharr’s stream limit for this user is reached.', retry: 30000};
     if (status === 401) return {state: 'refused', text: 'Dispatcharr refused the API key. Check the connection.', retry: 0};
-    if (status === 403) return {state: 'refused', text: 'Dispatcharr’s network settings don’t allow streams from this Mac.', retry: 0};
+    if (status === 403) return {state: 'refused', text: 'Dispatcharr’s network settings don’t allow streams from this computer.', retry: 0};
     if (status === 404) return {state: 'missing', text: 'This channel isn’t on Dispatcharr anymore.', retry: 0};
     if (status >= 300 && status < 400) return {state: 'refused', text: 'This channel only redirects to its provider, which plays outside Dispatcharr.', retry: 0};
     if (status === 502 || status === 503) return {state: 'unavailable', text: 'None of this channel’s sources is working right now.', retry: 15000};

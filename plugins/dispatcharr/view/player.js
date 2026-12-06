@@ -142,7 +142,7 @@
       mode = 'attaching';
       queue.push(head);
       head = null;
-      attach(init.mime).then(() => { mode = 'mp4'; retry = 1000; onState('live'); }, error => end('unsupported', describe(init.codecs) + ' can’t play on this Mac (' + (error?.message || error) + ')'));
+      attach(init.mime).then(() => { mode = 'mp4'; retry = 1000; onState('live'); }, error => end('unsupported', describe(init.codecs) + ' can’t play here (' + (error?.message || error) + ')'));
     };
 
     // MPEG-TS: transmux whole video frames at a time into fragmented MP4.
@@ -154,12 +154,12 @@
           const data = new Uint8Array(segment.data);
           if (!initSent) {
             const init = M.initSegment(new Uint8Array(segment.initSegment));
-            if (!init.complete || !init.codecs.length) return end('unsupported', 'the channel’s MPEG-TS has no video or audio this Mac plays');
+            if (!init.complete || !init.codecs.length) return end('unsupported', 'the channel’s MPEG-TS has no video or audio that plays here');
             initSent = true;
             info = {codecs: init.codecs, container: 'MPEG-TS'};
             onInfo(info);
             queue.push(concat(new Uint8Array(segment.initSegment), data).buffer);
-            attach(init.mime).then(() => { retry = 1000; onState('live'); }, error => end('unsupported', describe(init.codecs) + ' can’t play on this Mac (' + (error?.message || error) + ')'));
+            attach(init.mime).then(() => { retry = 1000; onState('live'); }, error => end('unsupported', describe(init.codecs) + ' can’t play here (' + (error?.message || error) + ')'));
             return;
           }
           buffer ? enqueue(data.buffer) : queue.push(data.buffer);
