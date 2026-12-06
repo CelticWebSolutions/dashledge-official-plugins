@@ -3,7 +3,7 @@
   "id": "plugin.dashledge.sideout",
   "title": "Sideout",
   "description": "NCAA volleyball: live set scores, the AVCA Top 25, the NCAA bracket and your teams, on a hardwood, sand or arena court.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "category": "Sports",
   "icon": "icon.svg",
   "license": "MIT",

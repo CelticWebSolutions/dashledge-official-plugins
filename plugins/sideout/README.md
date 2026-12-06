@@ -70,8 +70,9 @@ The connector stores the teams it has seen, rankings, followed teams' schedules,
 
 ## Not affiliated
 
-Sideout isn't made or endorsed by the data source, the NCAA or the AVCA. Team names, logos and highlight clips belong to their owners and are shown as the data source serves them. The looks use only fonts that ship with macOS.
+Sideout isn't made or endorsed by the data source, the NCAA or the AVCA. Team names, logos and highlight clips belong to their owners and are shown as the data source serves them. The looks use only fonts that ship with macOS; on Windows and Linux the system's own sans-serif stands in.
 
 ## Changes
 
+- **1.0.1:** This page says which type stands in on Windows and Linux.
 - **1.0.0:** First release: live NCAA volleyball set by set, the AVCA Top 25, the NCAA bracket, teams to follow, highlights, and Hardwood, Sand and Arena Night looks.
