@@ -4,7 +4,7 @@ Australian rules football on the XENEON EDGE: every AFL match from a free public
 
 - **The board.** The match that matters most right now: a club you follow while it plays, else the closest live match, else your club's next or last match. Goals, behinds and points in big figures, as 12.10 (82), with the quarter, the clock, the margin and a quarter-by-quarter line.
 - **The worm.** The margin through the match, a step for every goal and behind.
-- **The round.** Every match in the round with its kick-off in your Mac's time zone, its score in play or at full time, and its venue. Finals carry their names: Wildcard, Qualifying, Elimination, Semi, Preliminary and Grand Final.
+- **The round.** Every match in the round with its kick-off in your computer's time zone, its score in play or at full time, and its venue. Finals carry their names: Wildcard, Qualifying, Elimination, Semi, Preliminary and Grand Final.
 - **The ladder.** Wins, percentage and premiership points, with lines under 6th (straight into the finals) and 10th (the wildcard round).
 - **Match detail.** Tap a match for each quarter, every score with the player and time, the team stats (disposals, inside 50s, clearances, tackles, contested possessions, goal accuracy) and the leaders.
 - **The off-season.** The days until the first bounce, last season's premiers, the Round 1 fixtures and the final ladder.
@@ -71,8 +71,9 @@ The connector stores the club list, the ladder, the round and finished matches' 
 
 ## Not affiliated
 
-Siren isn't made or endorsed by the AFL, its clubs or the data source. Club names and crests belong to their owners and are shown as the data source serves them. The ball, posts and boards are Siren's own drawings. Futura, Avenir Next and Bodoni 72 ship with macOS, so Siren bundles no fonts.
+Siren isn't made or endorsed by the AFL, its clubs or the data source. Club names and crests belong to their owners and are shown as the data source serves them. The ball, posts and boards are Siren's own drawings. Futura, Avenir Next and Bodoni 72 ship with macOS; on Windows and Linux the system's own sans-serif and serif stand in. Siren bundles no fonts.
 
 ## Changes
 
+- **1.0.1:** This page says kick-offs show in your computer's time zone, and which type stands in on Windows and Linux.
 - **1.0.0:** First release. AFL scores in goals.behinds (total), the quarter, the clock and the margin. Each round's fixtures, the ladder with its finals lines, a margin worm, match detail, clubs to follow and the off-season. Three looks: Big Ground, The Oval and Match-day Record.
