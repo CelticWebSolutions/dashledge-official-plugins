@@ -12,7 +12,7 @@ Your [Sonarr](https://sonarr.tv) download queue over each series' artwork, besid
   - Downloads come first, soonest done first. Then come importing, problems, paused and queued. Past 50 downloads the header says how many more Sonarr has.
   - Up to three cards share the width. More scroll sideways, the next one fading in at the edge.
   - With nothing downloading, the queue features the next episode to air, over its series' artwork.
-- **Coming up:** a shelf of series posters, one for each episode airing from today through the days you choose, in this Mac's time zone.
+- **Coming up:** a shelf of series posters, one for each episode airing from today through the days you choose, in this computer's time zone.
   - A chip on the poster says when: **Today** and **Tomorrow** in the accent colour, then the weekday ("Wed"), then the date ("Dec 4"). The air time sits at the poster's foot.
   - Under the poster: the series and episode (`S02E05`), then the episode's title, with a season or series finale marked.
   - An episode that's downloading shows its percent in the chip and its progress along the poster's foot, or the queue's problem in amber. One already downloaded shows a check.
@@ -60,6 +60,7 @@ The header and the package icon use Sonarr's own logo, from [`Logo/Sonarr.svg`](
 
 ## Changes
 
+- **1.2.4:** This page says Coming up follows this computer's time zone.
 - **1.2.3:** Sonarr's own logo, in the header and as the package icon, in place of a drawn TV.
 - **1.2.2:** A downloaded episode's poster dims under an overlay instead of a filter, so no tile in Coming up carries a filter, as in Radarr 1.1.1.
 - **1.2.1:** Lighter to swipe through, for the black flashes in Coming up and the queue on the Edge. The date chips on posters drop their blur for a solid backing, the icons lose their shadow filter, and artwork appears only once it's ready to draw.
