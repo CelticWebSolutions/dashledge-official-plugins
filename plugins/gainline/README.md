@@ -21,7 +21,7 @@ Each placement picks its own look:
 - **Clubhouse:** oxblood and gold leaf, like the honours board in a clubhouse bar. Names are in a heavy slab serif, and the table hangs as the board.
 - **Programme:** cream paper and navy ink, like a matchday programme, with a red rule. It's light only, so it stays light when Dashledge is dark.
 
-Every look uses fonts that ship with macOS: Avenir Next Condensed, DIN Condensed, SuperClarendon, Rockwell, Copperplate and Futura. Gainline bundles no fonts.
+Every look uses fonts that ship with macOS: Avenir Next Condensed, DIN Condensed, SuperClarendon, Rockwell, Copperplate and Futura. On Windows and Linux the system's own sans-serif and serif stand in. Gainline bundles no fonts.
 
 ## Settings
 
@@ -78,4 +78,5 @@ Gainline is not made by, endorsed by or affiliated with the feed's owner, World 
 
 ## Changes
 
+- **1.0.1:** The README says which fonts stand in on Windows and Linux, now that Dashledge also runs there.
 - **1.0.0:** First release. Live rugby union and the NRL, with tries, kicks, sin-bins, tables, line-ups, teams to follow, and three looks: Chalk, Clubhouse and Programme.
