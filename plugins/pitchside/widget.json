@@ -3,7 +3,7 @@
   "id": "plugin.dashledge.pitchside",
   "title": "Pitchside",
   "description": "Live football scores: Premier League, LaLiga, Bundesliga, Serie A, Ligue 1, MLS and Europe, with tables and highlights.",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "category": "Sports",
   "icon": "icon.svg",
   "license": "MIT",

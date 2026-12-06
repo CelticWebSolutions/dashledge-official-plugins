@@ -57,9 +57,10 @@ The connector stores club lists, tables and the last scoreboards, up to 1 MiB, s
 
 Pitchside isn't made or endorsed by the feed's owner or any league or club. Club names, crests and highlight clips belong to their owners and are shown as the feed serves them.
 
-Pitchside uses DIN Condensed and Avenir Next Condensed, which come with macOS. It ships no fonts.
+Pitchside uses DIN Condensed and Avenir Next Condensed, which come with macOS; on Windows and Linux the system's own sans-serif stands in. It ships no fonts.
 
 ## Changes
 
+- **1.0.2:** This page says which type stands in on Windows and Linux.
 - **1.0.1:** The widget, its settings and this page no longer name the data provider.
 - **1.0.0:** First release: the ticker, spotlight, match detail with highlights, league tables, clubs to follow, and Football or Soccer wording.
