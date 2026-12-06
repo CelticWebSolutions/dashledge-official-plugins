@@ -3,7 +3,7 @@
   "id": "plugin.dashledge.crease",
   "title": "Crease",
   "description": "Live lacrosse: the PLL, the NLL and NCAA men's and women's, with quarters, polls, standings and highlights.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "category": "Sports",
   "icon": "icon.svg",
   "license": "MIT",

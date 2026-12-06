@@ -68,8 +68,9 @@ The connector stores team lists, standings, polls, the newest highlights and the
 
 Crease isn't made or endorsed by the feed's owner, the PLL, the NLL, the NCAA, Inside Lacrosse or any team. Team names, logos and highlight clips belong to their owners and are shown as the feed serves them. Crease draws no league or team marks of its own.
 
-Crease uses Avenir Next, Avenir Next Condensed and Futura, which come with macOS. It ships no fonts.
+Crease uses Avenir Next, Avenir Next Condensed and Futura, which come with macOS; on Windows and Linux the system's own sans-serif stands in. It ships no fonts.
 
 ## Changes
 
+- **1.0.1:** The README says which fonts stand in on Windows and Linux, now that Dashledge also runs there.
 - **1.0.0:** First release: the PLL, NLL and NCAA men's and women's lacrosse; the featured game with its quarters, results and fixtures, college rankings and polls, standings, highlights with two-point goals marked, teams to follow, the off-season, and three looks (Night Crease, Sideline Paper and Stick).
