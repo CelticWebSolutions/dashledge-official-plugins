@@ -3,7 +3,7 @@
   "id": "plugin.dashledge.sonos",
   "title": "Sonos",
   "description": "Every room on your Sonos system: now playing, grouping, room-by-room volume, queue, favorites and sound settings, all on your network.",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "category": "Music & media",
   "icon": "icon.svg",
   "license": "MIT",

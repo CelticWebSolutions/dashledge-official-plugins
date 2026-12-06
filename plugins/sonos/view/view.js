@@ -960,7 +960,7 @@
     const card = el('div', 'sign-in');
     card.append(el('h2', '', `Search ${x.name}`));
     if (linking === x.id) {
-      card.append(el('p', 'line2', `Finish signing in to ${x.name} in the browser on this Mac. This page updates when you’re done.`));
+      card.append(el('p', 'line2', `Finish signing in to ${x.name} in your browser on this computer. This page updates when you’re done.`));
       return card;
     }
     card.append(el('p', 'line2', `Sign in once and search ${x.name} from here. Dashledge keeps the sign-in; songs play through your speakers’ own ${x.name}.`));
