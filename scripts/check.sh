@@ -84,9 +84,14 @@ for manifest in plugins/*/widget.json; do
     fail "$manifest" "Add $dir/README.md: what it shows, its settings and why it needs each grant."
     continue
   fi
-  # The release notes take this version's line from the README's Changes list.
-  if ! grep -qE "^- \*\*${version//./\\.}:\*\* " "$dir/README.md"; then
+  # The release notes take this version's whole entry from the README's Changes list.
+  changes=$(bash scripts/changes.sh "$dir/README.md" "$version")
+  if [ -z "$changes" ]; then
     fail "$manifest" "README.md's Changes list needs a line for $version: \"- **$version:** what changed\"."
+    continue
+  fi
+  if [ "${#changes}" -gt 1000 ]; then
+    fail "$manifest" "README.md's Changes entry for $version is ${#changes} characters; listing notes allow 1000."
     continue
   fi
   missing=$(jq -r '.connector.hosts // [] | .[]' "$manifest" | while read -r host; do grep -qF "$host" "$dir/README.md" || printf '%s ' "$host"; done)
