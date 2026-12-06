@@ -3,7 +3,7 @@
   "id": "plugin.dashledge.victory-lane",
   "title": "Victory Lane",
   "description": "IndyCar and NASCAR from a free public sports feed: countdown to green, the running order in big car numbers, results and points.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "category": "Sports",
   "icon": "icon.svg",
   "license": "MIT",
