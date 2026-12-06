@@ -5,7 +5,7 @@ Golf leaderboards on the XENEON EDGE, from a free public sports feed: the PGA To
 - **The leaderboard.** Position, score to par, today's round and holes played, with every round's score on the full Edge. Under par is red, as on a course's own board. Players who start on the 10th are marked `*`.
 - **The cut line.** Where the cut falls, projected while the cut round is played and settled after it, with how many made it.
 - **Players to follow.** Pick them from this week's fields or type their names. They're marked on the board and listed beside it, wherever they play, with "Not in the field" in weeks they don't.
-- **Before a round.** The tee sheet: every group's tee time and starting hole, in your Mac's time zone.
+- **Before a round.** The tee sheet: every group's tee time and starting hole, in your computer's time zone.
 - **Between events.** For each tour, the next tournament and how long until it starts, or "Season complete" when the tour's schedule for next year isn't out yet.
 - **Scorecards.** Tap any player for every hole of every round: birdies circled, eagles circled twice, bogeys boxed.
 - **Round status, course and dates.** The tournament, its course or courses, the round and when the next tee time is, the dates, par, yardage, purse and the forecast the scores service gives.
@@ -22,7 +22,7 @@ Each placement picks one:
 - **Dusk:** the clubhouse after dark, with brass rules and red chips for scores under par. On the full Edge the board runs in two columns.
 - **Yardage book:** cream paper and a pencil-dark ink. On the full Edge a scorecard stays open beside the board, for a player you follow or the leader.
 
-All three use only fonts that ship with macOS: DIN Condensed, Copperplate and Gill Sans for Board; Didot, Baskerville and Avenir Next for Dusk; Futura and Hoefler Text for Yardage book. Clubhouse bundles no fonts and no images.
+All three use only fonts that ship with macOS: DIN Condensed, Copperplate and Gill Sans for Board; Didot, Baskerville and Avenir Next for Dusk; Futura and Hoefler Text for Yardage book. On Windows and Linux the system's own sans-serif and serif stand in. Clubhouse bundles no fonts and no images.
 
 ## Settings
 
@@ -61,4 +61,5 @@ Clubhouse is not made by, endorsed by or affiliated with the scores service, the
 
 ## Changes
 
+- **1.0.1:** Says "your computer's time zone" instead of "your Mac's", now that Dashledge also runs on Windows and Linux. Every font in the three looks now falls back to the system's sans-serif, so where macOS's fonts are missing the text stays sans-serif instead of the browser's default serif.
 - **1.0.0:** First release.
