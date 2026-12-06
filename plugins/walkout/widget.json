@@ -3,7 +3,7 @@
   "id": "plugin.dashledge.walkout",
   "title": "Walkout",
   "description": "Fight night: UFC and PFL cards with a countdown, live rounds, results by method and the tale of the tape.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "category": "Sports",
   "icon": "icon.svg",
   "license": "MIT",

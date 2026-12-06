@@ -48,7 +48,7 @@ The connector stores the latest cards and the fighters' tale-of-the-tape figures
 
 ## Look and fonts
 
-Walkout's look is its own: near-black, red and blue corners, gold for billing. It uses no promotion's logos, marks or artwork. Its type is macOS's own: Avenir Next Condensed for names, DIN Condensed for numbers and SF for the rest. Nothing is bundled or downloaded.
+Walkout's look is its own: near-black, red and blue corners, gold for billing. It uses no promotion's logos, marks or artwork. Its type is macOS's own: Avenir Next Condensed for names, DIN Condensed for numbers and SF for the rest. On Windows and Linux the system's own sans-serif stands in. Nothing is bundled or downloaded.
 
 ## Not affiliated
 
@@ -56,4 +56,5 @@ Walkout isn't made or endorsed by the data source, the UFC or the PFL. Fighter n
 
 ## Changes
 
+- **1.0.1:** This page says which type stands in on Windows and Linux.
 - **1.0.0:** First release: the poster with countdown and running order, live rounds, results by method with judges' cards, the tale of the tape, and hidden results.
