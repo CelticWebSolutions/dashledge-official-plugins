@@ -3,7 +3,7 @@
   "id": "plugin.dashledge.adguard-home",
   "title": "AdGuard Home",
   "description": "AdGuard Home's protection with timed pauses, its 24-hour queries and blocks, top domains and clients, upstreams and query log.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "category": "Servers & storage",
   "icon": "icon.svg",
   "license": "MIT",
@@ -29,9 +29,9 @@
         "url": "https://github.com/AdguardTeam/AdGuardHome/wiki/Getting-Started"
       },
       "steps": [
-        "Copy the address you open AdGuard Home’s web interface at, such as http://192.168.1.2/ or http://adguard.local:3000/. Use http:// on your own network, or https:// only if this Mac trusts AdGuard Home’s certificate.",
+        "Copy the address you open AdGuard Home’s web interface at, such as http://192.168.1.2/ or http://adguard.local:3000/. Use http:// on your own network, or https:// only if this computer trusts AdGuard Home’s certificate.",
         "Enter the username and password you sign in to AdGuard Home with. They’re the ones you chose in its setup wizard.",
-        "Type the password carefully: after five wrong tries AdGuard Home locks this Mac out for 15 minutes."
+        "Type the password carefully: after five wrong tries AdGuard Home locks this computer out for 15 minutes."
       ],
       "address": {
         "label": "AdGuard Home address",

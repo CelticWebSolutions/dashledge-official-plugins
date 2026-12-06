@@ -49,7 +49,7 @@ class ReadError extends Error {
   constructor(kind, message) { super(message); this.kind = kind; }
 }
 const MESSAGES = {
-  auth: 'AdGuard Home refused the username or password. After five tries it locks this Mac out for 15 minutes, so the widget stopped asking. Check the connection, then Retry.',
+  auth: 'AdGuard Home refused the username or password. After five tries it locks this computer out for 15 minutes, so the widget stopped asking. Check the connection, then Retry.',
   notadguard: 'The address doesn’t answer like AdGuard Home. Use the address you open its web interface at.',
 };
 
