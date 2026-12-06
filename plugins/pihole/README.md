@@ -41,7 +41,7 @@ Dashledge 0.10.0 or later. In Widget Studio, add a connection:
 - **With a password (most Pi-holes):** the **Pi-hole address**, such as `http://pi.hole/`, and an **App password**. Create one in Pi-hole under **Settings → Web interface / API** (switch the page to **Expert** if you don't see it) with **Configure app password**, then **Enable new app password**. An app password works with two-factor sign-in turned on; your ordinary password works too when it isn't.
 - **Without a password:** for a Pi-hole with no password set.
 
-Only the address's origin is used, so `http://pi.hole/admin/` works as well. Use `http://` on your own network, or `https://` only when this Mac trusts Pi-hole's certificate. A Pi-hole served under a path behind a reverse proxy isn't supported.
+Only the address's origin is used, so `http://pi.hole/admin/` works as well. Use `http://` on your own network, or `https://` only when this computer trusts Pi-hole's certificate. A Pi-hole served under a path behind a reverse proxy isn't supported.
 
 Dashledge signs in for the plugin: it posts the password to `api/auth`, keeps the session id Pi-hole returns, and sends it as `X-FTL-SID` on later requests. Neither the password nor the session reaches the plugin. One session serves every placement on the connection, and each request keeps it alive. **Test** reads `api/dns/blocking` and always signs in afresh, so each Test holds one of Pi-hole's sessions until it expires (30 minutes by default).
 
@@ -67,4 +67,5 @@ Pi-hole is a registered trademark of Pi-hole LLC. This plugin is not made by or 
 
 ## Changes
 
+- **1.0.1:** The connection form and this page say "this computer" instead of "this Mac", since Dashledge runs on Windows and Linux too.
 - **1.0.0:** First release. Blocking on, paused or off first, the share blocked, queries and blocks over 24 hours, a 24-hour chart, the top blocked domains and clients, gravity's size and age, and Pause and Resume, in a modern light and dark design that keeps Pi-hole's identity.

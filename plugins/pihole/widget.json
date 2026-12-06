@@ -3,7 +3,7 @@
   "id": "plugin.dashledge.pihole",
   "title": "Pi-hole",
   "description": "Whether your Pi-hole is blocking, its queries and blocks over 24 hours, top blocked domains and clients, and a pause button.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "category": "Servers & storage",
   "icon": "icon.svg",
   "license": "MIT",
@@ -53,7 +53,7 @@
         ],
         "setup": {
           "steps": [
-            "Copy the address you open Pi-hole’s web interface at, such as http://pi.hole/ or http://192.168.1.2/. Use http:// on your own network, or https:// only if this Mac trusts Pi-hole’s certificate.",
+            "Copy the address you open Pi-hole’s web interface at, such as http://pi.hole/ or http://192.168.1.2/. Use http:// on your own network, or https:// only if this computer trusts Pi-hole’s certificate.",
             "In Pi-hole, open Settings → Web interface / API. Switch the page to Expert if you don’t see Configure app password, then choose it.",
             "Copy the app password Pi-hole shows, choose Enable new app password, and paste it here. An app password skips two-factor sign-in, and Pi-hole shows it only once."
           ],
