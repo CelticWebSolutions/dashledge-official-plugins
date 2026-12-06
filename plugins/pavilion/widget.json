@@ -3,7 +3,7 @@
   "id": "plugin.dashledge.pavilion",
   "title": "Pavilion",
   "description": "Live cricket on a pavilion scoreboard: Tests, ODIs, T20Is, the IPL, Big Bash, The Hundred and county cricket.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "category": "Sports",
   "icon": "icon.svg",
   "license": "MIT",
