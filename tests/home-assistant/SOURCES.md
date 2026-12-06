@@ -29,6 +29,15 @@ Files:
   player with a switch, select or number, and the media players have no device. Device IDs
   are that container's random ones. `weather.home` (from `default_config`'s forecast) has a
   device but isn't in `states.json`, which is from the earlier recording.
+- `devices.json` and the split of `areas.json`: on 2026-12-06 the connector's one template was
+  split in two, because its entity → device map passed Home Assistant's 256 KB template output
+  limit on a home with 3,476 entities (dashledge#272). `areas.json` is the 2026-12-03 recording
+  with its `devices` map taken out. `devices.json` is that map turned into what the new device
+  template returns: for each device with a switch, select, number, button, text, time, date or
+  update entity, its entities in those domains or a primary domain, when there are at least
+  two. The demo has no such device, so `groups` is empty; the settings test supplies its own.
+  Both templates were rendered on a fresh Home Assistant (`:stable`) demo container the same
+  day to check their syntax and shape.
 - `history.json`: `GET /api/history/period/<24 h ago>?filter_entity_id=…&minimal_response&no_attributes`.
 - `service-light.json`, `service-climate.json`, `service-lock.json`: `POST /api/services/…`
   replies, the states each call changed.

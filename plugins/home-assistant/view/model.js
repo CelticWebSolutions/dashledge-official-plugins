@@ -420,9 +420,11 @@
     return 'ready';
   }
 
-  // "Updated 3 minutes ago" once the last good read is older than STALE_AFTER.
+  // "Rooms didn’t load" while Home Assistant refuses the areas template (the connector's
+  // areasError), else "Updated 3 minutes ago" once the last good read is older than STALE_AFTER.
   function freshness(data, now) {
     if (!data || !data.lastOk) return '';
+    if (data.areasError) return 'Rooms didn’t load';
     if (data.status === 'stale' || now - data.lastOk > STALE_AFTER) return 'Updated ' + relative(data.lastOk, now).toLowerCase();
     return '';
   }

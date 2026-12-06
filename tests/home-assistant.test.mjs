@@ -18,6 +18,8 @@ const hass = (over = {}) => (url, init) => {
   if (over.all) return typeof over.all === 'function' ? over.all(url, init) : over.all;
   if (route === 'api/config') return pick('config', () => ({json: R('config')}));
   if (route === 'api/states') return pick('states', () => ({json: R('states')}));
+  // Two templates: the areas one, and the device groups one (its body asks for device_entities).
+  if (route === 'api/template' && /device_entities/.test(init?.body || '')) return pick('devices', () => ({text: JSON.stringify(R('devices'))}));
   if (route === 'api/template') return pick('template', () => ({text: JSON.stringify(R('areas'))}));
   if (route.startsWith('api/history/period/')) return pick('history', () => ({json: R('history')}));
   if (route.startsWith('api/services/')) return pick('service', () => R('service-light'));
@@ -82,11 +84,14 @@ test('the first read emits the server, the catalog with areas, and nothing watch
   assert.deepEqual(d.rooms.living_room, {on: 3, of: 3, temp: 22, unit: ''}, 'two lights and the decorative lights switch');
   assert.equal(d.rooms.outside.temp, 20.9);
   assert.deepEqual(d.entities, {});
-  // The template is the one that reads every area and each entity's area.
-  const template = c.requests.find(r => r.url.endsWith('api/template'));
-  assert.equal(template.method, 'POST');
-  assert.match(JSON.parse(template.body).template, /area_id\(s\.entity_id\)/);
-  assert.match(JSON.parse(template.body).template, /device_id\(s\.entity_id\).*is_hidden_entity\(s\.entity_id\)/);
+  // Two templates, each with its own 256 KB of output: every area and each entity's area and
+  // whether it's hidden, then the device groups for device settings.
+  const templates = c.requests.filter(r => r.url.endsWith('api/template'));
+  assert.deepEqual(templates.map(r => r.method), ['POST', 'POST']);
+  const [areas, devices] = templates.map(r => JSON.parse(r.body).template);
+  assert.match(areas, /area_id\(s\.entity_id\).*is_hidden_entity\(s\.entity_id\)/);
+  assert.doesNotMatch(areas, /device_id/, 'no entity → device map: it passed 256 KB on a large home');
+  assert.match(devices, /device_id\(s\.entity_id\).*device_entities\(d\)/);
   // Nobody watches: the next read waits a minute.
   const before = c.requests.length;
   await c.advance(30 * 1000);
@@ -204,6 +209,49 @@ test('a token that can’t render templates still works, without areas', async (
   assert.equal(d.status, 'ok');
   assert.deepEqual(d.areas, {});
   assert.equal(d.entities['climate.heatpump'].area, null);
+});
+
+// Home Assistant 2026.12 on a home with 3,476 entities (dashledge#272).
+const TOO_LARGE = {status: 400, text: JSON.stringify({message: 'Error rendering template: Template output exceeded maximum size of 262144 characters'})};
+
+test('an areas template Home Assistant refuses as too large says rooms didn’t load, in fixed words', async () => {
+  const c = await watching({respond: hass({template: TOO_LARGE})});
+  const d = c.last();
+  assert.equal(d.status, 'ok', 'the things still show');
+  assert.deepEqual(d.areas, {});
+  assert.match(d.areasError, /didn’t list this home’s rooms \(HTTP 400\)/);
+  assert.doesNotMatch(d.areasError, /262144|Template output/, 'never Home Assistant’s own text');
+  assert.equal(model().freshness(d, START + 1000), 'Rooms didn’t load');
+});
+
+test('rooms read before a refusal are kept, and the note clears once the template renders again', async () => {
+  let refuse = false;
+  const respond = (url, init) => hass(refuse ? {template: TOO_LARGE} : {})(url, init);
+  const c = await watching({respond});
+  assert.equal(c.last().areas.living_room, 'Living Room');
+  refuse = true;
+  await c.advance(10 * 60 * 1000 + 5000);
+  assert.equal(c.last().areas.living_room, 'Living Room');
+  assert.ok(c.last().areasError);
+  refuse = false;
+  await c.advance(10 * 60 * 1000 + 5000);
+  assert.equal(c.last().areasError, null);
+});
+
+test('when the device groups template fails, rooms still show, with settings unfolded', async () => {
+  const c = await watching({respond: hass({devices: TOO_LARGE})});
+  const d = c.last();
+  assert.equal(d.areas.living_room, 'Living Room');
+  assert.equal(d.areasError, null);
+  assert.ok(d.catalog.every(r => !r[3].includes('s')));
+});
+
+test('a home with more entities than the catalog holds keeps every entity that is in a room', async () => {
+  const many = Array.from({length: 2500}, (_, i) => ({entity_id: 'sensor.extra_' + i, state: '1', attributes: {}, last_changed: '2026-12-02T05:00:00Z'}));
+  const c = await watching({respond: hass({states: {json: [...many, ...R('states')]}})});
+  const d = c.last();
+  assert.equal(d.catalog.length, 2000);
+  for (const id of Object.keys(R('areas').entities)) if (R('states').some(s => s.entity_id === id)) assert.ok(d.catalog.some(r => r[0] === id), id);
 });
 
 test('an unreachable server is retried with backoff, then recovers', async () => {
@@ -412,8 +460,9 @@ test('rooms are tabs in Home Assistant’s order, or the placement’s; each sho
 
 test('a device’s own switches and selects are its settings, folded away; a device with only a switch keeps it', async () => {
   const areas = R('areas');
-  const devices = {...areas.devices, 'media_player.living_room': 'speaker', 'switch.decorative_lights': 'speaker', 'select.speed': 'speaker', 'switch.ac': 'plug'};
-  const c = start({respond: hass({template: {text: JSON.stringify({...areas, devices, entities: {...areas.entities, 'media_player.living_room': 'living_room'}})}})});
+  const groups = [['media_player.living_room', 'switch.decorative_lights', 'select.speed'], ['switch.ac', 'update.plug_firmware']];
+  const c = start({respond: hass({template: {text: JSON.stringify({...areas, entities: {...areas.entities, 'media_player.living_room': 'living_room'}})},
+    devices: {text: JSON.stringify({groups})}})});
   await c.settle();
   const d = c.last();
   const flag = id => d.catalog.find(r => r[0] === id)[3];

@@ -21,17 +21,26 @@ const MAX_CATALOG = 2000;
 const HISTORY_POINTS = 48;
 const DAY = 24 * 3600 * 1000;
 
-// Every area's name in Home Assistant's order, each entity's area (area_id() also follows
-// the entity's device) and device, and the entities hidden in Home Assistant's registry.
-// Rendering a template needs an administrator's token; without one there are no rooms.
-const AREAS_TEMPLATE = "{% set ns = namespace(a=[], e={}, d={}, h=[]) %}{% for id in areas() %}{% set ns.a = ns.a + [[id, area_name(id)]] %}{% endfor %}{% for s in states %}{% set x = area_id(s.entity_id) %}{% if x %}{% set ns.e = dict(ns.e, **{s.entity_id: x}) %}{% endif %}{% set d = device_id(s.entity_id) %}{% if d %}{% set ns.d = dict(ns.d, **{s.entity_id: d}) %}{% endif %}{% if is_hidden_entity(s.entity_id) %}{% set ns.h = ns.h + [s.entity_id] %}{% endif %}{% endfor %}{{ {'order': ns.a, 'entities': ns.e, 'devices': ns.d, 'hidden': ns.h} | tojson }}";
-
 // A device's own entities that change how it works rather than what it does, such as a
 // speaker's Crossfade or Loudness switch: these domains on a device that also has one of
 // PRIMARY. A device whose only entity is a switch, such as a pinball machine's plug, keeps it.
 const PRIMARY = new Set(['light', 'climate', 'media_player', 'cover', 'lock', 'fan', 'vacuum', 'camera', 'alarm_control_panel',
   'water_heater', 'humidifier', 'lawn_mower', 'valve', 'remote']);
 const SETTING_DOMAINS = new Set(['switch', 'select', 'number', 'button', 'text', 'time', 'date', 'update']);
+
+// Two templates, because Home Assistant refuses a template whose output passes 256 KB, and a
+// home with a few thousand entities passes it with everything in one. Rendering a template
+// needs an administrator's token; without one there are no rooms.
+// AREAS_TEMPLATE: every area's name in Home Assistant's order, each entity's area (area_id()
+// also follows the entity's device), and the entities hidden in Home Assistant's registry.
+const AREAS_TEMPLATE = "{% set ns = namespace(a=[], e={}, h=[]) %}{% for id in areas() %}{% set ns.a = ns.a + [[id, area_name(id)]] %}{% endfor %}{% for s in states %}{% set x = area_id(s.entity_id) %}{% if x %}{% set ns.e = dict(ns.e, **{s.entity_id: x}) %}{% endif %}{% if is_hidden_entity(s.entity_id) %}{% set ns.h = ns.h + [s.entity_id] %}{% endif %}{% endfor %}{{ {'order': ns.a, 'entities': ns.e, 'hidden': ns.h} | tojson }}";
+// DEVICES_TEMPLATE: for each device with one of SETTING_DOMAINS, its entities in SETTING_DOMAINS
+// or PRIMARY, when there are at least two. findSettings decides from these groups.
+const GROUPED = JSON.stringify([...PRIMARY, ...SETTING_DOMAINS]);
+const DEVICES_TEMPLATE = "{% set ns = namespace(d=[], g=[], k=[]) %}{% for s in states if s.domain in " + JSON.stringify([...SETTING_DOMAINS]) +
+  " %}{% set d = device_id(s.entity_id) %}{% if d and d not in ns.d %}{% set ns.d = ns.d + [d] %}{% endif %}{% endfor %}{% for d in ns.d %}{% set ns.k = [] %}{% for e in device_entities(d) if e.split('.')[0] in " + GROUPED +
+  " %}{% set ns.k = ns.k + [e] %}{% endfor %}{% if ns.k | count > 1 %}{% set ns.g = ns.g + [ns.k] %}{% endif %}{% endfor %}{{ {'groups': ns.g} | tojson }}";
+
 // What counts toward a room's "on": lights, fans and switches that aren't a device's settings.
 const COUNTED = new Set(['light', 'switch', 'fan', 'input_boolean']);
 
@@ -74,7 +83,8 @@ const KEEP = ['friendly_name', 'icon', 'unit_of_measurement', 'device_class', 's
 let states = new Map();       // entity_id → raw state from Home Assistant
 let watched = new Map();      // entity_id → when a view last asked for it
 let history = {};             // entity_id → {points, from, to}
-let areas = null;             // {areas: {id: name}, order: [id], entities, devices, hidden: Set} or null
+let areas = null;             // {areas: {id: name}, order: [id], entities, hidden: Set} or null
+let areasError = null;        // fixed text when Home Assistant refused the areas template
 let settingsOf = new Set();   // entity IDs that are a device's settings
 let areasAt = 0, historyAt = 0, historyKey = '';
 let server = {name: '', version: ''};
@@ -112,9 +122,10 @@ function flags(id) {
   return (areas?.hidden.has(id) ? 'h' : '') + (settingsOf.has(id) ? 's' : '');
 }
 
+// Entities in a room come first, so a home with more than MAX_CATALOG entities keeps its rooms whole.
 function catalog() {
-  const list = [];
-  for (const raw of states.values()) {
+  const list = [], ordered = [...states.values()].sort((a, b) => (areaOf(a.entity_id) ? 0 : 1) - (areaOf(b.entity_id) ? 0 : 1));
+  for (const raw of ordered) {
     if (list.length >= MAX_CATALOG) break;
     const name = String(raw.attributes?.friendly_name || raw.entity_id).slice(0, 64);
     list.push([raw.entity_id, name, areaOf(raw.entity_id), flags(raw.entity_id)]);
@@ -122,19 +133,14 @@ function catalog() {
   return list.sort((a, b) => a[0].localeCompare(b[0]));
 }
 
-// Which entities are a device's settings, from the devices the template reported.
-function findSettings() {
-  const byDevice = new Map();
-  for (const [id, device] of Object.entries(areas?.devices || {})) {
-    if (!byDevice.has(device)) byDevice.set(device, []);
-    byDevice.get(device).push(id);
-  }
+// Which entities are a device's settings, from DEVICES_TEMPLATE's groups of one device's entities.
+function findSettings(groups) {
   const out = new Set();
-  for (const ids of byDevice.values()) {
-    if (!ids.some(id => PRIMARY.has(id.split('.')[0]))) continue;
-    for (const id of ids) if (SETTING_DOMAINS.has(id.split('.')[0])) out.add(id);
+  for (const ids of Array.isArray(groups) ? groups : []) {
+    if (!Array.isArray(ids) || !ids.some(id => typeof id === 'string' && PRIMARY.has(id.split('.')[0]))) continue;
+    for (const id of ids) if (typeof id === 'string' && ENTITY.test(id) && SETTING_DOMAINS.has(id.split('.')[0])) out.add(id);
   }
-  settingsOf = out;
+  return out;
 }
 
 const finite = v => v !== null && v !== '' && v !== undefined && Number.isFinite(Number(v));
@@ -172,7 +178,7 @@ function emit() {
   for (const id of watched.keys()) if (history[id]) out[id] = history[id];
   dashledge.emit({
     status, error, fix, at: Date.now(), lastOk, server, count: states.size,
-    areas: areas ? areas.areas : null, order: areas ? areas.order : [], unit: server.unit || '',
+    areas: areas ? areas.areas : null, order: areas ? areas.order : [], areasError, unit: server.unit || '',
     catalog: catalog(), rooms: rooms(), entities, history: out,
   });
 }
@@ -228,23 +234,35 @@ async function loadHistory(now) {
   historyKey = key;
 }
 
+const NO_AREAS = () => ({areas: {}, order: [], entities: {}, hidden: new Set()});
+const render = async template => JSON.parse(await (await request('api/template', {method: 'POST', body: JSON.stringify({template})})).text());
+
 async function loadAreas(now) {
   if (areas !== null && now - areasAt < AREAS_EVERY) return;
   areasAt = now;
   try {
-    const reply = await request('api/template', {method: 'POST', body: JSON.stringify({template: AREAS_TEMPLATE})});
-    const parsed = JSON.parse(await reply.text());
-    if (parsed && Array.isArray(parsed.order) && typeof parsed.entities === 'object') {
+    const parsed = await render(AREAS_TEMPLATE);
+    if (parsed && Array.isArray(parsed.order) && parsed.entities && typeof parsed.entities === 'object') {
       const order = parsed.order.filter(p => Array.isArray(p) && typeof p[0] === 'string' && /^[a-z0-9_]{1,64}$/.test(p[0]));
       areas = {areas: Object.fromEntries(order.map(([id, name]) => [id, String(name || id).slice(0, 48)])), order: order.map(p => p[0]),
-        entities: parsed.entities, devices: parsed.devices && typeof parsed.devices === 'object' ? parsed.devices : {},
-        hidden: new Set(Array.isArray(parsed.hidden) ? parsed.hidden : [])};
-      findSettings();
+        entities: parsed.entities, hidden: new Set(Array.isArray(parsed.hidden) ? parsed.hidden : [])};
+      areasError = null;
     }
   } catch (e) {
-    // A token from a user who isn't an administrator can't render templates: no areas.
-    if (e.kind === 'refused' || e.kind === 'http') { areas = {areas: {}, order: [], entities: {}, devices: {}, hidden: new Set()}; settingsOf = new Set(); return; }
+    // A token from a user who isn't an administrator can't render templates: no areas, quietly.
+    if (e.kind === 'refused') { areas = NO_AREAS(); areasError = null; settingsOf = new Set(); return; }
+    // Any other refusal, such as a template too large for Home Assistant: say so, keep what was read.
+    if (e.kind === 'http' || e instanceof SyntaxError) {
+      areas ||= NO_AREAS();
+      areasError = 'Home Assistant didn’t list this home’s rooms (HTTP ' + (e.status || 'reply') + '). Rooms will show again once it does.';
+      return;
+    }
     throw e;
+  }
+  // Device settings are a refinement: without them a room still shows, settings unfolded.
+  try { settingsOf = findSettings((await render(DEVICES_TEMPLATE))?.groups); } catch (e) {
+    if (e.kind !== 'refused' && e.kind !== 'http' && !(e instanceof SyntaxError)) throw e;
+    settingsOf = new Set();
   }
 }
 
@@ -354,4 +372,4 @@ emit();
 poll();
 
 // For the tests.
-globalThis.__hass = {buckets, SERVICES, AREAS_TEMPLATE, PRIMARY};
+globalThis.__hass = {buckets, SERVICES, AREAS_TEMPLATE, DEVICES_TEMPLATE, PRIMARY};
