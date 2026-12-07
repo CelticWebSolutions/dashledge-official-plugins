@@ -316,7 +316,7 @@
     status.textContent=!sample||(!read&&!errors.length)?'Connecting':errors.length?errors[0][0]+' · '+errors[0][1].error:stale?'Last reading':'Live';
     status.dataset.live=String(read&&!stale&&!errors.length);
     retryButton.hidden=!errors.length;
-    if(gate(errors,read))return;
+    if(gate(errors,read)){retryButton.hidden=true;return;}
     document.querySelector('#summary').textContent=playing.length?playing.length+' '+(playing.length===1?'stream':'streams'):'';
     document.querySelector('#host').textContent=join([serverName(),info.Version,info.HasPendingRestart&&'Restart pending']);
     document.title='Emby · '+serverName();
