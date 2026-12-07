@@ -114,3 +114,52 @@ html:is([data-layout=strip],[data-layout=tiny]) .head{border:0;padding:0}
 @media (prefers-reduced-motion:no-preference){.seg i,.slot .well i{transition:background-color .3s,height .6s ease-in-out}}
 html:is([data-layout=strip],[data-layout=tiny]) .big b{font-size:clamp(calc(26px*var(--dl-scale)),min(19cqw,24cqh),calc(92px*var(--dl-scale)))}
 html:is([data-layout=strip],[data-layout=tiny]) .rate{font-size:clamp(calc(17px*var(--dl-scale)),min(10cqw,13cqh),calc(48px*var(--dl-scale)))}
+
+/* GPU and sensors. A machine without the reading shows why instead of an empty meter. */
+.gone{display:none!important}
+.empty{margin:auto 0;color:var(--sy-sub);font-size:var(--sy-label);line-height:1.35;text-align:center}
+.bars{flex:1;min-height:calc(26px*var(--dl-scale));width:100%;display:block}
+.bars rect{fill:var(--sy-accent)}
+.procs,.rows{list-style:none;margin:0;padding:0;display:grid;gap:clamp(calc(3px*var(--dl-scale)),1.4cqh,calc(7px*var(--dl-scale)));flex:none}
+.procs .row,.rows .row{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr) auto;align-items:center;gap:.6em;font-size:var(--sy-label);min-width:0}
+.procs dt,.rows dt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.procs dd,.rows dd{margin:0;font:500 var(--sy-small) var(--sy-mono);white-space:nowrap;color:var(--sy-ink)}
+.procs dt{font:var(--sy-small) var(--sy-mono);color:var(--sy-sub)}
+.row .bar{height:.42em;border-radius:.21em;background:var(--sy-track);overflow:hidden;min-width:1em}
+.row .bar i{display:block;height:100%;background:color-mix(in srgb,var(--sy-accent) 70%,#202321)}
+.row.warn .bar i{background:var(--sy-warn)}.row.warn dd{color:var(--sy-warn)}
+.row.nobar .bar{visibility:hidden}
+.procs .bar{visibility:hidden}
+
+/* Several machines: a card each, laid out by model.js → fleetFor. */
+#fleet{flex:1;min-height:0;display:grid;gap:.65em;grid-template-columns:repeat(var(--sy-cols,2),minmax(0,1fr));grid-template-rows:repeat(var(--sy-rows,1),minmax(0,1fr))}
+.card{container-type:size;min-width:0;min-height:0;overflow:hidden;background:var(--sy-card);border:1px solid var(--sy-edge);border-radius:calc(12px*var(--dl-scale));
+  padding:clamp(calc(8px*var(--dl-scale)),2.4cqw,calc(18px*var(--dl-scale)));display:flex;flex-direction:column;gap:clamp(calc(5px*var(--dl-scale)),3cqh,calc(12px*var(--dl-scale)));
+  --sy-label:clamp(calc(10px*var(--dl-scale)),min(3.2cqw,8cqh),calc(17px*var(--dl-scale)));--sy-small:clamp(calc(9px*var(--dl-scale)),min(2.8cqw,7cqh),calc(15px*var(--dl-scale)))}
+.card-head{display:flex;align-items:baseline;gap:.7em;min-width:0;flex:none;padding-bottom:.4em;border-bottom:1px solid var(--sy-edge);font-size:clamp(calc(12px*var(--dl-scale)),min(4.2cqw,11cqh),calc(22px*var(--dl-scale)))}
+.card-head h2{font-size:1em;font-weight:700;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+.card-head em{font:normal .68em var(--sy-mono);color:var(--sy-sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1 1 0}
+.card-head .sig{margin-left:auto;font:600 .66em var(--sy-mono);white-space:nowrap;flex:none}
+.card-head .sig:before{content:"";display:inline-block;width:.55em;height:.55em;border-radius:50%;margin-right:.4em;background:#ebad74}
+.card[data-state=live] .sig:before{background:#9bd9b1}.card[data-state=error] .sig:before{background:var(--sy-warn)}
+.cells{flex:1;min-height:0;display:grid;grid-template-columns:repeat(var(--sy-cells,3),minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:clamp(calc(5px*var(--dl-scale)),1.6cqw,calc(12px*var(--dl-scale)))}
+.cell{container-type:size;background:var(--sy-cream);color:var(--sy-dark);border-radius:clamp(calc(6px*var(--dl-scale)),1.6cqw,calc(10px*var(--dl-scale)));padding:.4em .6em .5em;display:flex;flex-direction:column;gap:.2em;min-width:0;min-height:0;overflow:hidden}
+.cell .val{margin:auto 0}
+.cell .lab{font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(calc(9px*var(--dl-scale)),min(11cqw,16cqh),calc(18px*var(--dl-scale)))}
+.cell .val{display:flex;align-items:baseline;white-space:nowrap;line-height:1;overflow:hidden;font-size:clamp(calc(14px*var(--dl-scale)),min(30cqw,42cqh),calc(72px*var(--dl-scale)))}
+.cell .val b{font-weight:760;letter-spacing:-.04em}.cell .val small{font-size:.48em;margin-left:.12em;font-weight:600}
+.cell[data-cell=net] .val{flex-direction:column;align-items:flex-start;gap:.15em;font:600 clamp(calc(9px*var(--dl-scale)),min(9.5cqw,18cqh),calc(22px*var(--dl-scale))) var(--sy-mono)}
+.cell[data-cell=net] .val small{font-size:1em;margin:0}
+.seg.mini{height:clamp(calc(3px*var(--dl-scale)),7cqh,calc(9px*var(--dl-scale)))}
+.seg.mini i{background:#cfcabd}.seg.mini i.on{background:var(--sy-accent)}.seg.mini.warn i.on{background:var(--sy-warn)}
+.cell[data-cell=memory] .seg.mini i.on{background:#4aa3ab}
+.cell.cut{display:none}
+.card.bare .card-head em{display:none}
+.card-note{display:flex;align-items:center;gap:.8em;color:#ffb28b;font-size:var(--sy-small);flex:none;min-width:0}
+.card-note p{flex:1;min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card-note button{min-height:var(--dl-tap,44px);flex:none}
+.card[data-state=error] .cells{opacity:.45}
+
+.card[data-empty=true] .cells{display:none}
+.card[data-empty=true] .card-note{flex:1;flex-direction:column;justify-content:center;text-align:center;font-size:var(--sy-label)}
+.card[data-empty=true] .card-note p{flex:none}

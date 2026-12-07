@@ -1,0 +1,19 @@
+{
+  "gpus": [
+    {
+      "vendor": "nvidia",
+      "model": "NVIDIA GeForce RTX 5080",
+      "cores": null,
+      "utilizationPercent": 100.0,
+      "memoryUsedBytes": 15200157696,
+      "memoryTotalBytes": 17094934528,
+      "sharedMemory": false,
+      "celsius": 65.0,
+      "watts": 311.0,
+      "processes": [
+        {"name": "python", "memoryBytes": 15183380480}
+      ]
+    }
+  ],
+  "sampledAt": 1796665017015
+}

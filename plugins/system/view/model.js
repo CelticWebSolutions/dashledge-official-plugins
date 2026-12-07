@@ -4,13 +4,16 @@
   const STALE = 6000, WINDOW = 90000;
   const finite = n => typeof n === 'number' && Number.isFinite(n);
   const clamp = (n, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, n));
-  const PANELS = ['cpu', 'memory', 'disks', 'network'];
+  // Every panel, in the order they stand and the order they give way: the last ones are left
+  // out first when a composition has fewer places than the machine has panels.
+  const PANELS = ['cpu', 'memory', 'gpu', 'disks', 'network', 'sensors'];
+  const PANEL_WIDTH = 300;
 
   // Which composition a placement gets. width and height are the frame's CSS px; scale is
   // --dl-scale, so the tiers are in reference-canvas px (1920 × 540 is the whole Edge).
-  //   full   the whole Edge or a wide section: four panels side by side, each with its chart
-  //   grid   a squarer section: two by two
-  //   strip  a short band: the four readings side by side, no charts
+  //   full   the whole Edge or a wide section: panels side by side, each with its chart
+  //   grid   a squarer section: two or three across, two rows
+  //   strip  a short band: the readings side by side, no charts
   //   tiny   only CPU and memory
   // A placement that shows one panel uses `single`, or `tiny` when it's very small.
   function layoutFor(width, height, scale = 1, show = 'all') {
@@ -22,16 +25,55 @@
     if (h < 330) return w < 560 ? 'tiny' : 'strip';
     return w / h >= 2.2 ? 'full' : 'grid';
   }
-  const panelsFor = show => (PANELS.includes(show) ? [show] : PANELS);
+  // The panels a placement shows, and how many columns they take. `available` lists the
+  // panels this machine has readings for (no GPU panel on a machine without one); a panel
+  // that doesn't fit whole is left out, never squeezed.
+  function panelsFor(show, layout = 'full', available = PANELS, width = 1920, scale = 1) {
+    if (PANELS.includes(show)) return {panels: [show], cols: 1};
+    const w = width / (finite(scale) && scale > 0 ? scale : 1);
+    const have = PANELS.filter(p => available.includes(p));
+    if (layout === 'tiny') return {panels: have.filter(p => p === 'cpu' || p === 'memory'), cols: 2};
+    if (layout === 'grid') {
+      const cols = have.length > 4 && w >= 3 * PANEL_WIDTH ? 3 : 2;
+      const panels = have.slice(0, cols * 2);
+      return {panels, cols: panels.length <= 2 ? panels.length || 1 : Math.ceil(panels.length / 2)};
+    }
+    const fit = Math.max(2, Math.floor(w / PANEL_WIDTH));
+    const panels = have.slice(0, fit);
+    return {panels, cols: panels.length || 1};
+  }
+
+  // Several machines: one card each, in as many columns as keeps the cards largest, and only
+  // as many cards as fit at a readable size. Card sizes are reference px.
+  const CARD = {w: 230, h: 150};
+  function fleetFor(width, height, scale = 1, count = 0) {
+    const factor = finite(scale) && scale > 0 ? scale : 1;
+    const w = width / factor, h = height / factor;
+    if (!(count > 0)) return {cols: 1, rows: 1, shown: 0};
+    let best = null;
+    for (let shown = count; shown >= 1 && !best; shown--) {
+      for (let cols = 1; cols <= shown; cols++) {
+        const rows = Math.ceil(shown / cols), cw = w / cols, ch = h / rows;
+        if (cw < CARD.w || ch < CARD.h) continue;
+        // Prefer cards near 2:1, the shape a card's readings sit best in.
+        const score = Math.min(cw / 2, ch) * (cw / ch > 5 ? 0.6 : 1);
+        if (!best || score > best.score) best = {cols, rows, shown, score};
+      }
+    }
+    return best ? {cols: best.cols, rows: best.rows, shown: best.shown} : {cols: 1, rows: 1, shown: 1};
+  }
 
   // What the header and notice say about the connector's latest snapshot.
   //   kind  loading | live | stale | error (no reading yet) | unconnected
   //   fix   true when the connection itself needs changing (token, address, allow list)
+  // `snapshot` is one machine from the connector (or anything with live, error, sampleAt).
   function status(snapshot, now = Date.now()) {
     const error = snapshot?.error || null;
     const fix = ['auth', 'forbidden', 'missing', 'version', 'format'].includes(error?.kind);
     if (snapshot && snapshot.connected === false)
       return {kind: 'unconnected', signal: 'Not connected', notice: 'Choose a Host Helper connection for this section.', fix: true};
+    if (snapshot && snapshot.watched === false && !error)
+      return {kind: 'loading', signal: 'Connecting', notice: '', fix: false};
     if (!snapshot?.live) {
       if (error) return {kind: 'error', signal: 'Offline', notice: error.message, fix};
       return {kind: 'loading', signal: 'Connecting', notice: '', fix: false};
@@ -58,7 +100,8 @@
   }
   const bytes = n => (finite(n) ? scaled(n, ['B', 'KB', 'MB', 'GB', 'TB', 'PB']) : dash('GB'));
   const rate = n => (finite(n) ? scaled(n, ['B/s', 'KB/s', 'MB/s', 'GB/s']) : dash('KB/s'));
-  const text = r => (r.number === '—' ? '—' : r.number + (r.unit === '%' ? '%' : ' ' + r.unit));
+  const text = r => (r.number === '—' ? '—' : r.number + (r.unit === '%' || r.unit === '°C' ? r.unit : ' ' + r.unit));
+  const M_TEXT = r => text(r);
 
   // The machine in one line: OS, CPU and how long it has been up.
   function uptime(bootTime, now = Date.now()) {
@@ -130,5 +173,108 @@
       swapTotal, swapUsed, swapPct: swapTotal ? clamp(100 * (swapUsed ?? 0) / swapTotal) : null};
   }
 
-  globalThis.SystemModel = {layoutFor, panelsFor, status, percent, gib, bytes, rate, text, uptime, machine, peak, buckets, heatStep, heat, volumes, volumeName, memory, finite, clamp};
+  // Which of the connector's machines this placement shows, in the user's order. The
+  // Machines setting holds machine IDs; empty (the default) is the placement's own
+  // connection, the first one, so a placement made before several machines keeps its one.
+  function chosen(machines, value) {
+    const all = Array.isArray(machines) ? machines : [];
+    if (!all.length) return [];
+    if (Array.isArray(value) && value.length === 1 && value[0] === '*') return all;
+    const picked = Array.isArray(value) ? value.map(id => all.find(m => m.id === id)).filter(Boolean) : [];
+    return picked.length ? [...new Set(picked)] : [all[0]];
+  }
+  // A machine's name: the connection's, else its host name, else the address's host. The
+  // first connection's name comes from Dashledge.displayName(); pass it as `own` for that one.
+  function machineName(m, own = '') {
+    if (!m) return 'Machine';
+    if (own) return own;
+    return m.name || m.system?.hostName || m.host || 'Machine';
+  }
+  // What the Machines setting lists.
+  function offers(machines) {
+    return (machines || []).map(m => {
+      const detail = [m.system?.os?.longVersion, m.system?.cpu?.brand].filter(Boolean).join(' · ') || m.host || '';
+      return {value: m.id, label: (m.name || m.system?.hostName || m.host || m.id).slice(0, 80), ...(detail ? {detail: detail.slice(0, 120)} : {})};
+    });
+  }
+
+  // GPU: the main one (gpus[0], the one doing the work) and what to say without one.
+  //   ok        readings
+  //   none      the helper looked and found no GPU
+  //   unread    the helper can't read GPUs on this machine (null)
+  //   old       a helper from before GPU readings; updating it adds them
+  //   loading   not read yet
+  function gpu(m) {
+    if (m?.gpuRoute === 'old') return {state: 'old', note: 'Update Host Helper on this machine to read its GPU.'};
+    const list = m?.gpus;
+    if (list === null) return {state: 'unread', note: 'Host Helper can’t read this machine’s GPU.'};
+    if (!Array.isArray(list)) return {state: 'loading', note: ''};
+    if (!list.length) return {state: 'none', note: 'No GPU on this machine.'};
+    const g = list[0];
+    const memTotal = finite(g.memoryTotalBytes) && g.memoryTotalBytes > 0 ? g.memoryTotalBytes : null;
+    return {state: 'ok', note: '', count: list.length, vendor: g.vendor, model: g.model, cores: g.cores, load: finite(g.utilization) ? clamp(g.utilization) : null,
+      memUsed: finite(g.memoryUsedBytes) ? g.memoryUsedBytes : null, memTotal, shared: g.sharedMemory === true,
+      memPct: memTotal && finite(g.memoryUsedBytes) ? clamp(100 * g.memoryUsedBytes / memTotal) : null,
+      celsius: finite(g.celsius) ? g.celsius : null, watts: finite(g.watts) ? g.watts : null,
+      processes: (g.processes || []).filter(p => p && p.name).slice(0, 4)};
+  }
+  // A GPU's name without its maker, which the panel's title already says: "RTX 4090", "M5 Max".
+  const gpuModel = model => (model || '').replace(/^(NVIDIA|AMD|Apple|Intel(\(R\))?)\s+/i, '').replace(/^(GeForce|Radeon)\s+/i, '').trim() || model || '';
+
+  // Sensors, for one glance. For each kind, the hottest sensor (a single number per kind);
+  // fans, the power readings and the batteries. A list is null when the helper can't read it
+  // on this machine, and empty when there is nothing there.
+  const KIND_ORDER = ['cpu', 'gpu', 'memory', 'disk', 'board', 'system', 'battery', 'other'];
+  const KIND_LABEL = {cpu: 'CPU', gpu: 'GPU', memory: 'Memory', disk: 'Storage', board: 'Board', system: 'System', battery: 'Battery', other: 'Other'};
+  function hottest(temps, kind) {
+    let top = null;
+    for (const t of temps || []) if ((!kind || t.kind === kind) && finite(t.celsius) && (top === null || t.celsius > top.celsius)) top = t;
+    return top;
+  }
+  function sensors(m) {
+    const s = m?.sensors;
+    if (m?.sensorsRoute === 'old') return {state: 'old', note: 'Update Host Helper on this machine to read its sensors.', temps: [], fans: null, power: null, batteries: null};
+    if (!s || typeof s !== 'object') return {state: 'loading', note: '', temps: [], fans: null, power: null, batteries: null};
+    const temps = KIND_ORDER.map(kind => {
+      const all = (s.temperatures || []).filter(t => t.kind === kind && finite(t.celsius));
+      const top = hottest(all, kind);
+      return top && {kind, label: KIND_LABEL[kind], celsius: top.celsius, critical: finite(top.criticalCelsius) ? top.criticalCelsius : null, sensor: top.label || '', count: all.length};
+    }).filter(Boolean);
+    const fanList = Array.isArray(s.fans) ? s.fans.filter(f => finite(f.rpm)) : null;
+    const fans = fanList && {count: fanList.length, spinning: fanList.filter(f => f.rpm > 0).length,
+      fastest: fanList.reduce((top, f) => (top === null || f.rpm > top.rpm ? f : top), null)};
+    const power = Array.isArray(s.power) ? s.power.filter(p => finite(p.watts)).sort((a, b) => b.watts - a.watts).slice(0, 4) : null;
+    const batteries = Array.isArray(s.batteries) ? s.batteries.filter(b => finite(b.percent)) : null;
+    const any = temps.length || fans?.count || power?.length || batteries?.length;
+    const nothing = s.temperatures === null && s.fans === null && s.power === null && s.batteries === null;
+    return {state: any ? 'ok' : nothing ? 'unread' : 'none', note: any ? '' : nothing ? 'Host Helper can’t read this machine’s sensors.' : 'No sensors report on this machine.',
+      temps, fans, power, batteries};
+  }
+  // The temperature to show beside the CPU: the hottest CPU sensor.
+  const cpuTemp = m => hottest(m?.sensors?.temperatures, 'cpu')?.celsius ?? null;
+  const celsius = n => (finite(n) ? {number: whole.format(n), unit: '°C'} : dash('°C'));
+  const watts = n => (finite(n) ? {number: n >= 100 ? whole.format(n) : one.format(n), unit: 'W'} : dash('W'));
+  const rpm = n => (finite(n) ? {number: whole.format(n), unit: 'rpm'} : dash('rpm'));
+  // A temperature's heat against its critical mark, else against 100 °C, as 0–100.
+  const heatOf = t => (finite(t?.celsius) ? clamp(100 * t.celsius / (finite(t.critical) && t.critical > 0 ? t.critical : 100)) : null);
+  function battery(b) {
+    if (!b) return '';
+    const parts = [M_TEXT(percent(b.percent))];
+    if (b.charging === true) parts.push(finite(b.minutesToFull) ? 'full in ' + span(b.minutesToFull) : 'charging');
+    else if (b.pluggedIn === true) parts.push('plugged in');
+    else if (finite(b.minutesToEmpty)) parts.push(span(b.minutesToEmpty) + ' left');
+    return parts.join(' · ');
+  }
+  const span = minutes => (minutes >= 60 ? Math.floor(minutes / 60) + 'h ' + Math.round(minutes % 60) + 'm' : Math.round(minutes) + 'm');
+
+  // Which panels a machine has readings for. GPU and sensors stand only when the helper
+  // has them, so a machine without a GPU never shows an empty GPU panel.
+  function available(m) {
+    const out = ['cpu', 'memory', 'disks', 'network'];
+    if (gpu(m).state === 'ok') out.push('gpu');
+    if (sensors(m).state === 'ok') out.push('sensors');
+    return out;
+  }
+
+  globalThis.SystemModel = {PANELS, layoutFor, panelsFor, fleetFor, chosen, machineName, offers, gpu, gpuModel, sensors, hottest, cpuTemp, celsius, watts, rpm, heatOf, battery, available, status, percent, gib, bytes, rate, text, uptime, machine, peak, buckets, heatStep, heat, volumes, volumeName, memory, finite, clamp};
 })();
