@@ -1,0 +1,78 @@
+{
+  "apiVersion": 2,
+  "id": "plugin.dashledge.emby",
+  "title": "Emby",
+  "description": "Who's watching on your Emby server, with posters, stream detail, the week's most watched and what was recently added.",
+  "version": "1.0.0",
+  "category": "Music & media",
+  "icon": "icon.svg",
+  "license": "MIT",
+  "homepage": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/emby",
+  "minAppVersion": "0.44.0",
+  "view": {
+    "entry": "view/index.html",
+    "viewport": "native",
+    "theme": true
+  },
+  "sources": {
+    "min": 1,
+    "max": 1,
+    "auth": "emby-token",
+    "address": "path",
+    "test": [
+      "Sessions"
+    ],
+    "setup": {
+      "intro": "Shows what's playing on your Emby Server and how it streams, the week's most watched, what's running on the server and what was recently added.",
+      "steps": [
+        "Copy the address you open Emby at, with its port, such as http://media.local:8096/emby/. Emby answers at /emby/ on the same port.",
+        "Sign in to Emby as an administrator and open the dashboard (the gear icon). Under Advanced, open API Keys and choose New API Key.",
+        "Name it Dashledge, save, and copy the key Emby lists for it."
+      ],
+      "link": {
+        "label": "Emby: API key authentication",
+        "url": "https://dev.emby.media/doc/restapi/API-Key-Authentication.html"
+      },
+      "address": {
+        "label": "Server URL",
+        "placeholder": "http://media.local:8096/emby/"
+      },
+      "credential": {
+        "label": "API key",
+        "hint": "32 letters and digits, from Advanced → API Keys in Emby's dashboard."
+      }
+    }
+  },
+  "displayName": {
+    "serverField": "server.name"
+  },
+  "permissions": [
+    "images",
+    "settings",
+    "ui"
+  ],
+  "images": [
+    "Items/*/Images/Primary",
+    "Items/*/Images/Backdrop/0",
+    "Users/*/Images/Primary"
+  ],
+  "settings": [
+    {
+      "id": "users",
+      "label": "Show who's watching",
+      "type": "toggle",
+      "default": true,
+      "help": "Turn off to keep Emby user names, pictures and the activity log off a shared screen. The device's name still shows."
+    }
+  ],
+  "connector": {
+    "entry": "connector.js",
+    "hosts": [
+      "https://api.github.com"
+    ],
+    "commands": [
+      "refresh"
+    ],
+    "storage": 131072
+  }
+}

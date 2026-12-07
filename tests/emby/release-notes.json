@@ -1,0 +1,8 @@
+[
+  {
+    "name": "Emby Server",
+    "versionStr": "4.9.0.0",
+    "classification": "Release",
+    "description": "## What's new\n\n- Faster library scans\n- [Full changelog](https://emby.media/community/)\n"
+  }
+]

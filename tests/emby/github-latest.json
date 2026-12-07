@@ -1,0 +1,7 @@
+{
+  "tag_name": "4.9.0.0",
+  "name": "4.9.0.0",
+  "draft": false,
+  "prerelease": false,
+  "body": "### Changes\n\n- From GitHub: improved transcoding throttling"
+}
