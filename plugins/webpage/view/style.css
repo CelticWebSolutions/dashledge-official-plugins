@@ -1,0 +1,23 @@
+/* Web page. Built on the Dashledge kit: --dl-* sizes, colours and states. The page itself is a
+   native view Dashledge lays over .page; this view draws only what's under it and the bar. */
+:root{--s:var(--dl-scale);--wp-bar:calc(64px*var(--s));--wp-pad:calc(16px*var(--s))}
+html,body{height:100%;margin:0;overflow:hidden}
+.page{position:relative;height:100%;display:flex;flex-direction:column}
+.under{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(10px*var(--s));
+  padding:var(--wp-pad);text-align:center;overflow:hidden}
+.under h1{margin:0;font-size:calc(24px*var(--s));font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.under .sub{margin:0;color:var(--dl-sub);font-size:var(--dl-body);max-width:calc(560px*var(--s))}
+.under[data-kind=error] h1{color:var(--dl-danger)}
+.globe{width:calc(48px*var(--s));height:calc(48px*var(--s));fill:none;stroke:var(--dl-accent);stroke-width:1.6;stroke-linejoin:round}
+.under[data-kind=loading] .globe{opacity:.6}
+.bar{flex:none;margin-top:auto;height:var(--wp-bar);box-sizing:border-box;display:flex;align-items:center;gap:calc(8px*var(--s));
+  padding:0 calc(10px*var(--s));border-top:1px solid var(--dl-border);background:var(--dl-panel)}
+.bar[hidden]{display:none}
+.bar .dl-button{min-width:var(--dl-tap);min-height:var(--dl-tap)}
+.bar svg{width:calc(24px*var(--s));height:calc(24px*var(--s));fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bar .key{font-weight:600;letter-spacing:.02em}
+.where{flex:1;min-width:0;color:var(--dl-sub);font-size:var(--dl-small);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
+.direct{flex:none;color:var(--dl-accent);font-size:var(--dl-small);font-weight:600;white-space:nowrap}
+/* A narrow tile keeps the controls and drops the host first. */
+@media (max-width:520px){.where{display:none}.bar #forward{display:none}}
+@media (max-width:360px){.bar #home{display:none}}
