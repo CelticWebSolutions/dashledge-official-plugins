@@ -1,0 +1,116 @@
+/* System: Dashledge's own design for its CPU, Memory, Disk and Network tiles (the bundled
+   System widgets' Family look), for a machine read through Host Helper. Warm dark cards, a
+   cream hero card per panel, segment meters, a core heatmap, volume wells and a mirrored
+   traffic chart. Sizes use --dl-scale so a placement keeps its physical size at the native
+   viewport, and container units so each panel scales with its own box. The view's own
+   custom properties start with --sy- so they can't collide with what Dashledge sets on the
+   root. Nothing that changes every second sits on a gradient. */
+:root{color-scheme:dark;--sy-accent:#ff8048;--sy-mem:#9ad9de;--sy-ink:#f4f1e9;--sy-cream:#eee9dd;--sy-dark:#222622;--sy-sub:#b0b3b1;--sy-dim:#7d807d;
+  --sy-edge:#404340;--sy-card:#202321;--sy-track:#343735;--sy-warn:#ef6a5a;--sy-mono:"SF Mono",ui-monospace,Menlo,monospace;
+  --sy-pad:clamp(calc(10px*var(--dl-scale)),1vw,calc(24px*var(--dl-scale)));
+  font:clamp(calc(13px*var(--dl-scale)),1vw,calc(23px*var(--dl-scale)))/1.2 -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif}
+*{box-sizing:border-box}[hidden]{display:none!important}h1,h2,p,dl,dd{margin:0}
+/* The ui kit's surface sets its own type size and background; this view's type follows the root. */
+body.dl-surface{font-size:1rem;line-height:1.2;background:#151716;color:var(--sy-ink)}
+body{margin:0;padding:var(--sy-pad);height:100vh;overflow:hidden;display:flex;flex-direction:column;gap:.6em;font-variant-numeric:tabular-nums lining-nums}
+
+/* Header: mark and wordmark, the host, what it runs, and Live with the time. */
+.mast{display:flex;align-items:center;gap:.9em;min-width:0;flex:none}
+.brand{display:flex;align-items:center;gap:.3em;font-weight:770;font-size:1.08em;letter-spacing:-.04em;flex:none}
+.brand svg{height:1.35em;width:1.35em;fill:none;stroke:var(--sy-ink);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.brand svg .trace{stroke:var(--sy-accent)}
+h1{font-size:1.08em;font-weight:520;border-left:1px solid #686b66;padding-left:.85em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+#machine{color:var(--sy-sub);font-size:.86em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1 1 0}
+.health{margin-left:auto;display:flex;align-items:center;gap:.65em;white-space:nowrap;flex:none}
+.health b{font:600 .83em var(--sy-mono)}
+.health b:before{content:"";display:inline-block;width:.52em;height:.52em;border-radius:50%;margin-right:.45em;background:#ebad74}
+body[data-live=true] .health b:before{background:#9bd9b1}
+.health span{color:var(--sy-sub);font:.83em var(--sy-mono)}
+
+/* Panels. */
+main{flex:1;min-height:0;display:grid;gap:.65em;grid-template-columns:repeat(var(--sy-cols,4),minmax(0,1fr));grid-auto-rows:minmax(0,1fr)}
+.panel{container-type:size;min-width:0;min-height:0;overflow:hidden;background:var(--sy-card);border:1px solid var(--sy-edge);border-radius:calc(12px*var(--dl-scale));
+  padding:clamp(calc(8px*var(--dl-scale)),4cqw,calc(20px*var(--dl-scale)));display:flex;flex-direction:column;gap:clamp(calc(5px*var(--dl-scale)),2.6cqh,calc(14px*var(--dl-scale)));
+  --sy-label:clamp(calc(11px*var(--dl-scale)),min(4.8cqw,4.4cqh),calc(19px*var(--dl-scale)));--sy-small:clamp(calc(10px*var(--dl-scale)),min(4.1cqw,3.8cqh),calc(16px*var(--dl-scale)))}
+.head{display:flex;align-items:baseline;justify-content:space-between;gap:.6em;padding-bottom:.45em;border-bottom:1px solid var(--sy-edge);flex:none;font-size:clamp(calc(13px*var(--dl-scale)),min(6.2cqw,6cqh),calc(23px*var(--dl-scale)))}
+.head h2{font-size:1em;font-weight:700;letter-spacing:-.02em}
+.head em{font:normal .72em var(--sy-mono);color:var(--sy-sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+
+.hero{background:var(--sy-cream);color:var(--sy-dark);border-radius:clamp(calc(7px*var(--dl-scale)),3cqw,calc(12px*var(--dl-scale)));padding:.45em .75em .55em;
+  display:flex;align-items:flex-end;justify-content:space-between;gap:.6em;font-size:var(--sy-label);min-width:0;flex:none}
+.hero>div:first-child{min-width:0}
+.hero small{display:block;font-weight:650;font-size:1em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:.15em}
+.big{display:flex;align-items:baseline;white-space:nowrap;line-height:.95}
+.big b{font-size:clamp(calc(26px*var(--dl-scale)),min(21cqw,17cqh),calc(92px*var(--dl-scale)));font-weight:760;letter-spacing:-.045em}
+.big small{display:inline;font-size:clamp(calc(12px*var(--dl-scale)),min(7.5cqw,6.2cqh),calc(32px*var(--dl-scale)));margin:0 0 0 .12em;letter-spacing:-.02em}
+[data-panel=memory] .big b,[data-panel=disks] .big b{font-size:clamp(calc(24px*var(--dl-scale)),min(17cqw,15cqh),calc(84px*var(--dl-scale)))}
+.side{display:flex;flex-direction:column;align-items:flex-end;font:var(--sy-small)/1.5 var(--sy-mono);color:#5c605b;white-space:nowrap;flex:none}
+.rates{flex-wrap:wrap;align-items:baseline;row-gap:.2em}
+.rate{display:flex;align-items:baseline;gap:.12em;white-space:nowrap;line-height:.95;font-size:clamp(calc(17px*var(--dl-scale)),min(10cqw,10cqh),calc(48px*var(--dl-scale)))}
+.rate i{font-style:normal;font-weight:700}.rate b{font-weight:760;letter-spacing:-.035em}.rate small{display:inline;font-size:.5em;margin:0 0 0 .12em}
+.rate.rx i{color:color-mix(in srgb,var(--sy-accent) 80%,#222622)}
+
+.seg{display:flex;gap:clamp(1px,.55cqw,3px);height:clamp(calc(6px*var(--dl-scale)),2.6cqh,calc(13px*var(--dl-scale)));flex:none}
+.seg i{flex:1;border-radius:2px;background:var(--sy-track)}
+.seg i.on{background:var(--sy-accent)}.seg.mem i.on{background:var(--sy-mem)}.seg.warn i.on{background:var(--sy-warn)}.seg.quiet i.on{background:var(--sy-sub)}
+.mono{font:var(--sy-small) var(--sy-mono);color:var(--sy-sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
+
+.more{flex:1;min-height:0;display:flex;flex-direction:column;gap:clamp(calc(4px*var(--dl-scale)),1.6cqh,calc(9px*var(--dl-scale)))}
+.cap{display:flex;justify-content:space-between;align-items:baseline;gap:.6em;font-size:var(--sy-label);font-weight:650;flex:none}
+.cap em{font:normal .9em var(--sy-mono);color:var(--sy-sub);white-space:nowrap}
+.ticks{display:flex;justify-content:space-between;gap:.6em;font:var(--sy-small) var(--sy-mono);color:var(--sy-dim);flex:none;white-space:nowrap}
+
+/* Cores: rows of cores by columns of time, each cell stepped by load. */
+.heat{flex:1;min-height:calc(30px*var(--dl-scale));display:grid;grid-template-columns:auto minmax(0,1fr);gap:.5em}
+.heat svg{width:100%;height:100%;display:block}
+.heat-labels{display:flex;flex-direction:column;justify-content:space-around;font:var(--sy-small) var(--sy-mono);color:var(--sy-dim);text-align:right}
+.heat.many .heat-labels{display:none}.heat.many{grid-template-columns:minmax(0,1fr)}
+#heat rect{fill:#262927}#heat rect.h0{fill:#2c2f2d}#heat rect.h1{fill:color-mix(in srgb,var(--sy-accent) 18%,#2c2f2d)}#heat rect.h2{fill:color-mix(in srgb,var(--sy-accent) 33%,#2c2f2d)}#heat rect.h3{fill:color-mix(in srgb,var(--sy-accent) 49%,#2c2f2d)}#heat rect.h4{fill:color-mix(in srgb,var(--sy-accent) 65%,#2c2f2d)}#heat rect.h5{fill:color-mix(in srgb,var(--sy-accent) 82%,#2c2f2d)}#heat rect.h6{fill:var(--sy-accent)}
+
+/* Memory. */
+.legend{display:grid;gap:clamp(calc(3px*var(--dl-scale)),1.5cqh,calc(8px*var(--dl-scale)));font-size:var(--sy-label);flex:none}
+.legend div{display:flex;align-items:center;gap:.6em;min-width:0}
+.legend dt{display:flex;align-items:center;gap:.6em}.legend i{width:.7em;height:.7em;border-radius:.2em;flex:none;background:var(--sy-track)}
+.legend .used i{background:var(--sy-mem)}
+.legend dd{margin-left:auto;font:500 1em var(--sy-mono);white-space:nowrap}
+.foot{margin-top:auto;display:grid;gap:clamp(calc(4px*var(--dl-scale)),1.6cqh,calc(8px*var(--dl-scale)))}
+
+/* Volumes, as wells filled to their use. */
+.slots{flex:1;min-height:calc(34px*var(--dl-scale));display:flex;gap:clamp(calc(5px*var(--dl-scale)),3cqw,calc(12px*var(--dl-scale)));padding:3px}
+.slot{flex:1;min-width:0;display:flex;flex-direction:column;gap:.25em;text-align:center;font-size:var(--sy-label)}
+.slot .well{flex:1;min-height:calc(22px*var(--dl-scale));border-radius:9px;background:#2a2d2b;position:relative;overflow:hidden}
+.slot:first-child .well{outline:2px solid var(--sy-ink);outline-offset:2px}
+.slot .well i{position:absolute;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--sy-accent) 45%,#202321)}.slot:first-child .well i{background:var(--sy-accent)}.slot.warn .well i{background:var(--sy-warn)}
+.slot .well b{position:absolute;top:.4em;left:0;right:0;font:600 var(--sy-small) var(--sy-mono)}.slot.full .well b{color:#151716}
+.slot .name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot small{font:var(--sy-small) var(--sy-mono);color:var(--sy-sub);white-space:nowrap}
+
+/* Traffic: download bars above the line, upload below, each on its own scale. */
+#mirror{flex:1;min-height:calc(30px*var(--dl-scale));width:100%;display:block}
+#mirror .axis{stroke:#4a4d4a;stroke-width:1;vector-effect:non-scaling-stroke}
+#mirror rect.rx{fill:var(--sy-accent)}#mirror rect.tx{fill:var(--sy-ink)}
+
+.notice{display:flex;align-items:center;gap:1em;flex:none;color:#ffb28b}
+.notice p{flex:1;min-width:0}
+.notice button{min-height:var(--dl-tap,44px)}
+
+/* Compositions (model.js → layoutFor). */
+html[data-layout=grid] main{--sy-cols:2}
+html[data-layout=strip] .more,html[data-layout=tiny] .more{display:none}
+html[data-layout=tiny] main{--sy-cols:2}
+html[data-layout=tiny] .panel:is([data-panel=disks],[data-panel=network]){display:none}
+html[data-layout=tiny] #machine,html[data-layout=tiny] .health span,html[data-layout=tiny] .brand{display:none}
+html[data-layout=tiny] h1{border:0;padding:0}
+html[data-layout=single] main{--sy-cols:1}
+html[data-layout=strip] #disk-io{display:none}
+/* Short bands keep the label, the reading and its meter; the side figures would crowd them. */
+html:is([data-layout=strip],[data-layout=tiny]) :is(.side,.head em){display:none}
+html:is([data-layout=strip],[data-layout=tiny]) .panel{justify-content:center}
+html:is([data-layout=strip],[data-layout=tiny]) .head{border:0;padding:0}
+/* A panel whose chart can't fit whole leaves it out, then its side figures, rather than cut them. */
+.panel[data-room=short] .more{display:none}
+.panel[data-room=bare] :is(.more,.side,.mono){display:none}
+@media(max-width:700px){#machine{display:none}}
+@media (prefers-reduced-motion:no-preference){.seg i,.slot .well i{transition:background-color .3s,height .6s ease-in-out}}
+html:is([data-layout=strip],[data-layout=tiny]) .big b{font-size:clamp(calc(26px*var(--dl-scale)),min(19cqw,24cqh),calc(92px*var(--dl-scale)))}
+html:is([data-layout=strip],[data-layout=tiny]) .rate{font-size:clamp(calc(17px*var(--dl-scale)),min(10cqw,13cqh),calc(48px*var(--dl-scale)))}
