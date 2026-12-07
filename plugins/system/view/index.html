@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>System</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="model.js"></script>
+<script defer src="view.js"></script>
+</head>
+<body class="dl-surface">
+<header class="mast">
+  <div class="brand">
+    <!-- The plugin's own mark, from icon.svg. -->
+    <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="12" y="14" width="40" height="27" rx="4"/><path d="M24 50h16M32 41v9"/><path class="trace" d="M18 33l6-7 5 4 6-9 5 6 6-3"/></svg>
+    System
+  </div>
+  <h1 id="host">Machine</h1>
+  <span id="machine"></span>
+  <div class="health" role="status"><b id="signal">Connecting</b><span id="stamp"></span></div>
+</header>
+<main id="panels">
+  <article class="panel" data-panel="cpu" aria-labelledby="cpu-title">
+    <div class="head"><h2 id="cpu-title">CPU</h2><em id="cpu-note"></em></div>
+    <div class="hero">
+      <div><small>Processor</small><span class="big" id="cpu-big"><b>—</b><small>%</small></span></div>
+      <div class="side"><span id="cpu-cores"></span><span id="cpu-peak"></span></div>
+    </div>
+    <div class="seg" id="cpu-seg" aria-hidden="true"></div>
+    <div class="more">
+      <div class="cap"><span>Cores</span><em>last 90 s</em></div>
+      <div class="heat"><div class="heat-labels" id="heat-labels"></div><svg id="heat" preserveAspectRatio="none" role="img" aria-label="Load of each core over the last 90 seconds"></svg></div>
+      <div class="ticks"><span>−90 s</span><span>−45 s</span><span>now</span></div>
+    </div>
+  </article>
+  <article class="panel" data-panel="memory" aria-labelledby="memory-title">
+    <div class="head"><h2 id="memory-title">Memory</h2><em id="memory-note"></em></div>
+    <div class="hero">
+      <div><small>In use</small><span class="big" id="memory-big"><b>—</b><small>GiB</small></span></div>
+      <div class="side"><span id="memory-of"></span><span id="memory-pct"></span></div>
+    </div>
+    <div class="seg mem" id="memory-seg" aria-hidden="true"></div>
+    <div class="more">
+      <dl class="legend">
+        <div class="used"><dt><i></i>Used</dt><dd id="memory-used">—</dd></div>
+        <div class="available"><dt><i></i>Available</dt><dd id="memory-available">—</dd></div>
+      </dl>
+      <div class="foot">
+        <div class="cap"><span>Swap</span><em id="swap-note">—</em></div>
+        <div class="seg quiet" id="swap-seg" aria-hidden="true"></div>
+      </div>
+    </div>
+  </article>
+  <article class="panel" data-panel="disks" aria-labelledby="disks-title">
+    <div class="head"><h2 id="disks-title">Disks</h2><em id="disks-note"></em></div>
+    <div class="hero">
+      <div><small id="disk-name">System disk</small><span class="big" id="disk-big"><b>—</b><small>GB</small></span></div>
+      <div class="side"><span id="disk-of"></span><span id="disk-pct"></span></div>
+    </div>
+    <div class="seg" id="disk-seg" aria-hidden="true"></div>
+    <div class="mono" id="disk-io"></div>
+    <div class="more">
+      <div class="cap"><span>Volumes</span><em id="volume-count"></em></div>
+      <div class="slots" id="slots"></div>
+    </div>
+  </article>
+  <article class="panel" data-panel="network" aria-labelledby="network-title">
+    <div class="head"><h2 id="network-title">Network</h2><em id="network-note"></em></div>
+    <div class="hero rates">
+      <span class="rate rx" id="rx"><i>↓</i><b>—</b><small>KB/s</small></span>
+      <span class="rate tx" id="tx"><i>↑</i><b>—</b><small>KB/s</small></span>
+    </div>
+    <div class="more">
+      <div class="ticks"><span id="rx-peak"></span><span>Download</span></div>
+      <svg id="mirror" viewBox="0 0 45 100" preserveAspectRatio="none" role="img" aria-label="Download and upload over the last 90 seconds, each on its own scale"><line class="axis" x1="0" x2="45" y1="50" y2="50"/></svg>
+      <div class="ticks"><span id="tx-peak"></span><span>Upload</span></div>
+    </div>
+  </article>
+</main>
+<div class="notice" id="notice" role="alert" hidden>
+  <p id="notice-text"></p>
+  <button class="dl-button" id="notice-action" type="button">Retry</button>
+</div>
+</body>
+</html>

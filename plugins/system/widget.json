@@ -1,0 +1,80 @@
+{
+  "apiVersion": 2,
+  "id": "plugin.dashledge.system",
+  "title": "System",
+  "description": "A Windows, Mac or Linux machine’s CPU, memory, disks and network, live, read from Dashledge Host Helper running on it.",
+  "version": "1.0.0",
+  "category": "Servers & storage",
+  "icon": "icon.svg",
+  "license": "MIT",
+  "homepage": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/system",
+  "minAppVersion": "0.13.0",
+  "view": {
+    "entry": "view/index.html",
+    "viewport": "native",
+    "theme": true
+  },
+  "sources": {
+    "min": 1,
+    "max": 1,
+    "auth": "bearer",
+    "test": [
+      "v1/system"
+    ],
+    "setup": {
+      "intro": "Shows one machine’s CPU, memory, disks and network, live. The machine runs Dashledge Host Helper, a small read-only service; Dashledge never changes anything on it.",
+      "steps": [
+        "Install Dashledge Host Helper on the machine from its releases page, and start its service as the README says.",
+        "On that machine, run sudo dashledge-helper pair --name \"Dashledge\" (on Windows, in an administrator terminal, without sudo). It prints an address, a token and a CA certificate.",
+        "Enter the address and the token below. The token is shown only once.",
+        "Paste the whole CA certificate block, from BEGIN CERTIFICATE to END CERTIFICATE, under CA certificate. The helper signs its own certificate, so Dashledge trusts it only for this machine."
+      ],
+      "link": {
+        "label": "Dashledge Host Helper: install and pair",
+        "url": "https://github.com/dgruhin-hrizn/dashledge-helper#readme"
+      },
+      "address": {
+        "label": "Helper address",
+        "placeholder": "https://studio.local:7820",
+        "hint": "The Address line from dashledge-helper pair, usually on port 7820."
+      },
+      "credential": {
+        "label": "Token",
+        "placeholder": "dlh_…",
+        "hint": "The Token line from dashledge-helper pair."
+      },
+      "name": {
+        "placeholder": "From the machine’s host name"
+      }
+    }
+  },
+  "displayName": {
+    "serverField": "system.hostName"
+  },
+  "permissions": [
+    "settings",
+    "ui"
+  ],
+  "settings": [
+    {
+      "id": "show",
+      "label": "Show",
+      "type": "choice",
+      "default": "all",
+      "options": [
+        {"value": "all", "label": "Everything: CPU, memory, disks and network"},
+        {"value": "cpu", "label": "CPU"},
+        {"value": "memory", "label": "Memory"},
+        {"value": "disks", "label": "Disks"},
+        {"value": "network", "label": "Network"}
+      ]
+    }
+  ],
+  "connector": {
+    "entry": "connector.js",
+    "commands": [
+      "refresh"
+    ],
+    "storage": 65536
+  }
+}
