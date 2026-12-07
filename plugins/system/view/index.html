@@ -51,6 +51,22 @@
       </div>
     </div>
   </article>
+  <article class="panel" data-panel="gpu" aria-labelledby="gpu-title">
+    <div class="head"><h2 id="gpu-title">GPU</h2><em id="gpu-note"></em></div>
+    <div class="hero">
+      <div><small id="gpu-name">Graphics</small><span class="big" id="gpu-big"><b>—</b><small>%</small></span></div>
+      <div class="side"><span id="gpu-temp"></span><span id="gpu-power"></span></div>
+    </div>
+    <div class="seg" id="gpu-seg" aria-hidden="true"></div>
+    <div class="more">
+      <div class="cap"><span>Memory</span><em id="gpu-mem"></em></div>
+      <div class="seg mem quiet" id="gpu-mem-seg" aria-hidden="true"></div>
+      <div class="cap"><span>Load</span><em>last 90 s</em></div>
+      <svg class="bars" id="gpu-chart" viewBox="0 0 45 100" preserveAspectRatio="none" role="img" aria-label="GPU load over the last 90 seconds"></svg>
+      <dl class="procs" id="gpu-procs"></dl>
+    </div>
+    <p class="empty" id="gpu-empty" hidden></p>
+  </article>
   <article class="panel" data-panel="disks" aria-labelledby="disks-title">
     <div class="head"><h2 id="disks-title">Disks</h2><em id="disks-note"></em></div>
     <div class="hero">
@@ -76,7 +92,20 @@
       <div class="ticks"><span id="tx-peak"></span><span>Upload</span></div>
     </div>
   </article>
+  <article class="panel" data-panel="sensors" aria-labelledby="sensors-title">
+    <div class="head"><h2 id="sensors-title">Sensors</h2><em id="sensors-note"></em></div>
+    <div class="hero">
+      <div><small id="temp-name">CPU</small><span class="big" id="temp-big"><b>—</b><small>°C</small></span></div>
+      <div class="side"><span id="temp-sensor"></span><span id="temp-crit"></span></div>
+    </div>
+    <div class="seg" id="temp-seg" aria-hidden="true"></div>
+    <div class="more">
+      <dl class="rows" id="sensor-rows"></dl>
+    </div>
+    <p class="empty" id="sensors-empty" hidden></p>
+  </article>
 </main>
+<section id="fleet" aria-label="Machines" hidden></section>
 <div class="notice" id="notice" role="alert" hidden>
   <p id="notice-text"></p>
   <button class="dl-button" id="notice-action" type="button">Retry</button>

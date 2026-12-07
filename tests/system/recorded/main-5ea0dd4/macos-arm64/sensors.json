@@ -1,0 +1,121 @@
+{
+  "batteries": [
+    {
+      "charging": null,
+      "cycleCount": 11,
+      "healthPercent": 100.0,
+      "label": "Battery",
+      "minutesToEmpty": null,
+      "minutesToFull": null,
+      "percent": 80.0,
+      "pluggedIn": null
+    }
+  ],
+  "fans": null,
+  "power": null,
+  "sampledAt": 1796665016148,
+  "temperatures": [
+    {
+      "celsius": 32.8,
+      "criticalCelsius": null,
+      "kind": "battery",
+      "label": "gas gauge battery"
+    },
+    {
+      "celsius": 39.0,
+      "criticalCelsius": null,
+      "kind": "disk",
+      "label": "NAND CH0 temp"
+    },
+    {
+      "celsius": 51.8,
+      "criticalCelsius": null,
+      "kind": "board",
+      "label": "PMU tcal"
+    },
+    {
+      "celsius": 63.6,
+      "criticalCelsius": null,
+      "kind": "cpu",
+      "label": "PMU tdie1"
+    },
+    {
+      "celsius": 62.7,
+      "criticalCelsius": null,
+      "kind": "cpu",
+      "label": "PMU tdie2"
+    },
+    {
+      "celsius": 62.0,
+      "criticalCelsius": null,
+      "kind": "cpu",
+      "label": "PMU tdie3"
+    },
+    {
+      "celsius": 62.0,
+      "criticalCelsius": null,
+      "kind": "cpu",
+      "label": "PMU tdie4"
+    },
+    {
+      "celsius": 62.6,
+      "criticalCelsius": null,
+      "kind": "cpu",
+      "label": "PMU tdie5"
+    },
+    {
+      "celsius": 65.2,
+      "criticalCelsius": null,
+      "kind": "cpu",
+      "label": "PMU tdie6"
+    },
+    {
+      "celsius": 63.4,
+      "criticalCelsius": null,
+      "kind": "cpu",
+      "label": "PMU tdie7"
+    },
+    {
+      "celsius": 63.1,
+      "criticalCelsius": null,
+      "kind": "cpu",
+      "label": "PMU tdie8"
+    },
+    {
+      "celsius": 61.8,
+      "criticalCelsius": null,
+      "kind": "cpu",
+      "label": "PMU tdie9"
+    },
+    {
+      "celsius": 61.7,
+      "criticalCelsius": null,
+      "kind": "cpu",
+      "label": "PMU tdie10"
+    },
+    {
+      "celsius": 62.0,
+      "criticalCelsius": null,
+      "kind": "cpu",
+      "label": "PMU tdie11"
+    },
+    {
+      "celsius": 61.9,
+      "criticalCelsius": null,
+      "kind": "cpu",
+      "label": "PMU tdie12"
+    },
+    {
+      "celsius": 61.7,
+      "criticalCelsius": null,
+      "kind": "cpu",
+      "label": "PMU tdie13"
+    },
+    {
+      "celsius": 61.6,
+      "criticalCelsius": null,
+      "kind": "cpu",
+      "label": "PMU tdie14"
+    }
+  ]
+}

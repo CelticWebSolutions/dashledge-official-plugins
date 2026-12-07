@@ -1,0 +1,32 @@
+{
+  "gpus": [
+    {
+      "vendor": "nvidia",
+      "model": "NVIDIA GeForce RTX 5060 Ti",
+      "cores": null,
+      "utilizationPercent": 3.0,
+      "memoryUsedBytes": 2189426688,
+      "memoryTotalBytes": 17103323136,
+      "sharedMemory": false,
+      "celsius": 41.0,
+      "watts": 25.4,
+      "processes": [
+        {"name": "frigate.embeddings_manager", "memoryBytes": 1323302912},
+        {"name": "ffmpeg", "memoryBytes": 425721856}
+      ]
+    },
+    {
+      "vendor": "intel",
+      "model": null,
+      "cores": null,
+      "utilizationPercent": null,
+      "memoryUsedBytes": null,
+      "memoryTotalBytes": null,
+      "sharedMemory": true,
+      "celsius": null,
+      "watts": null,
+      "processes": null
+    }
+  ],
+  "sampledAt": 1796665017015
+}

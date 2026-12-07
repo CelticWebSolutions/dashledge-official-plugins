@@ -1,0 +1,13 @@
+{
+  "temperatures": [
+    {"label": "Package id 0", "kind": "cpu", "celsius": 48.0, "criticalCelsius": 100.0},
+    {"label": "Core 0", "kind": "cpu", "celsius": 45.0, "criticalCelsius": 100.0},
+    {"label": "Core 4", "kind": "cpu", "celsius": 47.0, "criticalCelsius": 100.0},
+    {"label": "Composite", "kind": "disk", "celsius": 38.9, "criticalCelsius": 84.8},
+    {"label": "acpitz", "kind": "board", "celsius": 27.8, "criticalCelsius": null}
+  ],
+  "fans": [],
+  "power": [],
+  "batteries": [],
+  "sampledAt": 1796665016148
+}

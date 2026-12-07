@@ -2,8 +2,8 @@
   "apiVersion": 2,
   "id": "plugin.dashledge.system",
   "title": "System",
-  "description": "A Windows, Mac or Linux machine’s CPU, memory, disks and network, live, read from Dashledge Host Helper running on it.",
-  "version": "1.0.0",
+  "description": "Mac and Linux machines’ CPU, memory, GPU, temperatures, disks and network, live, from Dashledge Host Helper on each.",
+  "version": "1.1.0",
   "category": "Servers & storage",
   "icon": "icon.svg",
   "license": "MIT",
@@ -16,13 +16,13 @@
   },
   "sources": {
     "min": 1,
-    "max": 1,
+    "max": 8,
     "auth": "bearer",
     "test": [
       "v1/system"
     ],
     "setup": {
-      "intro": "Shows one machine’s CPU, memory, disks and network, live. The machine runs Dashledge Host Helper, a small read-only service; Dashledge never changes anything on it.",
+      "intro": "Shows a machine’s CPU, memory, GPU, temperatures, disks and network, live. The machine runs Dashledge Host Helper, a small read-only service; Dashledge never changes anything on it. Add a connection for each machine, then choose under Machines which ones a placement shows.",
       "steps": [
         "Install Dashledge Host Helper on the machine from its releases page: the .pkg on a Mac, the .deb or .rpm on Linux. Its service starts on its own.",
         "On that machine, run sudo dashledge-helper pair --name \"Dashledge\". It prints a pairing code, a line that starts with dlh1., and the address, token and CA certificate it holds.",
@@ -54,27 +54,62 @@
   },
   "permissions": [
     "settings",
+    "settings.choices",
     "ui"
   ],
   "settings": [
+    {
+      "id": "machines",
+      "label": "Machines",
+      "type": "multi",
+      "dynamic": true,
+      "ordered": true,
+      "default": [],
+      "help": "Which machines this placement shows, in order: one fills it with panels, several get a card each. None chosen shows the placement’s own connection."
+    },
     {
       "id": "show",
       "label": "Show",
       "type": "choice",
       "default": "all",
+      "help": "With one machine: everything that fits, or one reading alone to fill the section.",
       "options": [
-        {"value": "all", "label": "Everything: CPU, memory, disks and network"},
-        {"value": "cpu", "label": "CPU"},
-        {"value": "memory", "label": "Memory"},
-        {"value": "disks", "label": "Disks"},
-        {"value": "network", "label": "Network"}
+        {
+          "value": "all",
+          "label": "Everything that fits"
+        },
+        {
+          "value": "cpu",
+          "label": "CPU"
+        },
+        {
+          "value": "memory",
+          "label": "Memory"
+        },
+        {
+          "value": "gpu",
+          "label": "GPU"
+        },
+        {
+          "value": "disks",
+          "label": "Disks"
+        },
+        {
+          "value": "network",
+          "label": "Network"
+        },
+        {
+          "value": "sensors",
+          "label": "Sensors"
+        }
       ]
     }
   ],
   "connector": {
     "entry": "connector.js",
     "commands": [
-      "refresh"
+      "refresh",
+      "watch"
     ],
     "storage": 65536
   }
