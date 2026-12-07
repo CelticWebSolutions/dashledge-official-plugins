@@ -1,0 +1,52 @@
+{
+  "active_models": {
+    "models": [
+      {
+        "id": "Qwen3.8-Flash-Next-Abliterated-UD-IQ3_XXS",
+        "estimated_size": 84533980393,
+        "estimated_size_formatted": "78.73GB",
+        "actual_size": 61147149080,
+        "actual_size_formatted": "56.95GB",
+        "pinned": false,
+        "is_loading": false,
+        "loading_elapsed_seconds": null,
+        "loading_estimated_seconds": null,
+        "loading_remaining_seconds_estimate": null,
+        "active_requests": 1,
+        "waiting_requests": 0,
+        "waiting": [],
+        "activities": [],
+        "prefilling": [],
+        "generating": [
+          {
+            "request_id": "req-36",
+            "elapsed_seconds": 5.923588416999337,
+            "generated_tokens": 502,
+            "tokens_per_second": 80.7816197652729,
+            "last_activity_age_seconds": 0.012407124999299413,
+            "prompt_tokens": 66,
+            "max_tokens": 1500
+          }
+        ],
+        "request_abort": false,
+        "idle_seconds": 0.0,
+        "ttl_remaining_seconds": null,
+        "cluster": null
+      }
+    ],
+    "model_memory_used": 61549623288,
+    "model_memory_max": 84854958923,
+    "memory_pressure": {
+      "enabled": true,
+      "current_bytes": 61549623288,
+      "soft_bytes": 80612210976,
+      "hard_bytes": 83157859744,
+      "current_formatted": "57.3GB",
+      "soft_formatted": "75.1GB",
+      "hard_formatted": "77.4GB",
+      "pressure_level": "ok"
+    },
+    "total_active_requests": 1,
+    "total_waiting_requests": 0
+  }
+}
