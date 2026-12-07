@@ -8,7 +8,7 @@
   "icon": "icon.svg",
   "license": "MIT",
   "homepage": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/system",
-  "minAppVersion": "0.13.0",
+  "minAppVersion": "0.44.0",
   "view": {
     "entry": "view/index.html",
     "viewport": "native",
@@ -24,10 +24,10 @@
     "setup": {
       "intro": "Shows one machine’s CPU, memory, disks and network, live. The machine runs Dashledge Host Helper, a small read-only service; Dashledge never changes anything on it.",
       "steps": [
-        "Install Dashledge Host Helper on the machine from its releases page, and start its service as the README says.",
-        "On that machine, run sudo dashledge-helper pair --name \"Dashledge\" (on Windows, in an administrator terminal, without sudo). It prints an address, a token and a CA certificate.",
-        "Enter the address and the token below. The token is shown only once.",
-        "Paste the whole CA certificate block, from BEGIN CERTIFICATE to END CERTIFICATE, under CA certificate. The helper signs its own certificate, so Dashledge trusts it only for this machine."
+        "Install Dashledge Host Helper on the machine from its releases page: the .pkg on a Mac, the .deb or .rpm on Linux. Its service starts on its own.",
+        "On that machine, run sudo dashledge-helper pair --name \"Dashledge\". It prints a pairing code, a line that starts with dlh1., and the address, token and CA certificate it holds.",
+        "Paste the pairing code below. It fills in the address, the token and the CA certificate; check them and connect. The token is shown only once.",
+        "Without the code, enter the address and the token, and paste the whole CA certificate block, BEGIN to END CERTIFICATE, under CA certificate. Dashledge trusts it only for this machine."
       ],
       "link": {
         "label": "Dashledge Host Helper: install and pair",
@@ -45,7 +45,8 @@
       },
       "name": {
         "placeholder": "From the machine’s host name"
-      }
+      },
+      "pairingCode": "dashledge-helper"
     }
   },
   "displayName": {

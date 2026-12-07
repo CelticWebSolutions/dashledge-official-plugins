@@ -1,6 +1,6 @@
 # System
 
-One machine's CPU, memory, disks and network, live on the Edge: a Mac Studio in the closet, a Linux server, a Windows gaming PC. The machine runs [Dashledge Host Helper](https://github.com/dgruhin-hrizn/dashledge-helper), a small read-only service, and this plugin reads it. It never changes anything on the machine.
+One machine's CPU, memory, disks and network, live on the Edge: a Mac Studio in the closet, a Linux server. Host Helper for Windows comes in a later release. The machine runs [Dashledge Host Helper](https://github.com/dgruhin-hrizn/dashledge-helper), a small read-only service, and this plugin reads it. It never changes anything on the machine.
 
 ## What it shows
 
@@ -23,10 +23,10 @@ The design is the one Dashledge's own CPU, Memory, Disk and Network widgets use:
 
 ## Connecting
 
-1. Install Host Helper on the machine from its releases, and start its service as its README says.
-2. On that machine, run `sudo dashledge-helper pair --name "Dashledge"`. On Windows, run it in an administrator terminal, without `sudo`. It prints an address, a token and a CA certificate. The token is shown only once.
-3. In Dashledge, add a System connection. Enter the **Address** and the **Token**.
-4. Paste the whole CA certificate block, from `BEGIN CERTIFICATE` to `END CERTIFICATE`, under **CA certificate**. The helper signs its own certificate, so Dashledge trusts it only for this connection.
+1. Install Host Helper on the machine from its [releases](https://github.com/dgruhin-hrizn/dashledge-helper/releases): the `.pkg` on a Mac, the `.deb` or `.rpm` on Linux. Its service starts on its own.
+2. On that machine, run `sudo dashledge-helper pair --name "Dashledge"`. It prints a pairing code, one line starting with `dlh1.`, and the address, token and CA certificate it holds. The token is shown only once.
+3. In Dashledge, add a System connection and paste the line under **Pairing code**. It fills in the **Address**, the **Token** and the **CA certificate**; check them and connect.
+4. Without the code, enter the address and the token, and paste the whole CA certificate block, from `BEGIN CERTIFICATE` to `END CERTIFICATE`, under **CA certificate**. The helper signs its own certificate, so Dashledge trusts it only for this connection.
 
 **Test** reads `v1/system`, which needs the token, so it checks the address, the certificate and the token at once.
 
@@ -62,4 +62,4 @@ The connector makes these requests, all `GET`:
 
 ## Changes
 
-- **1.0.0:** First release. A machine's CPU, memory, disks and network from Dashledge Host Helper's API version 1.
+- **1.0.0:** First release. A machine's CPU, memory, disks and network from Dashledge Host Helper's API version 1. Paste the pairing code `dashledge-helper pair` prints to connect.
