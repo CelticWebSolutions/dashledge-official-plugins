@@ -218,7 +218,8 @@ test('hundreds of containers outgrow the storage without stopping the view’s u
   const kept = JSON.stringify(storage);
   assert.ok(kept.length < manifest('unraid').connector.storage);
   assert.match(kept, /Tower/, 'the readings are still kept for a restart');
-  assert.match(kept, /"docker":\{\}/, 'without the container trends, which didn’t fit');
+  const last = typeof storage.last === 'string' ? JSON.parse(storage.last) : storage.last;
+  assert.deepEqual(last.trends.docker, {}, 'without the container trends, which didn’t fit');
 });
 
 test('the view and the connector group disks the same way', () => {
