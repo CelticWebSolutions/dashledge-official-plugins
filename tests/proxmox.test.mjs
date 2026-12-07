@@ -168,6 +168,8 @@ test('the view tells loading, live, stale and failure apart', () => {
   assert.deepEqual([old.kind, old.fix], ['stale', false]);
   const down = M.status({connected: true, data, sampleAt: START, error: {kind: 'unreachable', message: 'No answer.'}}, START + 6_000);
   assert.deepEqual([down.kind, down.fix, down.notice], ['stale', false, 'No answer. Showing the last reading.']);
+  const bare = M.status({connected: true, data, sampleAt: START, error: {kind: 'unreachable', message: 'Proxmox didn’t answer. No route to host'}}, START + 6_000);
+  assert.equal(bare.notice, 'Proxmox didn’t answer. No route to host. Showing the last reading.');
 });
 
 test('the trend draws gaps as gaps and keeps only ten minutes', () => {

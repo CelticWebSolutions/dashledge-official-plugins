@@ -35,7 +35,7 @@
     const at = snapshot.sampleAt ? new Date(snapshot.sampleAt).toLocaleTimeString() : '';
     if (!error && snapshot.sampleAt && now - snapshot.sampleAt < STALE) return {kind: 'live', signal: 'Live', stamp: at, notice: '', fix: false};
     return {kind: 'stale', signal: 'Stale', stamp: at,
-      notice: error ? error.message + ' Showing the last reading.' : 'No new reading for a while. Showing the last one.', fix};
+      notice: error ? error.message.trim().replace(/([^.!?])$/, '$1.') + ' Showing the last reading.' : 'No new reading for a while. Showing the last one.', fix};
   }
 
   // SVG paths for the ten-minute trend in a 500 × 88 box: a line per metric, and the area

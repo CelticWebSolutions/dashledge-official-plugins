@@ -63,4 +63,5 @@ Proxmox and Proxmox VE are trademarks of Proxmox Server Solutions GmbH. This plu
 
 ## Changes
 
+- **1.0.1:** The trend's moving highlight no longer paints a black block in Chromium-based views (Dashledge on Windows). A Stale or error notice sits on one line with its button and no longer cuts off the top row; in the short layouts it takes the place of the nodes-online line. Its text always ends a sentence before "Showing the last reading".
 - **1.0.0:** First release. It replaces the Proxmox widget built into Dashledge, with the same design, and reads the cluster through a connector. GPU load over SSH is dropped; Host Helper reports it instead.
