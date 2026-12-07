@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en" data-mode="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ComfyUI · Render monitor</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="model.js"></script>
+<script defer src="view.js"></script>
+</head>
+<body class="dl-surface">
+<header>
+  <!-- The plugin's own mark, from icon.svg. -->
+  <svg class="brand" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#211927"/><path d="M8 22h9c6 0 5 10 11 10h8M8 42h10c5 0 5-10 10-10M36 32h7c6 0 5-10 11-10h2M43 32c6 0 5 10 11 10h2" fill="none" stroke="#aa93dc" stroke-width="2.4"/><g fill="#49378b" stroke="#d7c6f3" stroke-width="2"><rect x="11" y="17" width="11" height="10" rx="2.5"/><rect x="11" y="37" width="11" height="10" rx="2.5"/><rect x="45" y="17" width="11" height="10" rx="2.5"/><rect x="45" y="37" width="11" height="10" rx="2.5"/></g><rect x="25" y="23" width="14" height="18" rx="3.5" fill="#f2ff59"/><path d="M29 28l6 4-6 4z" fill="#211927"/></svg>
+  <b>ComfyUI</b><h1>Render monitor</h1><small id="summary">Connecting</small>
+</header>
+<main id="workers"></main>
+<section id="detail" hidden><div class="heading"><h2></h2><button id="back" type="button">‹ Servers</button></div><div id="jobs"></div></section>
+<div id="notice" role="status" hidden><p></p><button class="dl-button" type="button">Retry</button></div>
+</body>
+</html>
