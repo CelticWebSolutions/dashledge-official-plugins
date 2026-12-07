@@ -24,7 +24,7 @@ The design is the one Dashledge's built-in Proxmox widget had: warm dark cards, 
 
 ### What the built-in widget had that this doesn't
 
-The built-in widget could show GPU load for VMs you mapped to an SSH address. A plugin can't open SSH connections, so this one doesn't. When Dashledge hands your Proxmox connection over, it moves those mappings to the ComfyUI widget, which still reads GPU load.
+The built-in widget could show GPU load for VMs you mapped to an SSH address. A plugin can't open SSH connections, so this one doesn't, and those mappings aren't carried over. To see a GPU's load, install [Dashledge Host Helper](https://github.com/dgruhin-hrizn/dashledge-helper) on the machine with the GPU and pair it with the System or ComfyUI plugin.
 
 ## Connecting
 
@@ -63,4 +63,4 @@ Proxmox and Proxmox VE are trademarks of Proxmox Server Solutions GmbH. This plu
 
 ## Changes
 
-- **1.0.0:** First release. It replaces the Proxmox widget built into Dashledge, with the same design, and reads the cluster through a connector. GPU load over SSH stays with the ComfyUI widget.
+- **1.0.0:** First release. It replaces the Proxmox widget built into Dashledge, with the same design, and reads the cluster through a connector. GPU load over SSH is dropped; Host Helper reports it instead.
