@@ -1,0 +1,13 @@
+{
+  "LocalAddress": "http://192.0.2.10:8096",
+  "WanAddress": "http://203.0.113.9:8096",
+  "ServerName": "Basement Media",
+  "Version": "4.8.10.0",
+  "Id": "00000000000000000000000000000000",
+  "OperatingSystem": "Linux",
+  "HasPendingRestart": false,
+  "HasUpdateAvailable": false,
+  "SystemUpdateLevel": "Release",
+  "CanSelfUpdate": true,
+  "ProgramDataPath": "/var/lib/emby"
+}

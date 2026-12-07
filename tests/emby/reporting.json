@@ -1,0 +1,25 @@
+{
+  "colums": [
+    "ItemId",
+    "MAX(ItemName)",
+    "watched"
+  ],
+  "results": [
+    [
+      "41250",
+      "Harbour Lights - s02e04 - The Lighthouse Keeper",
+      "15840"
+    ],
+    [
+      "52007",
+      "A Quiet Orbit",
+      "7140"
+    ],
+    [
+      "60290",
+      "Paper Moons",
+      "3300"
+    ]
+  ],
+  "message": ""
+}

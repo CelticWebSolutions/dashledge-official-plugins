@@ -1,0 +1,33 @@
+{
+  "Items": [
+    {
+      "Name": "The Lighthouse Keeper",
+      "SeriesName": "Harbour Lights",
+      "Id": "41250",
+      "Type": "Episode",
+      "UserData": {
+        "LastPlayedDate": "2026-11-27T18:44:12.0000000Z",
+        "Played": false
+      }
+    },
+    {
+      "Name": "A Quiet Orbit",
+      "Id": "52007",
+      "Type": "Movie",
+      "UserData": {
+        "LastPlayedDate": "2026-11-25T21:00:00.0000000Z",
+        "Played": true
+      }
+    },
+    {
+      "Name": "Old Favourite",
+      "Id": "30001",
+      "Type": "Movie",
+      "UserData": {
+        "LastPlayedDate": "2026-10-01T21:00:00.0000000Z",
+        "Played": true
+      }
+    }
+  ],
+  "TotalRecordCount": 3
+}

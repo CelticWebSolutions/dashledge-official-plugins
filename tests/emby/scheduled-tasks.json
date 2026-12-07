@@ -1,0 +1,15 @@
+[
+  {
+    "Name": "Scan media library",
+    "State": "Running",
+    "CurrentProgressPercentage": 42.5,
+    "Id": "6330ee8fb4a957f33981f89aa78b030f",
+    "Category": "Library"
+  },
+  {
+    "Name": "Refresh people",
+    "State": "Idle",
+    "Id": "2b8a7c9d0e1f2a3b4c5d6e7f8a9b0c1d",
+    "Category": "Library"
+  }
+]
