@@ -1,0 +1,120 @@
+[
+  {
+    "name": "eth0",
+    "mac_address": "00:00:00:00:00:00",
+    "ip_address": "",
+    "speed_mbps": 10000,
+    "state": "up",
+    "bytes_received": 5258497464206,
+    "bytes_sent": 5214163116329,
+    "packets_received": 4443724562,
+    "packets_sent": 4701517733,
+    "errors_received": 0,
+    "errors_sent": 0,
+    "rx_bytes_per_sec": 3685403.1679121885,
+    "tx_bytes_per_sec": 1375692.4172424958,
+    "supported_ports": [
+      "[",
+      "TP",
+      "]"
+    ],
+    "supported_link_modes": [
+      "100baseT/Full",
+      "1000baseT/Full",
+      "10000baseT/Full",
+      "2500baseT/Full",
+      "5000baseT/Full"
+    ],
+    "supported_pause_frame": "Symmetric Receive-only",
+    "supports_auto_negotiation": true,
+    "advertised_link_modes": [
+      "100baseT/Full",
+      "1000baseT/Full",
+      "10000baseT/Full",
+      "2500baseT/Full",
+      "5000baseT/Full",
+      "drv link"
+    ],
+    "advertised_pause_frame": "No",
+    "advertised_auto_negotiation": true,
+    "duplex": "Full",
+    "auto_negotiation": "on",
+    "port": "Twisted Pair",
+    "transceiver": "internal",
+    "mdix": "Unknown",
+    "supports_wake_on": [
+      "PHY activity",
+      "MagicPacket"
+    ],
+    "wake_on": "g",
+    "message_level": "0x00000005 (5)",
+    "link_detected": true,
+    "timestamp": "2026-12-07T12:39:09.604899735-05:00"
+  },
+  {
+    "name": "br0",
+    "mac_address": "00:00:00:00:00:00",
+    "ip_address": "192.0.2.8",
+    "speed_mbps": 10000,
+    "state": "up",
+    "bytes_received": 5104119003056,
+    "bytes_sent": 5017403210057,
+    "packets_received": 2671675273,
+    "packets_sent": 1717807088,
+    "errors_received": 0,
+    "errors_sent": 0,
+    "rx_bytes_per_sec": 3684974.8897984447,
+    "tx_bytes_per_sec": 1352500.5332242097,
+    "supported_ports": [
+      "[",
+      "]"
+    ],
+    "supported_link_modes": [
+      "Not reported"
+    ],
+    "supported_pause_frame": "No",
+    "advertised_link_modes": [
+      "Not reported"
+    ],
+    "advertised_pause_frame": "No",
+    "duplex": "Unknown! (255)",
+    "auto_negotiation": "off",
+    "port": "Other",
+    "transceiver": "internal",
+    "link_detected": true,
+    "timestamp": "2026-12-07T12:39:09.604899735-05:00"
+  },
+  {
+    "name": "docker0",
+    "mac_address": "00:00:00:00:00:00",
+    "ip_address": "192.0.2.100",
+    "speed_mbps": 10000,
+    "state": "up",
+    "bytes_received": 4136634758713,
+    "bytes_sent": 7683549943506,
+    "packets_received": 1640946007,
+    "packets_sent": 2442538610,
+    "errors_received": 0,
+    "errors_sent": 0,
+    "rx_bytes_per_sec": 1263525.0842687802,
+    "tx_bytes_per_sec": 26644593.372126814,
+    "supported_ports": [
+      "[",
+      "]"
+    ],
+    "supported_link_modes": [
+      "Not reported"
+    ],
+    "supported_pause_frame": "No",
+    "advertised_link_modes": [
+      "Not reported"
+    ],
+    "advertised_pause_frame": "No",
+    "duplex": "Unknown! (255)",
+    "auto_negotiation": "off",
+    "port": "Other",
+    "transceiver": "internal",
+    "link_detected": true,
+    "timestamp": "2026-12-07T12:39:09.604899735-05:00"
+  }
+]
