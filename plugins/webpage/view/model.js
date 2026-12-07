@@ -30,5 +30,14 @@ var WebpageModel = (() => {
         return {kind: 'loading', title: host ? 'Opening ' + host + '…' : 'Opening the page…', detail: ''};
     }
   }
-  return {reloadMs, zoom, barShown, insets, note};
+  // What the bar says for a moment after one of its buttons, in place of the page's host:
+  // the page often looks the same afterwards (a reload, Home on the home page), and a
+  // refusal (no text field focused, a reload too soon) would otherwise pass unseen.
+  const DONE = {back: 'Back', forward: 'Forward', home: 'Home page', reload: 'Reloading', escape: 'Esc sent'};
+  function feedback(action, error) {
+    if (error) return {kind: 'error', text: String(error.message || error) || 'That didn’t work'};
+    return DONE[action] ? {kind: 'done', text: DONE[action]} : null;
+  }
+  const FEEDBACK_MS = 2500;
+  return {reloadMs, zoom, barShown, insets, note, feedback, FEEDBACK_MS};
 })();

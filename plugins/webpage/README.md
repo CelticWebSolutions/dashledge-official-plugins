@@ -38,4 +38,5 @@ It has no connection and no connector, and reaches no host itself.
 
 ## Changes
 
+- **1.0.1:** the bar says what each button did, and why when one can't: the keyboard needs a text field tapped in the page first, and a reload waits a moment after the last one.
 - **1.0.0:** first release. A web page you choose, by touch on the Edge, with zoom, timed reload and a bar for Back, Forward, Home, Reload, Esc and the keyboard.

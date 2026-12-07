@@ -53,3 +53,13 @@ test('the note under the page says why it isn’t showing', () => {
   assert.equal(m.note({shown: false, reason: '', host: 'nas.lan'}).title, 'Opening nas.lan…');
   assert.equal(m.note({shown: false, reason: '', host: ''}).title, 'Opening the page…');
 });
+
+test('the bar says what a button did, and why one was turned down', () => {
+  assert.deepEqual(plain(m.feedback('reload')), {kind: 'done', text: 'Reloading'});
+  assert.deepEqual(plain(m.feedback('home')), {kind: 'done', text: 'Home page'});
+  assert.deepEqual(plain(m.feedback('keyboard', new Error('Tap a text field in the page first'))),
+    {kind: 'error', text: 'Tap a text field in the page first'});
+  assert.equal(m.feedback('keyboard'), null, 'the keyboard opening speaks for itself');
+  assert.equal(m.feedback('unknown'), null);
+  assert.ok(m.FEEDBACK_MS >= 2000);
+});

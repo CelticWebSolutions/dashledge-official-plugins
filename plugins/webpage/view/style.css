@@ -17,7 +17,9 @@ html,body{height:100%;margin:0;overflow:hidden}
 .bar svg{width:calc(24px*var(--s));height:calc(24px*var(--s));fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .bar .key{font-weight:600;letter-spacing:.02em}
 .where{flex:1;min-width:0;color:var(--dl-sub);font-size:var(--dl-small);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
+.where[data-status]{color:var(--dl-text);font-weight:600}
+.where[data-status=error]{color:var(--dl-danger)}
 .direct{flex:none;color:var(--dl-accent);font-size:var(--dl-small);font-weight:600;white-space:nowrap}
 /* A narrow tile keeps the controls and drops the host first. */
-@media (max-width:520px){.where{display:none}.bar #forward{display:none}}
+@media (max-width:520px){.where:not([data-status]){display:none}.bar #forward{display:none}}
 @media (max-width:360px){.bar #home{display:none}}
