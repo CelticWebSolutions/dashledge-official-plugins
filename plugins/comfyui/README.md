@@ -97,5 +97,7 @@ The colours are ComfyUI's, taken from its frontend's published design tokens (`c
 
 ## Changes
 
+- **1.0.1:** The GPU's runtime line (device, allocator, Torch, temperature, power) stays on one line and ends
+  with an ellipsis when it doesn't fit, so it no longer pushes the Host RAM row out of the card.
 - **1.0.0:** First release, replacing Dashledge's bundled ComfyUI widget. GPU load now comes from Dashledge Host Helper,
   paired as its own connection, instead of SSH; up to two servers, live previews, the latest image, light and dark.

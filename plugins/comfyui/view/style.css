@@ -100,7 +100,7 @@ meter::-webkit-meter-optimum-value { background:var(--cf-lavender) }
 .accelerator-head { display:flex;align-items:center;gap:.6em;min-height:1.05em }
 .accelerator-head:empty { display:none }
 .accelerator h3 { font-size:1.46em;letter-spacing:-.035em;line-height:1.04;margin:0 }
-.runtime { font:normal .65em ui-monospace,Menlo,monospace;color:#c3c9be;overflow-wrap:anywhere }
+.runtime { font:normal .65em ui-monospace,Menlo,monospace;color:#c3c9be;white-space:nowrap;overflow:hidden;text-overflow:ellipsis }
 .hw-meter { display:grid;align-items:center;grid-template-columns:max-content minmax(.6em,1fr) auto;gap:.45em;color:#d3dacd;font-size:.79em }
 .hw-meter .amount { font-size:.92em }
 .hw-meter meter { width:100%;height:.47em }
