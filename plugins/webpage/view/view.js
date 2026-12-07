@@ -3,7 +3,7 @@
 (() => {
   const M = WebpageModel, $ = id => document.getElementById(id);
   const D = window.Dashledge;
-  let settings = {}, page = D.webview.state, reloadTimer = 0, shownKey = '';
+  let settings = {}, page = D.webview.state, reloadTimer = 0, shownKey = '', said = null, sayTimer = 0;
 
   function place() {
     const controls = settings.controls || 'bar';
@@ -19,7 +19,9 @@
     const note = M.note(page);
     const under = $('under');
     under.hidden = !note;
-    $('where').textContent = page.host || '';
+    const where = $('where');
+    where.textContent = said ? said.text : page.host || '';
+    if (said) where.dataset.status = said.kind; else delete where.dataset.status;
     $('direct').hidden = !page.direct;
     if (!note) return;
     under.dataset.kind = note.kind;
@@ -36,14 +38,23 @@
     if (every) reloadTimer = setInterval(() => { if (page.shown) D.webview.reload().catch(() => {}); }, every);
   }
 
-  const act = (id, run) => $(id).addEventListener('click', () => run().catch(error => console.warn('Web page:', error.message)));
+  // Say in the bar what a button did, or why Dashledge turned it down, for a moment.
+  function say(next) {
+    clearTimeout(sayTimer);
+    said = next;
+    draw();
+    if (next) sayTimer = setTimeout(() => { said = null; draw(); }, M.FEEDBACK_MS);
+  }
+  const act = (id, run) => $(id).addEventListener('click', () => run().then(
+    () => say(M.feedback(id)),
+    error => say(M.feedback(id, error))));
   act('back', () => D.webview.back());
   act('forward', () => D.webview.forward());
   act('home', () => D.webview.home());
   act('reload', () => D.webview.reload());
   act('escape', () => D.webview.escape());
   act('keyboard', () => D.webview.keyboard());
-  act('noteAction', () => D.settings.open());
+  $('noteAction').addEventListener('click', () => D.settings.open().catch(error => console.warn('Web page:', error.message)));
 
   D.subscribe(state => {
     const next = state.settings || {};
