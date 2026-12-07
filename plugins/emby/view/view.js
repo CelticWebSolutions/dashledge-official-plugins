@@ -13,13 +13,15 @@
   // again, so the view never asks for a route the manifest doesn't allow. Kept a day.
   const ART=/^(Items|Users)\/[A-Za-z0-9-]{1,64}\/Images\/(Primary|Backdrop\/0)\?MaxWidth=\d{2,4}&Quality=84&Format=jpg(&Tag=[A-Za-z0-9]{1,64})?$/;
   const art=path=>typeof path==='string'&&ART.test(path)?path:null;
-  const load=path=>D?D.image(path,{keepUntil:Date.now()+86400000}):Promise.reject(Error('No Dashledge'));
+  // Kept until the start of the day after tomorrow (UTC), so the keep changes once a day, not every draw.
+  const keepUntil=()=>(Math.floor(Date.now()/86400000)+2)*86400000;
+  const load=path=>D?D.image(path,{keepUntil:keepUntil()}):Promise.reject(Error('No Dashledge'));
   // A box's --still backdrop, set once the image is in; a later draw with the same path keeps it.
   function still(node,...paths){
     const path=paths.map(art).find(Boolean)||'';
     if(node.dataset.still===path)return;
-    node.dataset.still=path;node.style.removeProperty('--still');
-    if(path)load(path).then(url=>{if(node.dataset.still===path)node.style.setProperty('--still','url("'+url+'")');},()=>{node.dataset.still='';});
+    node.dataset.still=path;node.style.removeProperty('--emby-still');
+    if(path)load(path).then(url=>{if(node.dataset.still===path)node.style.setProperty('--emby-still','url("'+url+'")');},()=>{node.dataset.still='';});
   }
   const sessionId=s=>s.id || [s.user,s.device,s.client].join('/');
   const label=s=>s.series || s.title;
@@ -244,7 +246,7 @@
     if(titles.length>1){
       const duplicate=group.cloneNode(true);duplicate.setAttribute('aria-hidden','true');strip.append(duplicate);
     }
-    strip.style.setProperty('--crawl',Math.max(28,titles.join('').length*.62)+'s');
+    strip.style.setProperty('--emby-crawl',Math.max(28,titles.join('').length*.62)+'s');
   }
   const weekly=document.querySelector('#weekly');
   let weeklyId, weeklyStamp, rotateAt=0;
@@ -367,7 +369,7 @@
     if(layout && next.mode===layout.mode && next.columns===layout.columns && next.carousel===layout.carousel)return false;
     layout=next;
     root.dataset.layout=next.mode;
-    wall.style.setProperty('--sessions',next.columns);
+    wall.style.setProperty('--emby-sessions',next.columns);
     wall.classList.toggle('carousel',next.carousel);
     return true;
   }

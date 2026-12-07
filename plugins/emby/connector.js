@@ -35,6 +35,8 @@ const str = (v, max = 200) => (typeof v === 'string' ? v.slice(0, max) : typeof 
 const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
 const list = v => (Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : []);
 const query = params => Object.entries(params).map(([k, v]) => encodeURIComponent(k) + '=' + encodeURIComponent(v)).join('&');
+// Emby writes seven fractional digits (…:58.0000000Z); trim to three so any engine parses it.
+const when = v => (typeof v === 'string' ? Date.parse(v.replace(/(\.\d{3})\d+/, '$1')) : NaN);
 const select = (object, fields) => Object.fromEntries(fields.split(' ').filter(k => object && object[k] != null).map(k => [k, object[k]]));
 
 // ---- Artwork: image paths the view may ask Dashledge for, in the manifest's `images`.
@@ -100,7 +102,7 @@ function playback(session) {
 
 // Who is connected: everyone playing, and anyone active in the last 15 minutes.
 function parseSessions(sessions) {
-  return list(sessions).filter(s => s.UserName && (s.NowPlayingItem || Date.now() - Date.parse(s.LastActivityDate) < 900000)).slice(0, MAX_SESSIONS).map(s => {
+  return list(sessions).filter(s => s.UserName && (s.NowPlayingItem || Date.now() - when(s.LastActivityDate) < 900000)).slice(0, MAX_SESSIONS).map(s => {
     const play = s.PlayState || {};
     return {...media(s.NowPlayingItem), id: str(s.Id, 80), user: str(s.UserName, 80), client: str(s.Client, 80), device: str(s.DeviceName, 80),
       avatar: image('Users', s.UserId, 'Primary', s.UserPrimaryImageTag, 96),
@@ -201,7 +203,7 @@ async function viewerRanks(now) {
       const items = list(page?.Items), count = num(page?.TotalRecordCount) ?? 0;
       let reachedCutoff = false;
       for (const item of items) {
-        const date = Date.parse(item.UserData?.LastPlayedDate);
+        const date = when(item.UserData?.LastPlayedDate);
         if (!Number.isFinite(date) || date < cutoff) { reachedCutoff = true; continue; }
         if (date > now || !item.Id || seen.has(item.Id)) continue;
         seen.add(item.Id);

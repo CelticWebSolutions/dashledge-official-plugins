@@ -260,6 +260,27 @@ test('the stylesheet sizes with the kit and keeps gradients off moving parts', (
   assert.deepEqual(own, [], 'the view’s own properties start with --emby-');
 });
 
+test('every custom property the stylesheet reads is declared or set by the view, and all are --emby-', () => {
+  const css = readFileSync(join(pluginDir('emby'), 'view/style.css'), 'utf8');
+  const view = readFileSync(join(pluginDir('emby'), 'view/view.js'), 'utf8');
+  const kit = name => name.startsWith('dl-') || name === 'px-scale';
+  const declared = new Set([...css.matchAll(/(?<![\w-])--([\w-]+):/g)].map(m => m[1]));
+  const set = new Set([...view.matchAll(/setProperty\('--([\w-]+)'/g)].map(m => m[1]));
+  const read = new Set([...css.matchAll(/var\(--([\w-]+)/g)].map(m => m[1]));
+  assert.deepEqual([...read].filter(n => !kit(n) && !declared.has(n) && !set.has(n)), [], 'read but never declared or set');
+  assert.deepEqual([...set].filter(n => !read.has(n)), [], 'set but never read');
+  assert.deepEqual([...set, ...declared].filter(n => !n.startsWith('emby-')), []);
+  assert.ok(set.has('emby-still'), 'backdrops reach .card:before and .hero:before');
+});
+
+test('Emby’s seven-digit fractions parse after trimming', async () => {
+  const sessions = sample('emby', 'sessions-idle.json');
+  sessions[0].LastActivityDate = '2026-11-27T18:55:00.1234567Z';
+  const c = start({respond: emby({sessions: {json: sessions}})});
+  await c.settle();
+  assert.equal(sections(c).sessions.value.length, 1);
+});
+
 test('the shipped folder holds only allowed files, and no tests or samples', () => {
   const walk = dir => readdirSync(dir, {withFileTypes: true}).flatMap(e => e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]);
   const files = walk(pluginDir('emby')).map(f => f.slice(pluginDir('emby').length + 1));
