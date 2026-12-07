@@ -1,0 +1,109 @@
+{
+  "apiVersion": 2,
+  "id": "plugin.dashledge.omlx",
+  "title": "oMLX",
+  "description": "Live decode speed, loaded models, memory and 7-day usage from your oMLX servers, with Load and Unload, and the Mac’s chip and GPU.",
+  "version": "1.0.0",
+  "category": "AI & development",
+  "icon": "icon.svg",
+  "license": "MIT",
+  "homepage": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/omlx",
+  "minAppVersion": "0.44.0",
+  "view": {
+    "entry": "view/index.html",
+    "viewport": "native",
+    "theme": true
+  },
+  "sources": {
+    "min": 1,
+    "max": 20,
+    "auth": "bearer",
+    "address": "path",
+    "test": [
+      "api/status"
+    ],
+    "setup": {
+      "intro": "Shows each oMLX server’s live decode speed, loaded models, memory and usage, with Load and Unload. Add one connection for each server. Pair Dashledge Host Helper on a server’s Mac to add its chip, CPU and GPU cores and GPU load."
+    },
+    "types": [
+      {
+        "id": "omlx",
+        "label": "oMLX server",
+        "auth": "bearer",
+        "test": [
+          "api/status"
+        ],
+        "setup": {
+          "steps": [
+            "Enter the address oMLX serves on: usually http://localhost:8000 when Dashledge runs on the same Mac, otherwise the address of the Mac running oMLX, such as http://192.168.1.20:8000.",
+            "Copy oMLX’s main API key: the one you set with omlx serve --api-key, or under Security in oMLX’s settings."
+          ],
+          "link": {
+            "label": "oMLX on GitHub",
+            "url": "https://github.com/jundot/omlx"
+          },
+          "address": {
+            "label": "Server URL",
+            "placeholder": "http://localhost:8000",
+            "hint": "Include a path if a reverse proxy serves oMLX under one."
+          },
+          "credential": {
+            "label": "Main API key",
+            "optional": true,
+            "hint": "Live activity and Load and Unload need it. Leave it blank only if oMLX’s authentication is off."
+          }
+        }
+      },
+      {
+        "id": "helper",
+        "label": "Dashledge Host Helper",
+        "auth": "bearer",
+        "test": [
+          "v1/system"
+        ],
+        "setup": {
+          "steps": [
+            "Install Dashledge Host Helper on the Mac that runs oMLX, from its releases page. Its service starts on its own.",
+            "On that Mac, run sudo dashledge-helper pair --name \"Dashledge\". It prints a pairing code, a line that starts with dlh1., and the address, token and CA certificate it holds.",
+            "Paste the pairing code below. It fills in the address, the token and the CA certificate; check them and connect. The token is shown only once.",
+            "The widget pairs a helper with the oMLX server on the same Mac by its address or host name. If oMLX’s connection uses localhost, the one helper no other server uses is taken to be this Mac."
+          ],
+          "link": {
+            "label": "Dashledge Host Helper: install and pair",
+            "url": "https://github.com/dgruhin-hrizn/dashledge-helper#readme"
+          },
+          "address": {
+            "label": "Helper address",
+            "placeholder": "https://studio.local:7820",
+            "hint": "The Address line from dashledge-helper pair, usually on port 7820."
+          },
+          "credential": {
+            "label": "Token",
+            "placeholder": "dlh_…",
+            "hint": "The Token line from dashledge-helper pair."
+          },
+          "name": {
+            "placeholder": "From the Mac’s host name"
+          },
+          "pairingCode": "dashledge-helper"
+        }
+      }
+    ]
+  },
+  "permissions": [
+    "ui"
+  ],
+  "connector": {
+    "entry": "connector.js",
+    "commands": [
+      "refresh",
+      "load",
+      "unload"
+    ],
+    "touchCommands": [
+      "load",
+      "unload"
+    ],
+    "storage": 1048576
+  }
+}

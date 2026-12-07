@@ -1,0 +1,52 @@
+{
+  "status": "ok",
+  "version": "0.8.5",
+  "uptime_seconds": 13446.2,
+  "models_discovered": 10,
+  "models_loaded": 1,
+  "models_loading": 0,
+  "default_model": "Qwen3.8-Flash-Next-oQ4e-mtp",
+  "loaded_models": [
+    "Qwen3.8-Flash-Next-Abliterated-UD-IQ3_XXS"
+  ],
+  "total_requests": 5,
+  "active_requests": 1,
+  "waiting_requests": 0,
+  "total_prompt_tokens": 508329,
+  "total_completion_tokens": 5096,
+  "total_cached_tokens": 408352,
+  "cache_efficiency": 80.3,
+  "avg_prefill_tps": 1807.9,
+  "avg_generation_tps": 102.3,
+  "model_memory_used": 62877183926,
+  "model_memory_max": 84854958923,
+  "model_memory_used_formatted": "58.56GB",
+  "model_memory_max_formatted": "79.03GB",
+  "custom_kernels": {
+    "attention": {
+      "available": true,
+      "import_error": null
+    },
+    "lowbit": {
+      "available": true,
+      "import_error": null
+    },
+    "oqh": {
+      "available": true,
+      "import_error": null
+    },
+    "quant_matmul": {
+      "available": true,
+      "import_error": null
+    },
+    "sparse_index": {
+      "available": true,
+      "import_error": null
+    }
+  },
+  "ane_prefill": {
+    "patch_available": true,
+    "configured_models": 0,
+    "models": []
+  }
+}
