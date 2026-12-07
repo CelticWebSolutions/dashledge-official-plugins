@@ -207,6 +207,20 @@ test('after a restart the last readings and trends come back, until the agent an
   assert.ok(JSON.stringify(storage).length < manifest('unraid').connector.storage);
 });
 
+test('hundreds of containers outgrow the storage without stopping the view’s updates', async () => {
+  const many = Array.from({length: 300}, (_, i) => ({name: 'app-' + i + '-with-a-fairly-long-container-name', image: 'example/app:latest', state: 'running', status: 'Up 2 days (healthy)', cpu_percent: i / 10, memory_usage_bytes: 1e8 + i}));
+  const storage = {};
+  const c = start({respond: agent({docker: {json: many}}), storage});
+  await c.settle();
+  await c.advance(30 * 60_000);
+  assert.equal(c.last().sections.docker.value.length, 300);
+  assert.equal(c.last().sections.docker.at, c.clock.now - (c.clock.now - START) % 20_000, 'still emitting every read');
+  const kept = JSON.stringify(storage);
+  assert.ok(kept.length < manifest('unraid').connector.storage);
+  assert.match(kept, /Tower/, 'the readings are still kept for a restart');
+  assert.match(kept, /"docker":\{\}/, 'without the container trends, which didn’t fit');
+});
+
 test('the view and the connector group disks the same way', () => {
   const {unraidAssignment: view} = loadViewScript('unraid', 'view/assignments.js');
   const source = readFileSync(pluginDir('unraid') + '/connector.js', 'utf8');

@@ -201,7 +201,13 @@ function remember(now) {
   if (now - storedAt < STORE_EVERY) return;
   storedAt = now;
   const disk = trends.disk.map((p, i) => (i === trends.disk.length - 1 ? p : Object.assign({}, p, {devices: {}})));
-  dashledge.storage.set('last', {sections, history, trends: {system: trends.system, disk, docker: trends.docker}});
+  // A server with hundreds of containers can outgrow the storage: keep the rest without
+  // their trends, and never let a failed write stop the view's update.
+  try {
+    dashledge.storage.set('last', {sections, history, trends: {system: trends.system, disk, docker: trends.docker}});
+  } catch {
+    try { dashledge.storage.set('last', {sections, history, trends: {system: trends.system, disk, docker: {}}}); } catch {}
+  }
 }
 
 // After `n` failures in a row: the section's own interval, capped at 30 s, as the bundled
@@ -221,7 +227,10 @@ async function read(name) {
     if (name === 'docker') {
       const running = new Set(value.map(c => c.name));
       for (const key of Object.keys(trends.docker)) if (!running.has(key)) delete trends.docker[key];
-      for (const c of value) append(trends.docker[c.name] ??= [], {at, cpu: c.cpu_percent ?? null, mem: c.memory_usage_bytes ?? null}, at);
+      for (const c of value) {
+        if (!trends.docker[c.name]) trends.docker[c.name] = [];
+        append(trends.docker[c.name], {at, cpu: c.cpu_percent ?? null, mem: c.memory_usage_bytes ?? null}, at);
+      }
     }
     sections[name] = {at, value};
     failures[name] = 0;
