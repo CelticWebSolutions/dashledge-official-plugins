@@ -15,7 +15,7 @@ test('the manifest names a text setting for the address and runs where web pages
   assert.equal(address.type, 'text');
   assert.equal(address.default, undefined, 'no page is chosen for the user');
   assert.deepEqual(w.platforms, ['macos', 'windows']);
-  assert.equal(w.minAppVersion, '0.42.0');
+  assert.equal(w.minAppVersion, '0.43.0');
   assert.equal(w.sources, undefined);
   assert.equal(w.connector, undefined);
 });

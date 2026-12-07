@@ -1,6 +1,6 @@
 # Web page
 
-A live web page in a tile on the Edge: a Grafana kiosk, Home Assistant, a router's or NAS's admin page, a status board. You tap, scroll, type and sign in by touch, as on a tablet. It needs Dashledge 0.42.0 or later, the first with the `webview` capability, on macOS or Windows. Proposed by [CelticWebSolutions](https://github.com/CelticWebSolutions) in [dashledge#271](https://github.com/dgruhin-hrizn/dashledge/issues/271).
+A live web page in a tile on the Edge: a Grafana kiosk, Home Assistant, a router's or NAS's admin page, a status board. You tap, scroll, type and sign in by touch, as on a tablet. It needs Dashledge 0.43.0 or later, the first with the `webview` capability, on macOS or Windows. Proposed by [CelticWebSolutions](https://github.com/CelticWebSolutions) in [dashledge#271](https://github.com/dgruhin-hrizn/dashledge/issues/271).
 
 ## What it shows
 
