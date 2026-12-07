@@ -1,0 +1,27 @@
+{
+ "platform": "macOS",
+ "os": "27.2",
+ "model": "Mac17,15",
+ "memory": 549755813888,
+ "cpu": [
+  {
+   "name": "Super",
+   "cores": 12
+  },
+  {
+   "name": "Performance",
+   "cores": 24
+  }
+ ],
+ "metal": "Metal 4",
+ "chip": "Apple M5 Ultra",
+ "gpuCores": 80,
+ "gpu": {
+  "load": 0,
+  "renderer": 0,
+  "tiler": 0,
+  "memory": 143057354752
+ },
+ "memoryUsed": 335068938240,
+ "at": 1796665099222
+}

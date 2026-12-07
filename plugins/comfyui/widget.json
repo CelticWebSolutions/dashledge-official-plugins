@@ -1,0 +1,200 @@
+{
+  "apiVersion": 2,
+  "id": "plugin.dashledge.comfyui",
+  "title": "ComfyUI",
+  "description": "ComfyUI render queues and worker activity, live sampler previews, finished images, and GPU load from Dashledge Host Helper.",
+  "version": "1.0.0",
+  "category": "AI & development",
+  "icon": "icon.svg",
+  "license": "MIT",
+  "homepage": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/comfyui",
+  "minAppVersion": "0.44.0",
+  "view": {
+    "entry": "view/index.html",
+    "viewport": "native",
+    "theme": true
+  },
+  "sources": {
+    "min": 1,
+    "max": 8,
+    "auth": "bearer",
+    "address": "path",
+    "types": [
+      {
+        "id": "comfyui",
+        "label": "ComfyUI server",
+        "test": [
+          "queue",
+          "system_stats"
+        ],
+        "setup": {
+          "intro": "Follows a ComfyUI server’s render queue and activity, with live previews and its latest image. Add a second server as another connection.",
+          "steps": [
+            "Enter the address you open ComfyUI at, usually on port 8188. If ComfyUI runs on another machine, start it with --listen so Dashledge can reach it.",
+            "For live previews while an image generates, start ComfyUI with --preview-method auto.",
+            "To also see jobs queued from ComfyUI’s web page, and an Apple silicon chip by name, download the Dashledge observer with the link below.",
+            "Unzip it into ComfyUI’s custom_nodes folder, so you have custom_nodes/dashledge_observer, and restart ComfyUI. Its log then shows “[dashledge_observer] job progress and previews are shared with observing clients”.",
+            "For GPU load, also add a Host Helper connection for the machine ComfyUI runs on."
+          ],
+          "commands": [
+            {
+              "label": "Install or update the observer from a terminal",
+              "text": "cd ~/ComfyUI/custom_nodes && curl -fL -o dashledge-observer.zip https://github.com/dgruhin-hrizn/dashledge/releases/latest/download/dashledge-comfyui-observer.zip && rm -rf dashledge_observer && unzip -q dashledge-observer.zip && rm dashledge-observer.zip",
+              "note": "Change ~/ComfyUI/custom_nodes to your ComfyUI’s folder. Where it is for ComfyUI Desktop and the Windows build: the observer’s README, in integrations/comfyui-observer on GitHub."
+            }
+          ],
+          "address": {
+            "label": "ComfyUI address",
+            "placeholder": "http://worker.local:8188"
+          },
+          "credential": {
+            "label": "Bearer token",
+            "optional": true,
+            "hint": "Only when a proxy in front of ComfyUI asks for one."
+          },
+          "link": {
+            "label": "Download the Dashledge observer",
+            "url": "https://github.com/dgruhin-hrizn/dashledge/releases/latest/download/dashledge-comfyui-observer.zip"
+          }
+        }
+      },
+      {
+        "id": "helper",
+        "label": "Host Helper (GPU load)",
+        "test": [
+          "v1/gpu"
+        ],
+        "setup": {
+          "intro": "Reads GPU load and memory from Dashledge Host Helper, a small read-only service on the machine ComfyUI renders on. Add one for each machine.",
+          "steps": [
+            "Install Dashledge Host Helper on the machine that runs ComfyUI, from its releases page: the .pkg on a Mac, the .deb or .rpm on Linux. Its service starts on its own.",
+            "On that machine, run sudo dashledge-helper pair --name \"Dashledge ComfyUI\". It prints a pairing code, a line that starts with dlh1., and the address, token and CA certificate it holds.",
+            "Paste the pairing code below. It fills in the address, the token and the CA certificate; check them and connect. The token is shown only once.",
+            "Without the code, enter the address and the token, and paste the whole CA certificate block, BEGIN to END CERTIFICATE, under CA certificate. Dashledge trusts it only for this machine."
+          ],
+          "link": {
+            "label": "Dashledge Host Helper: install and pair",
+            "url": "https://github.com/dgruhin-hrizn/dashledge-helper#readme"
+          },
+          "address": {
+            "label": "Helper address",
+            "placeholder": "https://studio.local:7820",
+            "hint": "The Address line from dashledge-helper pair, usually on port 7820."
+          },
+          "credential": {
+            "label": "Token",
+            "placeholder": "dlh_…",
+            "hint": "The Token line from dashledge-helper pair."
+          },
+          "pairingCode": "dashledge-helper"
+        }
+      }
+    ]
+  },
+  "permissions": [
+    "images",
+    "links",
+    "settings",
+    "settings.choices",
+    "stream",
+    "ui"
+  ],
+  "images": [
+    "view?type=output"
+  ],
+  "streams": [
+    {
+      "id": "live",
+      "path": "ws"
+    }
+  ],
+  "links": [
+    "https://github.com"
+  ],
+  "settings": [
+    {
+      "id": "live",
+      "label": "Image while generating",
+      "type": "choice",
+      "options": [
+        {
+          "value": "show",
+          "label": "Show"
+        },
+        {
+          "value": "reveal",
+          "label": "Tap to reveal"
+        },
+        {
+          "value": "hide",
+          "label": "Hide"
+        }
+      ],
+      "default": "show",
+      "help": "The sampler’s preview as the image forms. Needs ComfyUI started with --preview-method auto. Tap to reveal hides it again after 15 seconds."
+    },
+    {
+      "id": "output",
+      "label": "Finished image",
+      "type": "choice",
+      "options": [
+        {
+          "value": "show",
+          "label": "Show"
+        },
+        {
+          "value": "reveal",
+          "label": "Tap to reveal"
+        },
+        {
+          "value": "hide",
+          "label": "Hide"
+        }
+      ],
+      "default": "reveal",
+      "help": "The latest image the server saved. Tap to reveal hides it again after 15 seconds."
+    },
+    {
+      "id": "gpu1",
+      "label": "GPU load for the first server",
+      "type": "choice",
+      "dynamic": true,
+      "help": "Which Host Helper reads this server’s GPU. Automatic picks the helper on the same machine, by address or host name."
+    },
+    {
+      "id": "gpu2",
+      "label": "GPU load for the second server",
+      "type": "choice",
+      "dynamic": true,
+      "help": "Which Host Helper reads the second server’s GPU, when the placement has two."
+    },
+    {
+      "id": "appearance",
+      "label": "Appearance",
+      "type": "choice",
+      "options": [
+        {
+          "value": "auto",
+          "label": "Automatic"
+        },
+        {
+          "value": "light",
+          "label": "Light"
+        },
+        {
+          "value": "dark",
+          "label": "Dark"
+        }
+      ],
+      "default": "auto",
+      "help": "ComfyUI’s light or dark theme. Automatic follows Dashledge’s."
+    }
+  ],
+  "connector": {
+    "entry": "connector.js",
+    "commands": [
+      "refresh"
+    ],
+    "storage": 65536
+  }
+}
