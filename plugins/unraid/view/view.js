@@ -42,6 +42,15 @@
     if(document.documentElement.dataset.layout!==mode)document.documentElement.dataset.layout=mode;
   }
   relayout();new ResizeObserver(relayout).observe(document.documentElement);
+  // The Docker list shows only whole rows above its footer; Docker opens every container.
+  function fitApps(){
+    const box=$('apps'),rows=[...box.children];
+    for(const r of rows)r.hidden=false;
+    const top=box.getBoundingClientRect().top;
+    const n=globalThis.unraidModel.rowsThatFit(rows.map(r=>r.getBoundingClientRect().bottom-top),box.clientHeight);
+    rows.forEach((r,i)=>{r.hidden=i>=n});
+  }
+  new ResizeObserver(fitApps).observe($('apps'));
   function row(name,detail,reading,cls=''){
     const r=make('div','','row '+cls),left=make('div');left.append(make('b',name),make('small',detail));r.append(left,make('span',reading));return r;
   }
@@ -152,13 +161,12 @@
     const busiest=[...(containers||[])].sort((a,b)=>(b.cpu_percent||0)-(a.cpu_percent||0));
     const signatureApps=JSON.stringify(busiest.map(c=>[c.name,c.icon,pct(c.cpu_percent),c.memory_usage_bytes]));
     if($('apps').dataset.key!==signatureApps){
-      const scroll=$('apps').scrollTop;
       $('apps').dataset.key=signatureApps;
       $('apps').replaceChildren(...busiest.map(c=>{
         const line=make('span','','app-line');
         line.append(icon(c),make('span',c.name),make('b',pct(c.cpu_percent)),make('small',fmt(c.memory_usage_bytes/2**20)+' MiB'));return line;
       }));
-      $('apps').scrollTop=scroll;
+      fitApps();
     }
     const sick=containers?.filter(c=>/unhealthy/i.test(c.status)).length;
     txt('hot',sick?sick+' unhealthy':busiest.length?'Highest CPU usage':'');$('docker-open').classList.toggle('alarm',!!sick);

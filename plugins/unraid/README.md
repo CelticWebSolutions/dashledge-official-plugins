@@ -16,7 +16,7 @@ Two things differ:
 - **Storage array:** free space, how full the array is, its state, and a bay per array slot: parity, data, asleep, missing and faulted slots each look different. **Inspect** lists every disk by group (array data, array parity, pools, other devices) with its device, model, SMART result, free space, temperature and read and write rates.
 - **Performance:** CPU (with its temperature), memory and network over the last 5 minutes, and array and pool I/O over the last 30. Tap a chart to make it the large one.
 - **Disk health:** the first disk with a SMART failure, SMART errors or a bad status, or **No alerts**. Tap it for every disk that needs attention.
-- **Docker:** the running containers, busiest first, with CPU and memory. Tap **Docker** for each container's CPU and memory trend; unhealthy containers come first.
+- **Docker:** the running containers, busiest first, with CPU and memory, as many as fit whole above the footer. Tap **Docker** for each container's CPU and memory trend; unhealthy containers come first.
 
 The view changes with the section's size:
 
@@ -81,4 +81,5 @@ Unraid is a trademark of Lime Technology, Inc. This plugin is not made by or aff
 
 ## Changes
 
+- **1.0.1:** The Docker list shows only the rows that fit whole. At the full Edge its last row no longer runs under the **Highest CPU usage** line; tap **Docker** for every container.
 - **1.0.0:** First release. It replaces the Unraid widget built into Dashledge, with the same design, and reads the Unraid Management Agent through a connector instead of a collector. Container icons come from a bundled set, not the server.

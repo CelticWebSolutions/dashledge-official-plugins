@@ -16,5 +16,14 @@
     return 'full';
   }
 
-  globalThis.unraidModel = {layoutFor};
+  // How many container rows fit whole in the list. bottoms are each row's bottom edge measured
+  // from the list's top, in order; a row that would run under the footer is left out, and so is
+  // every row after it.
+  function rowsThatFit(bottoms, height) {
+    let n = 0;
+    while (n < bottoms.length && bottoms[n] <= height + 0.5) n++;
+    return n;
+  }
+
+  globalThis.unraidModel = {layoutFor, rowsThatFit};
 })();
