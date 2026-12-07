@@ -1,0 +1,28 @@
+{
+  "data": [
+    {
+      "version": 3,
+      "id": "cluster",
+      "name": "Homelab",
+      "quorate": 1,
+      "nodes": 2,
+      "type": "cluster"
+    },
+    {
+      "id": "node/node1",
+      "nodeid": 1,
+      "online": 1,
+      "name": "node1",
+      "type": "node",
+      "local": 1
+    },
+    {
+      "name": "node2",
+      "id": "node/node2",
+      "online": 1,
+      "nodeid": 2,
+      "local": 0,
+      "type": "node"
+    }
+  ]
+}

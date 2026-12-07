@@ -1,0 +1,62 @@
+{
+  "apiVersion": 2,
+  "id": "plugin.dashledge.proxmox",
+  "title": "Proxmox",
+  "description": "Your Proxmox VE cluster at a glance: running VMs, CPU and memory with a ten-minute trend, and every node’s health.",
+  "version": "1.0.0",
+  "category": "Servers & storage",
+  "icon": "icon.svg",
+  "license": "MIT",
+  "homepage": "https://github.com/dgruhin-hrizn/dashledge-official-plugins/tree/main/plugins/proxmox",
+  "minAppVersion": "0.13.0",
+  "view": {
+    "entry": "view/index.html",
+    "viewport": "native",
+    "theme": true
+  },
+  "sources": {
+    "min": 1,
+    "max": 1,
+    "auth": "pve-token",
+    "address": "path",
+    "test": [
+      "api2/json/cluster/resources"
+    ],
+    "setup": {
+      "intro": "Shows your cluster’s nodes, running VMs and containers, and its CPU and memory over the last ten minutes. It only reads; it never changes anything.",
+      "steps": [
+        "Copy the address you open Proxmox VE at, such as https://pve.local:8006. Any node of the cluster works.",
+        "In Proxmox, open Datacenter → Permissions → API Tokens and choose Add. Pick a user such as root@pam, enter the token ID dashledge, and copy the secret it shows once.",
+        "Under Datacenter → Permissions, choose Add → API Token Permission. Set the path to /, pick the token, and give it the PVEAuditor role. Dashledge only reads.",
+        "Proxmox signs its own certificate unless you replaced it. Paste its CA under CA certificate below: it’s /etc/pve/pve-root-ca.pem on any node."
+      ],
+      "link": {
+        "label": "Proxmox VE: API tokens",
+        "url": "https://pve.proxmox.com/wiki/User_Management#pveum_tokens"
+      },
+      "address": {
+        "label": "Cluster URL",
+        "placeholder": "https://pve.local:8006",
+        "hint": "Any node’s address, usually on port 8006."
+      },
+      "credential": {
+        "label": "API token",
+        "placeholder": "root@pam!dashledge=…",
+        "hint": "The user, token ID and secret together: user@realm!tokenid=secret."
+      }
+    }
+  },
+  "displayName": {
+    "serverField": "data.name"
+  },
+  "permissions": [
+    "ui"
+  ],
+  "connector": {
+    "entry": "connector.js",
+    "commands": [
+      "refresh"
+    ],
+    "storage": 65536
+  }
+}
