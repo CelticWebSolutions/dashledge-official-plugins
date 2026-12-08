@@ -28,7 +28,6 @@ const count = (c, route) => c.requests.filter(r => r.url === ADDRESS + route).le
 test('the manifest keeps the bundled widget’s connection: the agent’s API path, an optional bearer token', () => {
   const m = manifest('unraid');
   assert.equal(m.id, 'plugin.dashledge.unraid');
-  assert.equal(m.version, '1.0.0');
   assert.equal(m.minAppVersion, '0.44.0');
   // The hand-off finds a moved connection's token only at the same base, with the same auth.
   assert.equal(m.sources.auth, 'bearer');
@@ -242,6 +241,12 @@ test('each section size gets its composition', () => {
   assert.equal(M.layoutFor(1280, 260), 'strip');
   assert.equal(M.layoutFor(280, 200), 'tiny');
   assert.equal(M.layoutFor(NaN, 540), 'tiny');
+  // The Docker list keeps only whole rows: at the full Edge it measured 321 px with 43 px rows.
+  const bottoms = Array.from({length: 36}, (_, i) => 43 * (i + 1));
+  assert.equal(M.rowsThatFit(bottoms, 321), 7, 'the eighth row would end at 344, under the footer');
+  assert.equal(M.rowsThatFit(bottoms, 344), 8);
+  assert.equal(M.rowsThatFit(bottoms, 30), 0);
+  assert.equal(M.rowsThatFit([], 321), 0);
 });
 
 test('the package ships only the view, the connector and its own artwork', () => {

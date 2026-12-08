@@ -69,7 +69,8 @@ main{grid-template-columns:minmax(0,1.06fr) minmax(0,1.46fr) minmax(0,.77fr)}
 .docker-list{display:flex;flex-direction:column;min-height:0;min-width:0;padding:0 .58em .22em}
 .services #docker-open{display:flex;flex-flow:row nowrap;justify-content:space-between;align-items:center;min-height:calc(44px*var(--dl-scale));padding:0;width:100%;border-radius:0}
 #docker-open #running{margin-left:auto;font-size:.82em;color:var(--mint)}
-#apps{display:block;min-height:0;overflow-y:auto;scrollbar-width:none;touch-action:pan-y;flex:1}
+#apps{display:block;min-height:0;overflow:hidden;flex:1}
+#apps .app-line[hidden]{display:none}
 #apps .app-line,.app-columns{display:grid;grid-template-columns:1.7em minmax(0,1fr) 3.4em 4.6em;align-items:center;gap:.3em;font-size:.74em}
 #apps .app-line{min-height:2em;border-top:1px solid #ffffff10}
 #apps .app-line small,.app-columns span:not(:first-child),#apps .app-line>b{text-align:right}
